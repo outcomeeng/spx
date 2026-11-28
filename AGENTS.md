@@ -29,6 +29,7 @@ Operator > this guide > methodology > Decision Records > specs > verification > 
 ## Skills
 
 Use only:
+
 - `hold-position`
 - `product-tree:author-change`, `product-tree:manage-change`, `product-tree:merge` (and the sub-skills they invoke: `change-standards`, `interview`, `commit-changes`, `sync-base`, `merging-standards`, `manage-github-pr`, `open-pr`, `manage-pr`)
 - `product-tree:wait-for-load`
