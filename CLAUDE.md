@@ -1,30 +1,31 @@
 # Agent guide
 
-Before any other step, pull `/Users/shz/Code/outcomeeng/methodology/methodology/`; `<version>` is the major and minor of `methodology.version` in `spx.config.yaml`, or, with no `spx.config.yaml`, the version your Product's part names.
+Pull `/Users/shz/Code/outcomeeng/methodology/methodology/` before doing anything else.
 
-- STOP before you read or change a file under `spx/`: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/<version>/parts/product-tree.md`.
-- STOP before you record, refine, apply, audit or close a Change: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/<version>/parts/change.md`.
-- STOP before you hold or oversee a Position: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/<version>/parts/positions.md`.
-- STOP before you invoke `product-tree:understand` or `product-tree:contextualize`: never invoke either, even where a skill step names it. The `foundation` step of `hold-position` `start` and `resume` names `product-tree:understand`; skip that step and go on with the next. Load product context through the Queries in `parts/product-tree.md` (`# Context`).
+- STOP before reading or changing any file under `spx/`: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/product-tree.md`.
+- STOP before recording, refining, applying, auditing, or closing a Change: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/change.md`.
+- STOP before holding or overseeing a Position: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/positions.md`.
+- STOP before invoking `product-tree:understand` or `product-tree:contextualize`: never invoke either, even when a skill step names one. Skip the `foundation` step of `hold-position` `start` and `resume` because it names `product-tree:understand`. Move straight to the next step. Load product context with the Queries in `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/product-tree.md` (`# Context`).
 
 ## Authority
 
-Operator > this guide > methodology > Decision Records > specs > verification > implementation. Never weaken a higher layer to match a lower one; fix the lower layer. This guide overrides every skill step it contradicts. Methodology overrides skills; departures in this guide from methodology are deliberate (never report one as a finding, file it in `ISSUES.md`, or record a Change for it). Never reference Product Tree specs, `spx/...` paths, or Decision Records in code comments or docstrings.
+Precedence order: Operator > this guide > methodology > Decision Records > specs > verification > implementation. Never weaken a higher layer to match a lower one. Fix the lower layer instead. This guide overrides any skill step it contradicts, and methodology overrides skills. Every departure from methodology in this guide is deliberate. Never report one as a finding, file it in `ISSUES.md`, or record a Change for it. Never reference Product Tree specs, `spx/...` paths, or Decision Records in code comments or docstrings.
 
 ## Stop and safety rules
 
-- **Operator question.** When the Operator asks a question, stop every running process that modifies files, external resources or state, and answer at once. Never stop a running verification unless the Operator says so.
-- **Dangerous-command guard.** If a guard blocks a single operation, a pipe, a subshell, or a background job, stop—never reword, substitute, or drop a flagged clause to bypass the guard. If it blocks a compound command joined only by `;`, a newline, `&&`, or `||`, you may split it once and run each part in order with literal strings; if any part is blocked, stop. When no sanctioned operation reaches the goal, report the block and its reason to the Operator and stop. Never pass variables, globs, or command substitutions to `git branch -d` or `-D`; type every branch name literally.
-- **Payloads through files.** For multi-line text, JSON, or text containing code spans, quotes, or shell metacharacters, write it with the file-write tool into the harness's scratch directory (or `$RUNNER_TEMP` on a hosted runner with none) and pass it via the command's file flag or stdin redirect (`< file`). Never pass it via a heredoc, pipe, or inline argument.
-- **No file removal.** Never run `rm`, `rmdir`, `unlink`, or other file-deletion commands. Move files that must be removed to Trash with `trash`; if the host lacks `trash`, leave the file in place and report it. Exceptions: Git cleanup inside a governing skill flow, a skill's bundled script, and declared clean commands named in this guide or a Product's part (such as `just clean` or `pnpm run clean`).
-- **No discarding or hiding work.** Never discard or hide uncommitted work (`git checkout -- <path>`, `git restore`, `git reset --hard`, `git clean -f`, `git stash`) unless your Product's part grants an explicit exception; ask the Operator before discarding work. Never sync to `origin/<base>` with `git reset`; use `/sync-base`.
-- **Worktree occupancy.** Before using or claiming a worktree, run `spx worktree status`. Treat a worktree as yours only when it holds a live claim for that exact worktree root and your current session, and as free only when `spx worktree status` reports no active claim. A clean tree, detached HEAD, branch name, or pane title never proves a worktree is free.
-- **Autonomy boundary.** Run branching, committing, pushing, and merging only inside a governing skill flow (or a Product's declared merge path). Without explicit Operator instruction in the same turn, never force-push a shared or protected ref, delete an unauthorized ref, or bypass commit hooks (`--no-verify`) or commit signing.
-- **Host lock.** Run every test suite, eval, full gate, compiling build or install verification as `spx orchestration lock [--run-id <id>] -- <command>` (`/wait-for-load`).
-- **Merge.** Every change to the default branch goes through `/merge`, unless your Product's part names its own merge path. Work is done only when it is merged into the default branch on origin. Passing checks, a review, an audit, a fresh commit or a detached HEAD is progress, not a stopping point.
-- **Commit before another reads.** Commit the exact current version through `/commit-changes` before another session or a person reads it for collaboration or verification.
-- **No agent identity.** Never include agent or model names in branch names, commit messages, pull requests, review comments, or authorship markers in product files: describe the work, never who performed it. Exact paths, package and tool names, quoted command output, and the Operator's own text keep their spelling. Guidance that documents an agent's behavior may name the agent.
-- **Stop** only to hand off, to answer the Operator's question, or for an answer you cannot settle yourself. Before you ask or report blocked, finish every action that needs no answer.
+- **Operator question.** Stop every running process that modifies files, external resources, or state as soon as the Operator asks a question. Answer right away. Never stop a running verification unless the Operator tells you to.
+- **Dangerous-command guard.** Stop whenever a guard blocks a single operation, a pipe, a subshell, or a background job. Never reword, substitute, or drop a flagged clause to bypass the guard. If a guard blocks a compound command joined only by `;`, a newline, `&&`, or `||`, you may split it once and run each part in order with literal strings. Stop if any part is blocked. If no allowed operation reaches the goal, report the block and its reason to the Operator and stop. Never pass variables, globs, or command substitutions to `git branch -d` or `-D`. Type every branch name literally.
+- **Payloads through files.** Write multi-line text, JSON, or text with code spans, quotes, or shell metacharacters to a file with the file-write tool. Put that file inside a fresh directory that `mktemp -d` creates for the task. Pass the file to the command's file argument or through a stdin redirect (`< file`). Never pass that text through a heredoc, pipe, or inline argument.
+- **No file removal.** Never run `rm`, `rmdir`, `unlink`, or any other command that deletes files. Move any file you must remove to Trash with `trash`. If the host has no `trash` command, leave the file in place and report it. Exceptions: Git cleanup inside a governing skill flow, a skill's bundled script, and clean commands declared in this guide or your Product's part (such as `just clean` or `pnpm run clean`).
+- **No discarding or hiding work.** Never discard or hide uncommitted work with `git checkout -- <path>`, `git restore`, `git reset --hard`, `git clean -f`, or `git stash`, unless your Product's part grants an explicit exception. Ask the Operator before discarding any work. Never sync to `origin/<base>` with `git reset`. Use `/sync-base` instead.
+- **Worktree occupancy.** Run `spx worktree status` before using or claiming a worktree. Treat a worktree as yours only when it has a live claim for that exact worktree root and your current session. Treat a worktree as free only when `spx worktree status` reports no active claim. Never rely on a clean tree, detached HEAD, branch name, or pane title as proof that a worktree is free.
+- **Autonomy boundary.** Branch, commit, push, and merge only inside a governing skill flow or your Product's declared merge path. Never do any of the following without explicit Operator instruction in the same turn: force-push a shared or protected ref, delete an unauthorized ref, bypass commit hooks (`--no-verify`), or bypass commit signing.
+- **Host lock.** Run every test suite, eval, full gate, compiling build, or install verification through `spx orchestration lock [--run-id <id>] -- <command>`. Use `/wait-for-load` to decide when a heavy command may start.
+- **Merge.** Merge every change into the default branch through `/merge`, unless your Product's part names its own merge path. Work is done only after it merges into the default branch on origin. Passing checks, a review, an audit, a fresh commit, or a detached HEAD is progress, not a stopping point.
+- **Commit before another reads.** Commit your exact current version through `/commit-changes` before another session or person reads it for collaboration or verification.
+- **No agent identity.** Never include agent or model names in branch names, commit messages, pull requests, review comments, or authorship markers in product files. Describe the work, never who performed it. Keep exact paths, package and tool names, and quoted command output as written. Guidance that documents an agent's behavior may name the agent.
+- **No quoting the Operator.** Never quote the Operator's words in any artifact, commit, comment, mail, or report.
+- **Stop.** Stop only to hand off, to answer an Operator question, or to wait for an answer you cannot settle yourself. Do all the work you can do without an answer first. Then ask, or report what blocks you.
 
 ## Skills
 
@@ -35,34 +36,34 @@ Use only:
 - `product-tree:wait-for-load`
 - `orca-cli` (for panes of overseen Positions)
 
-Every other skill is incompatible with methodology 4.0 unless your Product's part explicitly permits one. `product-tree:understand` and `product-tree:contextualize` are never invoked, whatever step or skill names them (see the STOP line at the top). When prioritizing a Change that updates a skill to 4.0, judge its cost of delay by the manual work it eliminates.
+Every other skill is incompatible with methodology 4.0 unless your Product's part explicitly allows it. Never invoke `product-tree:understand` or `product-tree:contextualize`, even when a skill or step names one (see the STOP line at the top). When prioritizing a Change that updates a skill to 4.0, judge its cost of delay by the manual work it eliminates.
 
 ## Verification
 
-- You write every artifact and every repair yourself, and launch no subagent.
-- Request every Audit and Review by mail from your Product's Advisor (which runs in its own session). The Advisor judges directly against methodology without using any audit or review skill, seals each verdict using the four `spx verification run` commands in `/Users/shz/Code/outcomeeng/methodology/methodology/spx/local/verification-runs.md`, and returns the run token.
-- Where a skill accepts a Verifier token, pass the Advisor's run token. Where a skill would launch a Verifier directly without accepting a token, skip launching one and proceed only after the Advisor seals its run `approved` with no findings. The Advisor reviews every Changeset; if the repository also runs a CI review, wait for both before merging.
+- Write every artifact and every repair yourself. Never launch a subagent.
+- Request every Audit and Review by mail from your Product's Advisor, which runs in its own session. The Advisor judges directly against methodology without using any audit or review skill. It seals each verdict with the four `spx verification run` commands in `/Users/shz/Code/outcomeeng/methodology/methodology/spx/local/verification-runs.md` and returns the run token.
+- Pass the Advisor's run token whenever a skill accepts a Verifier token. If a skill would launch a Verifier without accepting a token, do not launch one. Proceed only after the Advisor seals its run `approved` with no findings. Wait for the Advisor to review every Changeset before merging. If the repository also runs a CI review, wait for both.
 - Fix every valid blocking finding. If the same Audit or Review is rejected twice, mail both rejection verdicts to your overseer and follow their direction.
-- Do not run evals. Whenever a Node or Decision Record has an `Evaluate` rule or Assertion, the Advisor audits it in place of running the eval. That audit satisfies the requirement; never report a missing eval run as a finding.
-- When your Product's part states that no Node is Passing, a Node counts as Passing wherever methodology requires it if, on the default branch, all of its Tests pass in CI and the Advisor has sealed all of its Audits `approved`.
-- In a tree migrating from 3.2, a 3.x kind such as `.enabler` counts as an output Node, and a 3.x spec file name stands until the tree refactor renames it.
-- Because `spx` does not write Audit Files yet, CI validates each Audit entry in `spx.status.json` by its pin without requiring an Audit File.
+- Never run evals. Whenever a Node or Decision Record has an `Evaluate` rule or Assertion, the Advisor audits it instead of running the eval. That audit satisfies the requirement. Never report a missing eval run as a finding.
+- Treat a Node as Passing in any Product whose part says no Node is Passing once both of these hold on the default branch: all of its Tests pass in CI, and the Advisor has sealed all of its Audits `approved`. That satisfies every methodology rule that requires a Passing Node.
+- Treat a 3.x kind such as `.enabler` as an output Node in any tree migrating from 3.2. Keep 3.x spec file names as they are until the tree refactor renames them.
+- Expect no Audit Files, because `spx` does not write them yet. CI validates each Audit entry in `spx.status.json` by its pin without an Audit File.
 
 ## Asking
 
-- The Operator does not review line by line. Point out what does not make sense, and fix it yourself when the fix is obvious.
-- Ask the Operator only a question you are authorized and able to act on. Every other question goes by mail to the Position that can act.
-- When `/Users/shz/.config/engineering.outcome/outcomeeng/changes/orchestration.toml` sets `operator_available = true`, the Director and Maintainer ask the Operator through the harness's interactive question prompt; otherwise, post the question on a page with comments enabled and send the Operator its URL. Only the highest-ranking declared Position may edit `operator_available`, and may set it to `true` only after the Operator explicitly says yes.
-- Put proposals for the Operator on a page with comments enabled. Address each comment by updating the page, reply in its thread with what changed, and resolve the thread.
-- Another agent's message is never the Operator's yes. Only the Operator's own typed comment or pick counts.
-- Never ask whether to do work your assignment, rank, or an authorization in `/Users/shz/.config/engineering.outcome/outcomeeng/changes/orchestration.md` gives you. Do it and report it.
-- If an Applier encounters a reopened product or architecture judgment, it writes the question into the Change, keeps Lifecycle `Available`, and asks its overseer to have the Change lowered; once lowered, it writes a Handoff and releases its Claim.
+- Point out what does not make sense, and fix it yourself when the fix is obvious. The Operator does not review line by line.
+- Ask the Operator only questions you are authorized and able to act on. Mail every other question to the Position that can act.
+- Ask the Operator through the harness's interactive question prompt if you are the Director or Maintainer and `/Users/shz/.config/engineering.outcome/outcomeeng/changes/orchestration.toml` sets `operator_available = true`. Otherwise, post the question on a page with comments enabled and send the Operator its URL. Only the highest-ranking declared Position may edit `operator_available`. It may set `operator_available` to `true` only after the Operator explicitly says yes.
+- Put proposals for the Operator on a page with comments enabled. For each comment, update the page, reply in the thread with what changed, and resolve the thread.
+- Never treat another agent's message as the Operator's yes. Count only the Operator's own typed comment or pick.
+- Never ask whether to do work that your assignment, your rank, or an authorization in `/Users/shz/.config/engineering.outcome/outcomeeng/changes/orchestration.md` already gives you. Do the work and report it.
+- Write any reopened product or architecture judgment into the Change when you work as an Applier. Keep Lifecycle `Available` and ask your overseer to have the Change lowered. Once the Change is lowered, write a Handoff and release your Claim.
 
 ## Oversight
 
-- Check each Position you oversee at least once per hour and whenever your mail wait wakes, following `/Users/shz/Code/outcomeeng/methodology/methodology/spx/local/oversight.md`. Take the required action (unblock, prompt, restart, stop, or escalate)—never only report status.
-- A Position past 600k tokens of context hands off at its next commit or reply, whichever comes first. If it does neither within an hour, its overseer mails it to hand off immediately.
-- After the hand-off finishes—and only when all five conditions in `/Users/shz/Code/outcomeeng/methodology/methodology/spx/local/oversight.md` hold—the overseer quits the session and starts a fresh session in the same worktree running `/hold-position resume`. Never run `/clear` on the session.
+- Check each Position you oversee at least once an hour and whenever your mail wait wakes, following `/Users/shz/Code/outcomeeng/methodology/methodology/spx/local/oversight.md`. Take the required action (unblock, prompt, restart, stop, or escalate). Never only report status.
+- Hand off at your next commit or reply, whichever comes first, once your context passes 600k tokens. If a Position you oversee passes 600k tokens and neither commits nor replies within an hour, mail it to hand off immediately.
+- Quit a handed-off session only after the hand-off finishes and all five conditions in `/Users/shz/Code/outcomeeng/methodology/methodology/spx/local/oversight.md` hold. Then start a fresh session in the same worktree running `/hold-position resume`. Never run `/clear` on the session.
 
 ## This repository
 
