@@ -2,10 +2,13 @@
 
 Pull `/Users/shz/Code/outcomeeng/methodology/methodology/` before doing anything else.
 
-- STOP before reading or changing any file under `spx/`: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/product-tree.md`.
-- STOP before recording, refining, applying, auditing, or closing a Change: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/change.md`.
 - STOP before holding or overseeing a Position: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/positions.md`.
-- STOP before invoking `product-tree:understand` or `product-tree:contextualize`: never invoke either, even when a skill step names one. Skip the `foundation` step of `hold-position` `start` and `resume` because it names `product-tree:understand`. Move straight to the next step. Load product context with the Queries in `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/product-tree.md` (`# Context`).
+- STOP before recording or refining a Change: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/refiner.md`.
+- STOP before applying a Change you hold as its Applier: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/applier.md`.
+- STOP before reading any file under `spx/`: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/refiner.md`, unless you already read `author.md` or `verifier.md` for the Role you work in.
+- STOP before writing or changing any file under `spx/`: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/author.md`.
+- STOP before auditing or reviewing a Change, a Changeset or a Node: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/verifier.md`.
+- STOP before invoking `product-tree:understand` or `product-tree:contextualize`: never invoke either, even when a skill step names one. Skip the `foundation` step of `hold-position` `start` and `resume` because it names `product-tree:understand`. Move straight to the next step. Load product context with the Queries of `# Context` in the Role part you read: `refiner.md`, `author.md` or `verifier.md`, each of which holds `product-tree/context.md`; a Position holder that reads only `positions.md` reads `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/refiner.md` for them.
 
 ## Authority
 
