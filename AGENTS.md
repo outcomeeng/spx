@@ -25,7 +25,7 @@ Precedence order: Operator > this guide > methodology > Decision Records > specs
 - **Commit before another reads.** Commit your exact current version through `/commit-changes` before another session or person reads it for collaboration or verification.
 - **No agent identity.** Never include agent or model names in branch names, commit messages, pull requests, review comments, or authorship markers in product files. Describe the work, never who performed it. Keep exact paths, package and tool names, and quoted command output as written. Guidance that documents an agent's behavior may name the agent.
 - **No quoting the Operator.** Never quote the Operator's words in any artifact, commit, comment, mail, or report.
-- **Change selection.** Never edit, comment on, claim, release, close, refine, audit, or re-check a Change whose Lifecycle is still Submitted, which no one has decided to work on. When such a Change bears on your work, name its number and leave it as it is.
+- **Change selection.** Never edit, comment on, claim, release, close, refine, audit, or re-check a Change whose Lifecycle is still Submitted, which no one has decided to work on. When such a Change bears on your work, name its number and leave it as it is. Recording the decision of the Operator or a delegate whether the Change is worked on is the one exception.
 - **Stop.** Stop only to hand off, to answer an Operator question, or to wait for an answer you cannot settle yourself. Do all the work you can do without an answer first. Then ask, or report what blocks you.
 
 ## Skills
