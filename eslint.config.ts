@@ -8,6 +8,7 @@ import tseslint from "typescript-eslint";
 
 // Import custom rules and restricted syntax selectors
 import customRules from "./eslint-rules";
+import { LEVEL_1_IN_MEMORY_RULE_ID } from "./eslint-rules/level-1-in-memory";
 import { NO_ASYNC_SPAWN_OUTSIDE_LIFECYCLE_RULE_ID } from "./eslint-rules/no-async-spawn-outside-lifecycle";
 import { NO_BARE_STRING_UNIONS_RULE_ID } from "./eslint-rules/no-bare-string-unions";
 import { NO_BDD_TRY_CATCH_ANTI_PATTERN_RULE_ID } from "./eslint-rules/no-bdd-try-catch-anti-pattern";
@@ -340,6 +341,16 @@ export function buildEslintConfig(options: BuildEslintConfigOptions = {}) {
         [NO_HARDCODED_SPEC_TREE_NODE_KINDS_RULE_ID]: "error",
         [NO_HARDCODED_SPEC_TREE_NODE_STATES_RULE_ID]: "error",
         [NO_REGISTRY_POSITION_ACCESS_RULE_ID]: "error",
+      },
+    },
+    // Level-1 test files stay in memory; warning level until every level-1 test reaches no boundary.
+    {
+      files: ["**/*.l1.test.ts", "**/*.l1.test.tsx"],
+      plugins: {
+        spx: customRules,
+      },
+      rules: {
+        [LEVEL_1_IN_MEMORY_RULE_ID]: "warn",
       },
     },
     {

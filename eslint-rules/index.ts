@@ -4,6 +4,7 @@
  * Custom ESLint rules for BDD test behavior and spec-tree compliance.
  */
 
+import level1InMemory, { LEVEL_1_IN_MEMORY_RULE_NAME } from "./level-1-in-memory";
 import noAsyncSpawnOutsideLifecycle, {
   NO_ASYNC_SPAWN_OUTSIDE_LIFECYCLE_RULE_NAME,
 } from "./no-async-spawn-outside-lifecycle";
@@ -35,6 +36,7 @@ const eslintRules = {
     namespace: "spx",
   },
   rules: {
+    [LEVEL_1_IN_MEMORY_RULE_NAME]: level1InMemory,
     [NO_ASYNC_SPAWN_OUTSIDE_LIFECYCLE_RULE_NAME]: noAsyncSpawnOutsideLifecycle,
     [NO_BDD_TRY_CATCH_ANTI_PATTERN_RULE_NAME]: noBddTryCatchAntiPattern,
     [NO_BARE_STRING_UNIONS_RULE_NAME]: noBareStringUnions,

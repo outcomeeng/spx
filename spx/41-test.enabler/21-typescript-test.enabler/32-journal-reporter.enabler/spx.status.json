@@ -5,7 +5,7 @@
     "test": {
       "tests/journal-reporter.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3063dcb1ec2d97c1f3bb4d12006e8ff7ca439c6",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -50,6 +50,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",
@@ -118,7 +119,7 @@
       },
       "tests/journal-reporter.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3063dcb1ec2d97c1f3bb4d12006e8ff7ca439c6",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -163,6 +164,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",
@@ -231,7 +233,7 @@
       },
       "tests/journal-reporter.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b3063dcb1ec2d97c1f3bb4d12006e8ff7ca439c6",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -276,6 +278,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",

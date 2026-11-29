@@ -5,7 +5,7 @@
     "test": {
       "tests/domain-path-filters.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "70ce6a58eb33fbd8d6ecea12225fe181b7f26530",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/65-domain-path-filters.enabler/domain-path-filters.md",
@@ -64,6 +64,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",

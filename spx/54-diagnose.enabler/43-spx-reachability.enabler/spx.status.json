@@ -5,7 +5,7 @@
     "test": {
       "tests/reachability-readings.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3063dcb1ec2d97c1f3bb4d12006e8ff7ca439c6",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/43-spx-reachability.enabler/spx-reachability.md",
@@ -20,6 +20,7 @@
           "src/domains/diagnose/manifest.ts",
           "src/domains/diagnose/types.ts",
           "src/lib/error-message.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/harness-environment-section.ts",
           "src/lib/methodology/declaration-fields.ts",
           "src/lib/spec-tree/config.ts",
@@ -44,7 +45,7 @@
       },
       "tests/reachability.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3063dcb1ec2d97c1f3bb4d12006e8ff7ca439c6",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/43-spx-reachability.enabler/spx-reachability.md",
@@ -59,6 +60,7 @@
           "src/domains/diagnose/manifest.ts",
           "src/domains/diagnose/types.ts",
           "src/lib/error-message.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/harness-environment-section.ts",
           "src/lib/methodology/declaration-fields.ts",
           "src/lib/spec-tree/config.ts",

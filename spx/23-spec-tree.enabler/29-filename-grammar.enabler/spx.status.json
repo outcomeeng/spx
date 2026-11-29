@@ -5,7 +5,7 @@
     "test": {
       "tests/declaration-selection.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -41,6 +41,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -109,7 +110,7 @@
       },
       "tests/filename-grammar.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -145,6 +146,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -216,7 +218,7 @@
       },
       "tests/index-form.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -227,6 +229,7 @@
           "src/config/methodology.ts",
           "src/config/product-file.ts",
           "src/lib/error-message.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/harness-environment-section.ts",
           "src/lib/methodology/declaration-fields.ts",
           "src/lib/spec-tree/config.ts",
@@ -249,7 +252,7 @@
       },
       "tests/kind-containment.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -260,6 +263,7 @@
           "src/config/methodology.ts",
           "src/config/product-file.ts",
           "src/lib/error-message.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/harness-environment-section.ts",
           "src/lib/methodology/declaration-fields.ts",
           "src/lib/spec-tree/config.ts",
@@ -281,7 +285,7 @@
       },
       "tests/kind-opening.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -292,6 +296,7 @@
           "src/config/methodology.ts",
           "src/config/product-file.ts",
           "src/lib/error-message.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/harness-environment-section.ts",
           "src/lib/methodology/declaration-fields.ts",
           "src/lib/spec-tree/config.ts",
@@ -313,7 +318,7 @@
       },
       "tests/kind-registry-subsets.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -349,6 +354,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -418,7 +424,7 @@
       },
       "tests/kind-registry-suffixes.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -454,6 +460,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -523,7 +530,7 @@
       },
       "tests/kind-registry-types.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -534,6 +541,7 @@
           "src/config/methodology.ts",
           "src/config/product-file.ts",
           "src/lib/error-message.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/harness-environment-section.ts",
           "src/lib/methodology/declaration-fields.ts",
           "src/lib/spec-tree/config.ts",
@@ -554,7 +562,7 @@
       },
       "tests/kind-registry.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -590,6 +598,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -660,7 +669,7 @@
       },
       "tests/knowledge-root.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -696,6 +705,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -765,7 +775,7 @@
       },
       "tests/knowledge-root.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -801,6 +811,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -871,7 +882,7 @@
       },
       "tests/naming-schema-versions.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -907,6 +918,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -976,7 +988,7 @@
       },
       "tests/naming-version.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -987,6 +999,7 @@
           "src/config/methodology.ts",
           "src/config/product-file.ts",
           "src/lib/error-message.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/harness-environment-section.ts",
           "src/lib/methodology/declaration-fields.ts",
           "src/lib/spec-tree/config.ts",
@@ -1010,7 +1023,7 @@
       },
       "tests/probe-directory.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -1046,6 +1059,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -1116,7 +1130,7 @@
       },
       "tests/spec-file-form.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -1152,6 +1166,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -1223,7 +1238,7 @@
       },
       "tests/spec-tree-config.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -1260,6 +1275,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -1331,7 +1347,7 @@
       },
       "tests/test-file-form.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -1367,6 +1383,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -1439,11 +1456,12 @@
     "audit": {
       "kinds-flat-registry": {
         "verdict": "passed",
-        "commit": "985f4adab541c7fbd3d1ca0c6c2987cb1fa9d3ba",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
           "src/domains/test/changed-set-planning.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/node-status/claim-state.ts",
           "src/lib/node-status/link-format.ts",
           "src/lib/node-status/provider.ts",
@@ -1456,15 +1474,16 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-23_02-08-31-568-07fbb5e5c481"
+        "run": "2026-11-29_21-40-57-787-1e939438702c"
       },
       "no-parallel-token": {
         "verdict": "passed",
-        "commit": "985f4adab541c7fbd3d1ca0c6c2987cb1fa9d3ba",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
           "src/domains/test/changed-set-planning.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/node-status/claim-state.ts",
           "src/lib/node-status/link-format.ts",
           "src/lib/node-status/provider.ts",
@@ -1477,15 +1496,16 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-23_02-08-31-568-07fbb5e5c481"
+        "run": "2026-11-29_21-40-57-787-1e939438702c"
       },
       "vocabulary-through-grammar": {
         "verdict": "passed",
-        "commit": "985f4adab541c7fbd3d1ca0c6c2987cb1fa9d3ba",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
           "src/domains/test/changed-set-planning.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/node-status/claim-state.ts",
           "src/lib/node-status/link-format.ts",
           "src/lib/node-status/provider.ts",
@@ -1498,7 +1518,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-23_02-08-31-568-07fbb5e5c481"
+        "run": "2026-11-29_21-40-57-787-1e939438702c"
       }
     },
     "evidence": {

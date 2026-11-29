@@ -1,0 +1,105 @@
+{
+  "state": "passing",
+  "malleability": "implementation",
+  "verification": {
+    "test": {
+      "tests/in-memory-file-tree.property.l1.test.ts": {
+        "verdict": "passed",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
+        "read": [
+          "pnpm-lock.yaml",
+          "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/in-memory-file-tree.md",
+          "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/tests/in-memory-file-tree.property.l1.test.ts",
+          "src/config/field-errors.ts",
+          "src/config/filenames.ts",
+          "src/config/methodology-resolution.ts",
+          "src/config/methodology.ts",
+          "src/config/product-file.ts",
+          "src/lib/error-message.ts",
+          "src/lib/file-system/file-tree.ts",
+          "src/lib/harness-environment-section.ts",
+          "src/lib/methodology/declaration-fields.ts",
+          "src/lib/node-status/claim.ts",
+          "src/lib/node-status/classify.ts",
+          "src/lib/node-status/read.ts",
+          "src/lib/spec-tree/config.ts",
+          "src/lib/spec-tree/context-manifest.ts",
+          "src/lib/spec-tree/context-projection.ts",
+          "src/lib/spec-tree/context-read-set.ts",
+          "src/lib/spec-tree/context-target.ts",
+          "src/lib/spec-tree/evidence-references.ts",
+          "src/lib/spec-tree/grammar-selection.ts",
+          "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/link-grammar.ts",
+          "src/lib/spec-tree/order.ts",
+          "src/lib/spec-tree/path-ownership.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "testing/generators/test-environment/in-memory-file-tree.ts",
+          "testing/generators/test-environment/test-environment.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts"
+        ]
+      },
+      "tests/in-memory-file-tree.scenario.l2.test.ts": {
+        "verdict": "passed",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
+        "read": [
+          "pnpm-lock.yaml",
+          "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/in-memory-file-tree.md",
+          "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/tests/in-memory-file-tree.scenario.l2.test.ts",
+          "src/config/field-errors.ts",
+          "src/config/filenames.ts",
+          "src/config/methodology-resolution.ts",
+          "src/config/methodology.ts",
+          "src/config/product-file.ts",
+          "src/lib/error-message.ts",
+          "src/lib/file-system/file-tree.ts",
+          "src/lib/harness-environment-section.ts",
+          "src/lib/methodology/declaration-fields.ts",
+          "src/lib/node-status/claim.ts",
+          "src/lib/node-status/classify.ts",
+          "src/lib/node-status/read.ts",
+          "src/lib/node-status/status-files.ts",
+          "src/lib/spec-tree/config.ts",
+          "src/lib/spec-tree/context-manifest.ts",
+          "src/lib/spec-tree/context-projection.ts",
+          "src/lib/spec-tree/context-read-set.ts",
+          "src/lib/spec-tree/context-target.ts",
+          "src/lib/spec-tree/evidence-references.ts",
+          "src/lib/spec-tree/grammar-selection.ts",
+          "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/link-grammar.ts",
+          "src/lib/spec-tree/order.ts",
+          "src/lib/spec-tree/path-ownership.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "testing/generators/sample.ts",
+          "testing/generators/test-environment/in-memory-file-tree.ts",
+          "testing/generators/test-environment/test-environment.ts",
+          "testing/harnesses/test-environment/file-tree-boundary.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
+          "testing/harnesses/with-temp-dir.ts"
+        ]
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
+        "read": [
+          "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/in-memory-file-tree.md",
+          "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/tests/in-memory-file-tree.property.l1.test.ts",
+          "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/tests/in-memory-file-tree.scenario.l2.test.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-11-29_20-21-08-671-f75c7942e5c7"
+      }
+    }
+  }
+}

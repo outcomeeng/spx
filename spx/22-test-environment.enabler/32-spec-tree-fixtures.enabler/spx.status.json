@@ -5,7 +5,7 @@
     "test": {
       "tests/spec-tree-env-lifecycle.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -42,6 +42,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -111,7 +112,7 @@
       },
       "tests/spec-tree-env-safety.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -148,6 +149,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -219,7 +221,7 @@
       },
       "tests/spec-tree-fixture-sources.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -256,6 +258,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -327,7 +330,7 @@
       },
       "tests/spec-tree-fixtures.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "70ce6a58eb33fbd8d6ecea12225fe181b7f26530",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",
@@ -512,6 +515,7 @@
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start.compliance.l2.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start.scenario.l2.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/tests/hook-cli.scenario.l1.test.ts",
+          "spx/22-test-environment.enabler/32-controlled-clock.enabler/tests/controlled-clock.property.l1.test.ts",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/21-git-command-test-harness.enabler/tests/git-command-test-harness.compliance.l1.test.ts",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/21-git-command-test-harness.enabler/tests/git-command-test-harness.mapping.l1.test.ts",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/21-git-command-test-harness.enabler/tests/git-command-test-harness.scenario.l1.test.ts",
@@ -520,10 +524,18 @@
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/lifecycle.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/process-env.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/safety.compliance.l1.test.ts",
+          "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/tests/in-memory-file-tree.property.l1.test.ts",
+          "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/tests/in-memory-file-tree.scenario.l2.test.ts",
           "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.mapping.l1.test.ts",
           "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.property.l1.test.ts",
           "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/32-property-harness.enabler/tests/sampler.conformance.l1.test.ts",
+          "spx/22-test-environment.enabler/32-recording-git-runner.enabler/tests/recording-git-runner.compliance.l1.test.ts",
+          "spx/22-test-environment.enabler/32-recording-git-runner.enabler/tests/recording-git-runner.property.l1.test.ts",
+          "spx/22-test-environment.enabler/32-recording-git-runner.enabler/tests/recording-git-runner.scenario.l2.test.ts",
+          "spx/22-test-environment.enabler/32-recording-process-runner.enabler/tests/recording-process-runner.compliance.l1.test.ts",
+          "spx/22-test-environment.enabler/32-recording-process-runner.enabler/tests/recording-process-runner.property.l1.test.ts",
+          "spx/22-test-environment.enabler/32-recording-process-runner.enabler/tests/recording-process-runner.scenario.l2.test.ts",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-env-lifecycle.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-env-safety.compliance.l1.test.ts",
@@ -534,6 +546,7 @@
           "spx/22-test-environment.enabler/tests/generators.property.l1.test.ts",
           "spx/22-test-environment.enabler/tests/helpers.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/tests/isolation.property.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/level-1-in-memory.compliance.l1.test.ts",
           "spx/22-test-environment.enabler/tests/lifecycle.property.l1.test.ts",
           "spx/22-test-environment.enabler/tests/lifecycle.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/tests/nesting.scenario.l1.test.ts",
@@ -1113,6 +1126,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -1188,25 +1202,19 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "985f4adab541c7fbd3d1ca0c6c2987cb1fa9d3ba",
+        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
         "read": [
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-env-lifecycle.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-env-safety.compliance.l1.test.ts",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-fixture-sources.mapping.l1.test.ts",
-          "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-fixtures.mapping.l1.test.ts",
-          "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/45-ts-snippet-generators.enabler/tests/ts-snippet-generators.property.l1.test.ts",
-          "src/lib/node-status/claim-state.ts",
-          "src/lib/node-status/link-format.ts",
-          "src/lib/node-status/provider.ts",
-          "src/lib/node-status/spec-declaration.ts",
-          "src/lib/spec-tree/index.ts"
+          "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-fixtures.mapping.l1.test.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-23_01-46-09-440-6f649da37e2c"
+        "run": "2026-11-29_20-30-50-692-bc3cb6ac2a51"
       }
     }
   }

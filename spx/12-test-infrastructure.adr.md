@@ -18,7 +18,6 @@ Domain ownership keeps generated values and harness behavior aligned with the pr
 
 - ALWAYS: every reusable generator, harness, and fixture is governed by a domain spec that declares its observable contract and ownership boundary ([audit])
 - ALWAYS: generators are pure, side-effect-free functions over meaningful variable domains with shrinking and replay supplied by the property harness ([audit])
-- ALWAYS: harnesses use real local systems whenever they are reliable, safe, cheap, and observable; each controlled dependency maps to a named testing-methodology exception and enters through a typed dependency boundary ([audit])
 - ALWAYS: executed test files import source-owned contracts and register harness or property cases without owning reusable data, dependency bags, resource lifecycle, execution policy, or diagnostics ([audit])
 - NEVER: test infrastructure redeclares production protocol values, command vocabulary, schema fields, status values, path grammar, or singleton source shapes ([audit])
 - NEVER: a generic literal generator substitutes for a domain generator when generated values have semantic relationships, and a constant-only generator substitutes for a production-owned constructor ([audit])

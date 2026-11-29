@@ -5,7 +5,7 @@
     "test": {
       "tests/markdown-validation-command.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f47aea0b61cc63fe63110f8bf6693ba808c84cd5",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -258,6 +258,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/commit-files.ts",
@@ -401,7 +402,7 @@
       },
       "tests/markdown-validation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f47aea0b61cc63fe63110f8bf6693ba808c84cd5",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -449,6 +450,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -554,7 +556,7 @@
       },
       "tests/markdown-validation.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f47aea0b61cc63fe63110f8bf6693ba808c84cd5",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -585,6 +587,7 @@
           "src/lib/file-inclusion/adapters/tsc.ts",
           "src/lib/file-inclusion/adapters/vitest.ts",
           "src/lib/file-inclusion/config.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -660,7 +663,7 @@
       },
       "tests/markdown-validation.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f47aea0b61cc63fe63110f8bf6693ba808c84cd5",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -689,6 +692,7 @@
           "src/lib/file-inclusion/adapters/tsc.ts",
           "src/lib/file-inclusion/adapters/vitest.ts",
           "src/lib/file-inclusion/config.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -760,7 +764,7 @@
       },
       "tests/markdown-validation.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "96b675c9d497b5cbd015651a880210ae495a894f",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -768,6 +772,7 @@
           "spx/12-command-removal.pdr.md",
           "spx/12-node-runtime.adr.md",
           "spx/12-test-infrastructure.adr.md",
+          "spx/12-test-levels.adr.md",
           "spx/13-agent-capability-lifecycle.pdr.md",
           "spx/13-agent-harness-placement.adr.md",
           "spx/13-cli.enabler/15-cli-architecture.adr.md",
@@ -898,14 +903,18 @@
           "spx/21-infrastructure.enabler/PLAN.md",
           "spx/21-infrastructure.enabler/infrastructure.md",
           "spx/22-test-environment.enabler/21-callback-scoped-environment.adr.md",
+          "spx/22-test-environment.enabler/32-controlled-clock.enabler/controlled-clock.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/21-git-command-test-harness.enabler/ISSUES.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/21-git-command-test-harness.enabler/git-command-test-harness.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/21-git-worktree-shape.adr.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/ISSUES.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
+          "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/in-memory-file-tree.md",
           "spx/22-test-environment.enabler/32-property-harness.enabler/21-property-runner.adr.md",
           "spx/22-test-environment.enabler/32-property-harness.enabler/ISSUES.md",
           "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
+          "spx/22-test-environment.enabler/32-recording-git-runner.enabler/recording-git-runner.md",
+          "spx/22-test-environment.enabler/32-recording-process-runner.enabler/recording-process-runner.md",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
           "spx/22-test-environment.enabler/32-worktree-layout.enabler/worktree-layout.md",
           "spx/22-test-environment.enabler/ISSUES.md",
@@ -1308,6 +1317,7 @@
           "src/lib/file-inclusion/adapters/tsc.ts",
           "src/lib/file-inclusion/adapters/vitest.ts",
           "src/lib/file-inclusion/config.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
