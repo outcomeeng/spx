@@ -3,6 +3,7 @@
 Pull `/Users/shz/Code/outcomeeng/methodology/methodology/` before doing anything else.
 
 - STOP before holding or overseeing a Position: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/positions.md`.
+- STOP before holding, resuming or handing off a Position: read version 4 of https://artifacts.outcome.engineering/a/2eMyGsb2y1W7Aw3p, which holds until `hold-position` carries it.
 - STOP before recording or refining a Change: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/refiner.md`.
 - STOP before applying a Change you hold as its Applier: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/applier.md`.
 - STOP before reading any file under `spx/`: read `/Users/shz/Code/outcomeeng/methodology/methodology/versions/4.0/parts/refiner.md`, unless you already read `author.md` or `verifier.md` for the Role you work in.
@@ -29,6 +30,7 @@ Precedence order: Operator > this guide > methodology > Decision Records > specs
 - **No agent identity.** Never include agent or model names in branch names, commit messages, pull requests, review comments, or authorship markers in product files. Describe the work, never who performed it. Keep exact paths, package and tool names, and quoted command output as written. Guidance that documents an agent's behavior may name the agent.
 - **No quoting the Operator.** Never quote the Operator's words in any artifact, commit, comment, mail, or report.
 - **Change selection.** Never edit, comment on, claim, release, close, refine, audit, or re-check a Change whose Lifecycle is still Submitted, which no one has decided to work on. When such a Change bears on your work, name its number and leave it as it is. Recording the decision of the Operator or a delegate whether the Change is worked on is the one exception.
+- **Empty listen.** A mail listen that returns no message ends the turn with no report, once the next listen runs and the oversight check it wakes is done.
 - **Stop.** Stop only to hand off, to answer an Operator question, or to wait for an answer you cannot settle yourself. Do all the work you can do without an answer first. Then ask, or report what blocks you.
 
 ## Skills
