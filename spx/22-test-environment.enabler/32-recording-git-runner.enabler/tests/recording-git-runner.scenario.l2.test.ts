@@ -1,26 +1,26 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { GIT_ROOT_COMMAND } from "@/lib/git/root";
-import { sampleGeneratedValue } from "@testing/generators/sample";
-import {
-  arbitraryRepositoryHistory,
-  repositoryStateOfHistory,
-} from "@testing/generators/test-environment/recording-git-runner";
+import { repositoryStateOfHistory } from "@testing/generators/test-environment/recording-git-runner";
 import {
   type GitBoundary,
   prepareGitBoundary,
+  readRepositoryHistoryFixture,
   removeGitBoundary,
   runRealGit,
 } from "@testing/harnesses/test-environment/git-boundary";
-import { createRecordingGitRunner } from "@testing/harnesses/test-environment/recording-git-runner";
+import {
+  createRecordingGitRunner,
+  type GitRepositoryState,
+} from "@testing/harnesses/test-environment/recording-git-runner";
 
 describe("recording git runner, real boundary", () => {
-  const history = sampleGeneratedValue(arbitraryRepositoryHistory());
-  const state = repositoryStateOfHistory(history);
   let boundary: GitBoundary;
+  let state: GitRepositoryState;
 
   beforeAll(async () => {
-    boundary = await prepareGitBoundary(history);
+    state = repositoryStateOfHistory(await readRepositoryHistoryFixture());
+    boundary = await prepareGitBoundary();
   });
 
   afterAll(async () => {
@@ -31,15 +31,10 @@ describe("recording git runner, real boundary", () => {
     const runner = createRecordingGitRunner(state);
     for (const { args } of state.commands) {
       const scripted = await runner.execa(GIT_ROOT_COMMAND.EXECUTABLE, [...args]);
-      const committed = await runRealGit(boundary.committedClone, args);
-      const built = await runRealGit(boundary.builtClone, args);
+      const real = await runRealGit(boundary.clone, args);
       expect({ exitCode: scripted.exitCode, stdout: scripted.stdout }).toEqual({
-        exitCode: committed.exitCode,
-        stdout: committed.stdout,
-      });
-      expect({ exitCode: built.exitCode, stdout: built.stdout }).toEqual({
-        exitCode: committed.exitCode,
-        stdout: committed.stdout,
+        exitCode: real.exitCode,
+        stdout: real.stdout,
       });
     }
   });

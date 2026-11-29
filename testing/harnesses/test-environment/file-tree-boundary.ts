@@ -21,10 +21,21 @@ import type { FileTreeProduct } from "@testing/generators/test-environment/in-me
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
 
 const TEMP_DIR_PREFIX = "spx-in-memory-file-tree-";
+const IN_MEMORY_SUFFIX = "-in-memory";
 
-/** Runs the callback with a fresh product directory on the real file system, removed when it returns or throws. */
-export function withFileTreeBoundaryDir<T>(callback: (productDir: string) => Promise<T>): Promise<T> {
-  return withTempDir(TEMP_DIR_PREFIX, callback);
+/** The two product directories of a boundary case: one on the real file system, one that exists only in memory. */
+export type FileTreeBoundaryDirs = {
+  readonly onDisk: string;
+  readonly inMemory: string;
+};
+
+/**
+ * Runs the callback with a fresh product directory on the real file system, removed when it returns
+ * or throws, and a product directory absent from disk for the in-memory copy, so a read that ignores
+ * the injected tree finds nothing there.
+ */
+export function withFileTreeBoundaryDirs<T>(callback: (dirs: FileTreeBoundaryDirs) => Promise<T>): Promise<T> {
+  return withTempDir(TEMP_DIR_PREFIX, (onDisk) => callback({ onDisk, inMemory: `${onDisk}${IN_MEMORY_SUFFIX}` }));
 }
 
 /** What a read of a product tree returns: its Nodes, the text of each spec, and each Node's status claim. */

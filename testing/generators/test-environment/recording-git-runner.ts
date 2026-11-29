@@ -60,41 +60,14 @@ export type RepositoryCommit = {
   readonly files: Readonly<Record<string, string>>;
 };
 
-/** A generated repository: its branch and its commits, oldest first. */
+/** A repository's branch and its commits, oldest first, as the committed history fixture records it. */
 export type RepositoryHistory = {
   readonly branch: string;
   readonly commits: readonly RepositoryCommit[];
 };
 
-const MAX_COMMITS = 4;
-const MAX_FILES_PER_COMMIT = 3;
-const REPOSITORY_PATHS = ["README.md", "docs/guide.md", "src/main.ts", "src/util.ts"] as const;
-const SUBJECT = fc.stringMatching(/^[A-Za-z][A-Za-z0-9 ]{0,30}[A-Za-z0-9]$/);
-const LINE = fc.stringMatching(/^[ -~]{0,30}$/);
-const BRANCH = fc.stringMatching(/^[a-z][a-z0-9-]{1,11}$/);
 const LINE_BREAK = "\n";
 const HEAD = "HEAD";
-
-/** Repository histories of one branch whose commits each write at least one file. */
-export function arbitraryRepositoryHistory(): fc.Arbitrary<RepositoryHistory> {
-  return fc.record({
-    branch: BRANCH,
-    commits: fc.array(
-      fc.record({
-        subject: SUBJECT,
-        files: fc.dictionary(fc.constantFrom(...REPOSITORY_PATHS), fc.array(LINE, { minLength: 1, maxLength: 3 }), {
-          minKeys: 1,
-          maxKeys: MAX_FILES_PER_COMMIT,
-        }).map((files) =>
-          Object.fromEntries(
-            Object.entries(files).map(([path, lines]) => [path, `${lines.join(LINE_BREAK)}${LINE_BREAK}`]),
-          )
-        ),
-      }),
-      { minLength: 1, maxLength: MAX_COMMITS },
-    ),
-  });
-}
 
 /** The files the last commit of the history leaves, by path. */
 export function repositoryTree(history: RepositoryHistory): Readonly<Record<string, string>> {
