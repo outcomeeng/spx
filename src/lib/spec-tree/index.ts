@@ -401,9 +401,17 @@ export type FilesystemSpecTreeSourceOptions = {
   /** Reads the product's methodology declaration; the production resolver reads the product configuration. */
   readonly resolveMethodology?: SpecTreeMethodologyResolver;
   readonly includePath?: SpecTreePathInclusionPredicate;
-  /** The file tree the source reads; the real file system when absent. */
+  /**
+   * The file tree the source reads; the real file system when absent. An injected tree needs
+   * `selection` or `resolveMethodology` too, since the default resolver reads the product
+   * configuration from the real file system.
+   */
   readonly files?: FileTree;
 };
+
+/** The refusal of a filesystem source given a file tree and no way to select its grammar off the real file system. */
+export const SPEC_TREE_FILES_WITHOUT_SELECTION_ERROR =
+  "createFilesystemSpecTreeSource: an injected `files` tree needs `selection` or `resolveMethodology`, because the default resolver reads the product configuration from the real file system";
 
 export type SpecTreeRecognitionOptions = {
   readonly registry?: SpecTreeRegistry;
@@ -527,6 +535,9 @@ export function getKindDefinition<K extends keyof SpecTreeRegistry>(
 }
 
 export function createFilesystemSpecTreeSource(options: FilesystemSpecTreeSourceOptions): SpecTreeSource {
+  if (options.files !== undefined && options.selection === undefined && options.resolveMethodology === undefined) {
+    throw new Error(SPEC_TREE_FILES_WITHOUT_SELECTION_ERROR);
+  }
   const registry = options.registry ?? KIND_REGISTRY;
   const includePath = options.includePath ?? includeEverySpecTreePath;
   const files = options.files ?? nodeFileTree;
