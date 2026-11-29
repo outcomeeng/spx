@@ -1,5 +1,3 @@
-import type { Dirent } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { parse as parseYaml } from "yaml";
@@ -7,6 +5,7 @@ import { parse as parseYaml } from "yaml";
 import { resolveMethodologyConfig, resolveMethodologyConfigFromReadResult } from "@/config/methodology-resolution";
 import { detectProductConfigFile } from "@/config/product-file";
 import type { Result } from "@/config/types";
+import { type FileTree, type FileTreeEntry, nodeFileTree } from "@/lib/file-system/file-tree";
 
 import type {
   DecisionKind,
@@ -402,6 +401,8 @@ export type FilesystemSpecTreeSourceOptions = {
   /** Reads the product's methodology declaration; the production resolver reads the product configuration. */
   readonly resolveMethodology?: SpecTreeMethodologyResolver;
   readonly includePath?: SpecTreePathInclusionPredicate;
+  /** The file tree the source reads; the real file system when absent. */
+  readonly files?: FileTree;
 };
 
 export type SpecTreeRecognitionOptions = {
@@ -512,7 +513,6 @@ const SPEC_TREE_PATH_SEPARATOR = SPEC_TREE_GRAMMAR.PATH_SEPARATOR;
 const SPEC_TREE_ORDER_SEPARATOR = SPEC_TREE_GRAMMAR.ORDER.SEPARATOR;
 const SPEC_TREE_ORDER_SEGMENT_SEPARATOR = SPEC_TREE_GRAMMAR.ORDER.SEGMENT_SEPARATOR;
 const SPEC_TREE_ORDER_SEGMENT_RADIX = 10;
-const SPEC_TREE_TEXT_ENCODING = "utf8";
 const SPEC_TREE_EMPTY_RELATIVE_PATH = "";
 const SPEC_TREE_MIN_EVIDENCE_PATH_SEGMENTS = 2;
 const EVIDENCE_CORE_BASE_SEGMENT_COUNT = 3;
@@ -529,6 +529,7 @@ export function getKindDefinition<K extends keyof SpecTreeRegistry>(
 export function createFilesystemSpecTreeSource(options: FilesystemSpecTreeSourceOptions): SpecTreeSource {
   const registry = options.registry ?? KIND_REGISTRY;
   const includePath = options.includePath ?? includeEverySpecTreePath;
+  const files = options.files ?? nodeFileTree;
   let selection: Promise<SpecTreeGrammarSelection> | undefined;
   const resolveSelection = (): Promise<SpecTreeGrammarSelection> => {
     selection ??= selectGrammarForSource(options);
@@ -536,12 +537,12 @@ export function createFilesystemSpecTreeSource(options: FilesystemSpecTreeSource
   };
 
   return {
-    entries: () => readFilesystemSourceEntries(options.productDir, registry, resolveSelection, includePath),
+    entries: () => readFilesystemSourceEntries(options.productDir, registry, resolveSelection, includePath, files),
     async readText(ref: SpecTreeSourceRef): Promise<string> {
       if (ref.path === undefined) {
         throw new Error("Filesystem source refs require a path");
       }
-      return readFile(join(options.productDir, ref.path), SPEC_TREE_TEXT_ENCODING);
+      return files.readText(join(options.productDir, ref.path));
     },
     linkGrammar: async () => specTreeLinkGrammar(await resolveSelection(), registry),
     grammarSelection: resolveSelection,
@@ -1365,6 +1366,7 @@ async function* readFilesystemSourceEntries(
   registry: SpecTreeRegistry,
   resolveSelection: () => Promise<SpecTreeGrammarSelection>,
   includePath: SpecTreePathInclusionPredicate,
+  files: FileTree,
 ): AsyncIterable<SpecTreeSourceEntry> {
   const selection = await resolveSelection();
   yield* walkFilesystemDirectory({
@@ -1373,6 +1375,7 @@ async function* readFilesystemSourceEntries(
     registry,
     selection,
     includePath,
+    files,
   });
 }
 
@@ -1382,13 +1385,14 @@ type FilesystemWalkContext = {
   readonly registry: SpecTreeRegistry;
   readonly selection: SpecTreeGrammarSelection;
   readonly includePath: SpecTreePathInclusionPredicate;
+  readonly files: FileTree;
   readonly parentId?: string;
 };
 
 async function* walkFilesystemDirectory(context: FilesystemWalkContext): AsyncIterable<SpecTreeSourceEntry> {
   let entries;
   try {
-    entries = await readdir(context.absolutePath, { withFileTypes: true });
+    entries = await context.files.readDirectory(context.absolutePath);
   } catch (error) {
     if (isFileNotFound(error)) return;
     throw error;
@@ -1403,11 +1407,11 @@ async function* walkFilesystemDirectory(context: FilesystemWalkContext): AsyncIt
     const recordType = filesystemRecordType(entry);
     if (recordType === undefined) continue;
 
-    const declaredKind = entry.isFile()
+    const declaredKind = entry.isFile
       ? await readSpecTreeDeclaredRootKind({
         relativePath,
         selection: context.selection,
-        readText: () => readFile(join(context.absolutePath, entry.name), SPEC_TREE_TEXT_ENCODING),
+        readText: () => context.files.readText(join(context.absolutePath, entry.name)),
       })
       : undefined;
     const sourceEntry = recognizeSpecTreeFilesystemEntry(
@@ -1420,13 +1424,14 @@ async function* walkFilesystemDirectory(context: FilesystemWalkContext): AsyncIt
     );
     if (sourceEntry !== null) yield sourceEntry;
 
-    if (entry.isDirectory() && shouldDescendIntoDirectory(sourceEntry)) {
+    if (entry.isDirectory && shouldDescendIntoDirectory(sourceEntry)) {
       yield* walkFilesystemDirectory({
         absolutePath: join(context.absolutePath, entry.name),
         relativePath,
         registry: context.registry,
         selection: context.selection,
         includePath: context.includePath,
+        files: context.files,
         parentId: childParentId(context, sourceEntry),
       });
     }
@@ -1491,9 +1496,9 @@ export async function readSpecTreeDeclaredRootKind(input: {
   return typeof kind === "string" ? kind : undefined;
 }
 
-function filesystemRecordType(entry: Dirent): SpecTreeFilesystemRecord["type"] | undefined {
-  if (entry.isDirectory()) return SPEC_TREE_FILESYSTEM_RECORD_TYPE.DIRECTORY;
-  if (entry.isFile()) return SPEC_TREE_FILESYSTEM_RECORD_TYPE.FILE;
+function filesystemRecordType(entry: FileTreeEntry): SpecTreeFilesystemRecord["type"] | undefined {
+  if (entry.isDirectory) return SPEC_TREE_FILESYSTEM_RECORD_TYPE.DIRECTORY;
+  if (entry.isFile) return SPEC_TREE_FILESYSTEM_RECORD_TYPE.FILE;
   return undefined;
 }
 
