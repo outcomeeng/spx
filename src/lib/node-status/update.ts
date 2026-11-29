@@ -1,7 +1,5 @@
-import { rm } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-
-import { type FileTree, nodeFileTree } from "@/lib/file-system/file-tree";
 
 import { defaultGitDependencies, type GitDependencies } from "@/lib/git/root";
 import {
@@ -68,12 +66,11 @@ export interface UpdateNodeStatusOptions {
    * directory is written, so non-git fixtures see every node.
    */
   readonly gitDependencies?: GitDependencies;
-  /** The file tree claims are read from and written to; the real file system when absent. */
-  readonly files?: FileTree;
   /** The dependency lockfile names an Agentic result's pin strips; the command edge collects them from the registry. */
   readonly lockfileNames?: readonly string[];
 }
 
+const NODE_STATUS_TEXT_ENCODING = "utf8";
 const NO_COMMITTED_RESULTS: NodeStatusClaimVerification = {};
 
 /**
@@ -81,7 +78,7 @@ const NO_COMMITTED_RESULTS: NodeStatusClaimVerification = {};
  * to a co-located `spx.status.json`. This is the only path that writes the file.
  */
 export async function updateNodeStatus(options: UpdateNodeStatusOptions): Promise<void> {
-  const { productDir, resolveOutcome, gitDependencies = defaultGitDependencies, files = nodeFileTree } = options;
+  const { productDir, resolveOutcome, gitDependencies = defaultGitDependencies } = options;
   const claimShape = await declaredNodeStatusClaimShape(productDir);
   const liveStatusPaths = new Set<string>();
 
@@ -89,7 +86,7 @@ export async function updateNodeStatus(options: UpdateNodeStatusOptions): Promis
     for (const { nodeId, claim } of await foldTrackedNodeClaims(options)) {
       const statusPath = nodeStatusPath(productDir, nodeId);
       liveStatusPaths.add(statusPath);
-      await writeText(statusPath, serializeNodeStatusClaim(claim), files);
+      await writeText(statusPath, serializeNodeStatusClaim(claim));
     }
     await removeStaleNodeStatusFiles(productDir, liveStatusPaths);
     return;
@@ -107,7 +104,7 @@ export async function updateNodeStatus(options: UpdateNodeStatusOptions): Promis
     }
     const evidence = evidenceByNode.get(node.id) ?? [];
     const statusPath = nodeStatusPath(productDir, node.id);
-    const committed = readNodeStatus(dirname(statusPath), files);
+    const committed = readNodeStatus(dirname(statusPath));
     liveStatusPaths.add(statusPath);
     const verification = await resolveVerification(node, {
       evidence,
@@ -119,7 +116,7 @@ export async function updateNodeStatus(options: UpdateNodeStatusOptions): Promis
           : undefined,
       ),
     });
-    await writeNodeStatus(statusPath, verification, files);
+    await writeNodeStatus(statusPath, verification);
   }
 
   await removeStaleNodeStatusFiles(productDir, liveStatusPaths);
@@ -186,7 +183,7 @@ async function foldTrackedNodeClaims(options: UpdateNodeStatusOptions): Promise<
       continue;
     }
     const evidence = evidenceByNode.get(node.id) ?? [];
-    const read = readNodeStatus(dirname(nodeStatusPath(productDir, node.id)), options.files);
+    const read = readNodeStatus(dirname(nodeStatusPath(productDir, node.id)));
     const committed = read?.shape === NODE_STATUS_CLAIM_SHAPE.CURRENT ? read.claim : undefined;
     const claim = await foldNodeClaim({
       ...claimFoldContext,
@@ -282,19 +279,19 @@ function evidencePath(entry: SpecTreeEvidenceSourceEntry): string {
 async function writeNodeStatus(
   filePath: string,
   verification: NodeStatusVerification,
-  files: FileTree,
 ): Promise<void> {
-  await writeText(filePath, serializeNodeStatus(createNodeStatusFile(verification)), files);
+  await writeText(filePath, serializeNodeStatus(createNodeStatusFile(verification)));
 }
 
-async function writeText(filePath: string, content: string, files: FileTree): Promise<void> {
-  if (await readExistingText(filePath, files) === content) return;
-  await files.writeText(filePath, content);
+async function writeText(filePath: string, content: string): Promise<void> {
+  if (await readExistingText(filePath) === content) return;
+  await mkdir(dirname(filePath), { recursive: true });
+  await writeFile(filePath, content, NODE_STATUS_TEXT_ENCODING);
 }
 
-async function readExistingText(filePath: string, files: FileTree): Promise<string | undefined> {
+async function readExistingText(filePath: string): Promise<string | undefined> {
   try {
-    return await files.readText(filePath);
+    return await readFile(filePath, NODE_STATUS_TEXT_ENCODING);
   } catch (error) {
     if (hasErrorCode(error, ERROR_CODE_NOT_FOUND)) return undefined;
     throw error;
