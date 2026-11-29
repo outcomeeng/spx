@@ -25,6 +25,7 @@ Precedence order: Operator > this guide > methodology > Decision Records > specs
 - **Commit before another reads.** Commit your exact current version through `/commit-changes` before another session or person reads it for collaboration or verification.
 - **No agent identity.** Never include agent or model names in branch names, commit messages, pull requests, review comments, or authorship markers in product files. Describe the work, never who performed it. Keep exact paths, package and tool names, and quoted command output as written. Guidance that documents an agent's behavior may name the agent.
 - **No quoting the Operator.** Never quote the Operator's words in any artifact, commit, comment, mail, or report.
+- **Change selection.** Never edit, comment on, claim, release, close, refine, audit, or re-check a Change whose Lifecycle is still Submitted, which no one has decided to work on. When such a Change bears on your work, name its number and leave it as it is.
 - **Stop.** Stop only to hand off, to answer an Operator question, or to wait for an answer you cannot settle yourself. Do all the work you can do without an answer first. Then ask, or report what blocks you.
 
 ## Skills
@@ -48,7 +49,7 @@ Every other skill is incompatible with methodology 4.0 unless your Product's par
 - Treat a Node as Passing in any Product whose part says no Node is Passing once both of these hold on the default branch: all of its Tests pass in CI, and the Advisor has sealed all of its Audits `approved`. That satisfies every methodology rule that requires a Passing Node.
 - Treat a 3.x kind such as `.enabler` as an output Node in any tree migrating from 3.2. Keep 3.x spec file names as they are until the tree refactor renames them.
 - Expect no Audit Files, because `spx` does not write them yet. CI validates each Audit entry in `spx.status.json` by its pin without an Audit File.
-- Give a Changeset's Evidence Audit to each Node whose spec or tests the Changeset edits, and to each Node whose linked tests reach the implementation it changes. A Node the Changeset touches only through a Decision Record takes no Evidence Audit; Review judges that record's Audit rules. This scope holds until the repository commits its status claims.
+- Give a Changeset's Evidence Audit only to each Implementation-Malleable Node whose spec or tests the Changeset edits, and to each Implementation-Malleable Node whose linked tests reach the implementation it changes. A Node the Changeset touches only through a Decision Record takes no Evidence Audit; Review judges that record's Audit rules. This scope holds until the repository commits its status claims.
 
 ## Asking
 
@@ -87,6 +88,7 @@ spx is a TypeScript (ESM) CLI: tsup builds it, Vitest tests it, and Commander.js
 
 - Migrating from 3.2.
 - Status claims are committed: each Node directory holds its `spx.status.json`. `spec status --update` (`src/lib/node-status/update.ts`) is its only writer. Never type an outcome into a claim.
+- spx commits its status claims, so the base's narrowed Evidence Audit scope does not apply here. Give the Evidence Audit to every Node methodology names.
 - `spx/EXCLUDE` skips markdown validation of a listed Node's own spec, and `spec status --update` writes every outcome of a listed Node as `not-run`. Removing an entry therefore needs a fresh projection of that Node's claim.
 - Running `spx` on its own repository (CI, `publish.yml`, `pnpm run validate`, `spx test`) is self-application, not a Product Tree dependency edge. Never encode self-application in an Index, or a domain would depend on itself through publishing.
 - Tests sit beside their spec in `spx/**/tests/`, never in `tests/`. A test file is named `{subject}.{evidence}.l{1|2|3}.test.ts`, with `{evidence}` one of `scenario`, `mapping`, `conformance`, `property` or `compliance`. `spx/local/typescript-tests.md` holds this Product's test rules.
