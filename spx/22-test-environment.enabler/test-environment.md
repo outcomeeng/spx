@@ -48,7 +48,7 @@ CAN construct real filesystem fixtures without hand-written directory trees, man
 
 ## Test.Compliance: level 1
 
-- [level-1-in-memory](tests/level-1-in-memory.compliance.l1.test.ts): NEVER: a test file whose name carries level `l1` imports, directly or through a module under `testing/` it imports transitively, `node:fs`, `node:child_process`, `execa`, a git runner that starts a process, or the built CLI; the lint rule rejects one violating fixture for each of these and accepts a level-1 file that imports only in-memory collaborators.
+- [level-1-in-memory](tests/level-one-in-memory.compliance.l1.test.ts): NEVER: a test file whose name carries level `l1` imports, directly or through a module under `testing/` it imports transitively, `node:fs`, `node:child_process`, `execa`, a git runner that starts a process, or the built CLI; the lint rule rejects one violating fixture for each of these and accepts a level-1 file that imports only in-memory collaborators.
 
 ## Audit: environment construction
 
