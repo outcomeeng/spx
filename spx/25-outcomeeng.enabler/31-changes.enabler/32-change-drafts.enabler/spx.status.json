@@ -5,7 +5,7 @@
     "test": {
       "tests/drafts.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "210406e8fc6065252cc95258de627eef647dda7b",
+        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
         "read": [
           "pnpm-lock.yaml",
           "spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler/change-drafts.md",
@@ -258,6 +258,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/commit-files.ts",
@@ -393,7 +394,7 @@
       },
       "tests/drafts.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "210406e8fc6065252cc95258de627eef647dda7b",
+        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
         "read": [
           "pnpm-lock.yaml",
           "spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler/change-drafts.md",
@@ -646,6 +647,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/commit-files.ts",
@@ -930,25 +932,17 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "985f4adab541c7fbd3d1ca0c6c2987cb1fa9d3ba",
+        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
         "read": [
           "spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler/change-drafts.md",
           "spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler/tests/drafts.compliance.l1.test.ts",
-          "spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler/tests/drafts.property.l1.test.ts",
-          "src/domains/test/changed-set-planning.ts",
-          "src/domains/verification-exec/scope.ts",
-          "src/lib/node-status/claim-state.ts",
-          "src/lib/node-status/link-format.ts",
-          "src/lib/node-status/provider.ts",
-          "src/lib/node-status/spec-declaration.ts",
-          "src/lib/spec-tree/index.ts",
-          "src/lib/test-targeting/index.ts"
+          "spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler/tests/drafts.property.l1.test.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-23_02-09-10-340-dc629126a869"
+        "run": "2026-11-29_20-32-16-743-3b89e5334e14"
       }
     }
   }

@@ -5,7 +5,7 @@
     "test": {
       "tests/agent-identification.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.enabler/harness-environment.md",
@@ -51,6 +51,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",
@@ -104,7 +105,7 @@
       },
       "tests/agent-names.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "210406e8fc6065252cc95258de627eef647dda7b",
+        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.enabler/harness-environment.md",
@@ -376,6 +377,7 @@
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
           "src/lib/file-inclusion/types.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/normalizePath.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
@@ -539,7 +541,7 @@
       },
       "tests/agent-registry.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
+        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.enabler/harness-environment.md",
@@ -585,6 +587,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",
@@ -640,7 +643,7 @@
       },
       "tests/harness-environment-descriptor.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3063dcb1ec2d97c1f3bb4d12006e8ff7ca439c6",
+        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.enabler/harness-environment.md",
@@ -678,6 +681,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -751,7 +755,7 @@
       },
       "tests/harness-environment-descriptor.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3063dcb1ec2d97c1f3bb4d12006e8ff7ca439c6",
+        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.enabler/harness-environment.md",
@@ -788,6 +792,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -956,29 +961,20 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "985f4adab541c7fbd3d1ca0c6c2987cb1fa9d3ba",
+        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
         "read": [
           "spx/33-harness-environment.enabler/harness-environment.md",
           "spx/33-harness-environment.enabler/tests/agent-identification.mapping.l1.test.ts",
           "spx/33-harness-environment.enabler/tests/agent-names.compliance.l1.test.ts",
           "spx/33-harness-environment.enabler/tests/agent-registry.compliance.l1.test.ts",
           "spx/33-harness-environment.enabler/tests/harness-environment-descriptor.compliance.l1.test.ts",
-          "spx/33-harness-environment.enabler/tests/harness-environment-descriptor.mapping.l1.test.ts",
-          "src/domains/test/changed-set-planning.ts",
-          "src/domains/verification-exec/scope.ts",
-          "src/lib/node-status/claim-state.ts",
-          "src/lib/node-status/link-format.ts",
-          "src/lib/node-status/provider.ts",
-          "src/lib/node-status/spec-declaration.ts",
-          "src/lib/spec-tree/index.ts",
-          "src/lib/test-targeting/index.ts",
-          "testing/generators/literal/snippets.ts"
+          "spx/33-harness-environment.enabler/tests/harness-environment-descriptor.mapping.l1.test.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-23_02-10-58-514-d93e48078c24"
+        "run": "2026-11-29_20-35-09-205-fabb28dcf4d7"
       }
     }
   }
