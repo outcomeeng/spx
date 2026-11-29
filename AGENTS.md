@@ -48,6 +48,7 @@ Every other skill is incompatible with methodology 4.0 unless your Product's par
 - Treat a Node as Passing in any Product whose part says no Node is Passing once both of these hold on the default branch: all of its Tests pass in CI, and the Advisor has sealed all of its Audits `approved`. That satisfies every methodology rule that requires a Passing Node.
 - Treat a 3.x kind such as `.enabler` as an output Node in any tree migrating from 3.2. Keep 3.x spec file names as they are until the tree refactor renames them.
 - Expect no Audit Files, because `spx` does not write them yet. CI validates each Audit entry in `spx.status.json` by its pin without an Audit File.
+- Give a Changeset's Evidence Audit to each Node whose spec or tests the Changeset edits, and to each Node whose linked tests reach the implementation it changes. A Node the Changeset touches only through a Decision Record takes no Evidence Audit; Review judges that record's Audit rules. This scope holds until the repository commits its status claims.
 
 ## Asking
 
