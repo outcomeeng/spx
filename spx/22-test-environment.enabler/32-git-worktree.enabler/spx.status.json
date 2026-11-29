@@ -1,96 +1,22 @@
 {
-  "state": "passing",
+  "state": "specified",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/helpers.scenario.l1.test.ts": {
-        "verdict": "passed",
-        "commit": "f47aea0b61cc63fe63110f8bf6693ba808c84cd5",
-        "read": [
-          "pnpm-lock.yaml",
-          "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
-          "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/helpers.scenario.l1.test.ts",
-          "src/lib/git/environment.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
-          "testing/generators/git-name/git-name.ts",
-          "testing/generators/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/with-temp-dir.ts"
-        ]
+        "verdict": "not-run"
       },
       "tests/ignore-sources.mapping.l1.test.ts": {
-        "verdict": "passed",
-        "commit": "f47aea0b61cc63fe63110f8bf6693ba808c84cd5",
-        "read": [
-          "pnpm-lock.yaml",
-          "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
-          "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/ignore-sources.mapping.l1.test.ts",
-          "src/lib/git/environment.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
-          "testing/generators/git-name/git-name.ts",
-          "testing/generators/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/with-temp-dir.ts"
-        ]
+        "verdict": "not-run"
       },
       "tests/lifecycle.scenario.l1.test.ts": {
-        "verdict": "passed",
-        "commit": "f47aea0b61cc63fe63110f8bf6693ba808c84cd5",
-        "read": [
-          "pnpm-lock.yaml",
-          "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
-          "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/lifecycle.scenario.l1.test.ts",
-          "src/lib/git/environment.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
-          "testing/generators/git-name/git-name.ts",
-          "testing/generators/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/process-env/process-env.ts",
-          "testing/harnesses/with-temp-dir.ts"
-        ]
+        "verdict": "not-run"
       },
       "tests/process-env.scenario.l1.test.ts": {
-        "verdict": "passed",
-        "commit": "f4c5b4848068664489d68cef16d0c243cb163809",
-        "read": [
-          "pnpm-lock.yaml",
-          "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
-          "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/process-env.scenario.l1.test.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
-          "testing/generators/git-name/git-name.ts",
-          "testing/generators/git-worktree/git-worktree.ts",
-          "testing/harnesses/process-env/process-env.ts"
-        ]
+        "verdict": "not-run"
       },
       "tests/safety.compliance.l1.test.ts": {
-        "verdict": "passed",
-        "commit": "f47aea0b61cc63fe63110f8bf6693ba808c84cd5",
-        "read": [
-          "pnpm-lock.yaml",
-          "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
-          "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/safety.compliance.l1.test.ts",
-          "src/lib/git/environment.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
-          "testing/generators/git-name/git-name.ts",
-          "testing/generators/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/process-env/process-env.ts",
-          "testing/harnesses/with-temp-dir.ts"
-        ]
+        "verdict": "not-run"
       }
     },
     "audit": {

@@ -1,88 +1,16 @@
 {
-  "state": "passing",
+  "state": "specified",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/spawn-fixture-harness.property.l1.test.ts": {
-        "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
-        "read": [
-          "pnpm-lock.yaml",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.property.l1.test.ts",
-          "src/lib/process-lifecycle/exit-codes.ts",
-          "src/lib/process-lifecycle/foreground-handoff.ts",
-          "src/lib/process-lifecycle/guarded-supervision.ts",
-          "src/lib/process-lifecycle/handlers.ts",
-          "src/lib/process-lifecycle/index.ts",
-          "src/lib/process-lifecycle/install.ts",
-          "src/lib/process-lifecycle/managed-subprocess.ts",
-          "src/lib/process-lifecycle/registry.ts",
-          "src/lib/process-lifecycle/runner.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
-          "testing/generators/process-lifecycle/spawn-fixture.ts",
-          "testing/generators/sample.ts",
-          "testing/harnesses/process-lifecycle/spawn-fixture-scenarios.ts",
-          "testing/harnesses/process-lifecycle/spawn-fixture.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/with-temp-dir.ts"
-        ]
+        "verdict": "not-run"
       },
       "tests/spawn-fixture-harness.scenario.l1.test.ts": {
-        "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
-        "read": [
-          "pnpm-lock.yaml",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.scenario.l1.test.ts",
-          "src/lib/process-lifecycle/exit-codes.ts",
-          "src/lib/process-lifecycle/foreground-handoff.ts",
-          "src/lib/process-lifecycle/guarded-supervision.ts",
-          "src/lib/process-lifecycle/handlers.ts",
-          "src/lib/process-lifecycle/index.ts",
-          "src/lib/process-lifecycle/install.ts",
-          "src/lib/process-lifecycle/managed-subprocess.ts",
-          "src/lib/process-lifecycle/registry.ts",
-          "src/lib/process-lifecycle/runner.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
-          "testing/generators/process-lifecycle/spawn-fixture.ts",
-          "testing/generators/sample.ts",
-          "testing/harnesses/process-lifecycle/spawn-fixture-scenarios.ts",
-          "testing/harnesses/process-lifecycle/spawn-fixture.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/with-temp-dir.ts"
-        ]
+        "verdict": "not-run"
       },
       "tests/spawn-fixture-marker.scenario.l1.test.ts": {
-        "verdict": "passed",
-        "commit": "1edf8f37b403cc147208f8ce3daf26091d759e91",
-        "read": [
-          "pnpm-lock.yaml",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-marker.scenario.l1.test.ts",
-          "src/lib/process-lifecycle/exit-codes.ts",
-          "src/lib/process-lifecycle/foreground-handoff.ts",
-          "src/lib/process-lifecycle/guarded-supervision.ts",
-          "src/lib/process-lifecycle/handlers.ts",
-          "src/lib/process-lifecycle/index.ts",
-          "src/lib/process-lifecycle/install.ts",
-          "src/lib/process-lifecycle/managed-subprocess.ts",
-          "src/lib/process-lifecycle/registry.ts",
-          "src/lib/process-lifecycle/runner.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
-          "testing/generators/process-lifecycle/spawn-fixture.ts",
-          "testing/generators/sample.ts",
-          "testing/harnesses/process-lifecycle/spawn-fixture-scenarios.ts",
-          "testing/harnesses/process-lifecycle/spawn-fixture.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/with-temp-dir.ts"
-        ]
+        "verdict": "not-run"
       }
     },
     "audit": {
