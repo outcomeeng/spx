@@ -5,7 +5,7 @@
     "test": {
       "tests/changed-set-planning.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/95-changed-set-planning.enabler/changed-set-planning.md",
@@ -128,7 +128,7 @@
       },
       "tests/changed-set-planning.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/95-changed-set-planning.enabler/changed-set-planning.md",
@@ -250,7 +250,7 @@
       },
       "tests/changed-set-planning.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
+        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/95-changed-set-planning.enabler/changed-set-planning.md",
