@@ -1,10 +1,50 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/ts-snippet-generators.property.l1.test.ts": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "read": [
+          "pnpm-lock.yaml",
+          "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/45-ts-snippet-generators.enabler/tests/ts-snippet-generators.property.l1.test.ts",
+          "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/45-ts-snippet-generators.enabler/ts-snippet-generators.md",
+          "src/config/primitives/path-filter.ts",
+          "src/domains/spec/fixture-writer-methods.ts",
+          "src/lib/config/cwd.ts",
+          "src/lib/executable-on-path.ts",
+          "src/lib/file-inclusion/adapters/eslint.ts",
+          "src/lib/file-inclusion/adapters/index.ts",
+          "src/lib/file-inclusion/adapters/knip.ts",
+          "src/lib/file-inclusion/adapters/markdownlint.ts",
+          "src/lib/file-inclusion/adapters/pytest.ts",
+          "src/lib/file-inclusion/adapters/tsc.ts",
+          "src/lib/file-inclusion/adapters/vitest.ts",
+          "src/lib/file-inclusion/config.ts",
+          "src/lib/file-inclusion/ignore-source.ts",
+          "src/lib/file-inclusion/layer-sequence.ts",
+          "src/lib/file-inclusion/pipeline.ts",
+          "src/lib/file-inclusion/predicates/domain-path-filter.ts",
+          "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/git/environment.ts",
+          "src/lib/git/root.ts",
+          "src/lib/sanitize-cli-argument.ts",
+          "src/lib/state-store/index.ts",
+          "src/lib/terminal-text/terminal-text.ts",
+          "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "src/validation/config/path-filter.ts",
+          "src/validation/config/scope.ts",
+          "src/validation/literal/config.ts",
+          "src/validation/literal/detector.ts",
+          "src/validation/literal/index.ts",
+          "src/validation/literal/walker.ts",
+          "testing/generators/literal/snippets.ts",
+          "testing/harnesses/property/property.ts"
+        ]
       }
     },
     "audit": {

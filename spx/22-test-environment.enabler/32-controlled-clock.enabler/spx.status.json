@@ -1,10 +1,22 @@
 {
-  "state": "failing",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/controlled-clock.property.l1.test.ts": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "read": [
+          "pnpm-lock.yaml",
+          "spx/22-test-environment.enabler/32-controlled-clock.enabler/controlled-clock.md",
+          "spx/22-test-environment.enabler/32-controlled-clock.enabler/tests/controlled-clock.property.l1.test.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "testing/generators/test-environment/controlled-clock.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/test-environment/controlled-clock.ts"
+        ]
       }
     },
     "evidence": {

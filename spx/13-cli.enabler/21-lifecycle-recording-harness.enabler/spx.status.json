@@ -1,13 +1,54 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/lifecycle-recording-harness.property.l1.test.ts": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "read": [
+          "pnpm-lock.yaml",
+          "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/lifecycle-recording-harness.md",
+          "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/tests/lifecycle-recording-harness.property.l1.test.ts",
+          "src/lib/process-lifecycle/exit-codes.ts",
+          "src/lib/process-lifecycle/foreground-handoff.ts",
+          "src/lib/process-lifecycle/guarded-supervision.ts",
+          "src/lib/process-lifecycle/handlers.ts",
+          "src/lib/process-lifecycle/index.ts",
+          "src/lib/process-lifecycle/install.ts",
+          "src/lib/process-lifecycle/managed-subprocess.ts",
+          "src/lib/process-lifecycle/registry.ts",
+          "src/lib/process-lifecycle/runner.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "testing/generators/process-lifecycle/lifecycle.ts",
+          "testing/harnesses/process-lifecycle/lifecycle.ts",
+          "testing/harnesses/property/property.ts"
+        ]
       },
       "tests/lifecycle-recording-harness.scenario.l1.test.ts": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "read": [
+          "pnpm-lock.yaml",
+          "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/lifecycle-recording-harness.md",
+          "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/tests/lifecycle-recording-harness.scenario.l1.test.ts",
+          "src/lib/process-lifecycle/exit-codes.ts",
+          "src/lib/process-lifecycle/foreground-handoff.ts",
+          "src/lib/process-lifecycle/guarded-supervision.ts",
+          "src/lib/process-lifecycle/handlers.ts",
+          "src/lib/process-lifecycle/index.ts",
+          "src/lib/process-lifecycle/install.ts",
+          "src/lib/process-lifecycle/managed-subprocess.ts",
+          "src/lib/process-lifecycle/registry.ts",
+          "src/lib/process-lifecycle/runner.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "testing/generators/process-lifecycle/lifecycle.ts",
+          "testing/harnesses/process-lifecycle/lifecycle.ts"
+        ]
       }
     },
     "audit": {

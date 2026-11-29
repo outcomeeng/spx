@@ -1,13 +1,42 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/validation-subprocess-harness.property.l1.test.ts": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "read": [
+          "pnpm-lock.yaml",
+          "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/tests/validation-subprocess-harness.property.l1.test.ts",
+          "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/validation-subprocess-harness.md",
+          "src/commands/validation/messages.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "src/validation/steps/subprocess-output.ts",
+          "testing/generators/sample.ts",
+          "testing/generators/validation/subprocess.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/validation/subprocess.ts"
+        ]
       },
       "tests/validation-subprocess-harness.scenario.l1.test.ts": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "read": [
+          "pnpm-lock.yaml",
+          "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/tests/validation-subprocess-harness.scenario.l1.test.ts",
+          "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/validation-subprocess-harness.md",
+          "src/commands/validation/messages.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "src/validation/steps/subprocess-output.ts",
+          "testing/generators/sample.ts",
+          "testing/generators/validation/subprocess.ts",
+          "testing/harnesses/validation/subprocess.ts"
+        ]
       }
     },
     "audit": {
