@@ -54,6 +54,7 @@ export const EVIDENCE_ASSERTION_FORM = {
   EVAL_LINK: "eval-link",
   PROBE_LINK: "probe-link",
   AUDIT_SLUG: "audit-slug",
+  AUDIT_LINK: "audit-link",
   AUDIT_PATHLESS: "audit-pathless",
   AUDIT_LEGACY: "audit-legacy",
   UNTAGGED: "untagged",
@@ -62,6 +63,9 @@ export const EVIDENCE_ASSERTION_FORM = {
 export type EvidenceAssertionForm = (typeof EVIDENCE_ASSERTION_FORM)[keyof typeof EVIDENCE_ASSERTION_FORM];
 
 const ALL_ASSERTION_FORMS: readonly EvidenceAssertionForm[] = Object.values(EVIDENCE_ASSERTION_FORM);
+
+/** The directory, stated by the methodology's tag table, in which an `audit` link names its rule file. */
+const AUDIT_RULE_FILE_DIRECTORY = "audits/";
 
 /** The verification type each evidence link text declares, stated by the methodology's tag table. */
 const LINK_FORM_ORACLE = [
@@ -268,6 +272,17 @@ function assertionOfForm(
     case EVIDENCE_ASSERTION_FORM.AUDIT_SLUG:
       return {
         line: assertionLine(text, `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}${SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR}${slug}]`),
+        reference: {
+          verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
+          key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.SLUG, slug },
+        },
+        linkPath: undefined,
+        slug,
+        text,
+      };
+    case EVIDENCE_ASSERTION_FORM.AUDIT_LINK:
+      return {
+        line: assertionLine(text, `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}](${AUDIT_RULE_FILE_DIRECTORY}${slug}.md)`),
         reference: {
           verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
           key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.SLUG, slug },

@@ -1,6 +1,7 @@
 import { SPEC_TREE_METHODOLOGY_LINE, type SpecTreeMethodologyLine } from "./config";
 import type { SpecTreeGrammarSelection } from "./grammar-selection";
 import {
+  isSpecTreeSlug,
   readLineLeadingSlug,
   SPEC_TREE_GROUP_TYPE,
   SPEC_TREE_LEADING_SLUG_FORM,
@@ -77,9 +78,14 @@ const VERIFICATION_TYPE_OF_LINK_TEXT: Readonly<Record<SpecTreeEvidenceLinkText, 
 const LINK_TAG_GROUP = {
   TEXT: "linkText",
   HREF: "href",
+  AUDIT_HREF: "auditHref",
   AUDIT_TEXT: "auditText",
   SLUG: "slug",
 } as const;
+
+/** The directory an `audit` link names its rule file in, and that file's extension. */
+const AUDIT_LINK_DIRECTORY = "audits/";
+const AUDIT_LINK_EXTENSION = ".md";
 
 function escapeRegExp(value: string): string {
   return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
@@ -90,14 +96,15 @@ function alternation(values: readonly string[]): string {
 }
 
 /**
- * An evidence tag inside an assertion line: a link whose text names an evidence type, or an audit
- * tag with an optional rule slug that no link target follows. Code-span content is excluded
- * before matching.
+ * An evidence tag inside an assertion line: a link whose text names an evidence type, an `audit`
+ * link to its rule file, or an audit tag with an optional rule slug that no link target follows.
+ * Code-span content is excluded before matching.
  */
 const EVIDENCE_TAG_PATTERN = new RegExp(
   String.raw`\[(?<${LINK_TAG_GROUP.TEXT}>${
     alternation(Object.values(SPEC_TREE_EVIDENCE_LINK_TEXT))
   })\]\((?<${LINK_TAG_GROUP.HREF}>[^)]*)\)`
+    + String.raw`|\[${escapeRegExp(SPEC_TREE_AUDIT_TAG_TEXT.CURRENT)}\]\((?<${LINK_TAG_GROUP.AUDIT_HREF}>[^)]*)\)`
     + String.raw`|\[(?<${LINK_TAG_GROUP.AUDIT_TEXT}>${alternation(Object.values(SPEC_TREE_AUDIT_TAG_TEXT))})`
     + String.raw`(?:${escapeRegExp(SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR)}(?<${LINK_TAG_GROUP.SLUG}>[^\]\s]+))?\](?!\()`,
   "gu",
@@ -223,13 +230,21 @@ async function tagReference(
       target,
     };
   }
-  const slug = groups[LINK_TAG_GROUP.SLUG];
+  const auditHref = groups[LINK_TAG_GROUP.AUDIT_HREF];
+  const slug = auditHref === undefined ? groups[LINK_TAG_GROUP.SLUG] : auditLinkRuleSlug(auditHref);
   return {
     verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
     key: slug === undefined
       ? { kind: SPEC_TREE_EVIDENCE_KEY_KIND.UNKEYED }
       : { kind: SPEC_TREE_EVIDENCE_KEY_KIND.SLUG, slug },
   };
+}
+
+/** The rule slug an `audit` link names by its rule file `audits/{rule-slug}.md`; none for any other target. */
+function auditLinkRuleSlug(href: string): string | undefined {
+  if (!href.startsWith(AUDIT_LINK_DIRECTORY) || !href.endsWith(AUDIT_LINK_EXTENSION)) return undefined;
+  const slug = href.slice(AUDIT_LINK_DIRECTORY.length, href.length - AUDIT_LINK_EXTENSION.length);
+  return isSpecTreeSlug(slug) ? slug : undefined;
 }
 
 async function rowReference(
