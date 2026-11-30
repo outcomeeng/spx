@@ -1,5 +1,4 @@
 import { dirname } from "node:path";
-import { PassThrough } from "node:stream";
 
 import { describe, expect, it } from "vitest";
 
@@ -16,6 +15,7 @@ import { VALIDATION_SCOPES } from "@/validation/types";
 import { LITERAL_TEST_GENERATOR, sampleLiteralTestValue } from "@testing/generators/literal/literal";
 import {
   CALLER_OWNED_STDIO_FIXTURE_PATH,
+  collectingStream,
   compileFixtureDiagnostics,
   createValidationContext,
   createValidationScopeConfig,
@@ -150,14 +150,12 @@ describe("Compliance: managed subprocess output", () => {
     const stdoutChunk = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.domainLiteral());
     const stderrChunk = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.domainLiteral());
     const runner = emittingSpawnOptionsRunner(stdoutChunk, stderrChunk);
-    const stdout = new PassThrough();
-    const stderr = new PassThrough();
     const stdoutChunks: string[] = [];
     const stderrChunks: string[] = [];
+    const stdout = collectingStream(stdoutChunks);
+    const stderr = collectingStream(stderrChunks);
     const command = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.domainLiteral());
     const args = [sampleLiteralTestValue(LITERAL_TEST_GENERATOR.domainLiteral())];
-    stdout.on("data", (chunk) => stdoutChunks.push(Buffer.from(chunk).toString()));
-    stderr.on("data", (chunk) => stderrChunks.push(Buffer.from(chunk).toString()));
     const dependencies = createRunnerDepsFor(process.cwd(), stdout, runner, stderr)(typescriptTestingLanguage);
 
     await dependencies.runCommand(command, args);
