@@ -30,3 +30,18 @@ Test evidence for this node's assertions places the pass/fail predicate in a har
 **Impact:** inverting any of those clauses changes test infrastructure instead of the linked test, so a reader of the test file cannot see the predicate and the audit cannot attribute the verdict to the test.
 
 **Settlement condition:** the pass/fail predicates for the listed assertions are `expect` calls in the linked test files, and the harnesses return observations only.
+
+## The resume discovery scenario test settles no Assertion
+
+**Evidence:** `tests/resume.scenario.l1.test.ts` imports
+`testing/harnesses/agent/resume-scenario.ts`, which registers scenarios for
+worktree-scoped and branch-scoped discovery, the interactive picker's choice,
+key input and quit keys, and the native resume launch from the candidate's
+working directory. No Assertion of `resume.md` links it.
+
+**Impact:** The Node's test Evidence includes a test that settles no Assertion of
+its spec, and the status claim keys no result to the behaviors it checks.
+
+**Settlement condition:** `resume.md` derives a Scenario Assertion for each
+behavior the test checks, or an existing Assertion states it, and each such
+Assertion links `tests/resume.scenario.l1.test.ts`.
