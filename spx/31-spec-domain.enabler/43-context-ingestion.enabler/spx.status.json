@@ -5,7 +5,7 @@
     "test": {
       "tests/context-ingestion.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/context-ingestion.md",
@@ -210,7 +210,7 @@
       },
       "tests/context-ingestion.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -391,7 +391,7 @@
       },
       "tests/context-ingestion.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/context-ingestion.md",
@@ -568,7 +568,7 @@
       },
       "tests/context-ingestion.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/context-ingestion.md",
@@ -745,7 +745,7 @@
       },
       "tests/context-walk-fixtures.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/context-ingestion.md",
@@ -787,7 +787,7 @@
       },
       "tests/determinism.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/context-ingestion.md",

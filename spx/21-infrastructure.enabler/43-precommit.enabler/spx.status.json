@@ -5,7 +5,7 @@
     "test": {
       "tests/deps-install-gate-probe.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/43-precommit.enabler/precommit.md",
@@ -27,7 +27,7 @@
       },
       "tests/deps-install-gate.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/43-precommit.enabler/precommit.md",
@@ -49,7 +49,7 @@
       },
       "tests/entrypoint.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/43-precommit.enabler/precommit.md",
@@ -71,7 +71,7 @@
       },
       "tests/hook-install.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "lefthook.yml",
           "pnpm-lock.yaml",
@@ -90,7 +90,7 @@
       },
       "tests/main-checkout-gate.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/43-precommit.enabler/precommit.md",
@@ -115,7 +115,7 @@
       },
       "tests/subprocess-env.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -138,7 +138,7 @@
     "audit": {
       "default-branch-cli-refresh": {
         "verdict": "passed",
-        "commit": "777c003f4782a475108617996b7b2d20b736091f",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "spx/21-infrastructure.enabler/43-precommit.enabler/precommit.md",
           "spx/local/merging.md"
@@ -147,7 +147,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-28_03-04-22-193-d4ddb6d1dcd3"
+        "run": "2026-11-30_01-37-09-769-53f0491b5ea9"
       }
     },
     "evidence": {

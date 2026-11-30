@@ -5,7 +5,7 @@
     "test": {
       "tests/path-filter-apply.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/32-shared-config-primitives.enabler/shared-config-primitives.md",
@@ -76,7 +76,7 @@
       },
       "tests/path-filter-config.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/32-shared-config-primitives.enabler/shared-config-primitives.md",
@@ -186,7 +186,7 @@
       },
       "tests/path-filter.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/32-shared-config-primitives.enabler/shared-config-primitives.md",
@@ -257,7 +257,7 @@
       },
       "tests/path-filter.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/32-shared-config-primitives.enabler/shared-config-primitives.md",
