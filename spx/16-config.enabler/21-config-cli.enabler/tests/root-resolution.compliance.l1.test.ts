@@ -9,16 +9,18 @@ import {
 } from "@testing/harnesses/config/root-resolution";
 
 describe("config CLI product root resolution", () => {
-  it("returns the worktree root when invoked from the product directory", async () => {
-    await withProductDirectoryRootObservation(({ actualProductDir, expectedProductDir, warning }) => {
+  it("returns the worktree root git reports when invoked from the product directory", () => {
+    withProductDirectoryRootObservation(({ actualProductDir, expectedProductDir, receivedCwd, warning }) => {
       expect(actualProductDir).toBe(expectedProductDir);
+      expect(receivedCwd).toBe(expectedProductDir);
       expect(warning).toBeUndefined();
     });
   });
 
-  it("returns the worktree root when invoked from a subdirectory", async () => {
-    await withSubdirectoryRootObservation(({ actualProductDir, expectedProductDir, warning }) => {
+  it("returns the worktree root git reports when invoked from a subdirectory", () => {
+    withSubdirectoryRootObservation(({ actualProductDir, expectedProductDir, receivedCwd, warning }) => {
       expect(actualProductDir).toBe(expectedProductDir);
+      expect(receivedCwd).not.toBe(expectedProductDir);
       expect(warning).toBeUndefined();
     });
   });
@@ -43,8 +45,8 @@ describe("config CLI product root resolution", () => {
     });
   });
 
-  it("falls back to the supplied invocation directory and emits a warning outside a worktree", async () => {
-    await withNonWorktreeRootObservation(({
+  it("falls back to the supplied invocation directory and emits a warning outside a worktree", () => {
+    withNonWorktreeRootObservation(({
       context,
       expectedInvocationDir,
       observedInvocationDir,

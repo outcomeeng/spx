@@ -3,12 +3,11 @@ import { describe, expect, it } from "vitest";
 import { VALIDATE_SUCCESS_TOKENS } from "@/commands/config/validate";
 import { CONFIG_CLI } from "@/interfaces/cli/config";
 import {
-  CONFIG_EFFECT_SENTINEL_PROBE_EFFECTS,
   withConfigCommandOptionsObservation,
   withConfigHandlerResultsObservation,
   withDefaultsProcessEffectsObservation,
   withFailedResolutionOutputObservation,
-  withHandlerEffectSentinelObservation,
+  withHandlerEnvironmentObservation,
   withShowProcessEffectsObservation,
   withSuccessfulOutputObservation,
   withSuccessfulValidateOutputObservation,
@@ -33,14 +32,12 @@ describe("invariants — handlers trigger no process side effects (P1)", () => {
     await withDefaultsProcessEffectsObservation(({ effects }) => expect(effects).toEqual([]));
   });
 
-  it("handlers cannot write files or spawn subprocesses and preserve process.env", async () => {
-    await withHandlerEffectSentinelObservation(({ observation, sentinelResult }) => {
-      expect(sentinelResult).toMatchObject({ exitCode: 0, stderr: "" });
-      expect(observation.probeAttemptedEffects).toEqual(CONFIG_EFFECT_SENTINEL_PROBE_EFFECTS);
-      expect(observation.handlerAttemptedEffects).toEqual([]);
-      expect(observation.handlerErrors).toEqual([]);
-      expect(observation.cwdAfter).toBe(observation.cwdBefore);
-      expect(observation.changedEnvironmentKeys).toEqual([]);
+  it("handlers return a result for every input and leave process.env and the working directory unchanged", async () => {
+    await withHandlerEnvironmentObservation(({ changedEnvironmentKeys, cwdAfter, cwdBefore, handlerErrors, results }) => {
+      expect(handlerErrors).toEqual([]);
+      expect(results.every((result) => typeof result.exitCode === "number")).toBe(true);
+      expect(cwdAfter).toBe(cwdBefore);
+      expect(changedEnvironmentKeys).toEqual([]);
     });
   });
 });

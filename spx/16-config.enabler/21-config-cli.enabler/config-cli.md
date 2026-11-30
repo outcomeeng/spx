@@ -70,7 +70,7 @@ CAN inspect the resolved configuration, verify that the product `spx.config.*` f
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-git:
+- [agrees-with-real-git](tests/root-resolution.scenario.l2.test.ts):
   - Given an invocation directory in a subdirectory of a git worktree, once in the in-memory file tree with the recording git runner and once in a temporary git worktree on the real file system
   - When `productDir` is resolved for each
   - Then both name the root of that worktree

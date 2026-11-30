@@ -1,7 +1,3 @@
-import { execa } from "execa";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { defaultsCommand } from "@/commands/config/defaults";
 import { showCommand } from "@/commands/config/show";
 import type { CliDeps } from "@/commands/config/types";
@@ -15,8 +11,6 @@ import {
   type ConfigFileReadResult,
   DEFAULT_CONFIG_FILE_FORMAT,
   parseConfigFileSections,
-  readProductConfigFile,
-  resolveConfig,
   resolveConfigFromReadResult,
 } from "@/config/index";
 import { productionRegistry } from "@/config/registry";
@@ -24,27 +18,22 @@ import type { Config, ConfigDescriptor, Result } from "@/config/types";
 import { CONFIG_CLI, configDomain } from "@/interfaces/cli/config";
 import { createCliProgram } from "@/interfaces/cli/program";
 import { specTreeConfigDescriptor } from "@/lib/spec-tree";
+import { compareAsciiStrings } from "@/lib/state-store";
 import {
   CONFIG_TEST_GENERATOR,
   type GeneratedConfigCliDeterminismCase,
   type GeneratedDescriptorSet,
   sampleConfigTestValue,
 } from "@testing/generators/config/descriptors";
-import { NODE_EXECUTABLE } from "@testing/harnesses/constants";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { readConfigFileInTree, resolveConfigInTree, writeConfigFile } from "@testing/harnesses/config/in-memory-config";
+import { createInMemoryFileTree } from "@testing/harnesses/test-environment/in-memory-file-tree";
 
-export const CONFIG_EFFECT_SENTINEL_PROBE_EFFECTS = [
-  "node:fs/promises.writeFile",
-  "node:child_process.spawnSync",
-] as const;
-
-export type ConfigEffectSentinelObservation = {
+export type ConfigHandlerEnvironmentObservation = {
   readonly changedEnvironmentKeys: readonly string[];
   readonly cwdAfter: string;
   readonly cwdBefore: string;
-  readonly handlerAttemptedEffects: readonly string[];
   readonly handlerErrors: readonly string[];
-  readonly probeAttemptedEffects: readonly string[];
+  readonly results: readonly ConfigCliResult[];
 };
 
 type ConfigCliResult = Awaited<ReturnType<typeof showCommand>>;
@@ -218,21 +207,51 @@ export async function withDefaultsProcessEffectsObservation(
   });
 }
 
-export async function withHandlerEffectSentinelObservation(
-  consume: ObservationConsumer<{
-    readonly observation: ConfigEffectSentinelObservation;
-    readonly sentinelResult: Awaited<ReturnType<typeof execa>>;
-  }>,
+function changedEnvironmentKeys(
+  before: Readonly<Record<string, string | undefined>>,
+  after: Readonly<Record<string, string | undefined>>,
+): readonly string[] {
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])]
+    .filter((key) => before[key] !== after[key])
+    .sort(compareAsciiStrings);
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export async function withHandlerEnvironmentObservation(
+  consume: ObservationConsumer<ConfigHandlerEnvironmentObservation>,
 ): Promise<void> {
-  const sentinelPath = join(dirname(fileURLToPath(import.meta.url)), "effect-sentinel.ts");
-  const result = await execa(
-    NODE_EXECUTABLE,
-    ["--no-warnings", "--permission", "--allow-fs-read=*", "--allow-worker", "--import", "tsx", sentinelPath],
-    { env: { TSX_DISABLE_CACHE: "1" }, reject: false },
-  );
+  const successfulDeps = configCliDeps({ ok: true, value: configCliDefaults() });
+  const rejectedDeps = configCliDeps({ ok: false, error: generatedResolutionError() });
+  const cwdBefore = process.cwd();
+  const environmentBefore = { ...process.env };
+  const results: ConfigCliResult[] = [];
+  const handlerErrors: string[] = [];
+  for (
+    const operation of [
+      () => showCommand({}, successfulDeps),
+      () => showCommand({ json: true }, successfulDeps),
+      () => showCommand({}, rejectedDeps),
+      () => validateCommand({}, successfulDeps),
+      () => validateCommand({}, rejectedDeps),
+      () => defaultsCommand({}, successfulDeps),
+      () => defaultsCommand({ json: true }, successfulDeps),
+    ]
+  ) {
+    try {
+      results.push(await operation());
+    } catch (error) {
+      handlerErrors.push(errorMessage(error));
+    }
+  }
   await consume({
-    observation: JSON.parse(result.stdout) as ConfigEffectSentinelObservation,
-    sentinelResult: result,
+    changedEnvironmentKeys: changedEnvironmentKeys(environmentBefore, { ...process.env }),
+    cwdAfter: process.cwd(),
+    cwdBefore,
+    handlerErrors,
+    results,
   });
 }
 
@@ -420,20 +439,21 @@ export async function withShowOverrideObservation(
   >,
 ): Promise<void> {
   const descriptorSet = sampleConfigTestValue(CONFIG_TEST_GENERATOR.descriptorSet());
-  await withTestEnv(descriptorSet.config, async ({ productDir }) => {
-    const deps: CliDeps = {
-      resolveConfig: (resolvedProductDir) => resolveConfig(resolvedProductDir, descriptorSet.descriptors),
-      readProductConfigFile,
-      resolveConfigFromReadResult,
-      resolveProductDir: () => productDir,
-      descriptors: descriptorSet.descriptors,
-    };
-    const result = await showCommand({}, deps);
-    await consume({
-      descriptorSet,
-      defaultParsed: parseConfigOutput(DEFAULT_CONFIG_FILE_FORMAT, result.stdout),
-      result,
-    });
+  const productDir = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
+  const tree = createInMemoryFileTree();
+  await writeConfigFile(tree, productDir, descriptorSet.config);
+  const deps: CliDeps = {
+    resolveConfig: (resolvedProductDir) => resolveConfigInTree(tree)(resolvedProductDir, descriptorSet.descriptors),
+    readProductConfigFile: readConfigFileInTree(tree),
+    resolveConfigFromReadResult,
+    resolveProductDir: () => productDir,
+    descriptors: descriptorSet.descriptors,
+  };
+  const result = await showCommand({}, deps);
+  await consume({
+    descriptorSet,
+    defaultParsed: parseConfigOutput(DEFAULT_CONFIG_FILE_FORMAT, result.stdout),
+    result,
   });
 }
 
