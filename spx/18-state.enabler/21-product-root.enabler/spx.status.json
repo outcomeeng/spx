@@ -5,7 +5,7 @@
     "test": {
       "tests/env-isolation.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/21-product-root.enabler/product-root.md",
@@ -22,7 +22,7 @@
       },
       "tests/result-shape.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/21-product-root.enabler/product-root.md",
@@ -43,7 +43,7 @@
       },
       "tests/root-resolution.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/21-product-root.enabler/product-root.md",

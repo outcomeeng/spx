@@ -5,7 +5,7 @@
     "test": {
       "tests/documentation-sync.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/32-documentation-sync.enabler/documentation-sync.md",
@@ -142,7 +142,7 @@
       },
       "tests/documentation-sync.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/32-documentation-sync.enabler/documentation-sync.md",
@@ -280,7 +280,7 @@
       },
       "tests/documentation-sync.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/32-documentation-sync.enabler/documentation-sync.md",
@@ -448,7 +448,7 @@
       },
       "tests/documentation-sync.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/32-documentation-sync.enabler/documentation-sync.md",

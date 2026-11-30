@@ -5,7 +5,7 @@
     "test": {
       "tests/signal-target-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-signal-target-harness.enabler/signal-target-harness.md",
@@ -29,7 +29,7 @@
       },
       "tests/signal-target-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
+        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-signal-target-harness.enabler/signal-target-harness.md",
