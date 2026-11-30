@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { createJournal, JOURNAL_SEQ_BASE } from "@/lib/agent-run-journal";
 import { createAppendableJournalStore } from "@/lib/appendable-journal-store";
+import { FILE_TREE_TEXT_ENCODING } from "@/lib/file-system/file-tree";
 import { defaultStateStoreFileSystem } from "@/lib/state-store";
 import {
   arbitraryJournalSequenceInput,
@@ -23,7 +24,6 @@ const journalEventSchemaPath = join(
   "contracts",
   "journal-event.schema.json",
 );
-const schemaEncoding = "utf8";
 
 const journalSchemaDocumentSchema = z.object({
   properties: z.record(
@@ -36,7 +36,7 @@ const journalSchemaDocumentSchema = z.object({
 type JournalSchemaDocument = z.infer<typeof journalSchemaDocumentSchema>;
 
 async function readJournalEventSchema(): Promise<unknown> {
-  return JSON.parse(await readFile(journalEventSchemaPath, schemaEncoding));
+  return JSON.parse(await readFile(journalEventSchemaPath, FILE_TREE_TEXT_ENCODING));
 }
 
 /** The JSON types one journal attribute declares: its `type`, or the type of its `const`. */
