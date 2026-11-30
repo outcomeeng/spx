@@ -202,7 +202,25 @@ export const NODE_STATUS_TEST_GENERATOR = {
   pathlessSourceGrammarNode: arbitraryPathlessSourceGrammarNode,
   sourceGrammarProjection: arbitrarySourceGrammarProjection,
   unreadTagCase: arbitraryUnreadTagCase,
+  sourceGrammarFixture: arbitrarySourceGrammarFixture,
+  sourceGrammarRepository: arbitrarySourceGrammarRepository,
 } as const;
+
+/** A source-grammar node of any audit-tag form and declared Malleability, with a declaration. */
+export type SourceGrammarNodeUnderDeclaration = {
+  readonly node: SourceGrammarNode;
+  readonly declaration: SourceGrammarDeclaration;
+};
+
+/** A source-grammar node under a 4.0-line declaration migrating from a 3.x line. */
+function arbitrarySourceGrammarFixture(): fc.Arbitrary<SourceGrammarNodeUnderDeclaration> {
+  return fc.record({ node: arbitrarySourceGrammarNode(), declaration: arbitraryMigratingDeclaration() });
+}
+
+/** A source-grammar node under a 4.0-line declaration, migrating from a 3.x line or with no migration source. */
+function arbitrarySourceGrammarRepository(): fc.Arbitrary<SourceGrammarNodeUnderDeclaration> {
+  return fc.record({ node: arbitrarySourceGrammarNode(), declaration: arbitrarySourceGrammarDeclaration() });
+}
 
 /**
  * A source-grammar node whose tagged Assertion closes with a pathless review or audit tag, at any declared

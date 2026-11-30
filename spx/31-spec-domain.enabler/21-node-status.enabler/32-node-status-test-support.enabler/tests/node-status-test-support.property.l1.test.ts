@@ -266,12 +266,14 @@ describe("node-status test support", () => {
     );
   });
 
-  it("generates node slugs from the readable slug domain", () => {
+  it("readable-slugs: generates node and audit slugs from the readable slug domain", () => {
     for (
       const treeSlugs of [
         NODE_STATUS_TEST_GENERATOR.classificationTree().map((fixture) => fixture.nodes.map((node) => node.slug)),
         NODE_STATUS_TEST_GENERATOR.delegationTree().map((fixture) => fixture.nodes.map((node) => node.slug)),
         NODE_STATUS_TEST_GENERATOR.statusWriterTree().map((fixture) => fixture.nodes.map((node) => node.slug)),
+        NODE_STATUS_TEST_GENERATOR.sourceGrammarFixture().map(({ node }) => [node.slug, node.ruleSlug]),
+        NODE_STATUS_TEST_GENERATOR.sourceGrammarRepository().map(({ node }) => [node.slug, node.ruleSlug]),
       ]
     ) {
       assertProperty(

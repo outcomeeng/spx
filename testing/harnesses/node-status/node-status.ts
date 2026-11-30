@@ -1169,9 +1169,17 @@ export function sourceGrammarSpecText(node: SourceGrammarNode): string {
   return fixtureSpecText(node.slug, sourceGrammarSpecFacts(node));
 }
 
-/** The audit rule slugs a source-grammar node's spec keys: its rule slug for a linked tag, and none otherwise. */
-export function sourceGrammarKeyedAuditSlugs(node: SourceGrammarNode): readonly string[] {
-  return node.facts.auditForm === SOURCE_GRAMMAR_AUDIT_FORM.LINKED_TAG ? [node.ruleSlug] : [];
+/**
+ * The audit rule slugs a source-grammar node's spec keys under `declaration`: its rule slug for a linked tag the 3.x
+ * grammar of a migrating product reads, and none otherwise.
+ */
+export function sourceGrammarKeyedAuditSlugs(
+  node: SourceGrammarNode,
+  declaration: SourceGrammarDeclaration,
+): readonly string[] {
+  return declaration.migratingFrom !== undefined && node.facts.auditForm === SOURCE_GRAMMAR_AUDIT_FORM.LINKED_TAG
+    ? [node.ruleSlug]
+    : [];
 }
 
 /**
@@ -1282,7 +1290,7 @@ export async function withSourceGrammarNodeRepository(
     declaration,
     {
       facts: sourceGrammarSpecFacts(node),
-      auditRuleSlugs: sourceGrammarKeyedAuditSlugs(node),
+      auditRuleSlugs: sourceGrammarKeyedAuditSlugs(node, declaration),
       fileForm: FIXTURE_SPEC_FILE_FORM.PRIOR,
     },
     (repository) => callback({ ...repository, node }),
