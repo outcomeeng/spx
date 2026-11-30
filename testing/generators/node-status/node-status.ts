@@ -10,6 +10,7 @@ import type {
   NodeStatusCurrency,
   NodeStatusEvidenceOutcome,
   NodeStatusFile,
+  NodeStatusMalleability,
   NodeStatusMechanismOverall,
   NodeStatusMechanismRecord,
   NodeStatusVerification,
@@ -194,7 +195,181 @@ export const NODE_STATUS_TEST_GENERATOR = {
   pinCurrencyCheckout: arbitraryPinCurrencyCheckout,
   productName: arbitraryNodeSlug,
   recordedVerdict: arbitraryRecordedVerdict,
+  sourceGrammarNode: arbitrarySourceGrammarNode,
+  migratingDeclaration: arbitraryMigratingDeclaration,
+  unmigratedDeclaration: arbitraryUnmigratedDeclaration,
+  sourceGrammarDeclaration: arbitrarySourceGrammarDeclaration,
+  pathlessSourceGrammarNode: arbitraryPathlessSourceGrammarNode,
+  sourceGrammarProjection: arbitrarySourceGrammarProjection,
+  unreadTagCase: arbitraryUnreadTagCase,
 } as const;
+
+/**
+ * A source-grammar node whose tagged Assertion closes with a pathless review or audit tag, at any declared
+ * Malleability, under a migrating declaration.
+ */
+function arbitraryPathlessSourceGrammarNode(): fc.Arbitrary<{
+  readonly node: SourceGrammarNode;
+  readonly declaration: SourceGrammarDeclaration;
+}> {
+  return fc.record({
+    node: fc
+      .record({
+        auditForm: fc.constantFrom(...PATHLESS_SOURCE_GRAMMAR_AUDIT_FORMS),
+        malleability: fc.constantFrom(...SOURCE_GRAMMAR_MALLEABILITIES),
+      })
+      .chain((facts) => arbitrarySourceGrammarNode(facts)),
+    declaration: arbitraryMigratingDeclaration(),
+  });
+}
+
+/** The verdicts an attributed-result resolver gives every audit rule slug and every evidence kind it is asked for. */
+export type AttributedVerdictPair = {
+  readonly audit: NodeStatusEvidenceOutcome;
+  readonly evidence: NodeStatusEvidenceOutcome;
+};
+
+/** A source-grammar node under a migrating declaration, with the attributed verdicts its projection resolves. */
+export type SourceGrammarProjection = {
+  readonly node: SourceGrammarNode;
+  readonly declaration: SourceGrammarDeclaration;
+  readonly verdicts: AttributedVerdictPair;
+};
+
+/**
+ * A source-grammar node of any audit-tag form and declared Malleability under a migrating declaration, with any
+ * recorded verdict for its audit rule slugs and evidence kinds; at `spec` its audit rule slugs are answered passed,
+ * since `spec` Malleability requires no Audit result.
+ */
+function arbitrarySourceGrammarProjection(): fc.Arbitrary<SourceGrammarProjection> {
+  return fc
+    .record({
+      node: arbitrarySourceGrammarNode(),
+      declaration: arbitraryMigratingDeclaration(),
+      evidence: arbitraryRecordedVerdict(),
+    })
+    .chain(({ node, declaration, evidence }) =>
+      (node.facts.malleability === NODE_STATUS_MALLEABILITY.SPEC
+        ? fc.constant<NodeStatusEvidenceOutcome>(NODE_STATUS_EVIDENCE_OUTCOME.PASSED)
+        : arbitraryRecordedVerdict())
+        .map((audit): SourceGrammarProjection => ({ node, declaration, verdicts: { audit, evidence } }))
+    );
+}
+
+/** Each audit or review tag form a 4.0 spec can carry: linked, slugged, or pathless. */
+export const UNREAD_TAG_FORM = {
+  LINKED: "linked",
+  SLUGGED: "slugged",
+  PATHLESS_REVIEW: "pathless-review",
+  PATHLESS_AUDIT: "pathless-audit",
+} as const;
+
+export type UnreadTagForm = (typeof UNREAD_TAG_FORM)[keyof typeof UNREAD_TAG_FORM];
+
+/** A node under a 4.0 declaration with no migration source, the Malleability it declares, and the tag its spec carries. */
+export type UnreadTagCase = {
+  readonly node: PinnedNodeFixture;
+  readonly declaration: SourceGrammarDeclaration;
+  readonly malleability: NodeStatusMalleability | undefined;
+  readonly tagForm: UnreadTagForm;
+  readonly ruleSlug: string;
+};
+
+function arbitraryUnreadTagCase(): fc.Arbitrary<UnreadTagCase> {
+  return fc.record({
+    node: arbitraryPinnedNode(),
+    declaration: arbitraryUnmigratedDeclaration(),
+    malleability: fc.constantFrom(...SOURCE_GRAMMAR_MALLEABILITIES),
+    tagForm: fc.constantFrom(...Object.values(UNREAD_TAG_FORM)),
+    ruleSlug: arbitraryNodeSlug(),
+  });
+}
+
+/**
+ * The audit-tag form the tagged Assertion of a source-grammar node carries: none, an `audit` link to the rule file
+ * `audits/{rule-slug}.md`, a review tag with no link, or an audit tag with no rule slug.
+ */
+export const SOURCE_GRAMMAR_AUDIT_FORM = {
+  NONE: "none",
+  LINKED_TAG: "linked-tag",
+  PATHLESS_REVIEW: "pathless-review",
+  PATHLESS_AUDIT: "pathless-audit",
+} as const;
+
+export type SourceGrammarAuditForm = (typeof SOURCE_GRAMMAR_AUDIT_FORM)[keyof typeof SOURCE_GRAMMAR_AUDIT_FORM];
+
+/** The facts a source-grammar node's spec states: its audit-tag form and the Malleability its front matter declares, or none. */
+export type SourceGrammarNodeFacts = {
+  readonly auditForm: SourceGrammarAuditForm;
+  readonly malleability: NodeStatusMalleability | undefined;
+};
+
+/** A pinned node whose spec is written in the 3.x grammar, with the rule slug its linked audit tag names. */
+export type SourceGrammarNode = PinnedNodeFixture & {
+  readonly ruleSlug: string;
+  readonly facts: SourceGrammarNodeFacts;
+};
+
+/** A methodology declaration: an exact version and, when the product migrates, the line it migrates from. */
+export type SourceGrammarDeclaration = {
+  readonly version: string;
+  readonly migratingFrom: string | undefined;
+};
+
+const SOURCE_GRAMMAR_AUDIT_FORMS: readonly SourceGrammarAuditForm[] = Object.values(SOURCE_GRAMMAR_AUDIT_FORM);
+/** The audit-tag forms with no rule slug: a review tag and an audit tag, neither linked. */
+const PATHLESS_SOURCE_GRAMMAR_AUDIT_FORMS: readonly SourceGrammarAuditForm[] = [
+  SOURCE_GRAMMAR_AUDIT_FORM.PATHLESS_REVIEW,
+  SOURCE_GRAMMAR_AUDIT_FORM.PATHLESS_AUDIT,
+];
+const SOURCE_GRAMMAR_MALLEABILITIES: readonly (NodeStatusMalleability | undefined)[] = [
+  ...Object.values(NODE_STATUS_MALLEABILITY),
+  undefined,
+];
+
+/** Every combination of a source-grammar node's audit-tag form and declared Malleability, none declared included. */
+export function enumerateSourceGrammarNodeFacts(): readonly SourceGrammarNodeFacts[] {
+  return SOURCE_GRAMMAR_AUDIT_FORMS.flatMap((auditForm) =>
+    SOURCE_GRAMMAR_MALLEABILITIES.map((malleability) => ({ auditForm, malleability }))
+  );
+}
+
+/** A source-grammar node with the facts given, or with facts drawn over every form and Malleability. */
+function arbitrarySourceGrammarNode(facts?: SourceGrammarNodeFacts): fc.Arbitrary<SourceGrammarNode> {
+  return fc
+    .record({
+      node: arbitraryPinnedNode(),
+      ruleSlug: arbitraryNodeSlug(),
+      facts: facts === undefined
+        ? fc.record({
+          auditForm: fc.constantFrom(...SOURCE_GRAMMAR_AUDIT_FORMS),
+          malleability: fc.constantFrom(...SOURCE_GRAMMAR_MALLEABILITIES),
+        })
+        : fc.constant(facts),
+    })
+    .map(({ node, ruleSlug, facts: drawn }) => ({ ...node, ruleSlug, facts: drawn }));
+}
+
+/** A declaration of a 4.0-line version migrating from a 3.0, 3.1, or 3.2 line. */
+function arbitraryMigratingDeclaration(): fc.Arbitrary<SourceGrammarDeclaration> {
+  return fc.record({
+    version: arbitraryMethodologyVersion(NODE_STATUS_CLAIM_SHAPE.CURRENT),
+    migratingFrom: fc.constantFrom(...VERSION_1_SHAPE_LINES),
+  });
+}
+
+/** A declaration of a 4.0-line version with no migration source. */
+function arbitraryUnmigratedDeclaration(): fc.Arbitrary<SourceGrammarDeclaration> {
+  return fc.record({
+    version: arbitraryMethodologyVersion(NODE_STATUS_CLAIM_SHAPE.CURRENT),
+    migratingFrom: fc.constant(undefined),
+  });
+}
+
+/** A 4.0-line declaration, migrating from a 3.x line or with no migration source. */
+function arbitrarySourceGrammarDeclaration(): fc.Arbitrary<SourceGrammarDeclaration> {
+  return fc.oneof(arbitraryMigratingDeclaration(), arbitraryUnmigratedDeclaration());
+}
 
 /** What a recorded run reported for one result: its verdict and the subject paths it read. */
 export type RecordedRun = {

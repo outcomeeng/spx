@@ -47,6 +47,8 @@ import {
   KIND_REGISTRY,
   readSpecTree,
   SPEC_CONTEXT_SELECTED_METADATA_KEY,
+  SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR,
+  SPEC_TREE_AUDIT_TAG_TEXT,
   SPEC_TREE_CONFIG,
   SPEC_TREE_EVIDENCE_FILE,
   SPEC_TREE_EVIDENCE_LINK_TEXT,
@@ -72,8 +74,14 @@ import {
   type PinnedNodeFixture,
   type RecordedRun,
   type RecordedRunSets,
+  SOURCE_GRAMMAR_AUDIT_FORM,
+  type SourceGrammarAuditForm,
+  type SourceGrammarDeclaration,
+  type SourceGrammarNode,
   type StatusWriterTreeFixture,
   type StatusWriterTreeNode,
+  UNREAD_TAG_FORM,
+  type UnreadTagForm,
   type VariantParentFixture,
 } from "@testing/generators/node-status/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
@@ -644,6 +652,12 @@ const SPEC_LINK_PATTERN = new RegExp(
 );
 const SPEC_LINK_TEXT_GROUP = 1;
 const SPEC_LINK_TARGET_GROUP = 2;
+/** A 4.0 row whose leading slug links a test: `- [slug](tests/...):`. */
+const SPEC_ROW_TEST_LINK_PATTERN = new RegExp(
+  String.raw`^- \[[a-z0-9-]+\]\((${SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME}/[^)\s]+)\):`,
+  "gm",
+);
+const SPEC_ROW_TEST_LINK_TARGET_GROUP = 1;
 const SPEC_MALLEABILITY_PATTERN = new RegExp(String.raw`^${SPEC_CONTEXT_SELECTED_METADATA_KEY}:\s*(\S+)\s*$`, "m");
 const SPEC_MALLEABILITY_GROUP = 1;
 const SUBJECT_APPENDIX = "\n// edited\n";
@@ -671,6 +685,19 @@ function auditSlugsOfFixture(specFixturePath: string): readonly string[] {
   if (slugs === undefined) throw new Error(`No audit slugs are declared for the spec fixture ${specFixturePath}`);
   return slugs;
 }
+
+/** The verdict an attributed-result resolver gives every requested audit rule slug, and every requested evidence kind. */
+export type AttributedVerdicts = {
+  readonly audit: NodeStatusEvidenceOutcome;
+  readonly evidence: NodeStatusEvidenceOutcome;
+};
+
+/** The resolvers `spx spec status --update` takes for recorded test outcomes, test read paths, and attributed results. */
+export type NodeStatusResolvers = {
+  readonly resolveOutcome: NodeOutcomeResolver;
+  readonly resolveReadPaths: NodeReadPathResolver;
+  readonly resolveAttributedResults: NodeAttributedResultResolver;
+};
 
 /** A committed single-node repository whose results can be pinned to its spec, tests, and source subjects. */
 export type PinnedNodeRepository = {
@@ -710,6 +737,14 @@ export type PinnedNodeRepository = {
   readonly passingOutcomes: NodeOutcomeResolver;
   /** A resolver answering every requested audit rule slug and evidence kind as passed, each reading `read`. */
   passedAttributedResults(read: readonly string[]): NodeAttributedResultResolver;
+  /**
+   * Resolvers answering every linked test as passed reading the node's subjects, every requested audit rule slug
+   * with `verdicts.audit` and every requested evidence kind with `verdicts.evidence`, each reading the spec and the
+   * subjects.
+   */
+  resolversAnswering(verdicts: AttributedVerdicts): NodeStatusResolvers;
+  /** The resolvers of `resolversAnswering` with every audit rule slug and evidence kind answered passed. */
+  passingResolvers(): NodeStatusResolvers;
   /** A resolver answering each audit rule slug of `audit` with its verdict, reading `read`, and no other result. */
   attributedResultsFor(
     audit: Readonly<Record<string, NodeStatusEvidenceOutcome>>,
@@ -721,8 +756,13 @@ export type PinnedNodeRepository = {
     readonly resolveReadPaths: NodeReadPathResolver;
     readonly resolveAttributedResults: NodeAttributedResultResolver;
   };
-  /** Record the node's first test as passed in a committed claim, the state of which is `passing`. */
+  /**
+   * Record the node's first test and the Evidence audit of its tests as passed in a committed claim, the state of
+   * which is `passing`.
+   */
   recordPassingClaim(): Promise<void>;
+  /** A passed Evidence-audit entry pinned to the repository's commit over `read`, carrying this repository's attribution. */
+  passedEvidenceEntry(read: readonly string[]): NodeStatusClaimEntry;
   /** Write a version-1 claim of the node's first test into a sibling node directory, and return that directory. */
   writeVersionOneSiblingClaim(): Promise<string>;
   /** The node's lifecycle state as `spx spec status` reads it from the committed claim and Git history. */
@@ -759,14 +799,32 @@ export async function withPinnedNodeRepository(
   callback: (repository: PinnedNodeRepository) => Promise<void>,
   specFixturePath: string = PINNED_SPEC_FIXTURE.DEFAULT,
 ): Promise<void> {
+  await withPinnedNodeRepositoryOfSpec(fixture, config, callback, {
+    content: await readFixture(specFixturePath),
+    auditRuleSlugs: auditSlugsOfFixture(specFixturePath),
+    fileSuffix: SPEC_FILE_SUFFIX,
+  });
+}
+
+/** The spec a pinned node repository commits: its text, the audit rule slugs it keys, and its file suffix. */
+type PinnedNodeSpec = {
+  readonly content: string;
+  readonly auditRuleSlugs: readonly string[];
+  readonly fileSuffix: string;
+};
+
+async function withPinnedNodeRepositoryOfSpec(
+  fixture: PinnedNodeFixture,
+  config: Config,
+  callback: (repository: PinnedNodeRepository) => Promise<void>,
+  spec: PinnedNodeSpec,
+): Promise<void> {
   await withTestEnv(config, async (env) => {
-    const [specContent, testContent] = await Promise.all([
-      readFixture(specFixturePath),
-      readFixture(CLASSIFICATION_FIXTURE_PATHS.test),
-    ]);
+    const specContent = spec.content;
+    const testContent = await readFixture(CLASSIFICATION_FIXTURE_PATHS.test);
     const ancestorSegments = fixture.ancestor === undefined ? [] : [fixture.ancestor.dirName];
     const nodePath = nodeTreePath(...ancestorSegments, fixture.dirName);
-    const specPath = `${nodePath}${PATH_SEPARATOR}${fixture.slug}${SPEC_FILE_SUFFIX}`;
+    const specPath = `${nodePath}${PATH_SEPARATOR}${fixture.slug}${spec.fileSuffix}`;
     const links = [...specContent.matchAll(SPEC_LINK_PATTERN)].flatMap((match) => {
       const text = match.at(SPEC_LINK_TEXT_GROUP);
       const target = match.at(SPEC_LINK_TARGET_GROUP);
@@ -774,6 +832,12 @@ export async function withPinnedNodeRepository(
         ? []
         : [{ text, path: `${nodePath}${PATH_SEPARATOR}${target}` }];
     });
+    for (const match of specContent.matchAll(SPEC_ROW_TEST_LINK_PATTERN)) {
+      const target = match.at(SPEC_ROW_TEST_LINK_TARGET_GROUP);
+      if (target !== undefined) {
+        links.push({ text: SPEC_TREE_EVIDENCE_LINK_TEXT.TEST, path: `${nodePath}${PATH_SEPARATOR}${target}` });
+      }
+    }
     const pathsLinkedAs = (text: string) => links.filter((link) => link.text === text).map((link) => link.path);
     const testPaths = pathsLinkedAs(SPEC_TREE_EVIDENCE_LINK_TEXT.TEST);
     const evalPaths = pathsLinkedAs(SPEC_TREE_EVIDENCE_LINK_TEXT.EVAL);
@@ -819,6 +883,17 @@ export async function withPinnedNodeRepository(
       );
     const passedFor = (keys: readonly string[]) =>
       Object.fromEntries(keys.map((key) => [key, NODE_STATUS_EVIDENCE_OUTCOME.PASSED] as const));
+    const answeredUniformly = (keys: readonly string[], verdict: NodeStatusEvidenceOutcome) =>
+      answeredBy(Object.fromEntries(keys.map((key) => [key, verdict] as const)), [specPath, ...fixture.subjectPaths]);
+    const resolversAnswering = (verdicts: AttributedVerdicts): NodeStatusResolvers => ({
+      resolveOutcome: (_nodeId, evidencePaths) => Promise.resolve(passedFor(evidencePaths)),
+      resolveReadPaths: () => Promise.resolve(fixture.subjectPaths),
+      resolveAttributedResults: (_nodeId, request) =>
+        Promise.resolve({
+          audit: answeredUniformly(request.auditRuleSlugs, verdicts.audit),
+          evidence: answeredUniformly(request.evidenceKinds, verdicts.evidence),
+        }),
+    });
     const commitAll = async (): Promise<string> => {
       await commitPaths(env.productDir, REPOSITORY_ROOT_PATHS);
       return runFixtureGit(env.productDir, [GIT_ROOT_COMMAND.REV_PARSE, GIT_ROOT_COMMAND.HEAD]);
@@ -840,8 +915,21 @@ export async function withPinnedNodeRepository(
       });
       return snapshot.allNodes.find((node) => node.id === nodeId)?.state;
     };
+    const passedEvidenceEntry = (read: readonly string[]): NodeStatusClaimEntry => ({
+      ...passedEntry(read),
+      ...attribution,
+    });
     const recordPassingClaim = async (): Promise<void> => {
-      await writeClaim(env, nodePath, passedTestClaim(fixture.editedSubject), SPEC_TREE_NODE_STATE.PASSING);
+      const read = [specPath, testPaths[0] ?? "", fixture.subjectPaths[fixture.editedSubject] ?? ""];
+      await writeClaim(
+        env,
+        nodePath,
+        {
+          ...passedTestClaim(fixture.editedSubject),
+          [NODE_STATUS_CLAIM_SECTION.EVIDENCE]: { [NODE_STATUS_CLAIM_SECTION.TEST]: passedEvidenceEntry(read) },
+        },
+        SPEC_TREE_NODE_STATE.PASSING,
+      );
       await commitAll();
     };
     const editDecision = (placement: DecisionPlacement): Promise<void> =>
@@ -866,17 +954,24 @@ export async function withPinnedNodeRepository(
       subjectPaths: fixture.subjectPaths,
       commit,
       git: isolatedFixtureGitDependencies,
-      auditRuleSlugs: auditSlugsOfFixture(specFixturePath),
+      auditRuleSlugs: spec.auditRuleSlugs,
       get pinChanges() {
         return createPinChangeReader({ productDir: env.productDir, git: isolatedFixtureGitDependencies });
       },
       passedEntry,
+      passedEvidenceEntry,
       passedTestClaim,
       passingOutcomes: (_nodeId, evidencePaths) => Promise.resolve(passedFor(evidencePaths)),
       passedAttributedResults: (read) => (_nodeId, request) =>
         Promise.resolve({
           audit: answeredBy(passedFor(request.auditRuleSlugs), read),
           evidence: answeredBy(passedFor(request.evidenceKinds), read),
+        }),
+      resolversAnswering,
+      passingResolvers: () =>
+        resolversAnswering({
+          audit: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
+          evidence: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
         }),
       attributedResultsFor: (audit, read) => () => Promise.resolve({ audit: answeredBy(audit, read) }),
       resolversOfRecordedRuns: (runs) => ({
@@ -927,6 +1022,271 @@ export async function withPinnedNodeRepository(
       editDecision,
     });
   });
+}
+
+/** A configuration declaring `declaration` as the product's methodology, beside the minimal spec-tree kinds. */
+export function sourceGrammarConfig(declaration: SourceGrammarDeclaration): Config {
+  return {
+    ...MINIMAL_SPEC_TREE_CONFIG,
+    [METHODOLOGY_SECTION]: {
+      source: DEFAULT_METHODOLOGY_SOURCE,
+      version: declaration.version,
+      ...(declaration.migratingFrom === undefined ? {} : { migratingFrom: declaration.migratingFrom }),
+    },
+  };
+}
+
+/** The directory, stated by the 3.x tag table, in which an `audit` link names its rule file, and that file's extension. */
+const AUDIT_RULE_FILE_DIRECTORY = "audits";
+const AUDIT_RULE_FILE_EXTENSION = ".md";
+const SOURCE_GRAMMAR_SPEC_TITLE = "# Fixture";
+const SOURCE_GRAMMAR_SPEC_OPENING = [
+  "PROVIDES fixture infrastructure",
+  "SO THAT node-status tests",
+  "CAN derive the State of a source-grammar node",
+] as const;
+const SOURCE_GRAMMAR_ASSERTIONS_HEADING = "## Assertions";
+const SOURCE_GRAMMAR_TEST_GROUP_HEADING = "### Test.Scenario: output";
+const SOURCE_GRAMMAR_TEST_STEPS = [
+  "  - Given an input",
+  "  - When it is processed",
+  "  - Then the output is produced",
+] as const;
+const SOURCE_GRAMMAR_TAGGED_GROUP_HEADING = "### Compliance";
+const SOURCE_GRAMMAR_TAGGED_ROW_TEXT = "- ALWAYS: the rule holds";
+const FRONT_MATTER_FENCE = "---";
+
+/** An `audit` link to the rule file of `ruleSlug`, the linked audit tag of the 3.x grammar. */
+export function linkedAuditTag(ruleSlug: string): string {
+  return `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}](${AUDIT_RULE_FILE_DIRECTORY}${PATH_SEPARATOR}${ruleSlug}${AUDIT_RULE_FILE_EXTENSION})`;
+}
+
+/** An audit tag naming `ruleSlug`, the slugged audit tag of the 3.x grammar. */
+export function sluggedAuditTag(ruleSlug: string): string {
+  return `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}${SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR}${ruleSlug}]`;
+}
+
+/** The audit tag a source-grammar node's tagged Assertion closes with, by its audit-tag form; none for no tag. */
+export function sourceGrammarAuditTag(form: SourceGrammarAuditForm, ruleSlug: string): string | undefined {
+  switch (form) {
+    case SOURCE_GRAMMAR_AUDIT_FORM.LINKED_TAG:
+      return linkedAuditTag(ruleSlug);
+    case SOURCE_GRAMMAR_AUDIT_FORM.PATHLESS_REVIEW:
+      return `[${SPEC_TREE_AUDIT_TAG_TEXT.LEGACY}]`;
+    case SOURCE_GRAMMAR_AUDIT_FORM.PATHLESS_AUDIT:
+      return `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}]`;
+    default:
+      return undefined;
+  }
+}
+
+/** The audit or review tag of `form`, naming `ruleSlug` where the form names one. */
+export function unreadAuditTag(form: UnreadTagForm, ruleSlug: string): string {
+  switch (form) {
+    case UNREAD_TAG_FORM.LINKED:
+      return linkedAuditTag(ruleSlug);
+    case UNREAD_TAG_FORM.SLUGGED:
+      return sluggedAuditTag(ruleSlug);
+    case UNREAD_TAG_FORM.PATHLESS_REVIEW:
+      return `[${SPEC_TREE_AUDIT_TAG_TEXT.LEGACY}]`;
+    default:
+      return `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}]`;
+  }
+}
+
+/** The 3.x-grammar row closed by `tag` under the Compliance group of a fixture spec. */
+export function taggedComplianceGroup(tag: string): FixtureSpecGroup {
+  return { heading: SOURCE_GRAMMAR_TAGGED_GROUP_HEADING, rows: [`${SOURCE_GRAMMAR_TAGGED_ROW_TEXT} (${tag})`] };
+}
+
+/** The node-local path of the test a fixture spec of the node `slug` links. */
+function fixtureSpecTestPath(slug: string): string {
+  return [
+    EVIDENCE_DIRECTORY,
+    [
+      slug,
+      leadingGrammarToken(SPEC_TREE_EVIDENCE_FILE.MODES),
+      leadingGrammarToken(SPEC_TREE_EVIDENCE_FILE.LEVELS),
+      ...SPEC_TREE_EVIDENCE_FILE.TAILS.TYPESCRIPT,
+    ].join(SPEC_TREE_EVIDENCE_FILE.SEGMENT_SEPARATOR),
+  ].join(PATH_SEPARATOR);
+}
+
+/** One group a fixture spec holds after its linked test row: its heading and its rows, each line as written. */
+export type FixtureSpecGroup = {
+  readonly heading: string;
+  readonly rows: readonly string[];
+};
+
+/** What a fixture spec states beyond its title, its Opening, and the Scenario row linking its test. */
+export type FixtureSpecFacts = {
+  /** The Malleability its front matter declares; no front matter when none. */
+  readonly malleability: NodeStatusMalleability | undefined;
+  /** The groups of its Assertions section after the linked test row. */
+  readonly groups: readonly FixtureSpecGroup[];
+  /** The lines after its Assertions section, each as written. */
+  readonly trailing?: readonly string[];
+};
+
+/**
+ * The spec text of a fixture node `slug`: the Malleability `facts` name in its front matter, a Scenario row whose
+ * slug links its test, which both grammars read, then each group `facts` name, and the trailing lines.
+ */
+export function fixtureSpecText(slug: string, facts: FixtureSpecFacts): string {
+  const frontMatter = facts.malleability === undefined
+    ? []
+    : [FRONT_MATTER_FENCE, `${SPEC_CONTEXT_SELECTED_METADATA_KEY}: ${facts.malleability}`, FRONT_MATTER_FENCE];
+  return [
+    ...frontMatter,
+    SOURCE_GRAMMAR_SPEC_TITLE,
+    "",
+    ...SOURCE_GRAMMAR_SPEC_OPENING,
+    "",
+    SOURCE_GRAMMAR_ASSERTIONS_HEADING,
+    "",
+    SOURCE_GRAMMAR_TEST_GROUP_HEADING,
+    "",
+    `- [${slug}](${fixtureSpecTestPath(slug)}):`,
+    ...SOURCE_GRAMMAR_TEST_STEPS,
+    ...facts.groups.flatMap((group) => ["", group.heading, "", ...group.rows]),
+    ...(facts.trailing === undefined ? [] : ["", ...facts.trailing]),
+    "",
+  ].join("\n");
+}
+
+/** The fixture spec facts of a source-grammar node: its declared Malleability and its row closed by its audit tag. */
+function sourceGrammarSpecFacts(node: SourceGrammarNode): FixtureSpecFacts {
+  const tag = sourceGrammarAuditTag(node.facts.auditForm, node.ruleSlug);
+  return { malleability: node.facts.malleability, groups: tag === undefined ? [] : [taggedComplianceGroup(tag)] };
+}
+
+/**
+ * The spec text of a source-grammar node: the Malleability its facts name in its front matter, or no front matter
+ * when they name none; a Scenario row linking its test, which both grammars read; and, unless its audit-tag form is
+ * none, one row closed by the audit tag of that form, which only the 3.x grammar reads.
+ */
+export function sourceGrammarSpecText(node: SourceGrammarNode): string {
+  return fixtureSpecText(node.slug, sourceGrammarSpecFacts(node));
+}
+
+/** The audit rule slugs a source-grammar node's spec keys: its rule slug for a linked tag, and none otherwise. */
+export function sourceGrammarKeyedAuditSlugs(node: SourceGrammarNode): readonly string[] {
+  return node.facts.auditForm === SOURCE_GRAMMAR_AUDIT_FORM.LINKED_TAG ? [node.ruleSlug] : [];
+}
+
+/**
+ * The node directory and spec file suffix a fixture node takes under `declaration`: the 3.x directory and prior spec
+ * file it is drawn with for the prior file form of a migrating product, and otherwise a 4.0 capability directory with
+ * a canonical spec file, so the declared grammar reads the node either way.
+ */
+function declaredGrammarNaming(
+  fixture: PinnedNodeFixture,
+  declaration: SourceGrammarDeclaration,
+  fileForm: FixtureSpecFileForm,
+): { readonly dirName: string; readonly fileSuffix: string } {
+  if (declaration.migratingFrom !== undefined && fileForm === FIXTURE_SPEC_FILE_FORM.PRIOR) {
+    return { dirName: fixture.dirName, fileSuffix: SPEC_FILE_SUFFIX };
+  }
+  return {
+    dirName: `${fixture.dirName.slice(0, -KIND_REGISTRY.enabler.suffix.length)}${KIND_REGISTRY.capability.suffix}`,
+    fileSuffix: SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX,
+  };
+}
+
+/**
+ * The file form of a fixture spec: the prior `{slug}.md` of a 3.x node directory, or the canonical `{slug}.spec.md`
+ * of a 4.0 node directory. A product with no migration source reads the canonical form alone, so its fixture spec
+ * always takes it.
+ */
+export const FIXTURE_SPEC_FILE_FORM = {
+  PRIOR: "prior",
+  CANONICAL: "canonical",
+} as const;
+
+export type FixtureSpecFileForm = (typeof FIXTURE_SPEC_FILE_FORM)[keyof typeof FIXTURE_SPEC_FILE_FORM];
+
+/** A committed fixture-spec repository: a pinned node repository under a declaration whose projection it can run. */
+export type ProjectingNodeRepository = PinnedNodeRepository & {
+  readonly declaration: SourceGrammarDeclaration;
+  /** Run `spx spec status --update` with every resolver answering passed, commit the projection, and return its claim. */
+  project(): Promise<NodeStatusClaim>;
+  /** Run `spx spec status --update` with the resolvers `verdicts` answer, commit the projection, and return its claim. */
+  projectWith(verdicts: AttributedVerdicts): Promise<NodeStatusClaim>;
+};
+
+/** A committed source-grammar node repository: a projecting repository with the node's spec facts. */
+export type SourceGrammarNodeRepository = ProjectingNodeRepository & {
+  readonly node: SourceGrammarNode;
+};
+
+/**
+ * Materialize and commit a node whose spec is the fixture spec `facts` state, in the file form `fileForm` names, with
+ * the test that spec links and its source subjects, in a temporary product directory under `declaration`; its
+ * directory takes a 4.0 kind when the declaration names no migration source.
+ */
+export async function withFixtureSpecRepository(
+  fixture: PinnedNodeFixture,
+  declaration: SourceGrammarDeclaration,
+  spec: {
+    readonly facts: FixtureSpecFacts;
+    readonly auditRuleSlugs: readonly string[];
+    readonly fileForm: FixtureSpecFileForm;
+  },
+  callback: (repository: ProjectingNodeRepository) => Promise<void>,
+): Promise<void> {
+  const naming = declaredGrammarNaming(fixture, declaration, spec.fileForm);
+  await withPinnedNodeRepositoryOfSpec(
+    { ...fixture, dirName: naming.dirName },
+    sourceGrammarConfig(declaration),
+    async (repository) => {
+      const projectWith = async (verdicts: AttributedVerdicts): Promise<NodeStatusClaim> => {
+        await updateNodeStatus({
+          productDir: repository.env.productDir,
+          gitDependencies: repository.git,
+          ...repository.resolversAnswering(verdicts),
+        });
+        await repository.commitAll();
+        const read = readNodeStatus(join(repository.env.productDir, repository.nodePath));
+        if (read?.shape !== NODE_STATUS_CLAIM_SHAPE.CURRENT) {
+          throw new Error(`Expected a ${NODE_STATUS_CLAIM_SHAPE.CURRENT} claim in ${repository.nodePath}`);
+        }
+        return read.claim;
+      };
+      await callback({
+        ...repository,
+        declaration,
+        projectWith,
+        project: () =>
+          projectWith({ audit: NODE_STATUS_EVIDENCE_OUTCOME.PASSED, evidence: NODE_STATUS_EVIDENCE_OUTCOME.PASSED }),
+      });
+    },
+    {
+      content: fixtureSpecText(fixture.slug, spec.facts),
+      auditRuleSlugs: spec.auditRuleSlugs,
+      fileSuffix: naming.fileSuffix,
+    },
+  );
+}
+
+/**
+ * Materialize and commit a source-grammar node — its spec carrying its audit-tag form and declared Malleability, the
+ * test that spec links, and its source subjects — in a temporary product directory under `declaration`.
+ */
+export async function withSourceGrammarNodeRepository(
+  node: SourceGrammarNode,
+  declaration: SourceGrammarDeclaration,
+  callback: (repository: SourceGrammarNodeRepository) => Promise<void>,
+): Promise<void> {
+  await withFixtureSpecRepository(
+    node,
+    declaration,
+    {
+      facts: sourceGrammarSpecFacts(node),
+      auditRuleSlugs: sourceGrammarKeyedAuditSlugs(node),
+      fileForm: FIXTURE_SPEC_FILE_FORM.PRIOR,
+    },
+    (repository) => callback({ ...repository, node }),
+  );
 }
 
 /**

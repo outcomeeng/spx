@@ -105,6 +105,9 @@ describe("given a pinned result whose commit Git cannot compare with the checkou
       const read = [repository.specPath, repository.testPaths[0] ?? "", repository.subjectPaths[0] ?? ""];
       const claimOf = (entry: ReturnType<typeof repository.passedEntry>) => ({
         [NODE_STATUS_CLAIM_SECTION.TEST]: { [repository.testKeys[0] ?? ""]: entry },
+        [NODE_STATUS_CLAIM_SECTION.EVIDENCE]: {
+          [NODE_STATUS_CLAIM_SECTION.TEST]: repository.passedEvidenceEntry(read),
+        },
       });
 
       await repository.writeClaim(claimOf(repository.passedEntry(read)), SPEC_TREE_NODE_STATE.PASSING);

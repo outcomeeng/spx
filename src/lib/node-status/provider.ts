@@ -17,6 +17,7 @@ import {
   NODE_STATUS_CLAIM_FIELD,
   NODE_STATUS_CLAIM_SECTION,
   NODE_STATUS_CLAIM_SHAPE,
+  NODE_STATUS_MALLEABILITY,
   type NodeStatusClaim,
   nodeStatusClaimResults,
 } from "./claim";
@@ -124,9 +125,11 @@ export async function createNodeStatusProvider(
     const nodePath = `${ROOT_PREFIX}${nodeId}`;
     const facts = {
       requiredArtifactsMissing: !claimLinksEvidenceArtifacts(claim),
-      results: claim[NODE_STATUS_CLAIM_FIELD.STATE] === SPEC_TREE_NODE_STATE.PASSING
-        ? results
-        : [...results, RECORDED_NOT_PASSING],
+      results: [
+        ...results,
+        ...unrecordedEvidenceAudits(claim),
+        ...(claim[NODE_STATUS_CLAIM_FIELD.STATE] === SPEC_TREE_NODE_STATE.PASSING ? [] : [RECORDED_NOT_PASSING]),
+      ],
     };
     const withoutHistory = classifyNodeClaim({ ...facts, recordedPassingAtOrAfterDeclaration: false });
     if (withoutHistory === SPEC_TREE_NODE_STATE.PASSING) return withoutHistory;
@@ -151,6 +154,27 @@ function specPathOf(nodePath: string, trackedPaths: ReadonlySet<string>): string
     ? canonical
     : `${nodePath}${PATH_SEPARATOR}${slug}${SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX}`;
 }
+
+/** The kinds of linked Evidence an Evidence audit judges: tests and evals; a probe is attested, never audited. */
+const AUDITED_EVIDENCE_SECTIONS = [NODE_STATUS_CLAIM_SECTION.TEST, NODE_STATUS_CLAIM_SECTION.EVAL] as const;
+
+/**
+ * At `implementation`, each kind of linked Evidence the claim records results for requires a passed `evidence` entry
+ * of that kind; one fact stands, never run, for each such kind the claim carries no `evidence` entry for.
+ */
+function unrecordedEvidenceAudits(claim: NodeStatusClaim): readonly NodeStatusResultFact[] {
+  if (claim[NODE_STATUS_CLAIM_FIELD.MALLEABILITY] !== NODE_STATUS_MALLEABILITY.IMPLEMENTATION) return [];
+  const verification = claim[NODE_STATUS_CLAIM_FIELD.VERIFICATION];
+  const evidence = verification[NODE_STATUS_CLAIM_SECTION.EVIDENCE] ?? {};
+  return AUDITED_EVIDENCE_SECTIONS
+    .filter((section) => Object.keys(verification[section] ?? {}).length > 0 && evidence[section] === undefined)
+    .map(() => UNRECORDED_EVIDENCE_AUDIT);
+}
+
+const UNRECORDED_EVIDENCE_AUDIT: NodeStatusResultFact = {
+  verdict: NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN,
+  currency: NODE_STATUS_CURRENCY.CURRENT,
+};
 
 /** Whether the claim records a result for a linked test, eval or probe artifact, the entries the writer folds only from the node's evidence paths. */
 function claimLinksEvidenceArtifacts(claim: NodeStatusClaim): boolean {
