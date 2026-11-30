@@ -5,7 +5,7 @@
     "test": {
       "tests/python-test.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
+        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/python-test.md",
@@ -91,7 +91,7 @@
       },
       "tests/python-test.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
+        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/python-test.md",
@@ -177,7 +177,7 @@
       },
       "tests/python-test.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
+        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/python-test.md",
@@ -257,7 +257,7 @@
       },
       "tests/python-test.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
+        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/python-test.md",
@@ -343,7 +343,7 @@
       },
       "tests/python-test.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f6f965a6b505f22cb9eb8298aafd4bea50c684a3",
+        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/python-test.md",

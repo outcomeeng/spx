@@ -5,7 +5,7 @@
     "test": {
       "tests/session.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f47aea0b61cc63fe63110f8bf6693ba808c84cd5",
+        "commit": "7cda8ecd70ded57fbafc5b51638d994efcc60c93",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/session.md",
