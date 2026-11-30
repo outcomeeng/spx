@@ -1,5 +1,5 @@
 {
-  "state": "passing",
+  "state": "failing",
   "malleability": "implementation",
   "verification": {
     "test": {
@@ -41,22 +41,7 @@
     },
     "audit": {
       "one-harness-owner": {
-        "verdict": "passed",
-        "commit": "2386cf94124f382e8045ae344d32d28c1102db7e",
-        "read": [
-          "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/validation-subprocess-harness.md",
-          "testing/harnesses/process-lifecycle/compliance.ts",
-          "testing/harnesses/validation/formatting.ts",
-          "testing/harnesses/validation/knip-support.ts",
-          "testing/harnesses/validation/lint-args-compliance.ts",
-          "testing/harnesses/validation/scope-resolution-compliance.ts",
-          "testing/harnesses/validation/subprocess.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor"
-        },
-        "run": "2026-11-23_04-18-08-388-d44a28990149"
+        "verdict": "not-run"
       },
       "subprocess-test-values": {
         "verdict": "passed",
