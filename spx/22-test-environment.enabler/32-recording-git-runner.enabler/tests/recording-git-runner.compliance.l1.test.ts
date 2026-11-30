@@ -21,4 +21,17 @@ describe("recording git runner, unscripted commands", () => {
       PROPERTY_CLASSIFICATION.SMALL_L1,
     );
   });
+
+  it("fails every synchronous git command its repository state does not script, naming the command and its arguments", () => {
+    assertProperty(
+      arbitraryUnscriptedGitCommand(),
+      ({ state, args }) => {
+        const runner = createRecordingGitRunner(state);
+        expect(() => runner.execaSync(GIT_ROOT_COMMAND.EXECUTABLE, [...args])).toThrow(
+          unscriptedGitMessage(GIT_ROOT_COMMAND.EXECUTABLE, args),
+        );
+      },
+      PROPERTY_CLASSIFICATION.SMALL_L1,
+    );
+  });
 });
