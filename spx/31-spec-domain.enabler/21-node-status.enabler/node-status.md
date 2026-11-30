@@ -17,6 +17,18 @@ CAN read a node's last-recorded verification projection, each result's verdict, 
 - Given a node whose claim recorded `passing` and whose committed claim now carries no Test, Eval or Probe result while a current passed Audit result remains, when node status is read, then the node derives `failing`, the state `spx spec status --update` records for the same claim ([test](tests/node-status.scenario.l1.test.ts))
 - Given a parent whose variants' claims carry its entries, when node status is read, then the parent is `passing` only when every variant's copies pass, and its own claim carries no results ([test](tests/node-status.scenario.l1.test.ts))
 
+### Test.Mapping: [audit-only-state](tests/audit-only-state.mapping.l1.test.ts)
+
+`spx spec status --update` and `spx spec status` resolve the State of a node whose only Assertions are Audit Assertions, each keyed in its claim's `audit` section, from those `audit` entries alone: such a node links no test, eval or probe, so it lacks no required artifact and never resolves to `declared` for want of one, and at `implementation` Malleability it requires no `evidence` entry, because it has no linked Evidence.
+
+| Case        | The node's `audit` entries                                                 | The node's claim history                                                                    | `verification` | `implementation` |
+| ----------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------- | ---------------- |
+| all-passed  | every row's entry `passed` and current                                     | any                                                                                         | `passing`      | `passing`        |
+| one-not-run | one row's entry `not-run`, every other `passed` and current                | never recorded `passing`                                                                    | `specified`    | `specified`      |
+| one-failed  | one row's entry `failed`, every other `passed` and current                 | never recorded `passing`                                                                    | `specified`    | `specified`      |
+| one-stale   | one row's entry `passed` but not current, every other `passed` and current | never recorded `passing`                                                                    | `specified`    | `specified`      |
+| regressed   | one row's entry `failed`, every other `passed` and current                 | recorded `passing` at or after the latest change to its spec or a governing decision record | `failing`      | `failing`        |
+
 ### Test.Mapping: [lockfile-pin](tests/lockfile-pin.mapping.l1.test.ts)
 
 For a language whose dependencies a lockfile resolves, `spx spec status --update` writes the pin of an Agentic result without any lockfile and the pin of a Deterministic or Attested result with every lockfile its run read, so a commit that changes only a lockfile the run read leaves current every Agentic entry whose other read paths it leaves unchanged.

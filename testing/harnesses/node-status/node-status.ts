@@ -635,6 +635,13 @@ export const PINNED_SPEC_FIXTURE = {
   AUDIT_ROWS: join(NODE_STATUS_FIXTURE_DIRECTORY, "audit-rows-spec.md.fixture"),
   /** The 4.0 Audit-row spec with its Audit group heading at level 2. */
   AUDIT_ROWS_LEVEL_TWO: join(NODE_STATUS_FIXTURE_DIRECTORY, "audit-rows-level-two-spec.md.fixture"),
+  /** Two 4.0 Audit rows and no other Assertion, declaring no malleability. */
+  AUDIT_ONLY: join(NODE_STATUS_FIXTURE_DIRECTORY, "audit-only-spec.md.fixture"),
+  /** The Audit-only spec, declaring the `verification` malleability. */
+  AUDIT_ONLY_VERIFICATION_MALLEABLE: join(
+    NODE_STATUS_FIXTURE_DIRECTORY,
+    "audit-only-spec-verification-malleability.md.fixture",
+  ),
 } as const;
 
 const SPEC_LINK_PATTERN = new RegExp(
@@ -664,6 +671,8 @@ const PINNED_SPEC_FIXTURE_AUDIT_SLUGS: Readonly<Record<string, readonly string[]
   [PINNED_SPEC_FIXTURE.ALL_EVIDENCE]: [TAGGED_AUDIT_SLUGS[0]],
   [PINNED_SPEC_FIXTURE.AUDIT_ROWS]: AUDIT_ROW_SLUGS,
   [PINNED_SPEC_FIXTURE.AUDIT_ROWS_LEVEL_TWO]: AUDIT_ROW_SLUGS,
+  [PINNED_SPEC_FIXTURE.AUDIT_ONLY]: AUDIT_ROW_SLUGS,
+  [PINNED_SPEC_FIXTURE.AUDIT_ONLY_VERIFICATION_MALLEABLE]: AUDIT_ROW_SLUGS,
 };
 
 function auditSlugsOfFixture(specFixturePath: string): readonly string[] {

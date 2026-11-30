@@ -1,0 +1,12 @@
+# Fixture
+
+PROVIDES fixture infrastructure
+SO THAT node-status tests
+CAN derive the State of a node whose only Assertions are Audit rows
+
+## Assertions
+
+### Audit: lifecycle
+
+- no-implicit-removal: NEVER: a draft is removed without an explicit deletion.
+- real-storage-in-tests: ALWAYS: the tests use real temporary repositories and files.

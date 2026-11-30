@@ -1,0 +1,121 @@
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import {
+  NODE_STATUS_CLAIM_FIELD,
+  NODE_STATUS_CLAIM_SECTION,
+  NODE_STATUS_CLAIM_SHAPE,
+  NODE_STATUS_EVIDENCE_OUTCOME,
+  type NodeStatusEvidenceOutcome,
+  readNodeStatus,
+  updateNodeStatus,
+} from "@/lib/node-status";
+import { SPEC_TREE_NODE_STATE, type SpecTreeNodeState } from "@/lib/spec-tree";
+import { NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node-status";
+import { sampleGeneratedValue } from "@testing/generators/sample";
+import {
+  currentMethodologyConfig,
+  PINNED_SPEC_FIXTURE,
+  type PinnedNodeRepository,
+  withPinnedNodeRepository,
+} from "@testing/harnesses/node-status/node-status";
+import { PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS } from "@testing/harnesses/property/property";
+
+const AUDIT_ONLY_STATE_CASE = {
+  ALL_PASSED: "all-passed",
+  ONE_NOT_RUN: "one-not-run",
+  ONE_FAILED: "one-failed",
+  ONE_STALE: "one-stale",
+  REGRESSED: "regressed",
+} as const;
+
+type AuditOnlyStateCase = (typeof AUDIT_ONLY_STATE_CASE)[keyof typeof AUDIT_ONLY_STATE_CASE];
+
+/** The Mapping table's State, the same at `verification` and `implementation`. */
+const EXPECTED_STATE: Readonly<Record<AuditOnlyStateCase, SpecTreeNodeState>> = {
+  [AUDIT_ONLY_STATE_CASE.ALL_PASSED]: SPEC_TREE_NODE_STATE.PASSING,
+  [AUDIT_ONLY_STATE_CASE.ONE_NOT_RUN]: SPEC_TREE_NODE_STATE.SPECIFIED,
+  [AUDIT_ONLY_STATE_CASE.ONE_FAILED]: SPEC_TREE_NODE_STATE.SPECIFIED,
+  [AUDIT_ONLY_STATE_CASE.ONE_STALE]: SPEC_TREE_NODE_STATE.SPECIFIED,
+  [AUDIT_ONLY_STATE_CASE.REGRESSED]: SPEC_TREE_NODE_STATE.FAILING,
+};
+
+const MALLEABILITY_COLUMNS = [
+  { column: "verification", specFixture: PINNED_SPEC_FIXTURE.AUDIT_ONLY_VERIFICATION_MALLEABLE },
+  { column: "implementation", specFixture: PINNED_SPEC_FIXTURE.AUDIT_ONLY },
+] as const;
+
+/** Run `spx spec status --update` with the audit verdicts given for each slug, each reading `read`, and commit it. */
+async function projectAudits(
+  repository: PinnedNodeRepository,
+  verdicts: Readonly<Record<string, NodeStatusEvidenceOutcome>>,
+  read: readonly string[],
+): Promise<SpecTreeNodeState | undefined> {
+  await updateNodeStatus({
+    productDir: repository.env.productDir,
+    gitDependencies: repository.git,
+    resolveOutcome: repository.passingOutcomes,
+    resolveAttributedResults: repository.attributedResultsFor(verdicts, read),
+  });
+  await repository.commitAll();
+  const written = readNodeStatus(join(repository.env.productDir, repository.nodePath));
+  return written?.shape === NODE_STATUS_CLAIM_SHAPE.CURRENT ? written.claim[NODE_STATUS_CLAIM_FIELD.STATE] : undefined;
+}
+
+/** Bring the repository to the case's `audit` entries and claim history; return the State `--update` recorded. */
+async function arrange(
+  repository: PinnedNodeRepository,
+  caseSlug: AuditOnlyStateCase,
+): Promise<SpecTreeNodeState | undefined> {
+  const [firstRow = "", secondRow = ""] = repository.auditRuleSlugs;
+  const [firstSubject = "", secondSubject = ""] = repository.subjectPaths;
+  const { PASSED, FAILED } = NODE_STATUS_EVIDENCE_OUTCOME;
+  const read = [repository.specPath, firstSubject];
+  switch (caseSlug) {
+    case AUDIT_ONLY_STATE_CASE.ALL_PASSED:
+      return projectAudits(repository, { [firstRow]: PASSED, [secondRow]: PASSED }, read);
+    case AUDIT_ONLY_STATE_CASE.ONE_NOT_RUN:
+      return projectAudits(repository, { [firstRow]: PASSED }, read);
+    case AUDIT_ONLY_STATE_CASE.ONE_FAILED:
+      return projectAudits(repository, { [firstRow]: PASSED, [secondRow]: FAILED }, read);
+    case AUDIT_ONLY_STATE_CASE.ONE_STALE: {
+      const attributed = { ...repository.passedEntry([repository.specPath, secondSubject]), ...repository.attribution };
+      await repository.writeClaim({
+        [NODE_STATUS_CLAIM_SECTION.AUDIT]: {
+          [firstRow]: { ...repository.passedEntry(read), ...repository.attribution },
+          [secondRow]: attributed,
+        },
+      });
+      await repository.commitAll();
+      await repository.editSubject(1);
+      await repository.commitAll();
+      return projectAudits(repository, { [firstRow]: PASSED }, read);
+    }
+    default:
+      await projectAudits(repository, { [firstRow]: PASSED, [secondRow]: PASSED }, read);
+      return projectAudits(repository, { [firstRow]: PASSED, [secondRow]: FAILED }, read);
+  }
+}
+
+describe("audit-only-state", () => {
+  it.each(
+    Object.values(AUDIT_ONLY_STATE_CASE).flatMap((caseSlug) =>
+      MALLEABILITY_COLUMNS.map(({ column, specFixture }) => [caseSlug, column, specFixture] as const)
+    ),
+  )(
+    "%s at %s: `--update` and `spx spec status` resolve the State from the audit entries alone",
+    async (caseSlug, _column, specFixture) => {
+      const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
+      await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+        expect(repository.testPaths).toEqual([]);
+
+        const recorded = await arrange(repository, caseSlug);
+
+        expect(recorded).toBe(EXPECTED_STATE[caseSlug]);
+        expect(await repository.readState()).toBe(EXPECTED_STATE[caseSlug]);
+      }, specFixture);
+    },
+    PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS,
+  );
+});
