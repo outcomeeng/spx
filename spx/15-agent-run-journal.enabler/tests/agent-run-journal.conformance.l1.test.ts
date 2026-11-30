@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
+
+import journalEventSchemaDocument from "../contracts/journal-event.schema.json";
 
 import {
   checkJournalEventConformance,
@@ -15,13 +18,16 @@ import {
   sampleAgentRunJournalValue,
 } from "@testing/generators/agent-run-journal";
 import { createJournalAdapterStorages } from "@testing/harnesses/agent-run-journal/adapters";
-import { loadCloudEventsOracle } from "@testing/harnesses/agent-run-journal/cloudevents-oracle";
 import { createInMemoryAppendableBackend } from "@testing/harnesses/agent-run-journal/in-memory-backend";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 
-describe("agent-run-journal CloudEvents conformance", () => {
-  it("appends events that the captured CloudEvents v1.0 schema accepts and that carry the journal stream extensions", async () => {
-    const oracle = await loadCloudEventsOracle();
+// The journal event schema, validated as JSON Schema draft 2020-12 with its formats asserted.
+const journalEventContract = z.fromJSONSchema(
+  journalEventSchemaDocument as Parameters<typeof z.fromJSONSchema>[0],
+);
+
+describe("agent-run-journal event conformance", () => {
+  it("appends events that the journal event schema accepts, carrying the caller's input and the stream extensions", async () => {
     await assertProperty(
       arbitraryJournalSequenceInput(),
       async ({ inputs, identity }) => {
@@ -29,13 +35,7 @@ describe("agent-run-journal CloudEvents conformance", () => {
           const journal = createJournal(storage.open(), identity);
           for (const [index, input] of inputs.entries()) {
             const event = await journal.append(input);
-            // the official schema accepts the event, and its specversion is the value the release requires
-            expect(oracle.eventSchema.safeParse(event).success, storage.adapter).toBe(true);
-            expect(event.specversion).toBe(oracle.specversion);
-            // every extension attribute follows the CloudEvents attribute-naming rule
-            for (const name of Object.keys(event).filter((key) => !oracle.contextAttributeNames.has(key))) {
-              expect(name).toMatch(oracle.attributeNamePattern);
-            }
+            expect(journalEventContract.safeParse(event).success, storage.adapter).toBe(true);
             // the context attributes carry the caller's input, and the stream extensions the journal identity
             expect(event.id).toBe(input.id);
             expect(event.source).toBe(input.source);
@@ -48,7 +48,7 @@ describe("agent-run-journal CloudEvents conformance", () => {
           }
           // the persisted history, replayed from a reopened storage, is accepted by the same schema
           for (const persisted of await storage.open().readAll()) {
-            expect(oracle.eventSchema.safeParse(persisted).success, storage.adapter).toBe(true);
+            expect(journalEventContract.safeParse(persisted).success, storage.adapter).toBe(true);
           }
         }
       },
@@ -56,8 +56,7 @@ describe("agent-run-journal CloudEvents conformance", () => {
     );
   });
 
-  it("rejects an appended event carrying a defect only the captured schema constrains, while accepting the unmodified event", async () => {
-    const oracle = await loadCloudEventsOracle();
+  it("rejects an appended event carrying a defect only the journal event schema constrains, while accepting the unmodified event", async () => {
     await assertProperty(
       arbitraryJournalSchemaDefectInput(),
       async ({ inputs, identity, defect }) => {
@@ -65,8 +64,8 @@ describe("agent-run-journal CloudEvents conformance", () => {
         for (const input of inputs) {
           const event = await journal.append(input);
           // the schema constrains value shapes the structural attribute checks never reach
-          expect(oracle.eventSchema.safeParse(event).success).toBe(true);
-          expect(oracle.eventSchema.safeParse(defect.derive(event)).success, defect.description).toBe(false);
+          expect(journalEventContract.safeParse(event).success).toBe(true);
+          expect(journalEventContract.safeParse(defect.derive(event)).success, defect.description).toBe(false);
         }
       },
       { level: PROPERTY_LEVEL.L1 },
