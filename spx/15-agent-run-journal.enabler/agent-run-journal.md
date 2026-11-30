@@ -40,11 +40,11 @@ CAN persist each run's truth once as an event history and render it into PR comm
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-file-system:
+- [agrees-with-real-file-system](tests/agent-run-journal.scenario.l2.test.ts):
   - Given one journal run appended to and sealed, once against the in-memory file tree and once in a temporary directory on the real file system
   - When each history is read from the journal's base
   - Then both hold the same events, and each event conforms to the journal event schema
-- contract-matches-cloudevents:
+- [contract-matches-cloudevents](tests/agent-run-journal.scenario.l2.test.ts):
   - Given the journal event schema and the CloudEvents v1.0.2 event schema captured from the `cloudevents/spec` release, each read from the real file system
   - When the core attributes of the journal event schema are compared with the captured schema
-  - Then each attribute the captured schema requires is required with the same type, and every other attribute of the journal event schema is `data` or a stream extension whose name follows the captured attribute-naming rule
+  - Then each attribute the captured schema requires is required with the same type, and every other attribute of the journal event schema is one the captured schema declares, with a type it allows, or `data`, or a stream extension whose name follows the captured attribute-naming rule
