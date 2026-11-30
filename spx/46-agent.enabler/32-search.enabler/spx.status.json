@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/branch-association.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -328,6 +328,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -379,6 +380,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -406,7 +408,7 @@
       },
       "tests/branch-association.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -729,6 +731,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -780,6 +783,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -808,7 +812,7 @@
       },
       "tests/locator-availability.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -1131,6 +1135,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -1182,6 +1187,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -1203,7 +1209,7 @@
       },
       "tests/locator-bound.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -1526,6 +1532,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -1577,6 +1584,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -1605,7 +1613,7 @@
       },
       "tests/locator-run.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -1928,6 +1936,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -1979,6 +1988,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -2000,7 +2010,7 @@
       },
       "tests/locator-run.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -2098,6 +2108,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -2132,7 +2143,7 @@
       },
       "tests/locator-runner.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -2455,6 +2466,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -2506,6 +2518,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -2527,7 +2540,7 @@
       },
       "tests/locator.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -2850,6 +2863,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -2901,6 +2915,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -2922,7 +2937,7 @@
       },
       "tests/reach-window.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -3245,6 +3260,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -3296,6 +3312,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -3323,7 +3340,7 @@
       },
       "tests/reach-window.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -3646,6 +3663,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -3697,6 +3715,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -3725,7 +3744,7 @@
       },
       "tests/scan-bound.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -4048,6 +4067,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -4099,6 +4119,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -4126,7 +4147,7 @@
       },
       "tests/search.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -4449,6 +4470,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -4500,6 +4522,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -4528,7 +4551,7 @@
       },
       "tests/search.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -4851,6 +4874,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -4902,6 +4926,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -4930,7 +4955,7 @@
       },
       "tests/search.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -5253,6 +5278,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -5304,6 +5330,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -5332,7 +5359,7 @@
       },
       "tests/selector-needle.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -5655,6 +5682,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -5706,6 +5734,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -5728,7 +5757,7 @@
       },
       "tests/session-identity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -6051,6 +6080,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -6102,6 +6132,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -6130,7 +6161,7 @@
       },
       "tests/store-listing.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -6453,6 +6484,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -6504,6 +6536,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -6531,7 +6564,7 @@
       },
       "tests/store-placement.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -6854,6 +6887,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -6905,6 +6939,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -6934,7 +6969,42 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "read": [
+          "spx/46-agent.enabler/32-search.enabler/search.md",
+          "spx/46-agent.enabler/32-search.enabler/tests/branch-association.compliance.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/branch-association.property.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/locator-availability.mapping.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/locator-bound.compliance.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/locator-run.mapping.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/locator-run.property.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/locator-runner.mapping.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/locator.scenario.l2.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/reach-window.compliance.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/reach-window.property.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/scan-bound.compliance.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/search.compliance.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/search.mapping.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/search.scenario.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/selector-needle.property.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/session-identity.property.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/store-listing.compliance.l1.test.ts",
+          "spx/46-agent.enabler/32-search.enabler/tests/store-placement.property.l1.test.ts",
+          "testing/generators/agent/locator.ts",
+          "testing/generators/agent/search.ts",
+          "testing/generators/sample.ts",
+          "testing/harnesses/agent/home.ts",
+          "testing/harnesses/agent/locator.ts",
+          "testing/harnesses/agent/pi-search.ts",
+          "testing/harnesses/agent/search.ts",
+          "testing/harnesses/property/property.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-11-30_03-46-47-137-d4489d52ec10"
       }
     }
   }

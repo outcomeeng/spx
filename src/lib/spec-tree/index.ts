@@ -177,6 +177,10 @@ export type {
   SpecContextTargetResolution,
 } from "./context-target";
 export {
+  readSpecAuditRowSlugs,
+  readSpecAuditTagSlugs,
+  selectsFourZeroGrammar,
+  selectsThreeXGrammar,
   SPEC_TREE_EVIDENCE_KEY_KIND,
   SPEC_TREE_EVIDENCE_TARGET,
   SPEC_TREE_VERIFICATION_TYPE,
@@ -193,6 +197,15 @@ export {
   SPEC_TREE_DECLARATION_FIELD,
 } from "./grammar-selection";
 export type { SpecTreeGrammarSelection, SpecTreeMethodologyDeclaration } from "./grammar-selection";
+export {
+  isSpecTreeAuditGroupHeading,
+  isSpecTreeSlug,
+  readSpecTreeLeadingSlugs,
+  SPEC_TREE_LEADING_SLUG_FORM,
+  SPEC_TREE_LEADING_SLUG_KIND,
+  SPEC_TREE_RESERVED_SLUG,
+} from "./leading-slug";
+export type { SpecTreeLeadingSlug, SpecTreeLeadingSlugForm, SpecTreeLeadingSlugKind } from "./leading-slug";
 export {
   admitsSpecTreeLinkText,
   createSpecTreeLinkGrammar,
@@ -1080,9 +1093,10 @@ export async function readSpecTree(options: SpecTreeOptions): Promise<SpecTreeSn
   const nodesById = new Map<string, MutableSpecTreeNode>();
 
   const nodeEntries = entries.filter(isNodeEntry);
+  const grammarSelection = await options.source.grammarSelection?.() ?? KNOWN_GRAMMAR_SELECTION;
   const linkGrammar = await options.source.linkGrammar?.() ?? specTreeLinkGrammar(KNOWN_GRAMMAR_SELECTION);
   const nodeEvidenceReferences = await Promise.all(
-    nodeEntries.map((entry) => readNodeEvidenceReferences(entry, options.source, linkGrammar)),
+    nodeEntries.map((entry) => readNodeEvidenceReferences(entry, options.source, linkGrammar, grammarSelection)),
   );
   for (const [index, entry] of nodeEntries.entries()) {
     const state = deriveState(entry, evidenceByParent.get(entry.id) ?? [], options.evidence);
@@ -1111,7 +1125,6 @@ export async function readSpecTree(options: SpecTreeOptions): Promise<SpecTreeSn
     }
   }
 
-  const grammarSelection = await options.source.grammarSelection?.() ?? KNOWN_GRAMMAR_SELECTION;
   assertKindContainment(nodesById, grammarSelection.selected, product);
 
   sortNodes(roots);
@@ -1312,6 +1325,7 @@ async function readNodeEvidenceReferences(
   entry: SpecTreeNodeSourceEntry,
   source: SpecTreeSource,
   linkGrammar: SpecTreeLinkGrammar,
+  grammarSelection: SpecTreeGrammarSelection,
 ): Promise<readonly SpecTreeEvidenceReference[]> {
   const specRef = entry.ref;
   const specPath = specRef?.path;
@@ -1326,6 +1340,7 @@ async function readNodeEvidenceReferences(
     specPath,
     specText,
     linkGrammar,
+    grammarSelection,
     (path) => readText({ id: path, path }),
   );
 }

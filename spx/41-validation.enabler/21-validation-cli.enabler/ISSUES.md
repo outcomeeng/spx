@@ -15,3 +15,17 @@ This node's terminal output path passes values that originated outside the produ
 **Skills:** `/apply`, `/test-typescript`, `/audit-typescript-code`.
 
 **Revisit condition:** before the next changeset touching this node's terminal output path.
+
+## The full-pipeline skip scenario test settles no Assertion
+
+**Evidence:** `tests/full-pipeline-skip.scenario.l2.test.ts` registers the
+validation pipeline's skip-circular and skip-literal scenario cases from
+`testing/harnesses/validation/pipeline.ts`. No Assertion of `validation-cli.md`
+links it.
+
+**Impact:** The Node's test Evidence includes a test that settles no Assertion of
+its spec, and the status claim keys no result to the behavior it checks.
+
+**Settlement condition:** `validation-cli.md` derives a Scenario Assertion for
+the behavior the test checks, or an existing Assertion that states it, and that
+Assertion links `tests/full-pipeline-skip.scenario.l2.test.ts`.

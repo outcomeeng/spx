@@ -650,26 +650,25 @@ const SUBJECT_APPENDIX = "\n// edited\n";
 const SPEC_APPENDIX = "\nAn added sentence.\n";
 const REPOSITORY_ROOT_PATHS = ["."] as const;
 const UNRELATED_FILE_PATH = "unrelated.txt";
-const AUDIT_RULE_TAG_PATTERN = /\[audit:([a-z0-9-]+)\]/g;
-const AUDIT_RULE_TAG_GROUP = 1;
-/** The heading of a 4.0 group of Audit rows in a spec fixture, and one row's slug. */
-const AUDIT_ROW_GROUP_HEADING = /^#{2,3}\s+Audit(?::|\s*$)/;
-const AUDIT_ROW_SLUG = /^- ([a-z\d][a-z\d-]*):\s/;
-const AUDIT_ROW_SLUG_GROUP = 1;
 const VARIANT_SUBJECT_DIRECTORY = "src";
 
-/** The slugs of the 4.0 Audit rows a spec fixture holds, in document order. */
-function auditRowSlugsOfFixture(specContent: string): readonly string[] {
-  const slugs: string[] = [];
-  let underAuditHeading = false;
-  for (const line of specContent.split("\n")) {
-    if (line.startsWith("#")) {
-      underAuditHeading = AUDIT_ROW_GROUP_HEADING.test(line);
-      continue;
-    }
-    const slug = underAuditHeading ? AUDIT_ROW_SLUG.exec(line)?.[AUDIT_ROW_SLUG_GROUP] : undefined;
-    if (slug !== undefined) slugs.push(slug);
-  }
+const TAGGED_AUDIT_SLUGS = ["rule-one", "rule-two"] as const;
+const AUDIT_ROW_SLUGS = ["no-implicit-removal", "real-storage-in-tests"] as const;
+
+/** The audit rule slugs each spec fixture declares, in document order: its audit tags' slugs and its Audit rows' slugs. */
+const PINNED_SPEC_FIXTURE_AUDIT_SLUGS: Readonly<Record<string, readonly string[]>> = {
+  [PINNED_SPEC_FIXTURE.DEFAULT]: TAGGED_AUDIT_SLUGS,
+  [PINNED_SPEC_FIXTURE.SPEC_MALLEABLE]: TAGGED_AUDIT_SLUGS,
+  [PINNED_SPEC_FIXTURE.VERIFICATION_MALLEABLE]: TAGGED_AUDIT_SLUGS,
+  [PINNED_SPEC_FIXTURE.EVAL_LINKED]: TAGGED_AUDIT_SLUGS,
+  [PINNED_SPEC_FIXTURE.ALL_EVIDENCE]: [TAGGED_AUDIT_SLUGS[0]],
+  [PINNED_SPEC_FIXTURE.AUDIT_ROWS]: AUDIT_ROW_SLUGS,
+  [PINNED_SPEC_FIXTURE.AUDIT_ROWS_LEVEL_TWO]: AUDIT_ROW_SLUGS,
+};
+
+function auditSlugsOfFixture(specFixturePath: string): readonly string[] {
+  const slugs = PINNED_SPEC_FIXTURE_AUDIT_SLUGS[specFixturePath];
+  if (slugs === undefined) throw new Error(`No audit slugs are declared for the spec fixture ${specFixturePath}`);
   return slugs;
 }
 
@@ -699,7 +698,7 @@ export type PinnedNodeRepository = {
   /** The commit every pin of this repository names. */
   readonly commit: string;
   readonly git: GitDependencies;
-  /** The audit rule slugs the spec tags and its 4.0 Audit rows, read from the spec fixture. */
+  /** The audit rule slugs the spec fixture declares through its tags and its 4.0 Audit rows, as literal fixture data. */
   readonly auditRuleSlugs: readonly string[];
   /** A pin-change reader that has compared no commit with the checkout yet. */
   readonly pinChanges: PinChangeReader;
@@ -867,13 +866,7 @@ export async function withPinnedNodeRepository(
       subjectPaths: fixture.subjectPaths,
       commit,
       git: isolatedFixtureGitDependencies,
-      auditRuleSlugs: [
-        ...[...specContent.matchAll(AUDIT_RULE_TAG_PATTERN)].flatMap((match) => {
-          const slug = match.at(AUDIT_RULE_TAG_GROUP);
-          return slug === undefined ? [] : [slug];
-        }),
-        ...auditRowSlugsOfFixture(specContent),
-      ],
+      auditRuleSlugs: auditSlugsOfFixture(specFixturePath),
       get pinChanges() {
         return createPinChangeReader({ productDir: env.productDir, git: isolatedFixtureGitDependencies });
       },
