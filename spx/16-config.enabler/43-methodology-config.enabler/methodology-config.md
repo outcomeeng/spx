@@ -61,7 +61,7 @@ For each accepted form of `methodology.version` — `MAJOR.MINOR` and `MAJOR.MIN
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-file-system:
+- [agrees-with-real-file-system](tests/methodology-config.scenario.l2.test.ts):
   - Given a product config that declares top-level `methodology.source`, `methodology.version`, and `methodology.migratingFrom`, once in the in-memory file tree and once in a temporary directory on the real file system
   - When config resolves for each
   - Then both resolved methodology sections carry the same three values

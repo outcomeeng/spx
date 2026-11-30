@@ -36,7 +36,7 @@ Equivalent JSON, YAML, and TOML `testing` sections resolve to identical typed te
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-file-system:
+- [agrees-with-real-file-system](tests/domain-execution-descriptors.scenario.l2.test.ts):
   - Given one `testing` section in a `spx.config.toml`, once in the in-memory file tree and once in a temporary directory on the real file system
   - When config resolves for each
   - Then both yield the same typed testing config

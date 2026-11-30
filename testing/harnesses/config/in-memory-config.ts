@@ -17,9 +17,15 @@ import {
   resolveConfigFromReadResult,
   serializeConfigFileSections,
 } from "@/config/index";
+import { productionRegistry } from "@/config/registry";
 import type { Config, ConfigDescriptor, Result } from "@/config/types";
 import type { FileTree } from "@/lib/file-system/file-tree";
-import { FILE_TREE_ERROR_CODE } from "@testing/harnesses/test-environment/in-memory-file-tree";
+import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generators/config/descriptors";
+import {
+  createInMemoryFileTree,
+  FILE_TREE_ERROR_CODE,
+  type InMemoryFileTree,
+} from "@testing/harnesses/test-environment/in-memory-file-tree";
 
 function isMissing(error: unknown): boolean {
   return error instanceof Error && (error as NodeJS.ErrnoException).code === FILE_TREE_ERROR_CODE.NOT_FOUND;
@@ -70,4 +76,35 @@ export function resolveConfigInTree(
     if (!detected.ok) return detected;
     return resolveConfigFromReadResult(detected.value, descriptors);
   };
+}
+
+/** A product directory in an in-memory file tree that holds one product config file. */
+export type InMemoryConfigEnv = {
+  readonly productDir: string;
+  readonly tree: InMemoryFileTree;
+  /** Resolves config from the product config file, through the production registry by default. */
+  readonly resolveConfig: (descriptors?: readonly ConfigDescriptor<unknown>[]) => Promise<Result<Config>>;
+  /** Detects the product config file, as the product does before it resolves any section. */
+  readonly readConfigFile: () => Promise<Result<ConfigFileReadResult>>;
+};
+
+/**
+ * Runs the callback against a generated product directory whose default-format config file holds
+ * the sections, in a fresh in-memory file tree.
+ */
+export async function withInMemoryConfig<T>(
+  sections: Record<string, unknown>,
+  callback: (env: InMemoryConfigEnv) => Promise<T>,
+): Promise<T> {
+  const tree = createInMemoryFileTree();
+  const productDir = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
+  await writeConfigFile(tree, productDir, sections);
+  const resolve = resolveConfigInTree(tree);
+  const readConfigFile = readConfigFileInTree(tree);
+  return callback({
+    productDir,
+    tree,
+    resolveConfig: (descriptors = productionRegistry) => resolve(productDir, descriptors),
+    readConfigFile: () => readConfigFile(productDir),
+  });
 }

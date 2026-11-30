@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveConfig } from "@/config/index";
 import { PATH_FILTER_CONFIG_FIELDS } from "@/config/primitives/path-filter";
 import { productionRegistry } from "@/config/registry";
 import { RESULT_VALUE_KEY } from "@/config/types";
@@ -11,10 +10,10 @@ import {
   validationConfigDescriptor,
 } from "@/validation/config/descriptor";
 import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generators/config/descriptors";
+import { type InMemoryConfigEnv, withInMemoryConfig } from "@testing/harnesses/config/in-memory-config";
 import type { Config } from "@testing/harnesses/spec-tree/spec-tree";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
 
-function expectResolvedConfig(result: Awaited<ReturnType<typeof resolveConfig>>) {
+function expectResolvedConfig(result: Awaited<ReturnType<InMemoryConfigEnv["resolveConfig"]>>) {
   expect(result.ok).toBe(true);
   if (!result.ok) {
     throw new Error(result.error);
@@ -36,9 +35,9 @@ describe("testing config descriptor registration", () => {
   it("is reachable through the default production config registry", async () => {
     const generated = sampleConfigTestValue(CONFIG_TEST_GENERATOR.testingConfig());
 
-    await withTestEnv(generated.config, async ({ productDir }) => {
-      // No explicit registry: this proves the testing descriptor is in the default production registry.
-      const result = await resolveConfig(productDir);
+    await withInMemoryConfig(generated.config, async ({ resolveConfig }) => {
+      // The production registry: this proves the testing descriptor is in the default production registry.
+      const result = await resolveConfig();
       const config = expectResolvedConfig(result);
       const testing = assertTestingConfig(config[TESTING_SECTION]);
 
@@ -47,8 +46,8 @@ describe("testing config descriptor registration", () => {
   });
 
   it("resolves the testing descriptor default when the testing section is absent", async () => {
-    await withTestEnv({}, async ({ productDir }) => {
-      const result = await resolveConfig(productDir, productionRegistry);
+    await withInMemoryConfig({}, async ({ resolveConfig }) => {
+      const result = await resolveConfig(productionRegistry);
       const config = expectResolvedConfig(result);
 
       expect(assertTestingConfig(config[TESTING_SECTION])).toEqual(testingConfigDescriptor.defaults);
@@ -64,8 +63,8 @@ describe("testing config descriptor registration", () => {
       },
     };
 
-    await withTestEnv(projectConfig, async ({ productDir }) => {
-      const result = await resolveConfig(productDir, productionRegistry);
+    await withInMemoryConfig(projectConfig, async ({ resolveConfig }) => {
+      const result = await resolveConfig(productionRegistry);
       const config = expectResolvedConfig(result);
 
       expect(assertTestingConfig(config[TESTING_SECTION])).toEqual(testingConfigDescriptor.defaults);
@@ -84,8 +83,8 @@ describe("testing config descriptor registration", () => {
       },
     };
 
-    await withTestEnv(projectConfig, async ({ productDir }) => {
-      const result = await resolveConfig(productDir, [validationConfigDescriptor, testingConfigDescriptor]);
+    await withInMemoryConfig(projectConfig, async ({ resolveConfig }) => {
+      const result = await resolveConfig([validationConfigDescriptor, testingConfigDescriptor]);
       const config = expectResolvedConfig(result);
       const validation = assertValidationConfig(config[VALIDATION_SECTION]);
       const testing = assertTestingConfig(config[TESTING_SECTION]);
@@ -113,8 +112,8 @@ describe("testing config descriptor registration", () => {
       },
     };
 
-    await withTestEnv(projectConfig, async ({ productDir }) => {
-      const result = await resolveConfig(productDir, productionRegistry);
+    await withInMemoryConfig(projectConfig, async ({ resolveConfig }) => {
+      const result = await resolveConfig(productionRegistry);
 
       expect(result.ok).toBe(false);
       if (!result.ok) {

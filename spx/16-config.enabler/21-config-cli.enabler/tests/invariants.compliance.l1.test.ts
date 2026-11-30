@@ -35,7 +35,7 @@ describe("invariants — handlers trigger no process side effects (P1)", () => {
   it("handlers return a result for every input and leave process.env and the working directory unchanged", async () => {
     await withHandlerEnvironmentObservation(({ changedEnvironmentKeys, cwdAfter, cwdBefore, handlerErrors, results }) => {
       expect(handlerErrors).toEqual([]);
-      expect(results.every((result) => typeof result.exitCode === "number")).toBe(true);
+      for (const result of results) expect(result.exitCode).toEqual(expect.any(Number));
       expect(cwdAfter).toBe(cwdBefore);
       expect(changedEnvironmentKeys).toEqual([]);
     });
