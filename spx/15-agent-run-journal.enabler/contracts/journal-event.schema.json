@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Journal event",
+  "description": "A CloudEvents 1.0 record bearing the agent-run-journal stream extensions.",
+  "type": "object",
+  "required": ["id", "source", "type", "specversion", "time", "streamid", "seq", "runid", "attempt"],
+  "properties": {
+    "id": { "type": "string" },
+    "source": { "type": "string" },
+    "type": { "type": "string" },
+    "specversion": { "const": "1.0" },
+    "time": { "type": "string", "format": "date-time" },
+    "streamid": { "type": "string" },
+    "seq": { "type": "integer" },
+    "runid": { "type": "string" },
+    "attempt": { "type": "integer" },
+    "data": {}
+  },
+  "additionalProperties": false
+}
