@@ -176,7 +176,7 @@ Every production validation-step `ProcessRunner` default maps to the shared life
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-subprocess:
+- [agrees-with-real-subprocess](tests/lifecycle.scenario.l2.test.ts):
   - Given one managed long-running subprocess that writes a stdout chunk and a stderr chunk, once against the in-memory file tree and the recording process runner and once as a real child process whose output adapters write files in a temporary directory on the real file system
   - When the parent output adapters collect its output
   - Then both report the same stdout chunk and the same stderr chunk
