@@ -36,7 +36,7 @@ CAN share structural validation without sharing domain policy
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-file-system:
+- [agrees-with-real-file-system](tests/shared-config-primitives.scenario.l2.test.ts):
   - Given a product config file whose `validation` section declares a path filter, once in the in-memory file tree and once in a temporary directory on the real file system
   - When config resolves through the production registry for each
   - Then both expose the same structurally validated filter under the `validation` section
