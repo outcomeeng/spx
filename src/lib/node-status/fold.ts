@@ -14,7 +14,12 @@ import {
   type NodeStatusClaimSection,
   type NodeStatusClaimVerification,
 } from "./claim";
-import { type ClaimHistoryReader, classifyNodeClaim, governingDeclarationPaths } from "./claim-state";
+import {
+  type ClaimHistoryReader,
+  classifyNodeClaim,
+  governingDeclarationPaths,
+  type NodeStatusResultFact,
+} from "./claim-state";
 import { NODE_STATUS_EVIDENCE_OUTCOME, type NodeStatusEvidenceOutcome } from "./classify";
 import { NODE_STATUS_CURRENCY, type PinChangeReader, resultCurrency } from "./currency";
 import { withoutLockfile } from "./lockfile";
@@ -126,8 +131,8 @@ export async function foldNodeClaim(input: NodeClaimFoldInput): Promise<NodeStat
   const evidenceKinds = input.declaration.malleability === NODE_STATUS_MALLEABILITY.IMPLEMENTATION
     ? linkedEvidenceKinds(input.evidencePaths)
     : [];
-  // Every Audit Assertion takes an entry, a 3.x audit tag and a 4.0 Audit row alike; one no run yields reads not-run.
-  const auditKeys = [...new Set([...input.declaration.auditRuleSlugs, ...input.declaration.auditRowSlugs])];
+  // Every keyed audit reference takes an entry, a 3.x audit tag and a 4.0 Audit row alike; one no run yields reads not-run.
+  const auditKeys = input.declaration.auditSlugs;
   const attributed = input.resolveAttributedResults === undefined
       || (auditKeys.length === 0 && evidenceKinds.length === 0)
     ? {}
@@ -163,7 +168,7 @@ export async function foldNodeClaim(input: NodeClaimFoldInput): Promise<NodeStat
   );
   const facts = {
     requiredArtifactsMissing: input.evidencePaths.length === 0,
-    results,
+    results: [...results, ...unrecordableAuditResults(input.declaration)],
   };
   let state = classifyNodeClaim({ ...facts, recordedPassingAtOrAfterDeclaration: false });
   if (state !== SPEC_TREE_NODE_STATE.PASSING) {
@@ -181,6 +186,20 @@ export async function foldNodeClaim(input: NodeClaimFoldInput): Promise<NodeStat
     [NODE_STATUS_CLAIM_FIELD.VERIFICATION]: verification,
   };
 }
+
+/**
+ * The audit results a node's malleability requires that no claim entry can record: one per unkeyed audit
+ * reference at `verification` or `implementation`, each standing as never run; at `spec` none is required.
+ */
+function unrecordableAuditResults(declaration: NodeSpecDeclaration): readonly NodeStatusResultFact[] {
+  if (declaration.malleability === NODE_STATUS_MALLEABILITY.SPEC) return [];
+  return Array.from({ length: declaration.unkeyedAudits }, () => UNRECORDABLE_RESULT);
+}
+
+const UNRECORDABLE_RESULT: NodeStatusResultFact = {
+  verdict: NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN,
+  currency: NODE_STATUS_CURRENCY.CURRENT,
+};
 
 type PinCandidate = {
   readonly verdict: NodeStatusEvidenceOutcome;

@@ -318,27 +318,3 @@ export async function readSpecEvidenceReferences(
   }
   return references;
 }
-
-/** The rule slugs of a spec's slugged audit tags, in document order, each once. */
-export function readSpecAuditTagSlugs(specText: string): readonly string[] {
-  const slugs = new Set<string>();
-  for (const specLine of specLines(specText)) {
-    if (!isTagEligible(specLine)) continue;
-    const slug = evidenceTagGroups(specLine.text).at(0)?.[LINK_TAG_GROUP.SLUG];
-    if (slug !== undefined) slugs.add(slug);
-  }
-  return [...slugs];
-}
-
-/** The leading slugs of a spec's rows under an Audit group, in document order, each once. */
-export function readSpecAuditRowSlugs(specText: string): readonly string[] {
-  const slugs = new Set<string>();
-  for (const specLine of specLines(specText)) {
-    if (specLine.fenced || specLine.groupType !== SPEC_TREE_GROUP_TYPE.AUDIT) continue;
-    const leading = readLineLeadingSlug(specLine.line, specLine.text);
-    if (leading?.kind === SPEC_TREE_LEADING_SLUG_KIND.SLUG && leading.form === SPEC_TREE_LEADING_SLUG_FORM.ROW) {
-      slugs.add(leading.token);
-    }
-  }
-  return [...slugs];
-}

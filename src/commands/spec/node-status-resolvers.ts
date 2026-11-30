@@ -145,7 +145,8 @@ export function createNodeStatusResolvers(deps: NodeStatusResolverDependencies):
       ? {}
       : { ...await lastRunOutcomes(nodeId, lastRunPaths) };
     if (journaled.length === 0) return outcomes;
-    const { specPath } = await readNodeSpecDeclaration(deps.productDir, nodeId);
+    // Only the spec path is read here; the audit declaration comes from the spec-tree reader at the fold.
+    const { specPath } = await readNodeSpecDeclaration(deps.productDir, nodeId, []);
     for (const evidencePath of journaled) {
       const module = await moduleOf(evidencePath);
       // A path no journal covers, or a journal that records no head commit, supplies no evidence.

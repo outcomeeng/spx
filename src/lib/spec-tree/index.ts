@@ -177,8 +177,6 @@ export type {
   SpecContextTargetResolution,
 } from "./context-target";
 export {
-  readSpecAuditRowSlugs,
-  readSpecAuditTagSlugs,
   selectsFourZeroGrammar,
   selectsThreeXGrammar,
   SPEC_TREE_EVIDENCE_KEY_KIND,

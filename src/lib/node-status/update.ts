@@ -188,7 +188,7 @@ async function foldTrackedNodeClaims(options: UpdateNodeStatusOptions): Promise<
     const claim = await foldNodeClaim({
       ...claimFoldContext,
       nodeId: node.id,
-      declaration: await readNodeSpecDeclaration(productDir, node.id),
+      declaration: await readNodeSpecDeclaration(productDir, node.id, node.evidenceReferences),
       evidencePaths: evidencePaths(evidence),
       outcomes: evidence.length === 0 ? {} : await resolveOutcome(node.id, evidencePaths(evidence)),
       committed: committed?.[NODE_STATUS_FIELD.VERIFICATION] ?? NO_COMMITTED_RESULTS,

@@ -25,15 +25,26 @@ import {
   classifyParentOfVariants,
   createClaimHistoryReader,
   governingDeclarationPaths,
+  type NodeStatusResultFact,
 } from "./claim-state";
-import { classifyNodeStatus, hasNodeStatusVerificationReferences } from "./classify";
-import { createPinChangeReader, resultCurrency } from "./currency";
+import { classifyNodeStatus, hasNodeStatusVerificationReferences, NODE_STATUS_EVIDENCE_OUTCOME } from "./classify";
+import { createPinChangeReader, NODE_STATUS_CURRENCY, resultCurrency } from "./currency";
 import { createNodeStatusExcludeReader } from "./exclude";
 import { NODE_STATUS_FILENAME, parseNodeStatusFile } from "./read";
 import { collectNodeStatusFiles } from "./status-files";
 
 const PATH_SEPARATOR = SPEC_TREE_GRAMMAR.PATH_SEPARATOR;
 const ROOT_PREFIX = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}${PATH_SEPARATOR}`;
+
+/**
+ * A 4.0 claim the writer recorded as not passing stays short of `passing` on the read path: its entries can
+ * only lose currency, so when every entry still holds, a requirement no entry records held it back — an
+ * unkeyed audit reference at `verification` or `implementation` — and this fact stands for that requirement.
+ */
+const RECORDED_NOT_PASSING: NodeStatusResultFact = {
+  verdict: NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN,
+  currency: NODE_STATUS_CURRENCY.CURRENT,
+};
 
 export interface NodeStatusProviderOptions {
   /** Git runner for pin currency and claim history; defaults to the production runner. */
@@ -113,7 +124,9 @@ export async function createNodeStatusProvider(
     const nodePath = `${ROOT_PREFIX}${nodeId}`;
     const facts = {
       requiredArtifactsMissing: !claimLinksEvidenceArtifacts(claim),
-      results,
+      results: claim[NODE_STATUS_CLAIM_FIELD.STATE] === SPEC_TREE_NODE_STATE.PASSING
+        ? results
+        : [...results, RECORDED_NOT_PASSING],
     };
     const withoutHistory = classifyNodeClaim({ ...facts, recordedPassingAtOrAfterDeclaration: false });
     if (withoutHistory === SPEC_TREE_NODE_STATE.PASSING) return withoutHistory;
