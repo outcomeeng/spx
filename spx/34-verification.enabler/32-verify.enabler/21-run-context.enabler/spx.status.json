@@ -5,7 +5,7 @@
     "test": {
       "tests/verify-change-identity.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -408,7 +408,7 @@
       },
       "tests/verify-change-identity.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -811,7 +811,7 @@
       },
       "tests/verify-change-inventory.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -1218,7 +1218,7 @@
       },
       "tests/verify-drive-mode.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -1622,7 +1622,7 @@
       },
       "tests/verify-expectations.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -2196,7 +2196,7 @@
       },
       "tests/verify-file-scope.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -2599,7 +2599,7 @@
       },
       "tests/verify-head-commit.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -3006,7 +3006,7 @@
       },
       "tests/verify-input-check.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -3412,7 +3412,7 @@
       },
       "tests/verify-input-check.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -3818,7 +3818,7 @@
       },
       "tests/verify-input.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -4221,7 +4221,7 @@
       },
       "tests/verify-input.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -4790,7 +4790,7 @@
       },
       "tests/verify-payload-directory.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -5198,7 +5198,7 @@
       },
       "tests/verify-scope.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -5601,7 +5601,7 @@
       },
       "tests/verify-scope.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -6004,7 +6004,7 @@
       },
       "tests/verify-start-content-identity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -6410,7 +6410,7 @@
       },
       "tests/verify-start-expected-digest.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -6816,7 +6816,7 @@
       },
       "tests/verify-start.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -7219,7 +7219,7 @@
       },
       "tests/verify-start.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -7623,7 +7623,7 @@
       },
       "tests/verify-verifier.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -8026,7 +8026,7 @@
       },
       "tests/verify-verifier.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
@@ -8461,7 +8461,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "bbea444e74c2868eb6267e8d8226ac7267a36c5c",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-change-identity.compliance.l1.test.ts",
@@ -8486,15 +8486,25 @@
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-start.scenario.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-verifier.compliance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-verifier.scenario.l1.test.ts",
-          "testing/generators/verify/change-runs.ts",
+          "testing/generators/literal/literal.ts",
+          "testing/generators/sample.ts",
+          "testing/generators/verification-input.ts",
+          "testing/generators/verify/content-identity.ts",
           "testing/generators/verify/verify.ts",
+          "testing/harnesses/crypto/digest-names.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/verify/content-identity.ts",
+          "testing/harnesses/verify/harness.ts",
+          "testing/harnesses/verify/payload-directory.ts",
+          "testing/harnesses/verify/rejected-invocation.ts",
           "testing/harnesses/verify/repository.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-28_04-07-01-336-478a32b8d9c9"
+        "run": "2026-11-30_05-14-32-308-ee397b3a18e8"
       }
     }
   }

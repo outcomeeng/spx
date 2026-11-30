@@ -5,7 +5,7 @@
     "test": {
       "tests/probe-payloads.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler/probe-evidence-model.md",
@@ -413,7 +413,7 @@
       },
       "tests/probe-run.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler/probe-evidence-model.md",
@@ -817,7 +817,7 @@
       },
       "tests/probe-scope-units.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler/probe-evidence-model.md",
@@ -1221,7 +1221,7 @@
       },
       "tests/probe-terminal.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler/probe-evidence-model.md",
@@ -1627,14 +1627,13 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "2ce8247d7e9301fbb732ce3f833814f0fbed891e",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler/probe-evidence-model.md",
           "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler/tests/probe-payloads.compliance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler/tests/probe-run.scenario.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler/tests/probe-scope-units.mapping.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler/tests/probe-terminal.mapping.l1.test.ts",
-          "src/domains/verify/verify.ts",
           "testing/generators/verify/probe.ts",
           "testing/generators/verify/verify.ts",
           "testing/harnesses/verify/probe.ts",
@@ -1644,7 +1643,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-28_04-27-37-465-e00872114dc1"
+        "run": "2026-11-30_05-25-11-966-c87bc0710153"
       }
     }
   }

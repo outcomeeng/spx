@@ -1,42 +1,31 @@
 {
-  "state": "passing",
+  "state": "specified",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/spawn-fixture-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.property.l1.test.ts",
-          "src/lib/process-lifecycle/exit-codes.ts",
-          "src/lib/process-lifecycle/foreground-handoff.ts",
-          "src/lib/process-lifecycle/guarded-supervision.ts",
-          "src/lib/process-lifecycle/handlers.ts",
-          "src/lib/process-lifecycle/index.ts",
-          "src/lib/process-lifecycle/install.ts",
-          "src/lib/process-lifecycle/managed-subprocess.ts",
-          "src/lib/process-lifecycle/registry.ts",
-          "src/lib/process-lifecycle/runner.ts",
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/process-lifecycle/spawn-fixture.ts",
           "testing/generators/sample.ts",
-          "testing/harnesses/process-lifecycle/spawn-fixture-scenarios.ts",
-          "testing/harnesses/process-lifecycle/spawn-fixture.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/process-lifecycle/spawn-fixture-exit.ts",
+          "testing/harnesses/property/property.ts"
         ]
       },
-      "tests/spawn-fixture-harness.scenario.l1.test.ts": {
+      "tests/spawn-fixture-harness.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.scenario.l1.test.ts",
+          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.scenario.l2.test.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
           "src/lib/process-lifecycle/guarded-supervision.ts",
@@ -51,91 +40,41 @@
           "src/test/languages/read-recorder.ts",
           "testing/generators/process-lifecycle/spawn-fixture.ts",
           "testing/generators/sample.ts",
+          "testing/harnesses/process-lifecycle/spawn-fixture-exit.ts",
           "testing/harnesses/process-lifecycle/spawn-fixture-scenarios.ts",
           "testing/harnesses/process-lifecycle/spawn-fixture.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/with-temp-dir.ts"
-        ]
-      },
-      "tests/spawn-fixture-marker.scenario.l1.test.ts": {
-        "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
-        "read": [
-          "pnpm-lock.yaml",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-marker.scenario.l1.test.ts",
-          "src/lib/process-lifecycle/exit-codes.ts",
-          "src/lib/process-lifecycle/foreground-handoff.ts",
-          "src/lib/process-lifecycle/guarded-supervision.ts",
-          "src/lib/process-lifecycle/handlers.ts",
-          "src/lib/process-lifecycle/index.ts",
-          "src/lib/process-lifecycle/install.ts",
-          "src/lib/process-lifecycle/managed-subprocess.ts",
-          "src/lib/process-lifecycle/registry.ts",
-          "src/lib/process-lifecycle/runner.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
-          "testing/generators/process-lifecycle/spawn-fixture.ts",
-          "testing/generators/sample.ts",
-          "testing/harnesses/process-lifecycle/spawn-fixture-scenarios.ts",
-          "testing/harnesses/process-lifecycle/spawn-fixture.ts",
-          "testing/harnesses/property/property.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       }
     },
     "audit": {
       "real-subprocess": {
-        "verdict": "passed",
-        "commit": "2386cf94124f382e8045ae344d32d28c1102db7e",
-        "read": [
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
-          "testing/harnesses/process-lifecycle/spawn-fixture.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor"
-        },
-        "run": "2026-11-23_04-16-23-857-fae66795d3f0"
+        "verdict": "not-run"
       },
       "spawn-fixture-test-values": {
-        "verdict": "passed",
-        "commit": "2386cf94124f382e8045ae344d32d28c1102db7e",
-        "read": [
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.property.l1.test.ts",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.scenario.l1.test.ts",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-marker.scenario.l1.test.ts",
-          "testing/generators/process-lifecycle/spawn-fixture.ts",
-          "testing/harnesses/process-lifecycle/spawn-fixture-scenarios.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor"
-        },
-        "run": "2026-11-23_04-16-23-857-fae66795d3f0"
+        "verdict": "not-run"
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "2386cf94124f382e8045ae344d32d28c1102db7e",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.property.l1.test.ts",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.scenario.l1.test.ts",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-marker.scenario.l1.test.ts",
+          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.scenario.l2.test.ts",
           "testing/generators/process-lifecycle/spawn-fixture.ts",
+          "testing/harnesses/process-lifecycle/spawn-fixture-exit.ts",
           "testing/harnesses/process-lifecycle/spawn-fixture-scenarios.ts",
           "testing/harnesses/process-lifecycle/spawn-fixture.ts",
-          "testing/harnesses/property/property.ts"
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/with-temp-dir.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-23_04-19-25-304-7a1241a029f2"
+        "run": "2026-11-30_04-50-25-725-fa6015ee2174"
       }
     }
   }

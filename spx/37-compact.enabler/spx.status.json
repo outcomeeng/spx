@@ -5,7 +5,7 @@
     "test": {
       "tests/compact-cli-io.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/37-compact.enabler/compact.md",
@@ -397,7 +397,7 @@
       },
       "tests/compact-cli.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/37-compact.enabler/compact.md",
@@ -462,7 +462,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "spx/37-compact.enabler/compact.md",
           "spx/37-compact.enabler/tests/compact-cli-io.scenario.l1.test.ts",
@@ -478,7 +478,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-30_03-17-35-261-6a1471d357b2"
+        "run": "2026-11-30_05-34-29-730-5cb0a8856e22"
       }
     }
   }

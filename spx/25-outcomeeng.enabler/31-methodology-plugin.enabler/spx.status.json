@@ -363,7 +363,7 @@
       },
       "tests/migration-entry.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "methodology/4.0/source.json",
           "migration/4.0/claude/entry.md",

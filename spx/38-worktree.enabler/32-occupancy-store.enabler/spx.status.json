@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/occupancy-store.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/32-occupancy-store.enabler/occupancy-store.md",
@@ -42,7 +42,7 @@
       },
       "tests/occupancy-store.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/32-occupancy-store.enabler/occupancy-store.md",
@@ -73,7 +73,7 @@
       },
       "tests/occupancy-store.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/32-occupancy-store.enabler/occupancy-store.md",
@@ -103,7 +103,7 @@
       },
       "tests/occupancy-store.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/32-occupancy-store.enabler/occupancy-store.md",
@@ -134,7 +134,27 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "read": [
+          "spx/38-worktree.enabler/32-occupancy-store.enabler/occupancy-store.md",
+          "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.compliance.l1.test.ts",
+          "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.mapping.l1.test.ts",
+          "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.property.l1.test.ts",
+          "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.scenario.l1.test.ts",
+          "testing/generators/state-store/state-store.ts",
+          "testing/generators/terminal-text/terminal-text.ts",
+          "testing/generators/worktree/worktree.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/session/harness.ts",
+          "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree/harness.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-11-30_05-37-38-792-47b4f6e98706"
       }
     }
   }
