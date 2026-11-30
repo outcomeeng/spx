@@ -53,7 +53,7 @@ Each known naming-schema version maps to the methodology lines it serves.
 | three-x       | the 3.x version       | `3.0`, `3.1`, `3.2`      |
 | four-zero     | the 4.0 version       | `4.0`                    |
 
-### Test.Mapping: [knowledge-root-4-0](tests/knowledge-root.mapping.l1.test.ts)
+### Test.Mapping: [knowledge-root-four-zero](tests/knowledge-root.mapping.l1.test.ts)
 
 The 4.0 naming-schema version maps each entry, named relative to the directory that holds a knowledge root, a node directory or `spx/` of the root product alike, to accepted or not accepted, with `<slug>` any slug.
 
@@ -68,7 +68,7 @@ The 4.0 naming-schema version maps each entry, named relative to the directory t
 | knowledge-as-file          | `knowledge`               | file      | not accepted |
 | nested-knowledge-directory | `<slug>/knowledge`        | directory | not accepted |
 
-### Test.Mapping: [lane-directories-3x](tests/lane-directories-3x.mapping.l1.test.ts)
+### Test.Mapping: [lane-directories-three-x](tests/lane-directories-three-x.mapping.l1.test.ts)
 
 The 3.x naming-schema version maps each knowledge-root and probe-lane entry, named relative to a node directory or `spx/` of the root product, to not accepted, both as knowledge-root content and as probe-lane content, with `<slug>` any slug.
 
@@ -253,8 +253,8 @@ The naming-schema version a methodology line selects maps each node-local note n
 
 - [knowledge-bundle-paths](tests/knowledge-root.property.l1.test.ts): For every path whose first segment is `knowledge` and whose one or more later segments are non-empty names holding no `/`, as a file or as a directory, under a node directory or under `spx/` of the root product, the 4.0 naming-schema version accepts the path, reserving only the root name and leaving the structure beneath it to the bundle's author
 - [probe-directory](tests/probe-directory.property.l1.test.ts): For every entry under a node's `probes/` directory, the 4.0 naming-schema version accepts it exactly when it is a probe directory whose name is any slug, that directory's `probe.md` file, an artifact file `{slug}.{ext}` in that directory where `{slug}` is any slug and `{ext}` is any word, or that directory's `runs/` directory
-- [index-form-4-0](tests/index-form.property.l1.test.ts): For every string, the 4.0 naming-schema version accepts it as an index exactly when it is a two-digit integer from `10` to `99` followed by zero or more two-digit fractional segments, each joined by `.`
-- [index-form-3x](tests/index-form.property.l1.test.ts): For every string, the 3.x naming-schema version accepts it as an index exactly when it is a dot-separated run of digits
+- [index-form-four-zero](tests/index-form.property.l1.test.ts): For every string, the 4.0 naming-schema version accepts it as an index exactly when it is a two-digit integer from `10` to `99` followed by zero or more two-digit fractional segments, each joined by `.`
+- [index-form-three-x](tests/index-form.property.l1.test.ts): For every string, the 3.x naming-schema version accepts it as an index exactly when it is a dot-separated run of digits
 - [test-file-form](tests/test-file-form.property.l1.test.ts): For every file name under a node's `tests/` directory, both the 4.0 and the 3.x naming-schema version accept it exactly when it is `{core}.test.{ext}`, `test_{core}.{ext}`, or `{core}_test.{ext}`, where `{core}` is `{subject}.{evidence}.{level}` with an optional trailing `.{runner}`, `{subject}` and `{runner}` are any slug, `{evidence}` is `scenario`, `mapping`, `conformance`, `property`, or `compliance`, `{level}` is `l1`, `l2`, or `l3`, and `{ext}` is any word, a word being a lowercase letter followed by lowercase letters and digits and a slug one or more words joined by `-`
 - [naming-schema-versions](tests/naming-schema-versions.property.l1.test.ts): For every methodology declaration on a line SPX reads, the naming-schema versions are totally ordered and each carries a self-contained set of accepted filename forms; the declaration selects its valid versions, and a name no valid version accepts is superseded when a version ordered before the declared target's accepts it
 
