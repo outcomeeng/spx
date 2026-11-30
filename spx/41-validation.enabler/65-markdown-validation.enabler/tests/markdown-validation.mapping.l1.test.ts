@@ -15,6 +15,7 @@ import {
   validateMarkdown,
 } from "@/validation/steps/markdown";
 import { sampleGeneratedValue } from "@testing/generators/sample";
+import { SLUG_ERROR_CASES, textHoldingLines } from "@testing/generators/spec-tree/leading-slug";
 import {
   arbitrarySpecTreeLinkScenario,
   markdownCommandResolutionRows,
@@ -28,6 +29,7 @@ import {
   canonicalNodeSpec,
   malleabilityRows,
 } from "@testing/generators/validation/node-spec";
+import { judgeLeadingSlugs, nodeSpecIdentityAt } from "@testing/harnesses/spec-tree/leading-slug";
 import { withMarkdownTempProject } from "@testing/harnesses/validation/markdown";
 import { MARKDOWN_HARNESS_TIMEOUT } from "@testing/harnesses/with-markdown-env";
 
@@ -186,5 +188,28 @@ describe("Explicit malleability declarations", () => {
       }
     },
     MARKDOWN_HARNESS_TIMEOUT,
+  );
+});
+
+describe("slug errors of the leading slugs of one file", () => {
+  it.each(SLUG_ERROR_CASES.map((slugCase) => [slugCase.label, slugCase] as const))(
+    "maps the %s case to one error per repeated, reserved or malformed slug, naming its line and slug",
+    (_label, slugCase) => {
+      const paths = slugCase.files.map((_lines, index) => `spx/2${index + 1}-capture.capability/capture.spec.md`);
+      const nodeSpecs = paths.map(nodeSpecIdentityAt);
+
+      const reported = slugCase.files.map((lines, index) =>
+        judgeLeadingSlugs({ path: paths[index], text: textHoldingLines(lines) }, { selectsFourZero: true, nodeSpecs })
+      );
+
+      expect(reported.map((errors) => errors.map(({ line }) => line))).toEqual(
+        slugCase.expected.map((errors) => errors.map(({ line }) => line)),
+      );
+      for (const [index, errors] of reported.entries()) {
+        for (const [position, error] of errors.entries()) {
+          expect(error.detail).toContain(`"${slugCase.expected[index][position].token}"`);
+        }
+      }
+    },
   );
 });
