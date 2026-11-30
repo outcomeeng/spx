@@ -1,5 +1,5 @@
 import { dirname, join } from "node:path";
-import { Writable } from "node:stream";
+import { PassThrough, Writable } from "node:stream";
 
 import ts from "typescript";
 
@@ -87,4 +87,19 @@ export function inMemoryArtifactRoot(tree: InMemoryFileTree): (prefix: string) =
     tree.writeDirectory(prefix);
     return prefix;
   };
+}
+
+/** A stream that collects every chunk written to it as text. */
+export function collectingStream(chunks: string[]): PassThrough {
+  const stream = new PassThrough();
+  stream.on("data", (chunk: Buffer | string) => chunks.push(Buffer.from(chunk).toString()));
+  return stream;
+}
+
+/** Arguments that make the Node.js executable write the two chunks to its stdout and stderr. */
+export function chunkWritingNodeArgs(stdoutChunk: string, stderrChunk: string): readonly string[] {
+  return [
+    "-e",
+    `process.stdout.write(${JSON.stringify(stdoutChunk)}); process.stderr.write(${JSON.stringify(stderrChunk)});`,
+  ];
 }
