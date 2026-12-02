@@ -81,7 +81,6 @@ Every other skill is incompatible with methodology 4.0 unless your Product's par
 - Hand off at your next commit or reply, whichever comes first, once your context passes 600k tokens. If a Position you oversee passes 600k tokens and neither commits nor replies within an hour, mail it to hand off immediately.
 - Quit a handed-off session only after the hand-off finishes and all five conditions in the methodology checkout's `spx/local/oversight.md` hold. Then start a fresh session in the same worktree running `/hold-position resume`. Never run `/clear` on the session.
 
-
 ## This repository
 
 spx is a TypeScript (ESM) CLI: tsup builds it, Vitest tests it, and Commander.js parses its commands.
