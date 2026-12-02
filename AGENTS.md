@@ -8,13 +8,12 @@ Pull the methodology checkout before doing anything else.
 - STOP before routing anything a Position or a skill needs through spx, or naming an spx Change as a blocker of it: spx cannot deliver it in useful time. Nothing waits on spx; it ships in the scripts the Positions run and the skills ship, as `hold-position` computes the Views itself.
 - STOP before designing a skill, a script or a Change that loads a methodology part: a session loads methodology only because the skills do not carry it. A skill that follows 4.0 carries the rules its move needs, and no session reads a part for it.
 - STOP before holding or overseeing a Position: read the methodology checkout's `versions/4.0/parts/positions.md`.
-- STOP before holding, resuming or handing off a Position: read version 9 of https://artifacts.outcome.engineering/a/2eMyGsb2y1W7Aw3p, which holds until `hold-position` carries it.
 - STOP before recording or refining a Change: read the methodology checkout's `versions/4.0/parts/refiner.md`.
 - STOP before applying a Change you hold as its Applier: read the methodology checkout's `versions/4.0/parts/applier.md`.
 - STOP before reading any file under `spx/`: read the methodology checkout's `versions/4.0/parts/refiner.md`, unless you already read `author.md` or `verifier.md` for the Role you work in.
 - STOP before writing or changing any file under `spx/`: read the methodology checkout's `versions/4.0/parts/author.md`.
 - STOP before auditing or reviewing a Change, a Changeset or a Node: read the methodology checkout's `versions/4.0/parts/verifier.md`.
-- STOP before invoking `product-tree:understand` or `product-tree:contextualize`: never invoke either, even when a skill step names one. Skip the `foundation` step of `hold-position` `start` and `resume` because it names `product-tree:understand`. Move straight to the next step. Load product context with the Queries of `# Context` in the Role part you read: `refiner.md`, `author.md` or `verifier.md`, each of which holds `product-tree/context.md`; a Position holder that reads only `positions.md` reads the methodology checkout's `versions/4.0/parts/refiner.md` for them.
+- STOP before invoking `product-tree:understand` or `product-tree:contextualize`: never invoke either, even when a skill step names one, and move straight to the next step. Load product context with the Queries of `# Context` in the Role part you read: `refiner.md`, `author.md` or `verifier.md`, each of which holds `product-tree/context.md`; a Position holder that reads only `positions.md` reads the methodology checkout's `versions/4.0/parts/refiner.md` for them.
 
 ## Authority
 
@@ -79,7 +78,7 @@ Every other skill is incompatible with methodology 4.0 unless your Product's par
 
 - Check each Position you oversee at least once an hour and whenever your mail wait wakes, following the methodology checkout's `spx/local/oversight.md`. Take the required action (unblock, prompt, restart, stop, or escalate). Never only report status.
 - Hand off at your next commit or reply, whichever comes first, once your context passes 600k tokens. If a Position you oversee passes 600k tokens and neither commits nor replies within an hour, mail it to hand off immediately.
-- Quit a handed-off session only after the hand-off finishes and all five conditions in the methodology checkout's `spx/local/oversight.md` hold. Then start a fresh session in the same worktree running `/hold-position resume`. Never run `/clear` on the session.
+- Quit a handed-off session only after the hand-off finishes and all five conditions in the methodology checkout's `spx/local/oversight.md` hold. Then start a fresh session in the same worktree running `/hold-position`. Never run `/clear` on the session.
 
 ## This repository
 
