@@ -315,6 +315,21 @@ export function readSpecAuditTagSlugs(specText: string): readonly string[] {
   return [...slugs];
 }
 
+/**
+ * Whether a spec declares an Assertion other than an Audit Assertion: a slugged row, or a Mapping or Evaluate
+ * heading, under a Test, Evaluate or Probe group, linked or plain, or an assertion line whose first evidence tag
+ * links a test, eval or probe.
+ */
+export function specDeclaresNonAuditAssertion(specText: string): boolean {
+  return specLines(specText).some((specLine) => {
+    if (specLine.fenced) return false;
+    const tagged = isTagEligible(specLine) ? evidenceTagGroups(specLine.text).at(0) : undefined;
+    if (tagged?.[LINK_TAG_GROUP.TEXT] !== undefined) return true;
+    if (specLine.groupType === undefined || LINKED_VERIFICATION_TYPE[specLine.groupType] === undefined) return false;
+    return readLineLeadingSlug(specLine.line, specLine.text)?.kind === SPEC_TREE_LEADING_SLUG_KIND.SLUG;
+  });
+}
+
 /** The leading slugs of a spec's rows under an Audit group, in document order, each once. */
 export function readSpecAuditRowSlugs(specText: string): readonly string[] {
   const slugs = new Set<string>();

@@ -46,6 +46,12 @@ const MALLEABILITY_COLUMNS = [
   { column: "implementation", specFixture: PINNED_SPEC_FIXTURE.AUDIT_ONLY },
 ] as const;
 
+/** Specs outside the Mapping's set: the Audit-only spec's rows beside a plain Test row that links no test. */
+const PLAIN_TEST_AND_AUDIT_COLUMNS = [
+  { column: "verification", specFixture: PINNED_SPEC_FIXTURE.PLAIN_TEST_AND_AUDIT_VERIFICATION_MALLEABLE },
+  { column: "implementation", specFixture: PINNED_SPEC_FIXTURE.PLAIN_TEST_AND_AUDIT },
+] as const;
+
 /** Run `spx spec status --update` with the audit verdicts given for each slug, each reading `read`, and commit it. */
 async function projectAudits(
   repository: PinnedNodeRepository,
@@ -63,13 +69,32 @@ async function projectAudits(
   return written?.shape === NODE_STATUS_CLAIM_SHAPE.CURRENT ? written.claim[NODE_STATUS_CLAIM_FIELD.STATE] : undefined;
 }
 
+/**
+ * Commit a claim that never recorded `passing`, whose first row's entry reads `passed` and current and whose second
+ * row's entry reads `passed` and pins the second subject, then commit an edit of that subject, so the second entry
+ * is no longer current.
+ */
+async function commitStaleClaim(repository: PinnedNodeRepository): Promise<void> {
+  const [firstRow = "", secondRow = ""] = repository.auditRuleSlugs;
+  const [firstSubject = "", secondSubject = ""] = repository.subjectPaths;
+  await repository.writeClaim({
+    [NODE_STATUS_CLAIM_SECTION.AUDIT]: {
+      [firstRow]: { ...repository.passedEntry([repository.specPath, firstSubject]), ...repository.attribution },
+      [secondRow]: { ...repository.passedEntry([repository.specPath, secondSubject]), ...repository.attribution },
+    },
+  });
+  await repository.commitAll();
+  await repository.editSubject(1);
+  await repository.commitAll();
+}
+
 /** Bring the repository to the case's `audit` entries and claim history; return the State `--update` recorded. */
 async function arrange(
   repository: PinnedNodeRepository,
   caseSlug: AuditOnlyStateCase,
 ): Promise<SpecTreeNodeState | undefined> {
   const [firstRow = "", secondRow = ""] = repository.auditRuleSlugs;
-  const [firstSubject = "", secondSubject = ""] = repository.subjectPaths;
+  const [firstSubject = ""] = repository.subjectPaths;
   const { PASSED, FAILED } = NODE_STATUS_EVIDENCE_OUTCOME;
   const read = [repository.specPath, firstSubject];
   switch (caseSlug) {
@@ -79,19 +104,9 @@ async function arrange(
       return projectAudits(repository, { [firstRow]: PASSED }, read);
     case AUDIT_ONLY_STATE_CASE.ONE_FAILED:
       return projectAudits(repository, { [firstRow]: PASSED, [secondRow]: FAILED }, read);
-    case AUDIT_ONLY_STATE_CASE.ONE_STALE: {
-      const attributed = { ...repository.passedEntry([repository.specPath, secondSubject]), ...repository.attribution };
-      await repository.writeClaim({
-        [NODE_STATUS_CLAIM_SECTION.AUDIT]: {
-          [firstRow]: { ...repository.passedEntry(read), ...repository.attribution },
-          [secondRow]: attributed,
-        },
-      });
-      await repository.commitAll();
-      await repository.editSubject(1);
-      await repository.commitAll();
+    case AUDIT_ONLY_STATE_CASE.ONE_STALE:
+      await commitStaleClaim(repository);
       return projectAudits(repository, { [firstRow]: PASSED }, read);
-    }
     default:
       await projectAudits(repository, { [firstRow]: PASSED, [secondRow]: PASSED }, read);
       return projectAudits(repository, { [firstRow]: PASSED, [secondRow]: FAILED }, read);
@@ -114,6 +129,42 @@ describe("audit-only-state", () => {
 
         expect(recorded).toBe(EXPECTED_STATE[caseSlug]);
         expect(await repository.readState()).toBe(EXPECTED_STATE[caseSlug]);
+      }, specFixture);
+    },
+    PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS,
+  );
+
+  it.each(MALLEABILITY_COLUMNS)(
+    "one-stale at $column: `spx spec status` reads the committed stale `passed` entry as `specified` before any `--update`",
+    async ({ specFixture }) => {
+      const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
+      await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+        await commitStaleClaim(repository);
+
+        expect(await repository.readState()).toBe(EXPECTED_STATE[AUDIT_ONLY_STATE_CASE.ONE_STALE]);
+      }, specFixture);
+    },
+    PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS,
+  );
+
+  it.each(PLAIN_TEST_AND_AUDIT_COLUMNS)(
+    "a node whose plain Test row links no test beside passed Audit rows stays `declared` at $column",
+    async ({ specFixture }) => {
+      const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
+      await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+        const [firstRow = "", secondRow = ""] = repository.auditRuleSlugs;
+        const [firstSubject = ""] = repository.subjectPaths;
+        const { PASSED } = NODE_STATUS_EVIDENCE_OUTCOME;
+        expect(repository.testPaths).toEqual([]);
+
+        const recorded = await projectAudits(
+          repository,
+          { [firstRow]: PASSED, [secondRow]: PASSED },
+          [repository.specPath, firstSubject],
+        );
+
+        expect(recorded).toBe(SPEC_TREE_NODE_STATE.DECLARED);
+        expect(await repository.readState()).toBe(SPEC_TREE_NODE_STATE.DECLARED);
       }, specFixture);
     },
     PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS,

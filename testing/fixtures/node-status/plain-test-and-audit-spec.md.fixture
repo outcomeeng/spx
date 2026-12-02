@@ -1,0 +1,19 @@
+# Fixture
+
+PROVIDES fixture infrastructure
+SO THAT node-status tests
+CAN derive the State of a node whose Test Assertion links no test file beside its Audit rows
+
+## Assertions
+
+### Test.Scenario: capture
+
+- basic-capture:
+  - Given an empty list
+  - When a person submits "dentist"
+  - Then the list holds exactly one task, titled "dentist"
+
+### Audit: lifecycle
+
+- no-implicit-removal: NEVER: a draft is removed without an explicit deletion.
+- real-storage-in-tests: ALWAYS: the tests use real temporary repositories and files.

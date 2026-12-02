@@ -31,6 +31,7 @@ import { classifyNodeStatus, hasNodeStatusVerificationReferences } from "./class
 import { createPinChangeReader, resultCurrency } from "./currency";
 import { createNodeStatusExcludeReader } from "./exclude";
 import { NODE_STATUS_FILENAME, parseNodeStatusFile } from "./read";
+import { readNodeSpecDeclaration } from "./spec-declaration";
 import { collectNodeStatusFiles } from "./status-files";
 
 const PATH_SEPARATOR = SPEC_TREE_GRAMMAR.PATH_SEPARATOR;
@@ -69,7 +70,8 @@ export async function createNodeStatusProvider(
   > => (trackedPaths ??= listTrackedPaths(productDir, gitDependencies).then((paths) => paths ?? new Set<string>()));
   const treeRoot = join(productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY);
   const statesByNode = new Map<string, SpecTreeNodeState>();
-  // The state of a claim keying only `audit` entries, read as the claim of a node whose only Assertions are Audit rows.
+  // The state of a claim keying only `audit` entries whose spec declares no Test, Evaluate or Probe Assertion,
+  // read as the claim of a node whose only Assertions are Audit Assertions.
   const auditOnlyStatesByNode = new Map<string, SpecTreeNodeState>();
   const variantsByParent = new Map<string, string[]>();
 
@@ -90,7 +92,10 @@ export async function createNodeStatusProvider(
     }
     const linksArtifacts = claimLinksEvidenceArtifacts(read.claim);
     statesByNode.set(nodeId, await classifyClaim(nodeId, read.claim, !linksArtifacts));
-    if (!linksArtifacts && claimKeysAuditAssertions(read.claim)) {
+    if (
+      !linksArtifacts && claimKeysAuditAssertions(read.claim)
+      && !(await readNodeSpecDeclaration(productDir, nodeId)).declaresNonAuditAssertion
+    ) {
       auditOnlyStatesByNode.set(nodeId, await classifyClaim(nodeId, read.claim, false));
     }
     if (nodeId.endsWith(KIND_REGISTRY.variant.suffix)) {
@@ -105,7 +110,7 @@ export async function createNodeStatusProvider(
     );
   }
   return {
-    // A node with no evidence artifact whose claim keys only `audit` entries has Audit rows as its only Assertions;
+    // A node with no evidence artifact whose spec declares only Audit Assertions reads its audit-only state;
     // a node that holds evidence artifacts and whose claim records no result for them lacks required results.
     stateForNode(
       node: SpecTreeNodeSourceEntry,
