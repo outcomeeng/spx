@@ -5,7 +5,7 @@
     "test": {
       "tests/spawn-fixture-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
@@ -32,7 +32,7 @@
       },
       "tests/spawn-fixture-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
@@ -59,7 +59,7 @@
       },
       "tests/spawn-fixture-marker.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",

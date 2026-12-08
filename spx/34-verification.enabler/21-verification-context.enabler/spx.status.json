@@ -5,7 +5,7 @@
     "test": {
       "tests/verification-context-cli-registry.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-cli-registry.scenario.l1.test.ts",
@@ -392,7 +392,7 @@
       },
       "tests/verification-context-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -501,7 +501,7 @@
       },
       "tests/verification-context-digest.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-digest.property.l1.test.ts",
@@ -599,7 +599,7 @@
       },
       "tests/verification-context-path.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -709,7 +709,7 @@
       },
       "tests/verification-context-shape.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "package.json",
           "pnpm-lock.yaml",

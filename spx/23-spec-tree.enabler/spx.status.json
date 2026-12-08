@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "spec",
   "verification": {
     "test": {
       "tests/decision-attachment.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -112,7 +112,7 @@
       },
       "tests/grammar-selection.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -222,7 +222,7 @@
       },
       "tests/link-grammar.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -328,7 +328,7 @@
       },
       "tests/link-grammar.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -434,7 +434,7 @@
       },
       "tests/spec-tree-lint-boundary.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/index.ts",
@@ -549,7 +549,9 @@
           "src/validation/literal/walker.ts",
           "src/validation/types.ts",
           "testing/fixtures/spec-tree/import-boundary/internal-module-consumer.ts",
+          "testing/fixtures/spec-tree/import-boundary/nested-sibling-consumer.ts",
           "testing/fixtures/spec-tree/import-boundary/public-surface-consumer.ts",
+          "testing/fixtures/spec-tree/import-boundary/root-sibling-consumer.ts",
           "testing/fixtures/spec-tree/module-interception/injected-source.fixture.ts",
           "testing/fixtures/spec-tree/module-interception/jest-mock.fixture.ts",
           "testing/fixtures/spec-tree/module-interception/memfs.fixture.ts",
@@ -569,7 +571,7 @@
       },
       "tests/spec-tree-ownership.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -692,7 +694,7 @@
       },
       "tests/spec-tree-surface.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -730,7 +732,7 @@
       },
       "tests/spec-tree-surface.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -843,10 +845,34 @@
     },
     "audit": {
       "import-boundary": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
+        "read": [
+          "eslint.config.ts",
+          "spx/23-spec-tree.enabler/spec-tree.md",
+          "src/lib/spec-tree/index.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-08_22-13-14-083-6883f0840051"
       },
       "no-module-interception": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
+        "read": [
+          "eslint-rules/restricted-syntax.ts",
+          "eslint.config.ts",
+          "spx/23-spec-tree.enabler/15-public-library-surface.adr.md",
+          "spx/23-spec-tree.enabler/21-kind-registry.adr.md",
+          "spx/23-spec-tree.enabler/spec-tree.md"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-08_22-14-50-348-32e2bea01759"
       }
     }
   }
