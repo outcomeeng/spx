@@ -30,6 +30,17 @@ import {
  */
 export const defaultEslintProcessRunner: ProcessRunner = lifecycleProcessRunner;
 
+/** The file-system collaborators the ESLint step reads before it spawns ESLint. */
+export interface EslintDeps {
+  readonly existsSync: typeof existsSync;
+  readonly validateLintPolicy: typeof validateLintPolicy;
+}
+
+const defaultEslintDeps: EslintDeps = {
+  existsSync,
+  validateLintPolicy,
+};
+
 // =============================================================================
 // PURE ARGUMENT BUILDER
 // =============================================================================
@@ -144,6 +155,7 @@ export async function validateESLint(
   context: ValidationContext,
   runner: ProcessRunner = defaultEslintProcessRunner,
   outputStreams: ValidationSubprocessOutputStreams = defaultValidationSubprocessOutputStreams,
+  deps: EslintDeps = defaultEslintDeps,
 ): Promise<{
   success: boolean;
   output?: string;
@@ -151,7 +163,7 @@ export async function validateESLint(
   skipped?: boolean;
 }> {
   const { productDir, scope, validatedFiles, mode, eslintConfigFile, toolPath } = context;
-  const lintPolicy = await validateLintPolicy(productDir);
+  const lintPolicy = await deps.validateLintPolicy(productDir);
 
   if (!lintPolicy.ok) {
     return { success: false, error: lintPolicy.error };
@@ -172,7 +184,7 @@ export async function validateESLint(
 
   return new Promise((resolve) => {
     const localBin = join(productDir, ...ESLINT_LOCAL_BIN_SEGMENTS);
-    const binary = toolPath ?? (existsSync(localBin) ? localBin : "npx");
+    const binary = toolPath ?? (deps.existsSync(localBin) ? localBin : "npx");
     const spawnArgs = binary === "npx" ? eslintArgs : eslintArgs.slice(1);
     const eslintProcess = spawnManagedSubprocess(runner, binary, spawnArgs, {
       cwd: productDir,
