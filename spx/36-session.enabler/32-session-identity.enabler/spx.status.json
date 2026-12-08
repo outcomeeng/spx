@@ -5,7 +5,7 @@
     "test": {
       "tests/session-identity.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/32-session-identity.enabler/session-identity.md",
@@ -28,7 +28,7 @@
       },
       "tests/session-identity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/32-session-identity.enabler/session-identity.md",
@@ -53,7 +53,7 @@
       },
       "tests/session-identity.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/32-session-identity.enabler/session-identity.md",

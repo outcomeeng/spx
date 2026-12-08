@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/agent-run-journal-append-only.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -21,7 +21,7 @@
       },
       "tests/agent-run-journal-concurrency.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -37,7 +37,7 @@
       },
       "tests/agent-run-journal-concurrency.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -53,7 +53,7 @@
       },
       "tests/agent-run-journal.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -69,7 +69,7 @@
       },
       "tests/agent-run-journal.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -97,7 +97,7 @@
       },
       "tests/agent-run-journal.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -124,7 +124,7 @@
       },
       "tests/agent-run-journal.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -154,7 +154,7 @@
       },
       "tests/runtime-config.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -252,10 +252,33 @@
     },
     "audit": {
       "correction-appended": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
+        "read": [
+          "spx/15-agent-run-journal.enabler/agent-run-journal.md",
+          "src/lib/agent-run-journal/index.ts",
+          "src/lib/appendable-journal-store/index.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-08_23-06-35-203-ea81d5d4a04f"
       },
       "namespace-declared-once": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
+        "read": [
+          "spx/15-agent-run-journal.enabler/agent-run-journal.md",
+          "src/domains/journal/run-state.ts",
+          "src/domains/verify/verify.ts",
+          "src/lib/agent-run-journal/config.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-08_23-08-11-579-63c64d0e3421"
       }
     },
     "evidence": {

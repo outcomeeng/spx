@@ -5,7 +5,7 @@
     "test": {
       "tests/configuration.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/configuration.compliance.l1.test.ts",
@@ -406,7 +406,7 @@
       },
       "tests/registry.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/registry.compliance.l1.test.ts",
@@ -806,7 +806,7 @@
       },
       "tests/scope-resolution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/scope-resolution.compliance.l1.test.ts",
@@ -1210,7 +1210,7 @@
       },
       "tests/tool-discovery.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/tool-discovery.compliance.l1.test.ts",
@@ -1305,7 +1305,7 @@
       },
       "tests/validation-cli.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/validation-cli.scenario.l2.test.ts",
@@ -1701,7 +1701,7 @@
       },
       "tests/validation.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/validation.compliance.l2.test.ts",
@@ -2100,7 +2100,7 @@
       },
       "tests/validation.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/validation.property.l1.test.ts",
@@ -2499,7 +2499,7 @@
       },
       "tests/validation.property.l2.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/validation.property.l2.test.ts",
@@ -2898,7 +2898,7 @@
       },
       "tests/validation.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/validation.scenario.l2.test.ts",

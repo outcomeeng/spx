@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/spawn-fixture-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
@@ -21,7 +21,7 @@
       },
       "tests/spawn-fixture-harness.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "23d0f66885cefbbfcb147ce3ee848676674791fe",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
@@ -49,10 +49,32 @@
     },
     "audit": {
       "real-subprocess": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
+        "read": [
+          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
+          "testing/harnesses/process-lifecycle/spawn-fixture.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-08_23-03-09-705-02ea75eef64f"
       },
       "spawn-fixture-test-values": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "ec4882349ccdc7a12573343e5c95ae86a7d95a97",
+        "read": [
+          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
+          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.property.l1.test.ts",
+          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.scenario.l2.test.ts",
+          "testing/generators/process-lifecycle/spawn-fixture.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-08_23-04-51-996-303059c08db9"
       }
     },
     "evidence": {
