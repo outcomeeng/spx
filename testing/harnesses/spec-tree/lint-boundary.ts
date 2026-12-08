@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { TEST_RELEVANT_SOURCE_ROOT_PREFIX } from "@/config/source-roots";
 import { MIRROR_RULES } from "@eslint-rules/offline-mirror";
 
 const REPO_ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../..");
@@ -24,7 +25,25 @@ const SYNTACTIC_PRODUCT_OVERRIDE: Linter.Config = {
 export const SPEC_TREE_IMPORT_BOUNDARY_FIXTURES = {
   PUBLIC_SURFACE_CONSUMER: resolve(SPEC_TREE_LINT_FIXTURES_ROOT, "import-boundary/public-surface-consumer.ts"),
   INTERNAL_MODULE_CONSUMER: resolve(SPEC_TREE_LINT_FIXTURES_ROOT, "import-boundary/internal-module-consumer.ts"),
+  ROOT_SIBLING_CONSUMER: resolve(SPEC_TREE_LINT_FIXTURES_ROOT, "import-boundary/root-sibling-consumer.ts"),
+  NESTED_SIBLING_CONSUMER: resolve(SPEC_TREE_LINT_FIXTURES_ROOT, "import-boundary/nested-sibling-consumer.ts"),
 } as const;
+
+const SOURCE_LIBRARY_ROOT = `${TEST_RELEVANT_SOURCE_ROOT_PREFIX.SOURCE}lib/`;
+
+/**
+ * Product paths of a sibling module of the spec-tree library under `src/lib`, where a relative specifier reaches an
+ * internal spec-tree module: a file directly in `src/lib`, and a file one directory below it, each named by `stem`.
+ */
+export function specTreeSiblingConsumerPaths(stem: string): {
+  readonly root: string;
+  readonly nested: string;
+} {
+  return {
+    root: `${SOURCE_LIBRARY_ROOT}${stem}.ts`,
+    nested: `${SOURCE_LIBRARY_ROOT}${stem}/${stem}.ts`,
+  };
+}
 
 /** Inert whole-file spec-tree test payloads that inject the source explicitly or intercept a module. */
 export const SPEC_TREE_MODULE_INTERCEPTION_FIXTURES = {

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { TEST_RELEVANT_SOURCE_ROOT_PREFIXES } from "@/config/source-roots";
+import { TEST_RELEVANT_SOURCE_ROOT_PREFIX, TEST_RELEVANT_SOURCE_ROOT_PREFIXES } from "@/config/source-roots";
 import { arbitraryDomainLiteral, arbitrarySpecTreeTestFilePath } from "@testing/generators/literal/literal";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
   observeSpecTreeLintErrors,
   SPEC_TREE_IMPORT_BOUNDARY_FIXTURES,
   SPEC_TREE_MODULE_INTERCEPTION_FIXTURES,
+  specTreeSiblingConsumerPaths,
 } from "@testing/harnesses/spec-tree/lint-boundary";
 
 function sampledConsumerPath(rootPrefix: string): string {
@@ -37,6 +38,29 @@ describe("spec-tree library import boundary", () => {
       ).not.toEqual([]);
     },
   );
+
+  it("rejects a sibling module directly in src/lib that imports ./spec-tree/<module>", async () => {
+    const { root } = specTreeSiblingConsumerPaths(sampleGeneratedValue(arbitraryDomainLiteral()));
+    expect(await observeSpecTreeLintErrors(SPEC_TREE_IMPORT_BOUNDARY_FIXTURES.ROOT_SIBLING_CONSUMER, root)).not.toEqual(
+      [],
+    );
+  });
+
+  it("rejects a sibling module one directory below src/lib that imports ../spec-tree/<module>", async () => {
+    const { nested } = specTreeSiblingConsumerPaths(sampleGeneratedValue(arbitraryDomainLiteral()));
+    expect(await observeSpecTreeLintErrors(SPEC_TREE_IMPORT_BOUNDARY_FIXTURES.NESTED_SIBLING_CONSUMER, nested)).not
+      .toEqual([]);
+  });
+
+  it("accepts a ../spec-tree/<module> specifier outside src/lib, where it names no spec-tree library module", async () => {
+    const stem = sampleGeneratedValue(arbitraryDomainLiteral());
+    expect(
+      await observeSpecTreeLintErrors(
+        SPEC_TREE_IMPORT_BOUNDARY_FIXTURES.NESTED_SIBLING_CONSUMER,
+        `${TEST_RELEVANT_SOURCE_ROOT_PREFIX.TESTING}${stem}/${stem}.ts`,
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe("spec-tree test module interception", () => {

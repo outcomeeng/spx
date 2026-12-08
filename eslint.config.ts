@@ -68,6 +68,24 @@ export const ESLINT_TYPESCRIPT_CONFIG_FILES = {
 /** Root build-config files: outside the TypeScript project's trees, each loaded by its own tool's native module loader. */
 const ROOT_BUILD_CONFIG_FILES = ["*.config.ts", "eslint.config.*.ts"] as const;
 
+const SPEC_TREE_LIBRARY_ROOT = "src/lib/spec-tree";
+const SPEC_TREE_BOUNDARY_MESSAGE =
+  "Import spec-tree contracts through the library index `@/lib/spec-tree`; internal spec-tree modules stay behind the library boundary.";
+const SPEC_TREE_INTERNAL_ALIAS_PATTERN = {
+  group: ["@/lib/spec-tree/*", "**/lib/spec-tree/*"],
+  message: SPEC_TREE_BOUNDARY_MESSAGE,
+};
+
+/**
+ * The relative specifiers that reach an internal spec-tree module from a sibling under `src/lib`: `./spec-tree/<module>`
+ * from a file directly in `src/lib`, and `../spec-tree/<module>` from a file one directory below it. A deeper climb is
+ * the deep-relative-import rule's to reject.
+ */
+const SPEC_TREE_RELATIVE_SIBLING_SCOPES = [
+  { files: ["src/lib/*.ts", "src/lib/*.tsx"], regex: "^\\./spec-tree/" },
+  { files: ["src/lib/*/*.ts", "src/lib/*/*.tsx"], regex: "^\\.\\./spec-tree/" },
+] as const;
+
 export interface BuildEslintConfigOptions {
   readonly typescriptConfigFile?: string;
 }
@@ -306,17 +324,23 @@ export function buildEslintConfig(options: BuildEslintConfigOptions = {}) {
     // contracts through `src/lib/spec-tree/index.ts`, never an internal module.
     {
       files: ["**/*.ts", "**/*.tsx"],
-      ignores: ["src/lib/spec-tree/**"],
+      ignores: [`${SPEC_TREE_LIBRARY_ROOT}/**`],
       rules: {
-        "no-restricted-imports": ["error", {
-          patterns: [{
-            group: ["@/lib/spec-tree/*", "**/lib/spec-tree/*"],
-            message:
-              "Import spec-tree contracts through the library index `@/lib/spec-tree`; internal spec-tree modules stay behind the library boundary.",
-          }],
-        }],
+        "no-restricted-imports": ["error", { patterns: [SPEC_TREE_INTERNAL_ALIAS_PATTERN] }],
       },
     },
+    // A sibling module under `src/lib` can also reach an internal spec-tree
+    // module by a relative specifier. Each scope restates the alias pattern,
+    // because a later block's options replace an earlier block's for a rule.
+    ...SPEC_TREE_RELATIVE_SIBLING_SCOPES.map(({ files, regex }) => ({
+      files: [...files],
+      ignores: [`${SPEC_TREE_LIBRARY_ROOT}/**`],
+      rules: {
+        "no-restricted-imports": ["error", {
+          patterns: [SPEC_TREE_INTERNAL_ALIAS_PATTERN, { regex, message: SPEC_TREE_BOUNDARY_MESSAGE }],
+        }],
+      },
+    })),
 
     // Root build-config files sit outside the TypeScript project's trees and are
     // loaded by their own tool's native module loader — Vite's native config
