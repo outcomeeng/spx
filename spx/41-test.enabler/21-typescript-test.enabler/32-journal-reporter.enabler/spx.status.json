@@ -5,7 +5,7 @@
     "test": {
       "tests/journal-reporter.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -120,7 +120,7 @@
       },
       "tests/journal-reporter.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -235,7 +235,7 @@
       },
       "tests/journal-reporter.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -351,7 +351,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "7948bc40a85731eef56929964039b18863a3adee",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/tests/journal-reporter.compliance.l1.test.ts",

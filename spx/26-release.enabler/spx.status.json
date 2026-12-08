@@ -5,7 +5,7 @@
     "test": {
       "tests/decision-citation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/release.md",
@@ -157,7 +157,7 @@
       },
       "tests/endpoint-grammar.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/release.md",
@@ -312,7 +312,7 @@
       },
       "tests/release-cli.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/release.md",
@@ -448,7 +448,7 @@
       },
       "tests/spec-less-node.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/release.md",

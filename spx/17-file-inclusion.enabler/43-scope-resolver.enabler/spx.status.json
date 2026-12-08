@@ -5,7 +5,7 @@
     "test": {
       "tests/scope-resolver.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/43-scope-resolver.enabler/scope-resolver.md",
@@ -110,7 +110,7 @@
       },
       "tests/scope-resolver.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/43-scope-resolver.enabler/scope-resolver.md",
@@ -214,7 +214,7 @@
       },
       "tests/scope-resolver.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/43-scope-resolver.enabler/scope-resolver.md",

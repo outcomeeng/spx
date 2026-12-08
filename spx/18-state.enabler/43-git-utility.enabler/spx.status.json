@@ -5,7 +5,7 @@
     "test": {
       "tests/git-environment.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/43-git-utility.enabler/git-utility.md",
@@ -20,7 +20,7 @@
       },
       "tests/git-utility.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/43-git-utility.enabler/git-utility.md",
@@ -47,7 +47,7 @@
       },
       "tests/git-utility.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "23aae8df2591cebc766a57dd923b685d8fa353c7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/43-git-utility.enabler/git-utility.md",
