@@ -6,7 +6,7 @@ import { VERIFY_SCOPE_TYPE } from "@/domains/verify/verify";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { CHANGE_RUNS_TEST_GENERATOR } from "@testing/generators/verify/change-runs";
 import { VERIFY_CHANGESET_EVIDENCE_TYPES, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
-import { parseRunComparisonReport, withChangeRunsRepository } from "@testing/harnesses/verify/change-runs";
+import { parseRunComparisonReport, withInMemoryChangeRunsRepository } from "@testing/harnesses/verify/change-runs";
 
 // A first commit adds every file the two runs judge; a second commit rewrites exactly one file both
 // runs judge. The first run judges the first commit, the second run judges the second, each through a
@@ -17,7 +17,7 @@ describe("Change run comparison mapping", () => {
     async (verificationType) => {
       const scenario = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.scenario());
       const comparison = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.runComparison());
-      await withChangeRunsRepository(scenario, async (repository) => {
+      await withInMemoryChangeRunsRepository(scenario, async (repository) => {
         const firstHead = await repository.commitFiles(comparison.files);
         const secondHead = await repository.commitFiles([comparison.revision]);
         const firstRun = await repository.startRun({

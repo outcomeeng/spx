@@ -14,7 +14,8 @@ import { SPX_GLOBAL_OPTIONS } from "@/interfaces/cli/product-context";
 import { VERIFY_CLI } from "@/interfaces/cli/verify";
 import { CLI_TIMEOUTS_MS } from "@testing/harnesses/constants";
 import { flagOf, withBuiltPayloadRun } from "@testing/harnesses/verify/built-cli";
-import { isDirectory, samplePayloadFileName, withReadOnlyDirectory } from "@testing/harnesses/verify/payload-directory";
+import { isDirectory, withReadOnlyDirectory } from "@testing/harnesses/verify/payload-directory";
+import { samplePayloadFileName } from "@testing/harnesses/verify/payload-run";
 
 describe("record-run payload sources through the built executable", () => {
   it(

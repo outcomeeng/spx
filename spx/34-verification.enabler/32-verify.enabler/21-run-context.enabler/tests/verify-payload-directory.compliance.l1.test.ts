@@ -9,11 +9,10 @@ import { VERIFY_EVIDENCE_FREE_SEALING_TYPES } from "@testing/generators/verify/v
 import {
   isDirectory,
   payloadDirectoriesIn,
-  payloadDirectoryOf,
-  sampleBranchName,
   stageUnjournaledPayloadDirectory,
   withPayloadDirectoryRepository,
 } from "@testing/harnesses/verify/payload-directory";
+import { payloadDirectoryOf, sampleBranchName } from "@testing/harnesses/verify/payload-run";
 
 describe("verify start payload directory", () => {
   it.each([VERIFY_DRIVE_MODE.CALLER, VERIFY_DRIVE_MODE.SPX])(

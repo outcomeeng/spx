@@ -1,7 +1,7 @@
 import type { VerifyStatusReport } from "@/commands/verify/cli";
 import type { CliCommandResult } from "@/config/types";
 import type { JournalEvent } from "@/lib/agent-run-journal";
-import type { StartedRepositoryRun, VerifyFinishRepository } from "@testing/harnesses/verify/repository";
+import type { StartedRepositoryRun, VerifyFinishRepository } from "@testing/harnesses/verify/finish-repository";
 
 /**
  * What one reconcile-then-finish attempt on a bound run produced, in the order it ran: the
