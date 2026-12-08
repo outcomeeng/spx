@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/artifact-journal-store.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/43-github-ci.enabler/21-artifact-journal-store.enabler/artifact-journal-store.md",
@@ -33,7 +33,7 @@
       },
       "tests/artifact-journal-store.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/43-github-ci.enabler/21-artifact-journal-store.enabler/artifact-journal-store.md",
@@ -61,7 +61,7 @@
       },
       "tests/artifact-journal-store.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/43-github-ci.enabler/21-artifact-journal-store.enabler/artifact-journal-store.md",
@@ -90,7 +90,24 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "read": [
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/21-artifact-journal-store.enabler/artifact-journal-store.md",
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/21-artifact-journal-store.enabler/tests/artifact-journal-store.compliance.l1.test.ts",
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/21-artifact-journal-store.enabler/tests/artifact-journal-store.property.l1.test.ts",
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/21-artifact-journal-store.enabler/tests/artifact-journal-store.scenario.l1.test.ts",
+          "testing/generators/agent-run-journal.ts",
+          "testing/generators/github-snapshot.ts",
+          "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/restored-journal-artifacts.ts",
+          "testing/harnesses/state/in-memory-file-system.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-11-30_04-57-46-659-229f523bd88b"
       }
     }
   }

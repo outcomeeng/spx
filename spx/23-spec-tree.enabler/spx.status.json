@@ -434,7 +434,7 @@
       },
       "tests/spec-tree-lint-boundary.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/index.ts",
@@ -846,7 +846,7 @@
     "audit": {
       "import-boundary": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "eslint.config.ts",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -856,11 +856,11 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_22-13-14-083-6883f0840051"
+        "run": "2026-12-08_23-46-20-560-6ac8ba2b8680"
       },
       "no-module-interception": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "eslint-rules/restricted-syntax.ts",
           "eslint.config.ts",
@@ -872,7 +872,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_22-14-50-348-32e2bea01759"
+        "run": "2026-12-08_23-48-06-442-d981e41a4f0c"
       }
     }
   }
