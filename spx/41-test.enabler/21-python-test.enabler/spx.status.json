@@ -5,7 +5,7 @@
     "test": {
       "tests/python-test.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/python-test.md",
@@ -92,7 +92,7 @@
       },
       "tests/python-test.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/python-test.md",
@@ -179,7 +179,7 @@
       },
       "tests/python-test.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/python-test.md",
@@ -260,7 +260,7 @@
       },
       "tests/python-test.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/python-test.md",
@@ -347,7 +347,7 @@
       },
       "tests/python-test.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/python-test.md",
@@ -436,7 +436,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "spx/41-test.enabler/21-python-test.enabler/python-test.md",
           "spx/41-test.enabler/21-python-test.enabler/tests/python-test.compliance.l1.test.ts",
@@ -454,7 +454,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-30_03-18-31-517-1634573864d0"
+        "run": "2026-12-08_16-40-57-379-59a04d009a3b"
       }
     }
   }

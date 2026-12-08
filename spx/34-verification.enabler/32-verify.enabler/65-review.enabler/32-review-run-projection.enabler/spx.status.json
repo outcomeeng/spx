@@ -5,7 +5,7 @@
     "test": {
       "tests/review-comment.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
@@ -408,7 +408,7 @@
       },
       "tests/review-envelope.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
@@ -811,7 +811,7 @@
       },
       "tests/review-run-set-identity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
@@ -978,7 +978,7 @@
       },
       "tests/review-run-set.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
@@ -1145,7 +1145,7 @@
       },
       "tests/review-scope.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
@@ -1550,7 +1550,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/tests/review-comment.mapping.l1.test.ts",
@@ -1566,7 +1566,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-30_03-25-59-534-abb4ba51586a"
+        "run": "2026-12-08_16-29-24-243-ac1ccf5ab9cb"
       }
     }
   }

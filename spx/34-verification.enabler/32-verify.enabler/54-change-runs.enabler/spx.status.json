@@ -5,7 +5,7 @@
     "test": {
       "tests/change-runs.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -414,7 +414,7 @@
       },
       "tests/change-runs.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -823,7 +823,7 @@
       },
       "tests/change-runs.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -1232,7 +1232,7 @@
       },
       "tests/change-runs.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -1641,7 +1641,7 @@
       },
       "tests/run-comparison.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -2052,7 +2052,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "bbea444e74c2868eb6267e8d8226ac7267a36c5c",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/tests/change-runs.compliance.l1.test.ts",
@@ -2068,7 +2068,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-28_04-09-11-218-c35e0610da9a"
+        "run": "2026-12-08_16-17-52-004-98323e3c1d26"
       }
     }
   }

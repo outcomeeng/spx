@@ -5,7 +5,7 @@
     "test": {
       "tests/publish-dispatch.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           ".github/workflows/publish.yml",
           "pnpm-lock.yaml",
@@ -159,7 +159,7 @@
       },
       "tests/publish-dispatch.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/43-publish-dispatch.enabler/publish-dispatch.md",
@@ -302,7 +302,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "spx/26-release.enabler/43-publish-dispatch.enabler/publish-dispatch.md",
           "spx/26-release.enabler/43-publish-dispatch.enabler/tests/publish-dispatch.compliance.l1.test.ts",
@@ -320,7 +320,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-30_03-10-38-332-5982abcc47a7"
+        "run": "2026-12-08_16-02-27-559-a8425517dea9"
       }
     }
   }

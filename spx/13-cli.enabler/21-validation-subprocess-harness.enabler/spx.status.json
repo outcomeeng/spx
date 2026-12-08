@@ -5,7 +5,7 @@
     "test": {
       "tests/validation-subprocess-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/tests/validation-subprocess-harness.property.l1.test.ts",
@@ -23,7 +23,7 @@
       },
       "tests/validation-subprocess-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/tests/validation-subprocess-harness.scenario.l1.test.ts",
@@ -77,7 +77,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "2386cf94124f382e8045ae344d32d28c1102db7e",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/tests/validation-subprocess-harness.property.l1.test.ts",
           "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/tests/validation-subprocess-harness.scenario.l1.test.ts",
@@ -90,7 +90,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-23_04-20-59-022-b13659440533"
+        "run": "2026-12-08_15-46-19-327-cae1fe8ade5f"
       }
     }
   }

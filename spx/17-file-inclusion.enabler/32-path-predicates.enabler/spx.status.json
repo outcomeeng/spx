@@ -5,7 +5,7 @@
     "test": {
       "tests/domain-path-filter.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/32-path-predicates.enabler/path-predicates.md",
@@ -103,7 +103,7 @@
       },
       "tests/git-tracking.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/32-path-predicates.enabler/path-predicates.md",
@@ -126,7 +126,7 @@
       },
       "tests/independence.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/32-path-predicates.enabler/path-predicates.md",
@@ -224,7 +224,7 @@
       },
       "tests/purity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "7948bc40a85731eef56929964039b18863a3adee",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/32-path-predicates.enabler/path-predicates.md",
