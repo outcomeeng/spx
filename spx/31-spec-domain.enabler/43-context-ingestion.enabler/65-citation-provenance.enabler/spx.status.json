@@ -5,7 +5,7 @@
     "test": {
       "tests/cited-decisions.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-citation-provenance.enabler/citation-provenance.md",
@@ -183,7 +183,7 @@
       },
       "tests/cited-decisions.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-citation-provenance.enabler/citation-provenance.md",

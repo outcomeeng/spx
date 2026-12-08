@@ -5,7 +5,7 @@
     "test": {
       "tests/test-state-generator.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/43-last-run-evidence.enabler/15-test-state-generator.enabler/test-state-generator.md",
@@ -109,7 +109,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "spx/41-test.enabler/43-last-run-evidence.enabler/15-test-state-generator.enabler/test-state-generator.md",
           "spx/41-test.enabler/43-last-run-evidence.enabler/15-test-state-generator.enabler/tests/test-state-generator.property.l1.test.ts",
@@ -121,7 +121,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-30_03-14-34-196-94a4a6940f4e"
+        "run": "2026-12-08_16-51-51-778-d6ef87e74635"
       }
     }
   }
