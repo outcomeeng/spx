@@ -14,15 +14,15 @@ import { validateTypeScript } from "@/validation/steps/typescript";
 import { VALIDATION_SCOPES } from "@/validation/types";
 import { LITERAL_TEST_GENERATOR, sampleLiteralTestValue } from "@testing/generators/literal/literal";
 import {
-  CALLER_OWNED_STDIO_FIXTURE_PATH,
   collectingStream,
-  compileFixtureDiagnostics,
   createValidationContext,
   createValidationScopeConfig,
   emittingSpawnOptionsRunner,
   fileTreeArtifactWriteStream,
   inMemoryArtifactRoot,
+  inMemoryEslintDeps,
   recordingOutputStreams,
+  sampleToolPath,
 } from "@testing/harnesses/process-lifecycle/compliance";
 import { createInMemoryFileTree } from "@testing/harnesses/test-environment/in-memory-file-tree";
 import { RecordingSpawnOptionsRunner } from "@testing/harnesses/validation/subprocess";
@@ -36,13 +36,6 @@ describe("Compliance: managed subprocess output", () => {
     spawnManagedSubprocess(runner, command, args, { cwd: process.cwd() });
 
     expect(runner.spawnOptions?.stdio).toBe(MANAGED_SUBPROCESS_STDIO);
-  });
-
-  it("rejects a caller-owned stdio fixture", () => {
-    const diagnostics = compileFixtureDiagnostics(CALLER_OWNED_STDIO_FIXTURE_PATH);
-
-    expect(diagnostics).toHaveLength(1);
-    expect(diagnostics[0]?.file?.fileName).toBe(CALLER_OWNED_STDIO_FIXTURE_PATH);
   });
 
   it("forwards child stdout and stderr through parent output adapters", () => {
@@ -73,7 +66,12 @@ describe("Compliance: managed subprocess output", () => {
     const stderr: string[] = [];
     const runner = emittingSpawnOptionsRunner(stdoutChunk, stderrChunk);
 
-    const result = await validateESLint(createValidationContext(), runner, recordingOutputStreams(stdout, stderr));
+    const result = await validateESLint(
+      createValidationContext(),
+      runner,
+      recordingOutputStreams(stdout, stderr),
+      inMemoryEslintDeps(),
+    );
 
     expect(result.success).toBe(true);
     expect(runner.spawnOptions?.stdio).toBe(MANAGED_SUBPROCESS_STDIO);
@@ -93,7 +91,7 @@ describe("Compliance: managed subprocess output", () => {
         scope: VALIDATION_SCOPES.FULL,
         productDir: process.cwd(),
       },
-      { runner, outputStreams: recordingOutputStreams(stdout, stderr) },
+      { runner, toolPath: sampleToolPath(), outputStreams: recordingOutputStreams(stdout, stderr) },
     );
 
     expect(result.success).toBe(true);
@@ -115,7 +113,7 @@ describe("Compliance: managed subprocess output", () => {
     const productDir = dirname(sampleLiteralTestValue(LITERAL_TEST_GENERATOR.sourceFilePath()));
 
     const result = await validateKnip(
-      { productDir, typescriptScope: createValidationScopeConfig() },
+      { productDir, typescriptScope: createValidationScopeConfig(), toolPath: sampleToolPath() },
       runner,
       undefined,
       recordingOutputStreams(stdout, stderr),

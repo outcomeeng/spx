@@ -4,6 +4,7 @@ import { PassThrough, Writable } from "node:stream";
 import ts from "typescript";
 
 import type { FileTree } from "@/lib/file-system/file-tree";
+import type { EslintDeps } from "@/validation/steps/eslint";
 import { DEFAULT_ESLINT_CONFIG_FILE } from "@/validation/steps/eslint-contract";
 import type { ValidationSubprocessOutputStreams } from "@/validation/steps/subprocess-output";
 import { EXECUTION_MODES, type ScopeConfig, VALIDATION_SCOPES, type ValidationContext } from "@/validation/types";
@@ -54,6 +55,19 @@ export function createValidationContext(scopeConfig: ScopeConfig = createValidat
     isFileSpecificMode: false,
     eslintConfigFile: DEFAULT_ESLINT_CONFIG_FILE,
   };
+}
+
+/** ESLint step collaborators that read nothing: no local ESLint binary and a lint policy that passes. */
+export function inMemoryEslintDeps(): EslintDeps {
+  return {
+    existsSync: () => false,
+    validateLintPolicy: async () => ({ ok: true }),
+  };
+}
+
+/** A tool path the validation steps spawn in place of resolving a local binary on the file system. */
+export function sampleToolPath(): string {
+  return sampleLiteralTestValue(LITERAL_TEST_GENERATOR.sourceFilePath());
 }
 
 export function compileFixtureDiagnostics(path: string): readonly ts.Diagnostic[] {

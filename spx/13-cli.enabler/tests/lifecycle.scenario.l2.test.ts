@@ -8,13 +8,15 @@ import { EPIPE_EXIT_CODE } from "@/lib/process-lifecycle";
 import { typescriptTestingLanguage } from "@/test/languages/typescript";
 import { LITERAL_TEST_GENERATOR, sampleLiteralTestValue } from "@testing/generators/literal/literal";
 import {
+  CALLER_OWNED_STDIO_FIXTURE_PATH,
   chunkWritingNodeArgs,
+  compileFixtureDiagnostics,
+  emittingSpawnOptionsRunner,
   fileTreeArtifactWriteStream,
   inMemoryArtifactRoot,
 } from "@testing/harnesses/process-lifecycle/compliance";
 import { runSpawnFixture } from "@testing/harnesses/process-lifecycle/spawn-fixture";
 import { createInMemoryFileTree } from "@testing/harnesses/test-environment/in-memory-file-tree";
-import { createRecordingProcessRunner } from "@testing/harnesses/test-environment/recording-process-runner";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
 
 const repoRoot = resolve(__dirname, "..", "..", "..");
@@ -45,9 +47,7 @@ describe("Scenario L2: managed subprocess output against a real child process", 
 
     const tree = createInMemoryFileTree();
     const recorded = await createAgentRunnerDepsFor(repoRoot, {
-      processRunner: createRecordingProcessRunner([
-        { command, args: [...args], exitCode: 0, signal: null, stdout: stdoutChunk, stderr: stderrChunk },
-      ]),
+      processRunner: emittingSpawnOptionsRunner(stdoutChunk, stderrChunk),
       createArtifactRoot: inMemoryArtifactRoot(tree),
       createArtifactWriteStream: fileTreeArtifactWriteStream(tree),
     })(typescriptTestingLanguage).runCommand(command, [...args]);
@@ -69,5 +69,14 @@ describe("Scenario L2: managed subprocess output against a real child process", 
 
     expect(inMemory).toEqual({ stdout: stdoutChunk, stderr: stderrChunk });
     expect(real).toEqual(inMemory);
+  });
+});
+
+describe("Compliance L2: managed subprocess output against the real compiler", () => {
+  it("rejects a caller-owned stdio fixture", () => {
+    const diagnostics = compileFixtureDiagnostics(CALLER_OWNED_STDIO_FIXTURE_PATH);
+
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.file?.fileName).toBe(CALLER_OWNED_STDIO_FIXTURE_PATH);
   });
 });
