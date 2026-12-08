@@ -1,11 +1,9 @@
 {
   "enabledPlugins": {
-    "prose@outcomeeng": true,
-    "instructions@outcomeeng": true,
-    "typescript@outcomeeng": true,
-    "product-tree@outcomeeng": true,
-    "coding-agents@outcomeeng": true,
-    "okf-skills@ekar-is": true
+    "okf-skills@ekar-is": true,
+    "product-graph@outcomeeng": true,
+    "change-graph@outcomeeng": true,
+    "skill@outcomeeng": true
   },
   "extraKnownMarketplaces": {
     "outcomeeng": {
