@@ -775,7 +775,7 @@
       },
       "tests/markdown-validation.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ef7fa8b967bfdf08c0a74031dd32e3aa011255a4",
+        "commit": "8c7030790cf5c796a88efea7f7baba57dd5ad32d",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -957,6 +957,7 @@
           "spx/25-outcomeeng.enabler/31-changes.enabler/21-change-store.pdr.md",
           "spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler/21-draft-storage.pdr.md",
           "spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler/26-local-drafts.adr.md",
+          "spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler/ISSUES.md",
           "spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler/change-drafts.md",
           "spx/25-outcomeeng.enabler/31-changes.enabler/PLAN.md",
           "spx/25-outcomeeng.enabler/31-changes.enabler/changes.md",
