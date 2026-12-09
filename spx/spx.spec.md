@@ -1,3 +1,8 @@
+---
+id: 01a25a8c-6dbe-73d3-9776-1cd598fedf94
+kind: product
+---
+
 # spx
 
 ## Why this product exists
