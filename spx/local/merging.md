@@ -2,19 +2,16 @@
 
 ## Local deterministic verification
 
-- Validation: `pnpm run validate`. For a Markdown-only changeset, `tsx src/cli.ts validation markdown <paths>` suffices.
-- Testing: `spx test --agent --changed --base origin/main`, or `tsx src/cli.ts test --agent --changed --base origin/main` when the branch changes `spx test` itself. Run `pnpm run build` first whenever the changed scope reaches an L2 CLI scenario, because those shell out to `node bin/spx.js` → `dist/cli.js`.
-- Escalation: `pnpm run validate`, then `pnpm run build` and `spx test --agent` over the full suite.
-- CI runs circular dependency detection and the full suite (`.github/workflows/deterministic-verification.yml`), then `tsx src/cli.ts spec status --update --check`, which fails on drift and writes nothing. A branch whose change moves any node's projection therefore commits the full projection made on fresh `dist`: `pnpm run build`, then `tsx src/cli.ts verification test run` with no path operands, then `tsx src/cli.ts spec status --update`.
+The validation, test and projection commands, and what CI runs, are those the root guide's Commands and full-suite sections state.
 
-Lane mapping for a `/sync-base` `preservation.base_delta_paths` set after a rebase:
+Lane mapping for the paths `git diff --name-only <before_head> <after_head>` lists after a `/product-graph apply sync` that rebased or merged, with `before_head` and `after_head` as the sync reports them:
 
-| Base delta paths                                                                        | Lane                                         |
-| --------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Only Markdown outside `spx/**/tests/`                                                   | `tsx src/cli.ts validation markdown <paths>` |
-| Any path under `src/`, `testing/`, or `spx/**/tests/`                                   | `pnpm run validate` and the testing lane     |
-| `package.json`, `pnpm-lock.yaml`, `tsup.config.*`, `vitest.config.*`, `eslint.config.*` | Escalation lane                              |
-| Any other path                                                                          | Escalation lane                              |
+| Base delta paths                                                                        | Lane                                                     |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Only Markdown outside `spx/**/tests/`                                                   | `tsx src/cli.ts validation markdown <paths>`             |
+| Any path under `src/`, `testing/`, or `spx/**/tests/`                                   | `pnpm run validate` and the changed-scope tests          |
+| `package.json`, `pnpm-lock.yaml`, `tsup.config.*`, `vitest.config.*`, `eslint.config.*` | `pnpm run validate`, `pnpm run build` and the full suite |
+| Any other path                                                                          | `pnpm run validate`, `pnpm run build` and the full suite |
 
 Governance surfaces the reviewer judges against, so a base delta touching one re-establishes the local review: `CLAUDE.md`, `AGENTS.md`, every file under `spx/local/`, and every spec, ADR, or PDR under `spx/`.
 
@@ -25,7 +22,7 @@ After a merge through origin, refresh the shared local CLI only while `main` car
 0. After `git fetch origin main`, find the last merged release candidate, the newest first-parent commit of `origin/main` whose top-level `"version":` line in `package.json` differs from its first parent's, with `v() { git show "$1:package.json" | grep -m1 '^  "version":'; }; git log --first-parent --format=%H origin/main -- package.json | while read -r c; do [ "$(v "$c")" != "$(v "$c^")" ] && { echo "$c"; break; }; done`, and judge every change `origin/main` carries after it against the breaking-change rule above. When one is breaking, `DEPLOYMENT_READINESS` is `WITHHOLD`: run no step below, leave the shared `spx` at its commit, and name the breaking change in the closeout as waiting for a release candidate.
 1. Run `spx diagnose --format json` and read the check named `worktree-pool`: require its `verdict` to be `compliant`, and take the canonical checkout's path from its `readings.mainCheckoutPath`. Consume SPX's result without reimplementing its Git-layout rules.
 2. From the assigned worktree, check occupancy, cleanliness, and fast-forward standing: another session's claim or uncommitted work blocks mutation until ownership is resolved, and after `git fetch origin main` the canonical checkout's `HEAD` must be an ancestor of `origin/main` (`git merge-base --is-ancestor "$(git -C <mainCheckoutPath> rev-parse HEAD)" origin/main`), so the pull fast-forwards and neither merges nor rebases there.
-3. In the canonical checkout, run only `git pull`, behind the `/wait-for-load` waiter. Its `rebuild-dist` hook installs locked dependencies and builds the shared `spx`; that hook is the only mutation there. Never prepare artifacts, bump versions, commit, tag, install packages, or run an explicit build there. Keep `main` checked out.
+3. In the canonical checkout, run only `git pull`, under the host command lock: `spx orchestration lock -- git pull`. Its `rebuild-dist` hook installs locked dependencies and builds the shared `spx`; that hook is the only mutation there. Never prepare artifacts, bump versions, commit, tag, install packages, or run an explicit build there. Keep `main` checked out.
 4. From the assigned worktree, confirm that the canonical checkout is clean, that its `HEAD` equals the merged commit, that the hook succeeded, and that `spx --version` runs. A pull that reports already up to date fired no hook and is no build evidence. A failed hook leaves the source advanced without a usable build; stop for operator direction. Never repair the canonical checkout directly.
 
 ## Release
@@ -45,7 +42,7 @@ Apply the first matching rule to the complete change since the previous release:
 
 1. Prepare the complete candidate intended for `main`, including the version bump and generated release artifacts. Run `pnpm version <level-or-version> --no-git-tag-version` in the assigned worktree, never in the canonical checkout.
 2. Run the assigned worktree's release commands through `tsx src/cli.ts release notes` and `tsx src/cli.ts release docs sync`. Require structural validation and independent faithfulness audits of the generated changelog and configured documentation before accepting those artifacts.
-3. Run `pnpm run publish:check` in the assigned worktree against the complete candidate. Check source validation, circular dependencies, build, tests, packaged validation, and packaged circular dependencies. Report each stage's result and any warnings. Exercise the changed commands through this worktree's built `node bin/spx.js` as well as their applicable automated verification.
+3. In the assigned worktree, against the complete candidate, run the stages that `pnpm run publish:check` runs in CI, each through `spx orchestration lock --`, with `spx test --agent` over the full suite in place of its Vitest stage: `pnpm run validate`, `pnpm run circular`, `pnpm run build`, `spx test --agent`, `pnpm run validate:published` and `pnpm run circular:published`. Report each stage's result and any warnings. Exercise the changed commands through this worktree's built `node bin/spx.js` as well as their applicable automated verification.
 4. Record the verified commit and tree identities; the content sent to `main` must be exactly this verified content.
 
 ### Merge, pull, and check

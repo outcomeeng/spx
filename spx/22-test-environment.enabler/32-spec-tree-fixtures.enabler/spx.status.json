@@ -5,7 +5,7 @@
     "test": {
       "tests/spec-tree-env-lifecycle.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
+        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -113,7 +113,7 @@
       },
       "tests/spec-tree-env-safety.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
+        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -223,7 +223,7 @@
       },
       "tests/spec-tree-fixture-sources.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
+        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -333,7 +333,7 @@
       },
       "tests/spec-tree-fixtures.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9e73e3d1676e7b2eaca36c50b71f85757c52dfcc",
+        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",

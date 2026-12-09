@@ -5,7 +5,7 @@
     "test": {
       "tests/git-command-test-harness.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
+        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/21-git-command-test-harness.enabler/git-command-test-harness.md",
@@ -79,7 +79,7 @@
       },
       "tests/git-command-test-harness.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
+        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/21-git-command-test-harness.enabler/git-command-test-harness.md",
@@ -93,7 +93,7 @@
       },
       "tests/git-command-test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
+        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/21-git-command-test-harness.enabler/git-command-test-harness.md",

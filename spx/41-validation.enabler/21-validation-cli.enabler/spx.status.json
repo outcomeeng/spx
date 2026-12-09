@@ -5,7 +5,7 @@
     "test": {
       "tests/dispatch.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
+        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.compliance.l2.test.ts",
@@ -406,7 +406,7 @@
       },
       "tests/dispatch.mapping.l2.test.ts": {
         "verdict": "passed",
-        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
+        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.mapping.l2.test.ts",
@@ -805,7 +805,7 @@
       },
       "tests/dispatch.property.l2.test.ts": {
         "verdict": "passed",
-        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
+        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.property.l2.test.ts",
@@ -1204,7 +1204,7 @@
       },
       "tests/dispatch.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
+        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.scenario.l2.test.ts",
@@ -1605,7 +1605,7 @@
       },
       "tests/full-pipeline-skip.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
+        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/full-pipeline-skip.scenario.l2.test.ts",
