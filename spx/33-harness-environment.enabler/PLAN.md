@@ -10,7 +10,7 @@ Define and implement deterministic management for agent instructions, agent conf
 
 ## Governing specs
 
-- `spx/spx.product.md`
+- `spx/spx.spec.md`
 - `spx/33-harness-environment.enabler/21-agent-instructions.enabler/agent-instructions.md`
 - `spx/33-harness-environment.enabler/32-agent-config.enabler/agent-config.md`
 - `spx/33-harness-environment.enabler/43-plugin-bootstrap.enabler/plugin-bootstrap.md`

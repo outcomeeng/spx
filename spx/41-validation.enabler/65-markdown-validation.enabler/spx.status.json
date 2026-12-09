@@ -775,7 +775,7 @@
       },
       "tests/markdown-validation.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "10806b0c0a0330c58b37e8cf8aa66ff288709bf2",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -1303,7 +1303,7 @@
           "spx/local/merging.md",
           "spx/local/typescript-tests.md",
           "spx/local/typescript.md",
-          "spx/spx.product.md",
+          "spx/spx.spec.md",
           "src/commands/validation/markdown.ts",
           "src/commands/validation/messages.ts",
           "src/config/descriptor-digest.ts",
