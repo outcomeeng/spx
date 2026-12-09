@@ -23,3 +23,11 @@ The assertion places the Product and Change Store binding in the repository's se
 **Impact:** a change to a testing module can read as judged when the approval that judged it belonged to a different node and to an earlier content of the module, and a module under a spec-malleable node is judged by no evidence audit.
 
 **Settlement condition:** each changed `testing/` module names the node whose audit judges it, the spec-malleable config node either carries evidence audited under its own node or its generators are recorded as judged by the changes review, and an approval records which module contents it judged.
+
+## The configuration-governed execution rule rests on audit where a test could decide it
+
+[`spx/spx.spec.md`](spx/spx.spec.md) holds the rule that `spx.config.{toml,json,yaml}` governs spec-tree testing and validation as an audit rule. A test could decide it.
+
+**Impact:** command-local policy or an ad hoc file that bypasses the configuration passes until an audit looks for it.
+
+**Settlement condition:** when the rule moves from the Product spec to its Node, it carries deterministic evidence, or the Node states why the rule needs judgment.

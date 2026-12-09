@@ -98,3 +98,11 @@ The case `never holds the child in the lifecycle registry` samples `lifecycleReg
 **Scope:** product-wide — the two ADRs, every `src/interfaces/cli/*.ts` descriptor, the CLI registry, and the `src/lib/` libraries.
 
 **Resolution:** truth flows down, so the two ADRs change first: rename the descriptor layer to the surfaces layer and state the capabilities layer's home; then move `src/interfaces/cli/` and settle `src/lib/` in one pass with `git mv` and import updates. Until the ADRs change, new descriptors follow them as they stand.
+
+## Two Product rules on commands rest on audit where a test could decide them
+
+[`spx/spx.spec.md`](spx/spx.spec.md) holds the command response-time rule (under 100 ms once the CLI process runs) and the no-network rule for core operations as audit rules. A test could decide both.
+
+**Impact:** a slow command, or a core operation that reaches the network, passes until an audit looks for it.
+
+**Settlement condition:** when each rule moves from the Product spec to the Node that governs commands, it carries deterministic evidence, or the Node states why the rule needs judgment.
