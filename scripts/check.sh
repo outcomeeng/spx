@@ -5,11 +5,11 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# The commit this change starts from: on a push, the commit before it; otherwise
-# where the branch left its base branch.
+# The commit this change starts from: on a push, the one the branch stood at before
+# it, which the workflow passes; otherwise where the branch left its base branch.
 base_commit() {
   if [ "${GITHUB_EVENT_NAME:-}" = push ]; then
-    git rev-parse --verify --quiet 'HEAD^1'
+    git rev-parse --verify --quiet "${CHECK_PUSH_BASE:-}^{commit}"
   else
     git merge-base "origin/${GITHUB_BASE_REF:-main}" HEAD
   fi
@@ -36,7 +36,7 @@ markdown_only() {
   while IFS= read -r file; do
     case "$file" in
       # Markdown the tests read as input.
-      src/* | testing/* | methodology/* | */tests/* | */evals/*) return 1 ;;
+      src/* | testing/* | methodology/* | migration/* | */tests/* | */evals/*) return 1 ;;
       *.md) ;;
       # The gate itself, which no test reads.
       justfile | scripts/check.sh | .github/workflows/deterministic-verification.yml) ;;

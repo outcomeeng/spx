@@ -37,6 +37,10 @@ on:
 # Deny all permissions by default — grant per-job
 permissions: {}
 
+env:
+  # The commit a push started from, so `just check` sees every commit it carries.
+  CHECK_PUSH_BASE: ${{ github.event.before }}
+
 jobs:
   validation:
     name: Validation
