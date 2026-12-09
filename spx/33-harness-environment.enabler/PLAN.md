@@ -2,7 +2,7 @@
 
 ## Harness vocabulary guard
 
-Before applying this plan, read [spx/33-harness-environment.enabler/15-agent-harness.pdr.md](spx/33-harness-environment.enabler/15-agent-harness.pdr.md) and use its vocabulary as the authority: agent harness, agent, agent adapter, and agent session. Treat nearby `runtime`, `session`, `Claude`, or `Codex` wording as lower-layer/local vocabulary until reconciled; every touched spec, command text, source name, test, and pickup prompt names the precise harness role it describes.
+Before applying this plan, read [spx/33-harness-environment.enabler/15-agent-harness.pdr.md](spx/33-harness-environment.enabler/15-agent-harness.pdr.md), which names the three scopes that hold agent harness state and the owner of each. Treat nearby `runtime`, `session`, `Claude`, or `Codex` wording as lower-layer/local vocabulary until reconciled; every touched spec, command text, source name, test, and pickup prompt names the scope it reads or writes.
 
 ## Purpose
 
@@ -82,7 +82,7 @@ Instruction-file reconciliation and plugin bootstrap can proceed independently a
 
 ## Open coordination
 
-- Align this node with [spx/33-harness-environment.enabler/15-agent-harness.pdr.md](spx/33-harness-environment.enabler/15-agent-harness.pdr.md): distinguish harness configuration from agents, agent adapters, and agent sessions across specs, config contracts, source modules, generators, and tests. The existing agent vocabulary rename belongs here because the descriptor and child reconcilers own that shared vocabulary.
+- Align this node with [spx/33-harness-environment.enabler/15-agent-harness.pdr.md](spx/33-harness-environment.enabler/15-agent-harness.pdr.md): every write of a marketplace, plugin, or skill lands in the agent home spx sets, never in the user scope or the repository, across specs, config contracts, source modules, generators, and tests. The existing agent vocabulary rename belongs here because the descriptor and child reconcilers own that shared vocabulary.
 - Author the invoking-agent isolation decision before an agentic verification run's implementation chooses working-directory, environment-variable, or temporary-file sharing boundaries.
 - When E1, E2, or E3 add descriptor-consuming tests, expand `CONFIG_TEST_GENERATOR.harnessEnvironmentConfig()` beyond the E0 representative mapping shape or add narrower generator names for shape-specific evidence.
 
