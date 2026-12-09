@@ -34,7 +34,7 @@ Define and implement deterministic management for agent instructions, agent conf
 
 ## Agent capability lifecycle packet
 
-[spx/13-agent-capability-lifecycle.pdr.md](spx/13-agent-capability-lifecycle.pdr.md) is the root product decision record for this packet. It consumes the vocabulary in [spx/33-harness-environment.enabler/15-agent-harness.pdr.md](spx/33-harness-environment.enabler/15-agent-harness.pdr.md) and governs methodology identity, compatible tooling updates, repository-local agent capability reconciliation, user-scope diagnostics, and methodology migration across the higher-index consumers.
+[spx/33-harness-environment.enabler/18-agent-capabilities.pdr.md](spx/33-harness-environment.enabler/18-agent-capabilities.pdr.md) is the root product decision record for this packet. It consumes the vocabulary in [spx/33-harness-environment.enabler/15-agent-harness.pdr.md](spx/33-harness-environment.enabler/15-agent-harness.pdr.md) and governs methodology identity, compatible tooling updates, repository-local agent capability reconciliation, user-scope diagnostics, and methodology migration across the higher-index consumers.
 
 ### Settled product behavior
 
