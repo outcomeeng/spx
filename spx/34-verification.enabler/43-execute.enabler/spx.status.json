@@ -5,7 +5,7 @@
     "test": {
       "tests/execute.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "ef7fa8b967bfdf08c0a74031dd32e3aa011255a4",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
@@ -411,7 +411,7 @@
       },
       "tests/execute.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "ef7fa8b967bfdf08c0a74031dd32e3aa011255a4",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
@@ -817,7 +817,7 @@
       },
       "tests/execute.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "ef7fa8b967bfdf08c0a74031dd32e3aa011255a4",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
@@ -1225,7 +1225,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "ef7fa8b967bfdf08c0a74031dd32e3aa011255a4",
         "read": [
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
           "spx/34-verification.enabler/43-execute.enabler/tests/execute.compliance.l1.test.ts",
@@ -1240,7 +1240,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_16-33-28-324-f24126f39dea"
+        "run": "2026-12-09_17-56-25-426-2a4501f94d71"
       }
     }
   }
