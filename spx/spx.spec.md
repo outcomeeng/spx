@@ -60,6 +60,7 @@ Outcome Engineering requires agents that follow the methodology — ingesting sp
 ### Compliance
 
 - ALWAYS: complete any CLI command that reads repository state in <100ms once the CLI process is running — agents depend on deterministic response times; this excludes Node.js process startup, and a command that scans an agent-native transcript store is bounded by the native locator's time over that store rather than by this limit ([audit])
+- ALWAYS: govern spec-tree deterministic testing and validation through `spx.config.{toml,json,yaml}` rather than ad hoc files or command-local policy ([audit])
 - ALWAYS: deliver a rendered verification, validation, or test result to the environment-bound backend, upserting one backend target per marker and naming no result kind, so consumers publish results without holding backend-specific I/O ([audit])
 - ALWAYS: manage methodology context source/version, harness environment configuration, `AGENTS.md`, each registered agent's native configuration, configured plugin marketplaces, plugins, and skills deterministically through typed product configuration ([audit])
 - ALWAYS: a command that resolves a product root resolves it via `git rev-parse` with fallback to `$PWD` — consistent behavior across worktrees and subdirectories ([audit])
