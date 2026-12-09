@@ -42,8 +42,8 @@ incidentally, by the removal of the `.codex/skills/*` ignore exception.
 whose implementation is absent and whose node is excluded, and the repository
 scan belongs to
 [spx/54-diagnose.enabler/43-marketplace-install.enabler](spx/54-diagnose.enabler/43-marketplace-install.enabler),
-whose plan records it as a pending step. Both plans carry the work. Retagging
-the rules `[audit]` would misclassify deterministic behavior, so they stay
-`[compliance]` and the implementing nodes supply the evidence when their packets
+whose plan records it as a pending step. Both plans carry the work. Moving
+the rules under an Audit heading would misclassify deterministic behavior, so they stay
+`Test.Compliance` and the implementing nodes supply the evidence when their packets
 run. The tracked-content rule is the cheapest to close first: it reads the
 repository's own ignore rules and needs no new capability.
