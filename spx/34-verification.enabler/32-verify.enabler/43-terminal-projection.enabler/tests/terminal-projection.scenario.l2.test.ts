@@ -14,10 +14,13 @@ import { isDirectory, withPayloadDirectoryRepository } from "@testing/harnesses/
 import { payloadDirectoryOf, type PayloadRunLifecycle } from "@testing/harnesses/verify/payload-run";
 
 /** What `status` and `render` report of one finished run, without the run token, times and paths that differ per repository. */
-interface TerminalReading {
-  readonly status: Omit<VerifyStatusReport, "runToken">;
-  readonly render: Omit<Omit<VerifyRenderReport, "runToken">, "events"> & { readonly eventTypes: readonly string[] };
+function terminalReadingOf(status: VerifyStatusReport, render: VerifyRenderReport) {
+  const { runToken: _statusToken, ...statusFields } = status;
+  const { runToken: _renderToken, events, ...renderFields } = render;
+  return { status: statusFields, render: { ...renderFields, eventTypes: events.map((event) => event.type) } };
 }
+
+type TerminalReading = ReturnType<typeof terminalReadingOf>;
 
 /**
  * Start a review run, record a scope unit and `findings`, finish it rejected, and read it back through
@@ -44,10 +47,11 @@ async function finishAndRead(
   const rendered = await verifyRenderCommand(run.selectors, lifecycle.deps());
   expect(status.exitCode, status.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
   expect(rendered.exitCode, rendered.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const { runToken: _statusToken, ...statusFields } = JSON.parse(status.output) as VerifyStatusReport;
-  const { runToken: _renderToken, events, ...renderFields } = JSON.parse(rendered.output) as VerifyRenderReport;
   return {
-    reading: { status: statusFields, render: { ...renderFields, eventTypes: events.map((event) => event.type) } },
+    reading: terminalReadingOf(
+      JSON.parse(status.output) as VerifyStatusReport,
+      JSON.parse(rendered.output) as VerifyRenderReport,
+    ),
     payloadDirectory: payloadDirectoryOf(run),
   };
 }
