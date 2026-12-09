@@ -11,8 +11,8 @@ An agent harness takes part in harness environment management by product configu
 | Case           | Enabled in product configuration | Found by availability detection | Takes part |
 | -------------- | -------------------------------- | ------------------------------- | ---------- |
 | both           | yes                              | yes                             | yes        |
-| enabled only   | yes                              | no                              | no         |
-| available only | no                               | yes                             | no         |
+| enabled-only   | yes                              | no                              | no         |
+| available-only | no                               | yes                             | no         |
 | neither        | no                               | no                              | no         |
 
 ## Test.Mapping: executable update
