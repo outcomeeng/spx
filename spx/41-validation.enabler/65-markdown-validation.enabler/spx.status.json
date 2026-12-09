@@ -775,7 +775,7 @@
       },
       "tests/markdown-validation.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8c7030790cf5c796a88efea7f7baba57dd5ad32d",
+        "commit": "af86c7612adfb8bf0bf8e3398334b0854b2c7c78",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -1027,6 +1027,7 @@
           "spx/31-spec-domain.enabler/PLAN.md",
           "spx/31-spec-domain.enabler/spec-domain.md",
           "spx/33-harness-environment.enabler/15-agent-harness.pdr.md",
+          "spx/33-harness-environment.enabler/18-agent-capabilities.pdr.md",
           "spx/33-harness-environment.enabler/21-agent-instructions.enabler/PLAN.md",
           "spx/33-harness-environment.enabler/21-agent-instructions.enabler/agent-instructions.md",
           "spx/33-harness-environment.enabler/21-harness-environment-descriptor.adr.md",
