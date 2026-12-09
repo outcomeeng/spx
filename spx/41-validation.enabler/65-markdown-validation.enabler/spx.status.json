@@ -775,7 +775,7 @@
       },
       "tests/markdown-validation.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
+        "commit": "10806b0c0a0330c58b37e8cf8aa66ff288709bf2",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -1233,6 +1233,7 @@
           "spx/41-validation.enabler/32-typescript-validation.enabler/ISSUES.md",
           "spx/41-validation.enabler/32-typescript-validation.enabler/typescript-validation.md",
           "spx/41-validation.enabler/65-markdown-validation.enabler/21-markdownlint-integration.adr.md",
+          "spx/41-validation.enabler/65-markdown-validation.enabler/ISSUES.md",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
           "spx/41-validation.enabler/65-markdown-validation.enabler/tests/markdown-validation.scenario.l1.test.ts",
           "spx/41-validation.enabler/76-formatting.enabler/21-dprint-integration.adr.md",
