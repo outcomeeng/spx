@@ -15,7 +15,7 @@ Manage `AGENTS.md` and agent-specific instruction files through deterministic ge
 
 ## Governing decision
 
-[spx/13-agent-capability-lifecycle.pdr.md](spx/13-agent-capability-lifecycle.pdr.md) requires exact methodology markers, explicit-enabled-plus-available participation, and routine reconciliation that never advances methodology identity.
+[spx/33-harness-environment.enabler/18-agent-capabilities.pdr.md](spx/33-harness-environment.enabler/18-agent-capabilities.pdr.md) requires exact methodology markers, explicit-enabled-plus-available participation, and routine reconciliation that never advances methodology identity.
 
 ## Implementation notes
 

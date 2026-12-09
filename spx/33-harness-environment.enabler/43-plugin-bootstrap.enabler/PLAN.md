@@ -15,7 +15,7 @@ Bootstrap configured plugin marketplaces, plugins, and skills for supported agen
 
 ## Governing decision
 
-[spx/13-agent-capability-lifecycle.pdr.md](spx/13-agent-capability-lifecycle.pdr.md) separates read-only capability status, exact apply, methodology-compatible update, and methodology migration while prohibiting user-scope mutation and cross-agent artifact translation.
+[spx/33-harness-environment.enabler/18-agent-capabilities.pdr.md](spx/33-harness-environment.enabler/18-agent-capabilities.pdr.md) separates read-only capability status, exact apply, methodology-compatible update, and methodology migration while prohibiting user-scope mutation and cross-agent artifact translation.
 
 ## Implementation notes
 
