@@ -1,6 +1,6 @@
 # Product-Specific TypeScript Test Standards (spx)
 
-This file is the repo-local overlay for `standardizing-typescript-tests`. Rules here supplement the shared skill — they do not repeat it.
+This file holds SPX's TypeScript test rules. It stands alone and extends no skill.
 
 ---
 
