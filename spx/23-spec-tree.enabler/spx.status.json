@@ -5,7 +5,7 @@
     "test": {
       "tests/decision-attachment.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -112,7 +112,7 @@
       },
       "tests/grammar-selection.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -222,7 +222,7 @@
       },
       "tests/link-grammar.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -328,7 +328,7 @@
       },
       "tests/link-grammar.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -434,7 +434,7 @@
       },
       "tests/spec-tree-lint-boundary.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/index.ts",
@@ -571,7 +571,7 @@
       },
       "tests/spec-tree-ownership.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -694,7 +694,7 @@
       },
       "tests/spec-tree-surface.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -732,7 +732,7 @@
       },
       "tests/spec-tree-surface.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -846,33 +846,33 @@
     "audit": {
       "import-boundary": {
         "verdict": "passed",
-        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
-          "eslint.config.ts",
           "spx/23-spec-tree.enabler/spec-tree.md",
-          "src/lib/spec-tree/index.ts"
+          "spx/23-spec-tree.enabler/tests/spec-tree-lint-boundary.compliance.l2.test.ts",
+          "src/lib/spec-tree/index.ts",
+          "testing/harnesses/spec-tree/lint-boundary.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_23-46-20-560-6ac8ba2b8680"
+        "run": "2026-12-09_02-18-36-822-5d5b935205ce"
       },
       "no-module-interception": {
         "verdict": "passed",
-        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
-          "eslint-rules/restricted-syntax.ts",
-          "eslint.config.ts",
-          "spx/23-spec-tree.enabler/15-public-library-surface.adr.md",
-          "spx/23-spec-tree.enabler/21-kind-registry.adr.md",
-          "spx/23-spec-tree.enabler/spec-tree.md"
+          "spx/23-spec-tree.enabler/spec-tree.md",
+          "spx/23-spec-tree.enabler/tests/spec-tree-lint-boundary.compliance.l2.test.ts",
+          "src/lib/spec-tree/index.ts",
+          "testing/harnesses/spec-tree/lint-boundary.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_23-48-06-442-d981e41a4f0c"
+        "run": "2026-12-09_02-18-36-822-5d5b935205ce"
       }
     }
   }
