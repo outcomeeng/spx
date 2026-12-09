@@ -2,7 +2,7 @@
 
 ## Linked tests delegate their predicates to harness functions
 
-The linked test files call exported functions of `testing/harnesses/testing/agent-test-output.ts`; each function owns every `expect()` call and the pass or fail predicate for its claim, and the linked test body only calls it. This is the class [`spx/ISSUES.md`](spx/ISSUES.md) records under "Test assertion flow lives in harnesses instead of executed test files", which [`spx/12-test-infrastructure.adr.md`](spx/12-test-infrastructure.adr.md) rules out.
+The linked test files call exported functions of `testing/harnesses/testing/agent-test-output.ts`; each function owns every `expect()` call and the pass or fail predicate for its claim, and the linked test body only calls it. This is the class [`spx/22-test-environment.enabler/ISSUES.md`](spx/22-test-environment.enabler/ISSUES.md) records under "Test assertion flow lives in harnesses instead of executed test files", which [`spx/12-test-infrastructure.adr.md`](spx/12-test-infrastructure.adr.md) rules out.
 
 The functions in this shape, linked from `tests/agent-test-output.scenario.l1.test.ts`: `expectAgentSummaryReportsPassingCountsAndArtifacts`, `expectAgentSummaryReportsNoRunnerReportsAsFailure`, `expectAgentSummaryReportsUnreportedGroupWhenAnotherRunnerFails`, `expectAgentSummaryReportsUnreportedGroupWhenReportedRunnersPass`, `expectAgentModeNoRunnerReportsExitCode`, `expectAgentSummaryReportsUnmatchedPaths`, `expectAgentSummaryReportsUnresolvedTargets`, `expectAgentSummaryReportsUnresolvedChangedSources`, `expectPassingAgentModeUsesCapturedOutput`, and `expectParentAgentModeUsesCapturedOutput`.
 

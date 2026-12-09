@@ -88,3 +88,13 @@ The case `never holds the child in the lifecycle registry` samples `lifecycleReg
 **Skills:** `/apply`, `/author-typescript-test`, `/audit-typescript-test`.
 
 **Revisit condition:** when the node's guarded-supervision evidence is next changed.
+
+## CLI source layers carry the pre-surfaces layer names
+
+[`spx/14-cli-composition.adr.md`](spx/14-cli-composition.adr.md) and [`spx/13-cli.enabler/15-cli-architecture.adr.md`](spx/13-cli.enabler/15-cli-architecture.adr.md) bind every Commander descriptor to `src/interfaces/cli/{domain}.ts` and every shared capability library to `src/lib/`. The spec tree governs those same descriptors from [`spx/60-surfaces.enabler/21-cli-surface.enabler`](spx/60-surfaces.enabler/21-cli-surface.enabler/cli-surface.md). A descriptor — command names, option grammar, help, exit diagnostics — is a surface; the source spells the layer `interfaces`, and spells the capabilities layer `lib`.
+
+**Impact:** every new descriptor lands in a directory whose name the tree does not use, and every rename inside `src/interfaces/cli/` (the verification family's `verify` → `verification` correction in [`spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/ISSUES.md`](spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/ISSUES.md) is the pending instance) is a move that repeats when the layer itself moves.
+
+**Scope:** product-wide — the two ADRs, every `src/interfaces/cli/*.ts` descriptor, the CLI registry, and the `src/lib/` libraries.
+
+**Resolution:** truth flows down, so the two ADRs change first: rename the descriptor layer to the surfaces layer and state the capabilities layer's home; then move `src/interfaces/cli/` and settle `src/lib/` in one pass with `git mv` and import updates. Until the ADRs change, new descriptors follow them as they stand.

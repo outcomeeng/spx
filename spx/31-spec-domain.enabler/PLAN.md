@@ -1,8 +1,6 @@
 # Plan: Consumer boundary repair
 
-> **Reconcile against `spx/PLAN.md` first.** This node is the intermediate
-> composition layer. The root plan governs the migration from current holding
-> paths toward persistence, verification, interface, and surface receivers.
+> This node is the intermediate composition layer.
 
 ## Ownership target
 

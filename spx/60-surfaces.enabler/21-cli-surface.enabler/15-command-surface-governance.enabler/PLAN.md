@@ -1,6 +1,6 @@
 # Plan: command surface governance
 
-> Reconcile against `spx/60-surfaces.enabler/21-cli-surface.enabler/PLAN.md` and `spx/PLAN.md` first. This note carries child-structure coordination only; product truth lives in the node spec and governing PDRs.
+> Reconcile against `spx/60-surfaces.enabler/21-cli-surface.enabler/PLAN.md` first. This note carries child-structure coordination only; product truth lives in the node spec and governing PDRs.
 
 ## Deferred child grouping
 

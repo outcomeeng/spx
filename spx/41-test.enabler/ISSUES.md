@@ -204,7 +204,7 @@ full-suite package script remains a deliberate broad gate.
 
 ## Three test files register their cases from harness modules instead of owning the assertion flow
 
-`tests/test.scenario.l1.test.ts` and `tests/test.property.l1.test.ts` each contain one `registerHarnessTestCases(...)` call and no `describe`, `it`, or `expect`. `tests/execution-recording.scenario.l1.test.ts` makes the same call for the cases of its spec scenarios beside one executed `describe` block. The cases, with their predicates, expected values, and fixtures, live in `testing/harnesses/testing/test-scenarios.ts`, `testing/harnesses/testing/test-properties.ts`, and `testing/harnesses/testing/execution-recording-scenarios.ts`. This is the class [`spx/ISSUES.md`](spx/ISSUES.md) records under "Test assertion flow lives in harnesses instead of executed test files", which [`spx/12-test-infrastructure.adr.md`](spx/12-test-infrastructure.adr.md) rules out.
+`tests/test.scenario.l1.test.ts` and `tests/test.property.l1.test.ts` each contain one `registerHarnessTestCases(...)` call and no `describe`, `it`, or `expect`. `tests/execution-recording.scenario.l1.test.ts` makes the same call for the cases of its spec scenarios beside one executed `describe` block. The cases, with their predicates, expected values, and fixtures, live in `testing/harnesses/testing/test-scenarios.ts`, `testing/harnesses/testing/test-properties.ts`, and `testing/harnesses/testing/execution-recording-scenarios.ts`. This is the class [`spx/22-test-environment.enabler/ISSUES.md`](spx/22-test-environment.enabler/ISSUES.md) records under "Test assertion flow lives in harnesses instead of executed test files", which [`spx/12-test-infrastructure.adr.md`](spx/12-test-infrastructure.adr.md) rules out.
 
 **Impact:** The node's `tests/` directory holds registration calls where the spec links expect the evidence, so a reader of a linked test file sees none of the predicates it proves, and the test-evidence audit judges predicate ownership in harness code.
 
@@ -236,7 +236,7 @@ SPX_PROPERTY_SEED=728871692 tsx src/cli.ts test --agent spx/60-surfaces.enabler/
 
 The output named `reusedRun: .../run-2026-10-25_12-32-51-037-eaa1a5e7c7e5.jsonl` and reported 12 tests passed. That recorded run came from a different seed. The run had been started at head `379fd8f3f`, where the property test `verifier.compliance.l1.test.ts` ("rejects a Verifier with an unsupported kind") had failed once at seed 728871692 and passed at a fresh seed.
 
-**Impact:** a replay of a failing property seed through `spx test` reports the verdict of a different seed, so a seed that reproduces a defect reads as passing and the defect reads as fixed or as not reproducible. Every seed-reproduction instruction in a finding, such as the one in [`spx/ISSUES.md`](spx/ISSUES.md), gives the wrong answer whenever a passed recorded run covers the node.
+**Impact:** a replay of a failing property seed through `spx test` reports the verdict of a different seed, so a seed that reproduces a defect reads as passing and the defect reads as fixed or as not reproducible. Every seed-reproduction instruction in a finding, such as the one in [`spx/25-outcomeeng.enabler/31-spec-tree.enabler/21-graph.enabler/43-source.enabler/ISSUES.md`](spx/25-outcomeeng.enabler/31-spec-tree.enabler/21-graph.enabler/43-source.enabler/ISSUES.md), gives the wrong answer whenever a passed recorded run covers the node.
 
 **Scope:** the reuse decision of `spx test` for a request whose environment sets `SPX_PROPERTY_SEED`, in `src/commands/test/run-tests-command.ts` and the reuse conditions of the record named above. The reuse conditions for requests without the override stay unchanged.
 
@@ -251,3 +251,11 @@ The output named `reusedRun: .../run-2026-10-25_12-32-51-037-eaa1a5e7c7e5.jsonl`
 **Impact:** The Index order states that both language runners precede the harness their test harnesses need. A reader of the Walk at either runner Node finds no lower-Index provider for `observeRecordingCommandRunner`.
 
 **Settlement condition:** `26-test-harness.enabler` sits at an Index above 17 and below 21, so that it precedes both language runner Nodes and follows `17-test-generators.enabler`.
+
+## The load wait sits outside the commands that need it
+
+`spx orchestration lock -- <command>` runs a command in one host-wide slot after a quiet load window. `spx test` and `spx validation` do not take that slot themselves, so the wait holds only when the caller wraps the command.
+
+**Impact:** the wait is advisory. An agent that forgets the wrapper starts a heavy run on a saturated host, and no command refuses.
+
+**Resolution:** declare under `spx/41-test.enabler` and `spx/41-validation.enabler` whether `spx test` and `spx validation` take the host slot before dispatching work. The readiness predicate reads more than load averages: a window that observes only load against the logical CPU count passes while memory is exhausted, and a run started then is killed rather than slowed.

@@ -1,6 +1,6 @@
 # PLAN
 
-> Reconcile against `spx/PLAN.md` and `spx/25-outcomeeng.enabler/31-spec-tree.enabler/PLAN.md` first. This note coordinates the graph aggregate.
+> Reconcile against `spx/25-outcomeeng.enabler/31-spec-tree.enabler/PLAN.md` first. This note coordinates the graph aggregate.
 
 ## Graph Decomposition Intent
 

@@ -1,6 +1,6 @@
 # Plan: verification domain
 
-> Reconcile against `spx/PLAN.md`, `spx/spx.spec.md`, `spx/34-verification.enabler/verification.md`, and the affected child specs and decisions first. This note is coordination, not product truth. The methodology model it implements lives in the external Outcome Engineering reference (`reference/spec-tree-reference.md`): verification is the five types, and the node status claim supersedes the exclusion list.
+> Reconcile against `spx/spx.spec.md`, `spx/34-verification.enabler/verification.md`, and the affected child specs and decisions first. This note is coordination, not product truth. The methodology model it implements lives in the external Outcome Engineering reference (`reference/spec-tree-reference.md`): verification is the five types, and the node status claim supersedes the exclusion list.
 
 ## Program: test verification recording and claim
 

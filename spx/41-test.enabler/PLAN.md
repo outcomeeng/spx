@@ -1,6 +1,6 @@
 # Plan: Testing provider role in spec-tree materialization
 
-> **Reconcile against `spx/PLAN.md` first.** The corrected model separates
+> The target model separates
 > `persistence` (records, journals, and snapshots) from `backend` (formerly
 > "materialization") and `delivery`, makes verification the five types,
 > requires additive migration, and defers `.surface`.

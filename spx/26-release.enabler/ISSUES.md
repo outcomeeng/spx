@@ -19,3 +19,13 @@
 **Impact:** a release over N changed paths runs N full candidate-test reachability scans per language per endpoint, current and previous-tag endpoints alike, where one batched scan per language per endpoint covers the same inputs; a release over this changeset's 69 files runs 69 scans per language per endpoint.
 
 **Settlement condition:** `RelatedTestResolution` carries a per-source-path result, or one batched call fans its result out per changed path with the ownership properties under [`18-release-architecture.adr.md`](18-release-architecture.adr.md) and the linked tests unchanged; then `resolveEndpointOwnership` calls `language.relatedTestPaths` once per language per endpoint.
+
+## The README's release procedure has no governing node
+
+`README.md` "Publishing a Release" states the operator-facing release procedure — the four phases `spx/local/merging.md` declares under Deploy and Release. No spec assertion or linked test governs that prose: [`spx/26-release.enabler/32-documentation-sync.enabler`](spx/26-release.enabler/32-documentation-sync.enabler/documentation-sync.md) names the README only as the default target of `spx release docs sync`, whose contract is rewriting product release-version references, and no other node names the file.
+
+**Impact:** an overlay change that alters the release sequence invalidates the README's guidance with no verification that exposes the drift; the two are kept aligned by hand under the touched-file rule.
+
+**Scope:** `README.md` "Publishing a Release"; `spx/local/merging.md` Deploy and Release; [`spx/15-worktree-management.pdr.md`](spx/15-worktree-management.pdr.md).
+
+**Resolution:** decide which node owns the human-facing release procedure — a release node whose assertion names `README.md` "Publishing a Release" as the human form of the overlay's Release sequence, or an audit rule on the PDR — and link it, so a later overlay change reaches the README through governed context instead of a manual sweep.

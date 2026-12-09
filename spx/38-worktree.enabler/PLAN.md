@@ -1,6 +1,6 @@
 # PLAN: Worktree Occupancy
 
-> **Reconcile against `spx/PLAN.md` first.** The corrected model separates `persistence` (records / journals / snapshots) from `backend` (was "materialization") and `delivery`, makes verification the five types, requires additive migration (never a wholesale move), and defers `.surface`. This worktree library's CLI wrapper moves to the surface layer. Where this note predates that model, the root plan governs.
+> The target model separates `persistence` (records / journals / snapshots) from `backend` (was "materialization") and `delivery`, makes verification the five types, requires additive migration (never a wholesale move), and defers `.surface`. This worktree library's CLI wrapper moves to the surface layer.
 
 ## Harness vocabulary guard
 

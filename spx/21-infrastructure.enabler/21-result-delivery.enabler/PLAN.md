@@ -1,6 +1,6 @@
 # Plan: Result Delivery
 
-> **Reconcile against `spx/PLAN.md` first.** This node is the `delivery` layer — projection to external surfaces, distinct from `persistence`. The corrected model renames "materialization" → `backend`, separates `persistence` (records / journals / snapshots) from `backend` and `delivery`, and notes `21-snapshot-adapter.enabler` must split into its persistence half (artifact) and its delivery half (PR comment). Where this note predates that model, the root plan governs.
+> This node is the `delivery` layer — projection to external surfaces, distinct from `persistence`. The target model renames "materialization" → `backend`, separates `persistence` (records / journals / snapshots) from `backend` and `delivery`, and notes `21-snapshot-adapter.enabler` must split into its persistence half (artifact) and its delivery half (PR comment).
 
 ## Harness vocabulary guard
 

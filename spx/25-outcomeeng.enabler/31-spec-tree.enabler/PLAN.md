@@ -1,6 +1,6 @@
 # PLAN
 
-> Reconcile against `spx/PLAN.md` first. This note coordinates the first Outcome Engineering Spec Tree graph slice. Product truth lives in the specs beside this note; this file records the remaining workflow.
+> This note coordinates the first Outcome Engineering Spec Tree graph slice. Product truth lives in the specs beside this note; this file records the remaining workflow.
 
 ## Intended Boundary
 

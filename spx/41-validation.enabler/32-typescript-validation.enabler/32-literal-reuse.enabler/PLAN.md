@@ -17,7 +17,7 @@
 
 ## Remaining Work
 
-- Continue product-wide ADR-21 literal ownership cleanup from the root [ISSUES.md](spx/ISSUES.md#literal-reuse-and-test-owned-literal-cleanup-remains). This node owns literal-reuse-specific cleanup when the finding involves detector, allowlist, path-filter, fixture-classification, harness, snippet-generator, or output-mode evidence.
+- Continue product-wide ADR-21 literal ownership cleanup from [ISSUES.md](ISSUES.md#test-owned-semantic-literals-remain). This node owns literal-reuse-specific cleanup when the finding involves detector, allowlist, path-filter, fixture-classification, harness, snippet-generator, or output-mode evidence.
 - Keep future literal-reuse tests generator-driven. Variable input values, file paths, node names, and command arguments come from `testing/generators/literal/literal.ts`, and filesystem fixtures go through `testing/harnesses/literal/harness.ts`.
 - Per-tool path filtering is tracked in this node's [ISSUES.md](ISSUES.md#future-enhancement-per-tool-path-filter-at-validationpathsliteral). Do not change the global `validation.paths` contract when implementing that follow-up; compose the per-tool filter inside the owning validation enabler.
 

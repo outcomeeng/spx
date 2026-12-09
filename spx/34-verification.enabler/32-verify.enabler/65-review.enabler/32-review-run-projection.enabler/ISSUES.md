@@ -21,7 +21,7 @@ predicate-ownership. The unanchored case of `tests/review-comment.mapping.l1.tes
 remaining cases of `tests/review-envelope.mapping.l1.test.ts` keep their predicates in the test
 callbacks.
 
-The class is recorded product-wide in `spx/ISSUES.md` ("Test assertion flow lives in harnesses
+The class is recorded product-wide in `spx/22-test-environment.enabler/ISSUES.md` ("Test assertion flow lives in harnesses
 instead of executed test files") and for the verification subtree in
 `spx/34-verification.enabler/32-verify.enabler/ISSUES.md` ("Shared verification harness owns test
 predicates and unclassified Git doubles"); this entry records the four instances in this node.

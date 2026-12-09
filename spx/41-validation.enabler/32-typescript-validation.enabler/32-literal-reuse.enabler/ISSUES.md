@@ -32,3 +32,11 @@ config validation tests to assert the full path strings.
 
 **Skills:** `spec-tree:align`, `typescript:test-typescript`,
 `typescript:code-typescript`, `typescript:audit-typescript`.
+
+## Test-owned semantic literals remain
+
+Some findings reflect test-owned semantic constants per [21-typescript-conventions.adr.md](spx/41-validation.enabler/32-typescript-validation.enabler/21-typescript-conventions.adr.md): output markers, CLI flag strings, and spec-tree file-extension constants. The ADR requires source-owned values or generated fixture data instead of duplicated test-owned constants.
+
+**Scope:** Multi-node; clean up one owning subtree at a time.
+
+**Resolution:** For each finding, classify the literal — source-owned value, generator input, or fixture data. Export source-owned values from the owning module, generate variable inputs through `fast-check`, or move durable real-world data to fixture files. Validate each owning subtree end-to-end after cleanup.

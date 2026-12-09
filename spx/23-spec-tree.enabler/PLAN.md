@@ -1,7 +1,5 @@
 # Plan: Logical foundation ownership repair
 
-> **Reconcile against `spx/PLAN.md` first.** The root plan treats current paths as inventory, projects substrate / capability / domain / interface / surface area roles, parks target suffix migration until SPX supports configured node kinds and methodology context injection, and uses active migration rows for executable work. Treat this spec-tree node as current inventory for target capability projection until a reviewed receiver and ordering evidence settle its final shape. Where this note predates the root plan, the root plan governs.
-
 This coordination note preserves the spec-tree foundation repair before `/decompose` and `/author` produce durable specs and decisions.
 
 ## Ownership target
@@ -15,11 +13,11 @@ This coordination note preserves the spec-tree foundation repair before `/decomp
 - projection contracts
 - logical operations over nodes, evidence, and materialization state
 
-The consumer `spx/31-spec-domain.enabler` should call this foundation and expose cross-library composition operations; the surface layer `spx/60-surfaces.enabler` (root `spx/PLAN.md`) renders or adapts results per interface.
+The consumer `spx/31-spec-domain.enabler` should call this foundation and expose cross-library composition operations; the surface layer `spx/60-surfaces.enabler` renders or adapts results per interface.
 
 ## Parked persistence and backend structure
 
-The root `spx/PLAN.md` owns the reviewed target distinction between persistence, backend, delivery, and node state. No placeholder node represents that target while configured node kinds, methodology context injection, receiver classification, containment, and dependency evidence remain unresolved.
+The tree distinguishes persistence, backend, delivery, and node state only in prose. No placeholder node represents that target while configured node kinds, methodology context injection, receiver classification, containment, and dependency evidence remain unresolved.
 
 Re-enter this structure only after SPX can represent the target node kinds and a reviewed projection names the persistence and backend receivers with ordering evidence. Until then, current implementation paths remain inventory rather than target structure.
 
@@ -52,7 +50,7 @@ Keep these outside this node:
 
 ## Purpose
 
-Keep the reusable spec-tree library as the foundation for the refactor. This node owns backend-neutral source records, entry recognition, assembly, traversal, state derivation, projections, and config-owned vocabulary. Command behavior, terminal rendering, and CLI contracts live today in `spx/31-spec-domain.enabler/`; root `spx/PLAN.md` moves them to the surface layer `spx/60-surfaces.enabler/21-cli-surface.enabler/`. Either way they stay out of this library node.
+Keep the reusable spec-tree library as the foundation for the refactor. This node owns backend-neutral source records, entry recognition, assembly, traversal, state derivation, projections, and config-owned vocabulary. Command behavior, terminal rendering, and CLI contracts live today in `spx/31-spec-domain.enabler/`; they move to the surface layer `spx/60-surfaces.enabler/21-cli-surface.enabler/`. Either way they stay out of this library node.
 
 ## First tranche
 

@@ -1,6 +1,6 @@
 # Known Issues
 
-> Coordination note, not product truth. Reconcile against `verification.md`, the children's specs, [`spx/60-surfaces.enabler/21-cli-surface.enabler/13-verify-command-surface.pdr.md`](spx/60-surfaces.enabler/21-cli-surface.enabler/13-verify-command-surface.pdr.md), [`spx/14-cli-composition.adr.md`](spx/14-cli-composition.adr.md), and `spx/ISSUES.md` before acting. The issues below are sustainable to fix only inside the spec-tree restructuring `spx/PLAN.md` coordinates; each names the change that unblocks it.
+> Coordination note, not product truth. Reconcile against `verification.md`, the children's specs, [`spx/60-surfaces.enabler/21-cli-surface.enabler/13-verify-command-surface.pdr.md`](spx/60-surfaces.enabler/21-cli-surface.enabler/13-verify-command-surface.pdr.md), [`spx/14-cli-composition.adr.md`](spx/14-cli-composition.adr.md), and [`spx/13-cli.enabler/ISSUES.md`](spx/13-cli.enabler/ISSUES.md) before acting. Each issue below names the change that unblocks it.
 
 ## The verification command family spans four spellings of one domain name
 
@@ -18,13 +18,13 @@ The descriptor contradicts itself: it declares `forbiddenRootCommandName: "verif
 
 **Impact:** every new command path in this family chooses a spelling, and the split between `src/commands/verify/` and `src/commands/verification-exec/` hides that the caller-driven and spx-driven handlers are one command domain.
 
-**Resolution:** one domain name, `verification`, across the three layers: `git mv src/domains/verify → src/domains/verification`, fold `src/commands/verification-exec/` into `src/commands/verification/`, `git mv src/interfaces/cli/verify.ts → src/interfaces/cli/verification.ts`, and `git mv` the PDR to `13-verification-command-surface.pdr.md`, updating every import and the record-run evidence in the same change. Do this after the layer-name decision in `spx/ISSUES.md` ("CLI source layers carry the pre-surfaces layer names") so the descriptor moves once, not twice.
+**Resolution:** one domain name, `verification`, across the three layers: `git mv src/domains/verify → src/domains/verification`, fold `src/commands/verification-exec/` into `src/commands/verification/`, `git mv src/interfaces/cli/verify.ts → src/interfaces/cli/verification.ts`, and `git mv` the PDR to `13-verification-command-surface.pdr.md`, updating every import and the record-run evidence in the same change. Do this after the layer-name decision in [`spx/13-cli.enabler/ISSUES.md`](spx/13-cli.enabler/ISSUES.md) ("CLI source layers carry the pre-surfaces layer names") so the descriptor moves once, not twice.
 
 **Skills:** `/refactor`, `/apply`, `/audit-typescript-code`.
 
 ## CLI source layers carry the pre-surfaces layer names
 
-Product-wide; recorded in [`spx/ISSUES.md`](spx/ISSUES.md). It gates the naming resolution above because that resolution moves files under `src/interfaces/cli/`.
+Product-wide; recorded in [`spx/13-cli.enabler/ISSUES.md`](spx/13-cli.enabler/ISSUES.md). It gates the naming resolution above because that resolution moves files under `src/interfaces/cli/`.
 
 ## External values reach the terminal without control-byte escaping
 

@@ -45,3 +45,11 @@ its spec, and the status claim keys no result to the behaviors it checks.
 **Settlement condition:** `resume.md` derives a Scenario Assertion for each
 behavior the test checks, or an existing Assertion states it, and each such
 Assertion links `tests/resume.scenario.l1.test.ts`.
+
+## The expected resume order sorts by host locale
+
+`String.prototype.localeCompare` without a pinned locale orders by the host locale and ICU build. `testing/harnesses/agent/resume.ts` sorts the expected resume candidates by `localeCompare`, while production orders them by code unit through `compareAgentSessionText`.
+
+**Impact:** the expected order can differ from production's, and across hosts, for paths where locale collation disagrees with code-unit order (hyphen and dot weighting).
+
+**Resolution:** sort the expected order with an ordinal code-unit comparator. A pinned `Intl.Collator` locale is not sufficient, because the ICU collation tables still vary by Node build independent of the locale argument.

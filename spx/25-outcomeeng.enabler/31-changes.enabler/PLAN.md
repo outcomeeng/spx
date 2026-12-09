@@ -4,7 +4,7 @@ Implement the operator-approved local draft capability and its CLI, with coordin
 
 ## Structure
 
-The changes node is the current holding path for Change semantics. Draft persistence is a capability; its create/list/delete contract is interface behavior; command grammar is surface behavior. Configured target-kind migration remains governed by `spx/PLAN.md`; this change uses supported enabler suffixes.
+The changes node is the current holding path for Change semantics. Draft persistence is a capability; its create/list/delete contract is interface behavior; command grammar is surface behavior.
 
 The first-half composition horizon contains the governing Change-store PDR at 21, draft architecture at 26, local draft capability at 32, and CLI consumer at 43. The architecture consumes the PDR's draft/backend distinction. The draft capability consumes those decisions; the CLI consumes the draft operations and descriptors. Later independent Change capabilities remain unassigned.
 

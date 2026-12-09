@@ -21,3 +21,29 @@ The specs under `spx/36-session.enabler` assert `CLAUDE_SESSION_ID`.
 **Impact:** with only `CLAUDE_CODE_SESSION_ID` set, the registry identifies Claude Code while the legacy derivations find no session. With only `CLAUDE_SESSION_ID` set, the reverse holds. With several identity variables set, the legacy derivations pick one where the registry identifies none. No consumer reads the registry yet, so users observe only the legacy behavior.
 
 **Settlement condition:** the session derivations, the session-start hook, and the invoking-agent detection identify the agent and its session through the agent registry's resolver, with their specs and tests, and their files leave the agent-names rule's transitional allowlist.
+
+## The agent-harness placement rules carry no implementing evidence
+
+[spx/33-harness-environment.enabler/15-agent-harness.pdr.md](spx/33-harness-environment.enabler/15-agent-harness.pdr.md) states four placement
+rules as `Test.Compliance` rows: every write spx makes of a
+marketplace, plugin, or skill targets the agent home spx sets; spx never
+writes into an agent harness's user scope; a plugin, plugin cache, or marketplace
+clone found under the repository is reported as a defect naming the path and the
+agent home it belongs in; and no repository ignore rule admits installed plugin,
+skill, or marketplace content as tracked.
+
+**Impact:** each row names testable evidence, and none of the four rules has an
+implementing spec assertion backed by a test. A reader takes the rules for
+verified behavior when only the fourth is even exercised, and then only
+incidentally, by the removal of the `.codex/skills/*` ignore exception.
+
+**Resolution:** the capability writes belong to
+[spx/33-harness-environment.enabler/43-plugin-bootstrap.enabler](spx/33-harness-environment.enabler/43-plugin-bootstrap.enabler),
+whose implementation is absent and whose node is excluded, and the repository
+scan belongs to
+[spx/54-diagnose.enabler/43-marketplace-install.enabler](spx/54-diagnose.enabler/43-marketplace-install.enabler),
+whose plan records it as a pending step. Both plans carry the work. Retagging
+the rules `[audit]` would misclassify deterministic behavior, so they stay
+`[compliance]` and the implementing nodes supply the evidence when their packets
+run. The tracked-content rule is the cheapest to close first: it reads the
+repository's own ignore rules and needs no new capability.

@@ -1,6 +1,6 @@
 # Plan: surfaces restructuring
 
-> **Reconcile against `spx/PLAN.md` first.** This note carries only surface-layer coordination. Product truth remains in specs and decisions; this file only points to node-local plans that sessions must reconcile before acting.
+> This note carries only surface-layer coordination. Product truth remains in specs and decisions; this file only points to node-local plans that sessions must reconcile before acting.
 
 `spx/60-surfaces.enabler` owns concrete product interaction surfaces: CLI, API, MCP, web frontend, and other interaction boundaries. A surface node owns surface contracts — command or operation names, option or protocol grammar, help, rendering, defaults, output modes, and invocation diagnostics. Interface contracts remain interface-owned consumption contracts that surfaces adapt or expose. Interface-neutral semantics, persistence, delivery, backend adapters, composition operations, and domain-library behavior stay with their owning lower-index nodes.
 

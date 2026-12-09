@@ -24,3 +24,11 @@ check.
 **Settlement condition:** `diagnose.md` derives an Assertion of the matching type
 for each behavior these tests check, or an existing Assertion states it, and
 each such Assertion links the test file that checks it.
+
+## The diagnose failure diagnostic is cut at the display length
+
+`handleError` in `src/interfaces/cli/diagnose.ts` composes its message through terminal text as one `externalToken`, which escapes a value and cuts it to `MAX_CLI_ARGUMENT_DISPLAY_LENGTH`, 120 characters. [`spx/13-cli.enabler/15-cli-architecture.adr.md`](spx/13-cli.enabler/15-cli-architecture.adr.md) requires a caught-error message to be escaped where it is embedded and asks for no bound; `externalValue` in `src/lib/terminal-text/` is the unbounded form.
+
+**Impact:** a diagnose failure whose message exceeds 120 characters — a long manifest path, or several check names — reaches the operator truncated.
+
+**Resolution:** compose the diagnostic with `externalValue`, restate the spec's sanitization assertion as escaping without a length bound, and extend the evidence in `tests/error-sanitization.compliance.l2.test.ts` with a long message.

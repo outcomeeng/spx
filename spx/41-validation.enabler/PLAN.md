@@ -1,6 +1,6 @@
 # Plan: Test Evidence Naming Enforcement
 
-> **Reconcile against `spx/PLAN.md` first.** The corrected model separates `persistence` (records / journals / snapshots) from `backend` (was "materialization") and `delivery`, makes verification the five types, requires additive migration (never a wholesale move), and defers `.surface`. This is the `validation` verification type, re-homed under verification. Where this note predates that model, the root plan governs.
+> The target model separates `persistence` (records / journals / snapshots) from `backend` (was "materialization") and `delivery`, makes verification the five types, requires additive migration (never a wholesale move), and defers `.surface`. This is the `validation` verification type, re-homed under verification.
 
 ## Purpose
 

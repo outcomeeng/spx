@@ -57,3 +57,19 @@ The other three `[audit]` Compliance rules keep that mechanism correctly. Two as
 **Impact:** the case value is author-chosen test data, repeated at two sites, with no generator behind it.
 
 **Settlement condition:** the thrown message comes from a seeded generator draw and both sites use that one value.
+
+## Test assertion flow lives in harnesses instead of executed test files
+
+**Local Change prototype delivery exception (2026-09-15).** The operator approved extending the prototype deferral to `spx/23-spec-tree.enabler/32-spec-tree-source.enabler`. Its test-evidence audit at `66af1894f74ee251d4d20439e29322e9ed6f0b7e` returned `REJECTED`, findings `f-001` through `f-006`: all four linked test files delegate their six asserted behaviors to `testing/harnesses/spec-tree/spec-tree-source.ts`. The verdict remains rejected. This exception permits prototype delivery with that assertion-ownership defect; it does not waive deterministic failures, new functional or safety defects, review, or CI. Revisit when the source-adapter harness is migrated to test-owned predicates or when the prototype is retained beyond its current phase. The CI filename collision was separately repaired in the same checkpoint: the negative evidence case uses the product-document suffix, and all 13 node tests plus source validation pass.
+
+Some executed `spx/.../tests/*.test.ts` files delegate their assertion flow to `register*()` or `assert*()` functions in `testing/harnesses/`. The issue includes register-suite modules such as `testing/harnesses/session/session-identity-scenarios.ts` and `testing/harnesses/process-lifecycle/compliance.ts`, plus assertion functions in `testing/harnesses/verify/harness.ts`.
+
+The verification-subtree instance, its related canned Git responses, repair scope, and operator-approved separation from the local Change draft prototype are recorded in `spx/34-verification.enabler/32-verify.enabler/ISSUES.md`. The 2026-09-08 inspection found 25 verification test files importing that shared module; this is a subtree inventory, not a product-wide count.
+
+[`spx/12-test-infrastructure.adr.md`](spx/12-test-infrastructure.adr.md) requires executed spec-tree test files to own the assertion flow, and the `what-goes-where` methodology reference states test infrastructure does not contain test assertion code. The register-suite-in-harness shape inverts that boundary: the harness owns the suite and the `tests/` file owns nothing. Sibling nodes such as [`spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler`](spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler) keep `describe`/`it`/`expect` directly in their `tests/*.test.ts` files, so the pattern is inconsistent product-wide.
+
+**Impact:** Each node's `tests/` directory no longer carries the node's evidence; assertion titles and structure sit one indirection away from the node. Cross-file duplication analysis reads test-suite duplication as harness duplication.
+
+**Skills:** `/author-typescript-test`, `/audit-typescript-test`, `/apply`.
+
+**Scope:** Product-wide, repaired one owning subtree at a time. Move each `register*()` or `assert*()` function's behavioral predicates into the node's executed `tests/*.test.ts` callbacks. Keep resource lifecycle, operation observations, and seed and run-count machinery in the harness; inspect expected-value construction for independent ownership. Retire redundant scenario/compliance duplicates as encountered, and run each node's tests plus its test-evidence audit after the move. Recount the affected callers when selecting a subtree rather than treating an earlier inventory as the current scope.

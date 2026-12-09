@@ -1,6 +1,6 @@
 # Plan: Source adapter boundary review
 
-> **Reconcile against `spx/PLAN.md` first.** The root plan separates persistence, backend, delivery, and node state and requires additive migration. Source-entry vocabulary remains spec-tree foundation behavior; filesystem walking over tracked `spx/` files remains inventory until a reviewed target projection names its receiver. Where this note predates that model, the root plan governs.
+> Source-entry vocabulary remains spec-tree foundation behavior; filesystem walking over tracked `spx/` files remains inventory until a reviewed target projection names its receiver.
 
 This coordination note records the unresolved source-adapter boundary.
 
@@ -18,7 +18,7 @@ The source-entry vocabulary belongs to the spec-tree foundation. The filesystem-
 | ----------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Source-entry record shape                 | `spx/23-spec-tree.enabler/32-spec-tree-source.enabler`                                   |
 | In-memory source fixture adapter          | `spx/23-spec-tree.enabler/32-spec-tree-source.enabler` or test infrastructure            |
-| Filesystem walk over tracked `spx/` files | Parked target backend receiver under the root `spx/PLAN.md` re-entry conditions          |
+| Filesystem walk over tracked `spx/` files | Parked until a target backend receiver is named                                          |
 | Invalid/superseded residual retention     | source layer if it is grammar-driven; backend layer if it is storage-completeness-driven |
 
 ## Next action
