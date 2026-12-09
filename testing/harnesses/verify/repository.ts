@@ -8,12 +8,7 @@ import type { CliCommandResult } from "@/config/types";
 import { VERIFY_SCOPE_SEPARATOR, VERIFY_SCOPE_TYPE } from "@/domains/verify/verify";
 import { type JournalEvent, type JsonValue } from "@/lib/agent-run-journal";
 import { GIT_DIR_BASENAME, GIT_ROOT_COMMAND, type GitDependencies } from "@/lib/git/root";
-import {
-  defaultStateStoreFileSystem,
-  STATE_STORE_SCOPE_PATH,
-  STATE_STORE_TEXT_ENCODING,
-  type StateStoreFileSystem,
-} from "@/lib/state-store";
+import { defaultStateStoreFileSystem, STATE_STORE_SCOPE_PATH, STATE_STORE_TEXT_ENCODING } from "@/lib/state-store";
 import type { ChangeRunsScenario } from "@testing/generators/verify/change-runs";
 import {
   RECONCILIATION_WORKING_TREE_ACTION,
@@ -683,36 +678,6 @@ export async function createRealFinishRepositoryWorld(
       await runGit(productDir, [GIT_TEST_SUBCOMMANDS.BRANCH, GIT_TEST_FLAGS.FORCE, branch, commit]);
     },
   };
-}
-
-/** A real repository with one empty commit, and the git runner and file system the production operations run against. */
-export interface RealVerifyRepositoryBinding {
-  readonly productDir: string;
-  readonly git: GitDependencies;
-  readonly fs: StateStoreFileSystem;
-}
-
-/**
- * Create a real repository holding one empty commit in a temporary directory and hand its binding to
- * the callback. The directory and every run recorded under its `.spx/` store are removed when the
- * callback settles.
- */
-export async function withRealVerifyRepository<T>(
-  callback: (binding: RealVerifyRepositoryBinding) => Promise<T>,
-): Promise<T> {
-  return withTempDir(VERIFY_REPOSITORY_TEMP_PREFIX, async (tempDir) => {
-    const productDir = await realpath(tempDir);
-    await runGit(productDir, [GIT_TEST_SUBCOMMANDS.INIT]);
-    await runGit(productDir, [GIT_ROOT_COMMAND.CONFIG, GIT_TEST_CONFIG.EMAIL_KEY, GIT_TEST_CONFIG.EMAIL]);
-    await runGit(productDir, [GIT_ROOT_COMMAND.CONFIG, GIT_TEST_CONFIG.USER_NAME_KEY, GIT_TEST_CONFIG.USER_NAME]);
-    await runGit(productDir, [
-      GIT_TEST_SUBCOMMANDS.COMMIT,
-      GIT_TEST_FLAGS.ALLOW_EMPTY,
-      GIT_TEST_FLAGS.COMMIT_MESSAGE,
-      BASE_COMMIT_MESSAGE,
-    ]);
-    return callback({ productDir, git: realVerifyGitDependencies(), fs: defaultStateStoreFileSystem });
-  });
 }
 
 /**

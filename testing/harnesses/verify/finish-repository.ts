@@ -303,8 +303,18 @@ export function createVerifyRunStarter({ cwd, git, fs, realpath }: VerifyRunBind
  * moves `headBranch` there, so an inventory the changeset selector resolves to afterwards differs
  * from the inventory a run recorded at start.
  */
+/** A repository's product directory, and the git runner, file system and path resolver the production operations run against. */
+export interface VerifyRepositoryBinding {
+  readonly productDir: string;
+  readonly git: GitDependencies;
+  readonly fs: StateStoreFileSystem;
+  readonly realpath?: (path: string) => Promise<string>;
+}
+
 export interface VerifyFinishRepository {
   readonly productDir: string;
+  /** The repository's git runner, file system and path resolver, for another run in the same repository. */
+  readonly binding: VerifyRepositoryBinding;
   readonly sourcePath: string;
   readonly unchangedPath: string;
   readonly advancedPath: string;
@@ -399,6 +409,12 @@ export async function createVerifyFinishRepository(
 
   return {
     productDir,
+    binding: {
+      productDir,
+      git: world.git,
+      fs: world.fs,
+      ...(world.realpath === undefined ? {} : { realpath: world.realpath }),
+    },
     sourcePath: layout.sourcePath,
     unchangedPath: layout.unchangedPath,
     advancedPath: layout.advancedPath,

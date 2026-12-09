@@ -20,9 +20,8 @@ import {
 } from "@/commands/verify/cli";
 import { type AuditScopeUnit, VERIFY_VERIFICATION_TYPE, type VerifyVerificationType } from "@/domains/verify/verify";
 import { JOURNAL_SEQ_BASE, type JournalEvent, type JsonValue } from "@/lib/agent-run-journal";
-import type { GitDependencies } from "@/lib/git/root";
-import type { StateStoreFileSystem } from "@/lib/state-store";
 import { AUDIT_FIXTURE, AUDIT_FIXTURE_PAYLOADS, type AuditFixture } from "@testing/fixtures/verify/audit";
+import type { VerifyRepositoryBinding } from "@testing/harnesses/verify/finish-repository";
 import {
   createRecordingStreamSink,
   createVerifyRunContextScenario,
@@ -48,14 +47,6 @@ export async function readVerificationFixture<T>(name: AuditFixture): Promise<T>
   return JSON.parse(auditFixtureText(name)) as T;
 }
 
-/** What a fixture run runs against: the product directory, its git runner and file system, and the path resolver. */
-export interface VerificationFixtureBinding {
-  readonly productDir: string;
-  readonly git: GitDependencies;
-  readonly fs: StateStoreFileSystem;
-  readonly realpath?: (path: string) => Promise<string>;
-}
-
 /** The operations of one started file-scoped fixture run, each returning the production result. */
 export interface VerificationFixtureRun {
   readonly runToken: string;
@@ -74,7 +65,7 @@ export interface VerificationFixtureRun {
  * each payload and terminal-metadata source by fixture name.
  */
 export async function startVerificationFixtureRun(
-  binding: VerificationFixtureBinding,
+  binding: VerifyRepositoryBinding,
   verificationType: VerifyVerificationType = VERIFY_VERIFICATION_TYPE.AUDIT,
 ): Promise<VerificationFixtureRun> {
   const root = await readVerificationFixture<AuditScopeUnit>(AUDIT_FIXTURE.ROOT);

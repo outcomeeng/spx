@@ -24,7 +24,11 @@ import {
   type ChangesetCoherenceScenario,
 } from "@testing/generators/verify/audit";
 import { sampleVerifyTestValue } from "@testing/generators/verify/verify";
-import { readVerificationFixture, type VerificationFixtureRun } from "@testing/harnesses/verify/audit-fixtures";
+import {
+  readVerificationFixture,
+  startVerificationFixtureRun,
+  type VerificationFixtureRun,
+} from "@testing/harnesses/verify/audit-fixtures";
 import type { StartedRepositoryRun, VerifyFinishRepository } from "@testing/harnesses/verify/finish-repository";
 import { sampleIdempotencyKey } from "@testing/harnesses/verify/payload-run";
 
@@ -137,6 +141,23 @@ export async function recordChangesetAuditEvidence(
   return { run, outcomes: results.map((result) => outcome(result, replacements)) };
 }
 
+/** The outcomes of the file-scoped and the changeset-scoped audit evidence one repository recorded. */
+export interface AuditEvidenceOutcomes {
+  readonly fileScoped: readonly AuditEvidenceOutcome[];
+  readonly changeset: readonly AuditEvidenceOutcome[];
+}
+
+/** Record the file-scoped and then the changeset-scoped audit evidence, both in `repository`. */
+export async function recordAuditEvidenceInRepository(
+  repository: VerifyFinishRepository,
+  evidence: AuditBoundaryEvidence,
+): Promise<AuditEvidenceOutcomes> {
+  return {
+    fileScoped: await recordFileScopedAuditEvidence(await startVerificationFixtureRun(repository.binding), evidence),
+    changeset: (await recordChangesetAuditEvidence(repository, evidence)).outcomes,
+  };
+}
+
 /** How a finished audit run projects: its terminal status, its scope units, and the selector input of each unit. */
 export interface AuditProjectionReading {
   readonly finished: AuditEvidenceOutcome;
@@ -180,4 +201,21 @@ export async function finishChangesetAuditRun(
   const finished = await repository.finish(run, JOURNAL_RUN_STATE_STATUS.APPROVED);
   const replacements = new Map([[run.runToken, RUN_TOKEN_PLACEHOLDER], [run.scope, SCOPE_PLACEHOLDER]]);
   return projectionReading(finished, await repository.render(run), replacements);
+}
+
+/** The projections of a finished file-scoped and a finished changeset-scoped audit run of one repository. */
+export interface AuditProjectionReadings {
+  readonly fileScoped: AuditProjectionReading;
+  readonly changeset: AuditProjectionReading;
+}
+
+/** Finish a file-scoped and then a changeset-scoped audit run, both in `repository`, and read their projections. */
+export async function finishAuditRunsInRepository(
+  repository: VerifyFinishRepository,
+  evidence: AuditBoundaryEvidence,
+): Promise<AuditProjectionReadings> {
+  return {
+    fileScoped: await finishFileScopedAuditRun(await startVerificationFixtureRun(repository.binding)),
+    changeset: await finishChangesetAuditRun(repository, evidence),
+  };
 }

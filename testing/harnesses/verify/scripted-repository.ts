@@ -15,14 +15,18 @@ import { join, posix } from "node:path";
 
 import { GIT_BLOB_OBJECT_TYPE, GIT_COMMIT_FILES_COMMAND } from "@/lib/git/commit-files";
 import {
+  GIT_COPY_STATUS_EXAMPLE,
+  GIT_DELETE_STATUS_EXAMPLE,
   GIT_DIFF_COMMAND,
   GIT_FIND_COPIES_FLAG,
   GIT_FIND_COPIES_HARDER_FLAG,
   GIT_FIND_RENAMES_FLAG,
+  GIT_MODIFY_STATUS_EXAMPLE,
   GIT_NAME_STATUS_FLAG,
   GIT_NULL_DELIMITED_FLAG,
   GIT_NULL_RECORD_SEPARATOR,
   GIT_RANGE_SEPARATOR,
+  GIT_RENAME_STATUS_EXAMPLE,
 } from "@/lib/git/name-status";
 import {
   type ExecResult,
@@ -54,10 +58,6 @@ const NOT_A_REPOSITORY_MESSAGE = "fatal: not a git repository (or any of the par
 const UNRESOLVED_REVISION_MESSAGE = "fatal: Needed a single revision";
 const REGULAR_FILE_MODE = "100644";
 const ADDED_STATUS = "A";
-const MODIFIED_STATUS = "M";
-const DELETED_STATUS = "D";
-const RENAMED_STATUS = "R100";
-const COPIED_STATUS = "C100";
 
 /** The file content one commit holds, by product-relative path. */
 export type ScriptedTree = ReadonlyMap<string, string>;
@@ -200,23 +200,25 @@ export function createScriptedRepository(
     const deleted = new Set([...base.keys()].filter((path) => !head.has(path)));
     for (const path of head.keys()) {
       const before = base.get(path);
-      if (before !== undefined && before !== head.get(path)) records.push({ path, fields: [MODIFIED_STATUS, path] });
+      if (before !== undefined && before !== head.get(path)) {
+        records.push({ path, fields: [GIT_MODIFY_STATUS_EXAMPLE, path] });
+      }
     }
     for (const path of added) {
       const content = head.get(path);
       const renamedFrom = detectCopies ? [...deleted].find((source) => base.get(source) === content) : undefined;
       if (renamedFrom !== undefined) {
         deleted.delete(renamedFrom);
-        records.push({ path, fields: [RENAMED_STATUS, renamedFrom, path] });
+        records.push({ path, fields: [GIT_RENAME_STATUS_EXAMPLE, renamedFrom, path] });
         continue;
       }
       const copiedFrom = detectCopies ? [...base.keys()].find((source) => base.get(source) === content) : undefined;
       records.push({
         path,
-        fields: copiedFrom === undefined ? [ADDED_STATUS, path] : [COPIED_STATUS, copiedFrom, path],
+        fields: copiedFrom === undefined ? [ADDED_STATUS, path] : [GIT_COPY_STATUS_EXAMPLE, copiedFrom, path],
       });
     }
-    for (const path of deleted) records.push({ path, fields: [DELETED_STATUS, path] });
+    for (const path of deleted) records.push({ path, fields: [GIT_DELETE_STATUS_EXAMPLE, path] });
     return records
       .sort((left, right) => compareAsciiStrings(left.path, right.path))
       .map((record) => record.fields.map((field) => `${field}${GIT_NULL_RECORD_SEPARATOR}`).join(""))
