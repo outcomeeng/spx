@@ -11,7 +11,7 @@ Manage `AGENTS.md` and agent-specific instruction files through deterministic ge
 ## Governing specs
 
 - `spx/33-harness-environment.enabler/harness-environment.md`
-- `spx/spx.product.md`
+- `spx/spx.spec.md`
 
 ## Governing decision
 
