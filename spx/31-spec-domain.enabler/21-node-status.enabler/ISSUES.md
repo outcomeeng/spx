@@ -69,3 +69,13 @@
 **Impact:** an implementation edit leaves every Evidence result its tests reach looking current, so neither the claim nor CI's drift check shows which Nodes need a new Evidence audit.
 
 **Settlement condition:** the `evidence` pin names the implementation files the Node's linked verification reaches, and an edit to one of them makes `spec status --update --check` report that Node's `evidence` entry as stale.
+
+## The sealed-run reader takes its scope from the ambient environment
+
+`readSealedRuns` in `src/commands/spec/node-status-resolvers.ts` resolves the branch scope of the sealed runs it folds with `branchOverride: (deps.processEnv ?? process.env)[SPX_VERIFY_ENV.BRANCH]`. A caller that injects no `processEnv` reads the `SPX_VERIFY_BRANCH` of the process that runs it. None of these tests injects one: `tests/assertion-audit-fold.scenario.l1.test.ts`, `tests/assertion-audit-fold.mapping.l1.test.ts` and `tests/lockfile-pin.mapping.l1.test.ts` of this Node; `tests/evidence-attribution.mapping.l1.test.ts` and `tests/status-journal-evidence.scenario.l1.test.ts` of `spx/31-spec-domain.enabler/54-spec-cli-commands.enabler`; and `tests/test.compliance.l1.test.ts` of `spx/41-test.enabler`.
+
+**Evidence:** full run 2026-12-09_02-18-00-607-f7b9df11a4d6 at 38b89b422, made with `SPX_VERIFY_BRANCH` set, failed 37 tests in the lockfile-pin, assertion-audit-fold, evidence-attribution, status-journal-evidence and test compliance files, because their fixtures record runs in the scope of the checkout's own branch or head and the reader looked in the scope the variable named. The same commit's full run without the variable passed every one of them.
+
+**Impact:** a level-1 test's result depends on the environment of the process that runs it, and setting the variable to place a run's journal in another scope fails tests that do not concern scope.
+
+**Settlement condition:** each of those tests passes with `SPX_VERIFY_BRANCH` set to any value, because the test supplies the environment the reader resolves its scope from, and the reader's own tests cover the override through an injected environment.
