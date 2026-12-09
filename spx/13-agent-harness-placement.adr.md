@@ -1,7 +1,7 @@
 # Agent Harness Placement
 
 CONSTRAINS how the spec tree classifies and describes its agent-harness artifacts
-TO the vocabulary of [spx/12-agent-harness.pdr.md](spx/12-agent-harness.pdr.md), applied at each top-level artifact and at root-level placement
+TO the vocabulary of [spx/33-harness-environment.enabler/15-agent-harness.pdr.md](spx/33-harness-environment.enabler/15-agent-harness.pdr.md), applied at each top-level artifact and at root-level placement
 SO THAT every rule in the harness's reach is attributable to one subject and one scope, and the harness stays one concern that root-level decomposition places deliberately
 
 ## Audit: harness artifacts

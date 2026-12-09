@@ -4,7 +4,7 @@
 
 ## Harness vocabulary guard
 
-Before applying this plan to agent-run journal generators, hook/session helpers, or agent-facing infrastructure, read [spx/12-agent-harness.pdr.md](spx/12-agent-harness.pdr.md) and use its vocabulary as the authority: agent harness, agent, agent adapter, and agent session. Treat nearby `agent`, `runtime`, `session`, `Claude`, or `Codex` wording as lower-layer/local vocabulary until reconciled; keep test harness and Node runtime wording distinct from the agent harness vocabulary.
+Before applying this plan to agent-run journal generators, hook/session helpers, or agent-facing infrastructure, read [spx/33-harness-environment.enabler/15-agent-harness.pdr.md](spx/33-harness-environment.enabler/15-agent-harness.pdr.md) and use its vocabulary as the authority: agent harness, agent, agent adapter, and agent session. Treat nearby `agent`, `runtime`, `session`, `Claude`, or `Codex` wording as lower-layer/local vocabulary until reconciled; keep test harness and Node runtime wording distinct from the agent harness vocabulary.
 
 This coordination note records the infrastructure part of the root migration plan.
 
