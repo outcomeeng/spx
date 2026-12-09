@@ -34,7 +34,7 @@ import {
   withFileScope,
   withVerificationType,
 } from "@testing/harnesses/verify/harness";
-import { type PayloadRun, type PayloadRunLifecycle, sampleIdempotencyKey } from "@testing/harnesses/verify/payload-run";
+import { sampleIdempotencyKey, type StagingPayloadRunLifecycle } from "@testing/harnesses/verify/payload-run";
 
 /** A started caller-driven `probe` run over a file scope, on its own in-memory state store. */
 export interface ProbeRunEnv extends VerifyAppendScenarioEnv {
@@ -150,9 +150,9 @@ export function sampleAttestedProbeEvidence(): AttestedProbeEvidence {
  * and its run token named by placeholder.
  */
 export interface AttestedProbeReading {
-  readonly appendExitCodes: readonly number[];
-  readonly finished: unknown;
-  readonly status: unknown;
+  readonly appended: readonly ProbeCommandResult[];
+  readonly finished: ProbeCommandResult;
+  readonly status: ProbeCommandResult;
   readonly scopeUnits: readonly unknown[];
   readonly judgedPaths: readonly string[];
 }
@@ -163,8 +163,7 @@ export interface AttestedProbeReading {
  * each through `scope add --run-payload`, finish it `passed`, and read it back.
  */
 export async function sealAttestedProbeRun(
-  lifecycle: PayloadRunLifecycle,
-  stage: (run: PayloadRun, content: string) => Promise<string>,
+  lifecycle: StagingPayloadRunLifecycle,
   evidence: AttestedProbeEvidence,
 ): Promise<AttestedProbeReading> {
   const run = await lifecycle.startRun({ verificationType: VERIFY_VERIFICATION_TYPE.PROBE });
@@ -186,14 +185,14 @@ export async function sealAttestedProbeRun(
       [PROBE_PAYLOAD_FIELD.SLUG]: evidence.slug,
     },
   ];
-  const appendExitCodes: number[] = [];
+  const appended: ProbeCommandResult[] = [];
   for (const unit of units) {
-    const runPayload = await stage(run, JSON.stringify(unit));
-    const appended = await verifyAppendScopeCommand(
+    const runPayload = await lifecycle.stageRunPayload(run, JSON.stringify(unit));
+    const result = await verifyAppendScopeCommand(
       { ...run.selectors, runPayload, idempotencyKey: sampleIdempotencyKey() },
       lifecycle.deps(),
     );
-    appendExitCodes.push(appended.exitCode);
+    appended.push(result);
   }
   const finished = await verifyFinishCommand(
     { ...run.selectors, terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED },
@@ -211,10 +210,14 @@ export async function sealAttestedProbeRun(
   const scopeUnits = rendered.events
     .filter((event) => event.type === VERIFY_APPEND_EVENT_TYPE.SCOPE)
     .map((event) => eventDataRecord(event)[VERIFY_APPEND_EVENT_FIELD.PAYLOAD]);
+  const withPlaceholders = (result: ProbeCommandResult): ProbeCommandResult => ({
+    exitCode: result.exitCode,
+    output: placeholders(result.output),
+  });
   return {
-    appendExitCodes,
-    finished: JSON.parse(placeholders(finished.output)),
-    status: JSON.parse(placeholders(status.output)),
+    appended: appended.map(withPlaceholders),
+    finished: withPlaceholders(finished),
+    status: withPlaceholders(status),
     scopeUnits: JSON.parse(placeholders(JSON.stringify(scopeUnits))) as readonly unknown[],
     judgedPaths: runJudgedPathsOf(rendered.events).map(placeholders),
   };

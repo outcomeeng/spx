@@ -8,6 +8,7 @@ import {
   VERIFY_SCOPE_TYPE,
   VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
+import { AUDIT_FIXTURE } from "@testing/fixtures/verify/audit";
 import {
   arbitraryAuditFindingMissingDispositionEvidence,
   arbitraryAuditFindingMissingRequiredField,
@@ -22,7 +23,7 @@ import {
 } from "@testing/generators/verify/audit";
 import { sampleVerifyTestValue } from "@testing/generators/verify/verify";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
-import { AUDIT_FIXTURE, withVerificationFixtureRun } from "@testing/harnesses/verify/audit-fixtures";
+import { withVerificationFixtureRun } from "@testing/harnesses/verify/audit-fixtures";
 
 describe("audit evidence validation", () => {
   it("rejects whole invalid payload files without appending journal events and identifies the violation", async () => {

@@ -9,14 +9,11 @@ import {
   VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
 import type { JournalEvent, JsonValue } from "@/lib/agent-run-journal";
+import { AUDIT_FIXTURE } from "@testing/fixtures/verify/audit";
 import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import { arbitraryFileAuditScopeScenario } from "@testing/generators/verify/audit";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
-import {
-  AUDIT_FIXTURE,
-  readVerificationFixture,
-  withVerificationFixtureRun,
-} from "@testing/harnesses/verify/audit-fixtures";
+import { readVerificationFixture, withVerificationFixtureRun } from "@testing/harnesses/verify/audit-fixtures";
 
 /** Project one terminal-completion validation, so a case reads the refusal class and its reason. */
 function validateTerminal(

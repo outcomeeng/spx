@@ -8,7 +8,12 @@ import type { CliCommandResult } from "@/config/types";
 import { VERIFY_SCOPE_SEPARATOR, VERIFY_SCOPE_TYPE } from "@/domains/verify/verify";
 import { type JournalEvent, type JsonValue } from "@/lib/agent-run-journal";
 import { GIT_DIR_BASENAME, GIT_ROOT_COMMAND, type GitDependencies } from "@/lib/git/root";
-import { defaultStateStoreFileSystem, STATE_STORE_SCOPE_PATH, type StateStoreFileSystem } from "@/lib/state-store";
+import {
+  defaultStateStoreFileSystem,
+  STATE_STORE_SCOPE_PATH,
+  STATE_STORE_TEXT_ENCODING,
+  type StateStoreFileSystem,
+} from "@/lib/state-store";
 import type { ChangeRunsScenario } from "@testing/generators/verify/change-runs";
 import {
   RECONCILIATION_WORKING_TREE_ACTION,
@@ -49,6 +54,10 @@ import {
   type VerifyFinishRepository,
   type VerifyFinishRepositoryWorld,
 } from "@testing/harnesses/verify/finish-repository";
+import {
+  createStagingPayloadRunLifecycle,
+  type StagingPayloadRunLifecycle,
+} from "@testing/harnesses/verify/payload-run";
 import { createTempDir, removeTempDir, withTempDir } from "@testing/harnesses/with-temp-dir";
 
 const CHANGE_RUNS_TEMP_PREFIX = "verify-change-runs-";
@@ -789,4 +798,29 @@ export async function withChangeRunsRepository<T>(
         createChangeRunsRepository(await createRealChangeRunsWorld(await realpath(tempDir), scenario), scenario),
       ),
   );
+}
+
+/**
+ * Hand the callback a staging payload-directory lifecycle over a real repository in a temporary
+ * directory, whose checkout stands at the commit that adds a drawn file, so a run judging that file finds
+ * it at its head commit. The directory and every run recorded under its `.spx/` store are removed when the
+ * callback settles.
+ */
+export async function withCommittedFilePayloadLifecycle<T>(
+  callback: (lifecycle: StagingPayloadRunLifecycle) => Promise<T>,
+): Promise<T> {
+  return withTempDir(VERIFY_REPOSITORY_TEMP_PREFIX, async (tempDir) => {
+    const productDir = await realpath(tempDir);
+    const { filePath } = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.headCommitRepository());
+    await initializeVerifyRepository(productDir, filePath);
+    return callback(
+      createStagingPayloadRunLifecycle({
+        productDir,
+        filePath,
+        git: realVerifyGitDependencies(),
+        fs: defaultStateStoreFileSystem,
+        readPayloadSource: (path) => readFile(path, STATE_STORE_TEXT_ENCODING),
+      }),
+    );
+  });
 }

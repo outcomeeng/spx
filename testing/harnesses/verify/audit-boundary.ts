@@ -16,6 +16,7 @@ import {
   VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
 import type { JsonValue } from "@/lib/agent-run-journal";
+import { AUDIT_FIXTURE } from "@testing/fixtures/verify/audit";
 import {
   arbitraryChangesetCoherenceScenario,
   arbitraryDefectAuditFinding,
@@ -23,11 +24,7 @@ import {
   type ChangesetCoherenceScenario,
 } from "@testing/generators/verify/audit";
 import { sampleVerifyTestValue } from "@testing/generators/verify/verify";
-import {
-  AUDIT_FIXTURE,
-  readVerificationFixture,
-  type VerificationFixtureRun,
-} from "@testing/harnesses/verify/audit-fixtures";
+import { readVerificationFixture, type VerificationFixtureRun } from "@testing/harnesses/verify/audit-fixtures";
 import type { StartedRepositoryRun, VerifyFinishRepository } from "@testing/harnesses/verify/finish-repository";
 import { sampleIdempotencyKey } from "@testing/harnesses/verify/payload-run";
 

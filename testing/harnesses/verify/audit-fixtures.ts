@@ -22,16 +22,7 @@ import { type AuditScopeUnit, VERIFY_VERIFICATION_TYPE, type VerifyVerificationT
 import { JOURNAL_SEQ_BASE, type JournalEvent, type JsonValue } from "@/lib/agent-run-journal";
 import type { GitDependencies } from "@/lib/git/root";
 import type { StateStoreFileSystem } from "@/lib/state-store";
-import childFixture from "@testing/fixtures/verify/audit/child.json";
-import emptyEvidenceFixture from "@testing/fixtures/verify/audit/empty-evidence.json";
-import missingClassFixture from "@testing/fixtures/verify/audit/missing-class.json";
-import missingMessageFixture from "@testing/fixtures/verify/audit/missing-message.json";
-import orphanFixture from "@testing/fixtures/verify/audit/orphan.json";
-import rootFixture from "@testing/fixtures/verify/audit/root.json";
-import terminalDuplicateRootFixture from "@testing/fixtures/verify/audit/terminal-duplicate-root.json";
-import terminalMetadataFixture from "@testing/fixtures/verify/audit/terminal-metadata.json";
-import terminalValidFixture from "@testing/fixtures/verify/audit/terminal-valid.json";
-import unknownUnitFixture from "@testing/fixtures/verify/audit/unknown-unit.json";
+import { AUDIT_FIXTURE, AUDIT_FIXTURE_PAYLOADS, type AuditFixture } from "@testing/fixtures/verify/audit";
 import {
   createRecordingStreamSink,
   createVerifyRunContextScenario,
@@ -41,35 +32,6 @@ import {
   withVerificationType,
 } from "@testing/harnesses/verify/harness";
 import { createInMemoryVerifyRepository, inMemoryRealpath } from "@testing/harnesses/verify/in-memory-repository";
-
-/** The name of each inert audit payload fixture; a fixture run reads a payload source by this name. */
-export const AUDIT_FIXTURE = {
-  TERMINAL_VALID: "terminal-valid",
-  TERMINAL_METADATA: "terminal-metadata",
-  TERMINAL_DUPLICATE_ROOT: "terminal-duplicate-root",
-  ROOT: "root",
-  CHILD: "child",
-  ORPHAN: "orphan",
-  MISSING_CLASS: "missing-class",
-  MISSING_MESSAGE: "missing-message",
-  UNKNOWN_UNIT: "unknown-unit",
-  EMPTY_EVIDENCE: "empty-evidence",
-} as const;
-
-export type AuditFixture = (typeof AUDIT_FIXTURE)[keyof typeof AUDIT_FIXTURE];
-
-const AUDIT_FIXTURE_PAYLOADS: Readonly<Record<AuditFixture, unknown>> = {
-  [AUDIT_FIXTURE.TERMINAL_VALID]: terminalValidFixture,
-  [AUDIT_FIXTURE.TERMINAL_METADATA]: terminalMetadataFixture,
-  [AUDIT_FIXTURE.TERMINAL_DUPLICATE_ROOT]: terminalDuplicateRootFixture,
-  [AUDIT_FIXTURE.ROOT]: rootFixture,
-  [AUDIT_FIXTURE.CHILD]: childFixture,
-  [AUDIT_FIXTURE.ORPHAN]: orphanFixture,
-  [AUDIT_FIXTURE.MISSING_CLASS]: missingClassFixture,
-  [AUDIT_FIXTURE.MISSING_MESSAGE]: missingMessageFixture,
-  [AUDIT_FIXTURE.UNKNOWN_UNIT]: unknownUnitFixture,
-  [AUDIT_FIXTURE.EMPTY_EVIDENCE]: emptyEvidenceFixture,
-};
 
 function isAuditFixture(name: string): name is AuditFixture {
   return Object.hasOwn(AUDIT_FIXTURE_PAYLOADS, name);

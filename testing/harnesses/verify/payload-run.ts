@@ -6,7 +6,7 @@
  * @module harnesses/verify/payload-run
  */
 
-import { basename, dirname, sep } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 
 import { journalAppendCommand, journalSealCommand } from "@/commands/journal/cli";
 import type { JournalStreamSink } from "@/commands/journal/runtime";
@@ -190,6 +190,24 @@ export interface PayloadRunLifecycle {
   sealOnly(run: PayloadRun): Promise<CliCommandResult>;
   /** Read `run`'s status through the production `status`. */
   status(run: PayloadRun): Promise<CliCommandResult>;
+}
+
+/** A payload-directory lifecycle that also stages a payload file in a run's payload directory. */
+export interface StagingPayloadRunLifecycle extends PayloadRunLifecycle {
+  /** Write `content` as a generated file name in `run`'s payload directory, and return that run-relative name. */
+  stageRunPayload(run: PayloadRun, content: string): Promise<string>;
+}
+
+/** The payload-directory lifecycle over `binding`, staging each payload file through the binding's file system. */
+export function createStagingPayloadRunLifecycle(binding: PayloadRunBinding): StagingPayloadRunLifecycle {
+  return {
+    ...createPayloadRunLifecycle(binding),
+    stageRunPayload: async (run, content) => {
+      const name = samplePayloadFileName();
+      await binding.fs.writeFile(join(payloadDirectoryOf(run), name), content);
+      return name;
+    },
+  };
 }
 
 /** The payload-directory lifecycle over `binding`. */

@@ -13,11 +13,11 @@ import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { createInMemoryVerifyRepository } from "@testing/harnesses/verify/in-memory-repository";
 import {
-  createPayloadRunLifecycle,
+  createStagingPayloadRunLifecycle,
   payloadDirectoryOf,
   type PayloadRun,
-  type PayloadRunLifecycle,
   samplePayloadFileName,
+  type StagingPayloadRunLifecycle,
 } from "@testing/harnesses/verify/payload-run";
 import type { ScriptedRepository } from "@testing/harnesses/verify/scripted-repository";
 
@@ -63,7 +63,7 @@ function createLinkedPathResolver(fs: StateStoreFileSystem): {
  * The payload-directory lifecycle over an in-memory repository, with the reads and writes a test stages
  * through the same in-memory file system.
  */
-export interface InMemoryPayloadDirectoryRepository extends PayloadRunLifecycle {
+export interface InMemoryPayloadDirectoryRepository extends StagingPayloadRunLifecycle {
   readonly productDir: string;
   readonly repository: ScriptedRepository;
   readonly fs: StateStoreFileSystem;
@@ -71,8 +71,6 @@ export interface InMemoryPayloadDirectoryRepository extends PayloadRunLifecycle 
   linkWorktree(): string;
   /** Whether `path` names a directory that exists. */
   isDirectory(path: string): Promise<boolean>;
-  /** Write `content` as a generated file name in `run`'s payload directory, and return that run-relative name. */
-  stageRunPayload(run: PayloadRun, content: string): Promise<string>;
   /**
    * Stage `content` in a file of the product directory outside `run`'s payload directory, plus a symbolic
    * link to it inside the payload directory, and return the outside file's path and the link's name.
@@ -100,7 +98,7 @@ export async function withInMemoryPayloadDirectoryRepository<T>(
     productDir,
     repository,
     fs,
-    ...createPayloadRunLifecycle({
+    ...createStagingPayloadRunLifecycle({
       productDir,
       filePath: layout.filePath,
       git: repository.git,
@@ -119,11 +117,6 @@ export async function withInMemoryPayloadDirectoryRepository<T>(
       } catch {
         return false;
       }
-    },
-    stageRunPayload: async (run, content) => {
-      const name = samplePayloadFileName();
-      await fs.writeFile(join(payloadDirectoryOf(run), name), content);
-      return name;
     },
     stageEscapingPayload: async (run, content) => {
       const outsidePath = join(productDir, samplePayloadFileName());

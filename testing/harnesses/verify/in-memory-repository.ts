@@ -6,7 +6,7 @@
  * @module harnesses/verify/in-memory-repository
  */
 
-import type { StateStoreFileSystem } from "@/lib/state-store";
+import { STATE_STORE_TEXT_ENCODING, type StateStoreFileSystem } from "@/lib/state-store";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import {
   sampleVerifyTestValue,
@@ -22,6 +22,10 @@ import {
   type VerifyFinishRepository,
   type VerifyFinishRepositoryWorld,
 } from "@testing/harnesses/verify/finish-repository";
+import {
+  createStagingPayloadRunLifecycle,
+  type StagingPayloadRunLifecycle,
+} from "@testing/harnesses/verify/payload-run";
 import { createScriptedRepository, type ScriptedRepository } from "@testing/harnesses/verify/scripted-repository";
 
 const BASE_COMMIT_MESSAGE = "Initialize verify repository fixture";
@@ -105,5 +109,28 @@ export async function withInMemoryVerifyCommittedFileRepository<T>(
       { cwd: repository.productDir, git: repository.git, fs, realpath: inMemoryRealpath },
       filePath,
     ),
+  );
+}
+
+/**
+ * Hand the callback a staging payload-directory lifecycle over an in-memory repository whose checkout
+ * stands on the default branch at the commit that adds a drawn file, so a run judging that file finds it
+ * at its head commit.
+ */
+export async function withInMemoryCommittedFilePayloadLifecycle<T>(
+  callback: (lifecycle: StagingPayloadRunLifecycle) => Promise<T>,
+): Promise<T> {
+  const { repository, fs } = createInMemoryVerifyRepository();
+  const { filePath } = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.headCommitRepository());
+  repository.commit({ [filePath]: HEAD_COMMIT_MESSAGE }, HEAD_COMMIT_MESSAGE);
+  return callback(
+    createStagingPayloadRunLifecycle({
+      productDir: repository.productDir,
+      filePath,
+      git: repository.git,
+      fs,
+      realpath: inMemoryRealpath,
+      readPayloadSource: async (path) => fs.readFile(path, STATE_STORE_TEXT_ENCODING),
+    }),
   );
 }
