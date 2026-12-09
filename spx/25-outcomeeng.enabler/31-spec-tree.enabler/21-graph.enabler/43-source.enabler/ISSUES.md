@@ -4,8 +4,8 @@
 
 `spx/25-outcomeeng.enabler/31-spec-tree.enabler/21-graph.enabler/43-source.enabler/tests/source.compliance.l1.test.ts`
 — "rejects fact paths that escape or never enter the product directory" — failed after
-34 runs under seed `2488147906` and passed on the next run with a fresh seed. The failure
-reproduces on demand:
+34 runs under seed `2488147906` and passed on the next run with a fresh seed. The seed
+has not been replayed at the head that moved this entry here. To replay it:
 
 ```bash
 SPX_PROPERTY_SEED=2488147906 tsx src/cli.ts test spx/25-outcomeeng.enabler/31-spec-tree.enabler/21-graph.enabler/43-source.enabler
