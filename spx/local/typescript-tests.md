@@ -1,4 +1,4 @@
-# Product-Specific TypeScript Test Standards (spx)
+# SPX TypeScript test rules
 
 This file holds SPX's TypeScript test rules. It stands alone and extends no skill.
 
@@ -8,7 +8,7 @@ This file holds SPX's TypeScript test rules. It stands alone and extends no skil
 
 The executed test file owns the predicate and every `expect`. A property test passes its arbitrary, its **inline predicate lambda**, and its level classification (built from `PROPERTY_LEVEL`/`PROPERTY_SIZE`) directly to `assertProperty` — the property harness's caller contract names exactly those three as the test-file surface, and the harness owns run counts, timeouts, seeds, and replay diagnostics.
 
-The shared skill's rule that executed test files declare no "property-generated parameters" bans framework-injected test-function parameters (`test.prop`-style signatures) and test-scope value bindings — it does **not** ban an inline predicate lambda passed to `assertProperty`, and locals inside a predicate body that derive from the generated value are ordinary code.
+An executed test file declares no framework-injected test-function parameters (`test.prop`-style signatures) and no test-scope value bindings. An inline predicate lambda passed to `assertProperty` stays allowed, and so do locals inside its body that derive from the generated value.
 
 **NEVER declare a `testing/harnesses/*` function whose body is assertions over a call to the code under test.** That is a test relocated out of its file, and it is rejected. Harnesses own resources, doubles, lifecycle, and execution policy; generators own input domains and construction-derived expected values; assertion flow stays in the executed file. A reviewer or auditor finding that cites the no-bindings sentence against an inline `assertProperty` predicate is invalid in this repository.
 

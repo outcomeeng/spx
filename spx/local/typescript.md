@@ -1,4 +1,4 @@
-# SPX TypeScript — Repo-Local Overlay
+# SPX TypeScript rules
 
 This file holds SPX's TypeScript rules. It stands alone and extends no skill.
 
