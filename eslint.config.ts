@@ -56,6 +56,14 @@ const { NO_HARDCODED_SPEC_TREE_NODE_STATES_RULE_ID } = await SOURCE_ALIAS_LOADER
   "./eslint-rules/no-hardcoded-spec-tree-node-states",
 );
 
+/** The Nodes whose level-1 tests reach nothing outside memory, so the level-1 rule holds there as an error. */
+const LEVEL_1_IN_MEMORY_NODES = [
+  "spx/13-cli.enabler",
+  "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler",
+  "spx/13-cli.enabler/21-spawn-fixture-harness.enabler",
+  "spx/15-agent-run-journal.enabler",
+] as const;
+
 const TEST_LINT_DEBT_NODE_MANIFEST_FILE = LINT_POLICY_MANIFESTS.TEST_LINT_DEBT_NODES.file;
 const TEST_LINT_DEBT_NODE_MANIFEST_KEY = LINT_POLICY_MANIFESTS.TEST_LINT_DEBT_NODES.key;
 const TEST_OWNED_CONSTANT_DEBT_NODE_MANIFEST_FILE = LINT_POLICY_MANIFESTS.TEST_OWNED_CONSTANT_DEBT_NODES.file;
@@ -411,6 +419,16 @@ export function buildEslintConfig(options: BuildEslintConfigOptions = {}) {
       },
       rules: {
         [LEVEL_1_IN_MEMORY_RULE_ID]: "warn",
+      },
+    },
+    // Nodes whose level-1 tests run in memory: a reach outside memory is an error there.
+    {
+      files: LEVEL_1_IN_MEMORY_NODES.map((node) => `${node}/tests/**/*.l1.test.ts`),
+      plugins: {
+        spx: customRules,
+      },
+      rules: {
+        [LEVEL_1_IN_MEMORY_RULE_ID]: "error",
       },
     },
     {

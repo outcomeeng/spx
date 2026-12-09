@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/appendable-journal-store-concurrency.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -33,7 +33,7 @@
       },
       "tests/appendable-journal-store-creation-marker.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -60,7 +60,7 @@
       },
       "tests/appendable-journal-store-interruption.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -87,7 +87,7 @@
       },
       "tests/appendable-journal-store-read-reuse.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -114,7 +114,7 @@
       },
       "tests/appendable-journal-store-sealing-race.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -142,7 +142,7 @@
       },
       "tests/appendable-journal-store.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -169,7 +169,7 @@
       },
       "tests/appendable-journal-store.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -198,7 +198,26 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "read": [
+          "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
+          "spx/18-state.enabler/71-appendable-journal-store.enabler/tests/appendable-journal-store-concurrency.property.l1.test.ts",
+          "spx/18-state.enabler/71-appendable-journal-store.enabler/tests/appendable-journal-store-creation-marker.scenario.l1.test.ts",
+          "spx/18-state.enabler/71-appendable-journal-store.enabler/tests/appendable-journal-store-interruption.compliance.l1.test.ts",
+          "spx/18-state.enabler/71-appendable-journal-store.enabler/tests/appendable-journal-store-read-reuse.compliance.l1.test.ts",
+          "spx/18-state.enabler/71-appendable-journal-store.enabler/tests/appendable-journal-store-sealing-race.property.l1.test.ts",
+          "spx/18-state.enabler/71-appendable-journal-store.enabler/tests/appendable-journal-store.compliance.l1.test.ts",
+          "spx/18-state.enabler/71-appendable-journal-store.enabler/tests/appendable-journal-store.property.l1.test.ts",
+          "testing/generators/agent-run-journal.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/state/appendable-journal-store.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-08_23-26-16-556-669cca83345b"
       }
     }
   }

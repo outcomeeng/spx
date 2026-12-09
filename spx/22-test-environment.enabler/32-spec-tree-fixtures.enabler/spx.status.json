@@ -333,18 +333,18 @@
       },
       "tests/spec-tree-fixtures.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.mapping.l1.test.ts",
+          "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.scenario.l2.test.ts",
           "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/tests/lifecycle-recording-harness.property.l1.test.ts",
           "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/tests/lifecycle-recording-harness.scenario.l1.test.ts",
           "spx/13-cli.enabler/21-signal-target-harness.enabler/tests/signal-target-harness.property.l1.test.ts",
           "spx/13-cli.enabler/21-signal-target-harness.enabler/tests/signal-target-harness.scenario.l1.test.ts",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.property.l1.test.ts",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.scenario.l1.test.ts",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-marker.scenario.l1.test.ts",
+          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.scenario.l2.test.ts",
           "spx/13-cli.enabler/21-styled-output.enabler/tests/color-choice.mapping.l1.test.ts",
           "spx/13-cli.enabler/21-styled-output.enabler/tests/content-parity.property.l1.test.ts",
           "spx/13-cli.enabler/21-styled-output.enabler/tests/severity-styling.mapping.l1.test.ts",
@@ -374,6 +374,7 @@
           "spx/15-agent-run-journal.enabler/tests/agent-run-journal.compliance.l1.test.ts",
           "spx/15-agent-run-journal.enabler/tests/agent-run-journal.conformance.l1.test.ts",
           "spx/15-agent-run-journal.enabler/tests/agent-run-journal.property.l1.test.ts",
+          "spx/15-agent-run-journal.enabler/tests/agent-run-journal.scenario.l2.test.ts",
           "spx/15-agent-run-journal.enabler/tests/runtime-config.compliance.l1.test.ts",
           "spx/16-config.enabler/21-config-cli.enabler/tests/defaults.scenario.l1.test.ts",
           "spx/16-config.enabler/21-config-cli.enabler/tests/determinism.property.l1.test.ts",
@@ -1207,19 +1208,26 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-env-lifecycle.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-env-safety.compliance.l1.test.ts",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-fixture-sources.mapping.l1.test.ts",
-          "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-fixtures.mapping.l1.test.ts"
+          "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-fixtures.mapping.l1.test.ts",
+          "testing/generators/config/config.ts",
+          "testing/generators/spec-tree/spec-tree-fixtures.ts",
+          "testing/generators/spec-tree/spec-tree.ts",
+          "testing/harnesses/constants.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/spec-tree/fixture-placement.ts",
+          "testing/harnesses/spec-tree/spec-tree.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-29_20-30-50-692-bc3cb6ac2a51"
+        "run": "2026-12-08_23-27-54-732-6cd9defcd4f6"
       }
     }
   }
