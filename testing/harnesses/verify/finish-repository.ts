@@ -293,16 +293,6 @@ export function createVerifyRunStarter({ cwd, git, fs, realpath }: VerifyRunBind
   };
 }
 
-/**
- * A real Git repository whose changeset `<changedBase>..<headBranch>` changes exactly one path,
- * `sourcePath`, while `unchangedPath` is held by both commits. The checkout is detached at the base
- * commit and `headBranch` names the head commit. `startChangesetRun` opens a run over the changed
- * changeset and `startEmptyChangesetRun` opens a run over a changeset whose base and head name the
- * same commit, so its change inventory is empty; either run is bound to the empty expectations
- * document when `bound` is true. `advanceHead` commits `advancedPath` on top of the head commit and
- * moves `headBranch` there, so an inventory the changeset selector resolves to afterwards differs
- * from the inventory a run recorded at start.
- */
 /** A repository's product directory, and the git runner, file system and path resolver the production operations run against. */
 export interface VerifyRepositoryBinding {
   readonly productDir: string;
@@ -311,6 +301,16 @@ export interface VerifyRepositoryBinding {
   readonly realpath?: (path: string) => Promise<string>;
 }
 
+/**
+ * A repository, in memory or real, whose changeset `<changedBase>..<headBranch>` changes exactly one path,
+ * `sourcePath`, while `unchangedPath` is held by both commits. The checkout is detached at the base
+ * commit and `headBranch` names the head commit. `startChangesetRun` opens a run over the changed
+ * changeset and `startEmptyChangesetRun` opens a run over a changeset whose base and head name the
+ * same commit, so its change inventory is empty; either run is bound to the empty expectations
+ * document when `bound` is true. `advanceHead` commits `advancedPath` on top of the head commit and
+ * moves `headBranch` there, so an inventory the changeset selector resolves to afterwards differs
+ * from the inventory a run recorded at start.
+ */
 export interface VerifyFinishRepository {
   readonly productDir: string;
   /** The repository's git runner, file system and path resolver, for another run in the same repository. */

@@ -15,6 +15,7 @@ import { join, posix } from "node:path";
 
 import { GIT_BLOB_OBJECT_TYPE, GIT_COMMIT_FILES_COMMAND } from "@/lib/git/commit-files";
 import {
+  GIT_ADD_STATUS_EXAMPLE,
   GIT_COPY_STATUS_EXAMPLE,
   GIT_DELETE_STATUS_EXAMPLE,
   GIT_DIFF_COMMAND,
@@ -57,7 +58,6 @@ const GIT_FATAL_EXIT_CODE = 128;
 const NOT_A_REPOSITORY_MESSAGE = "fatal: not a git repository (or any of the parent directories): .git";
 const UNRESOLVED_REVISION_MESSAGE = "fatal: Needed a single revision";
 const REGULAR_FILE_MODE = "100644";
-const ADDED_STATUS = "A";
 
 /** The file content one commit holds, by product-relative path. */
 export type ScriptedTree = ReadonlyMap<string, string>;
@@ -215,7 +215,7 @@ export function createScriptedRepository(
       const copiedFrom = detectCopies ? [...base.keys()].find((source) => base.get(source) === content) : undefined;
       records.push({
         path,
-        fields: copiedFrom === undefined ? [ADDED_STATUS, path] : [GIT_COPY_STATUS_EXAMPLE, copiedFrom, path],
+        fields: copiedFrom === undefined ? [GIT_ADD_STATUS_EXAMPLE, path] : [GIT_COPY_STATUS_EXAMPLE, copiedFrom, path],
       });
     }
     for (const path of deleted) records.push({ path, fields: [GIT_DELETE_STATUS_EXAMPLE, path] });
