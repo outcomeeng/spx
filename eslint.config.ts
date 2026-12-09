@@ -62,6 +62,11 @@ const LEVEL_1_IN_MEMORY_NODES = [
   "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler",
   "spx/13-cli.enabler/21-spawn-fixture-harness.enabler",
   "spx/15-agent-run-journal.enabler",
+  "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler",
+  "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler",
+  "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler",
+  "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler",
+  "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler",
 ] as const;
 
 const TEST_LINT_DEBT_NODE_MANIFEST_FILE = LINT_POLICY_MANIFESTS.TEST_LINT_DEBT_NODES.file;

@@ -41,16 +41,17 @@ import {
   readGit,
   runGit,
 } from "@testing/harnesses/git-test-constants";
-import { type StartedChangeRun, withChangeRunsRepository } from "@testing/harnesses/verify/change-runs";
+import type { StartedChangeRun } from "@testing/harnesses/verify/change-runs";
 import {
   sampleDirectoryName,
   sampleIdempotencyKey,
   samplePayloadFileName,
-} from "@testing/harnesses/verify/payload-directory";
+} from "@testing/harnesses/verify/payload-run";
 import {
   initializeVerifyRepository,
   type RepositoryStateEntry,
   snapshotRepositoryState,
+  withChangeRunsRepository,
   withVerifyHeadCommitRepository,
 } from "@testing/harnesses/verify/repository";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";

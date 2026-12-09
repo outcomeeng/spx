@@ -15,6 +15,7 @@ import {
 } from "@/domains/verify/evidence-rejection";
 import type { JournalEvent, JournalEventInput, JsonValue } from "@/lib/agent-run-journal";
 import { RUNTIME_EVENT_NAMESPACE_DEFAULT } from "@/lib/agent-run-journal/config";
+import { GIT_ADD_STATUS_EXAMPLE } from "@/lib/git/name-status";
 import { parseSpecTreeNodeDirectoryName, SPEC_TREE_CONFIG } from "@/lib/spec-tree";
 import { branchScopeDir, compareAsciiStrings, composeScopeDir, runsDir, validateScopeToken } from "@/lib/state-store";
 import {
@@ -2578,7 +2579,6 @@ export interface VerifyChangeInventoryEntry {
 }
 
 const NAME_STATUS_RECORD_SEPARATOR = "\0";
-const NAME_STATUS_ADDED = "A";
 const NAME_STATUS_DELETED = "D";
 const NAME_STATUS_RENAMED = "R";
 const NAME_STATUS_COPIED = "C";
@@ -2604,7 +2604,7 @@ function inventoryEntriesOfNameStatus(
       { path: first, changeKind: VERIFY_CHANGE_KIND.COPY_SOURCE },
     ];
   }
-  if (status === NAME_STATUS_ADDED) return [{ path: first, changeKind: VERIFY_CHANGE_KIND.ADDED }];
+  if (status === GIT_ADD_STATUS_EXAMPLE) return [{ path: first, changeKind: VERIFY_CHANGE_KIND.ADDED }];
   if (status === NAME_STATUS_DELETED) return [{ path: first, changeKind: VERIFY_CHANGE_KIND.DELETED }];
   return [{ path: first, changeKind: VERIFY_CHANGE_KIND.MODIFIED }];
 }

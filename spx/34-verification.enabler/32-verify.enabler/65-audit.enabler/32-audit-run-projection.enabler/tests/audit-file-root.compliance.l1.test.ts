@@ -8,9 +8,10 @@ import {
   validateAuditTerminal,
   VERIFY_SCOPE_TYPE,
 } from "@/domains/verify/verify";
+import { AUDIT_FIXTURE } from "@testing/fixtures/verify/audit";
 import { arbitraryFileAuditScopeScenario } from "@testing/generators/verify/audit";
 import { sampleVerifyTestValue } from "@testing/generators/verify/verify";
-import { AUDIT_FIXTURE, readVerificationFixture } from "@testing/harnesses/verify/audit-fixtures";
+import { readVerificationFixture } from "@testing/harnesses/verify/audit-fixtures";
 
 describe("audit file-root terminal compliance", () => {
   it("rejects a complete duplicate-root terminal input and accepts the valid file root", async () => {

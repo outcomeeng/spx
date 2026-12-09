@@ -5,7 +5,7 @@
     "test": {
       "tests/run-compare-arguments.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/run-compare-arguments.compliance.l1.test.ts",
@@ -409,7 +409,7 @@
       },
       "tests/run-compare-lookup.conformance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/run-compare-lookup.conformance.l2.test.ts",
@@ -811,17 +811,21 @@
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/verify/built-cli.ts",
           "testing/harnesses/verify/change-runs.ts",
+          "testing/harnesses/verify/finish-repository.ts",
           "testing/harnesses/verify/harness.ts",
-          "testing/harnesses/verify/payload-directory.ts",
+          "testing/harnesses/verify/in-memory-repository.ts",
+          "testing/harnesses/verify/payload-run.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/run-compare.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/run-compare.compliance.l2.test.ts",
@@ -1223,17 +1227,21 @@
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/verify/built-cli.ts",
           "testing/harnesses/verify/change-runs.ts",
+          "testing/harnesses/verify/finish-repository.ts",
           "testing/harnesses/verify/harness.ts",
-          "testing/harnesses/verify/payload-directory.ts",
+          "testing/harnesses/verify/in-memory-repository.ts",
+          "testing/harnesses/verify/payload-run.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/run-compare.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/run-compare.scenario.l2.test.ts",
@@ -1635,17 +1643,21 @@
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/verify/built-cli.ts",
           "testing/harnesses/verify/change-runs.ts",
+          "testing/harnesses/verify/finish-repository.ts",
           "testing/harnesses/verify/harness.ts",
-          "testing/harnesses/verify/payload-directory.ts",
+          "testing/harnesses/verify/in-memory-repository.ts",
+          "testing/harnesses/verify/payload-run.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/run-list.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/run-list.compliance.l2.test.ts",
@@ -2047,17 +2059,21 @@
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/verify/built-cli.ts",
           "testing/harnesses/verify/change-runs.ts",
+          "testing/harnesses/verify/finish-repository.ts",
           "testing/harnesses/verify/harness.ts",
-          "testing/harnesses/verify/payload-directory.ts",
+          "testing/harnesses/verify/in-memory-repository.ts",
+          "testing/harnesses/verify/payload-run.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/run-list.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/run-list.scenario.l2.test.ts",
@@ -2459,17 +2475,21 @@
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/verify/built-cli.ts",
           "testing/harnesses/verify/change-runs.ts",
+          "testing/harnesses/verify/finish-repository.ts",
           "testing/harnesses/verify/harness.ts",
-          "testing/harnesses/verify/payload-directory.ts",
+          "testing/harnesses/verify/in-memory-repository.ts",
+          "testing/harnesses/verify/payload-run.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/verification.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/verification.compliance.l1.test.ts",
@@ -2874,24 +2894,22 @@
     "audit": {
       "run-inspection-paths": {
         "verdict": "passed",
-        "commit": "47ecd327b0345582f978fc277bbd45c0ccdae71f",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/verification.md",
-          "src/commands/verify/cli.ts",
-          "src/domains/verify/verify.ts",
           "src/interfaces/cli/verify.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-28_04-52-19-724-62172f34a14f"
+        "run": "2026-12-09_02-26-48-696-5ca3e20cffbb"
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/run-compare-arguments.compliance.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/run-compare-lookup.conformance.l2.test.ts",
@@ -2900,20 +2918,13 @@
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/run-list.compliance.l2.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/run-list.scenario.l2.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/verification.compliance.l1.test.ts",
-          "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/verification.md",
-          "testing/generators/sample.ts",
-          "testing/generators/verify/change-runs.ts",
-          "testing/generators/verify/verify.ts",
-          "testing/harnesses/constants.ts",
-          "testing/harnesses/verify/built-cli.ts",
-          "testing/harnesses/verify/change-runs.ts",
-          "testing/harnesses/verify/harness.ts"
+          "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/verification.md"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_23-34-45-974-3f1e3a583023"
+        "run": "2026-12-09_02-29-42-183-08e12b375996"
       }
     }
   }

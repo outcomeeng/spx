@@ -18,6 +18,7 @@ import {
 import type { JsonValue } from "@/lib/agent-run-journal";
 import { PROBE_TEST_GENERATOR, type ProbeRunUnits } from "@testing/generators/verify/probe";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import { withInMemoryVerifyCommittedFileRepository } from "@testing/harnesses/verify/in-memory-repository";
 import {
   addProbeFinding,
   addProbeScope,
@@ -28,7 +29,6 @@ import {
   startProbeChangesetRun,
   startProbeRun,
 } from "@testing/harnesses/verify/probe";
-import { withVerifyCommittedFileRepository } from "@testing/harnesses/verify/repository";
 
 function drawUnits(): ProbeRunUnits {
   return sampleVerifyTestValue(PROBE_TEST_GENERATOR.runUnits());
@@ -194,7 +194,7 @@ describe("assertion-observed", () => {
 
 describe("observed-paths", () => {
   it("records the judged files a probe scope unit names among the files the sealed run judged", async () => {
-    await withVerifyCommittedFileRepository(async (repository) => {
+    await withInMemoryVerifyCommittedFileRepository(async (repository) => {
       const run = await repository.startFileRun(VERIFY_VERIFICATION_TYPE.PROBE);
       expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
       const directory = PROBE_TEST_GENERATOR.protocolDirectory(run.scope);

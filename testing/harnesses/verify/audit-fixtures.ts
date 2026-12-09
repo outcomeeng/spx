@@ -1,7 +1,12 @@
-import { execa } from "execa";
+/**
+ * Inert audit payload fixtures and a file-scoped verify run that records them through the production
+ * operations, over an injected git runner and file system: an in-memory repository at level 1, a real
+ * repository at level 2.
+ *
+ * @module harnesses/verify/audit-fixtures
+ */
+
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
 
 import { journalReadCommand } from "@/commands/journal/cli";
 import {
@@ -11,17 +16,12 @@ import {
   type VerifyFinishCliOptions,
   verifyFinishCommand,
   type VerifyInputCliOptions,
+  verifyRenderCommand,
 } from "@/commands/verify/cli";
 import { type AuditScopeUnit, VERIFY_VERIFICATION_TYPE, type VerifyVerificationType } from "@/domains/verify/verify";
-import { JOURNAL_SEQ_BASE, type JournalEvent } from "@/lib/agent-run-journal";
-import { defaultStateStoreFileSystem } from "@/lib/state-store";
-import {
-  buildGitTestEnvironment,
-  GIT_TEST_CONFIG,
-  GIT_TEST_FLAGS,
-  GIT_TEST_SUBCOMMANDS,
-  runGit,
-} from "@testing/harnesses/git-test-constants";
+import { JOURNAL_SEQ_BASE, type JournalEvent, type JsonValue } from "@/lib/agent-run-journal";
+import { AUDIT_FIXTURE, AUDIT_FIXTURE_PAYLOADS, type AuditFixture } from "@testing/fixtures/verify/audit";
+import type { VerifyRepositoryBinding } from "@testing/harnesses/verify/finish-repository";
 import {
   createRecordingStreamSink,
   createVerifyRunContextScenario,
@@ -30,98 +30,108 @@ import {
   withFileScope,
   withVerificationType,
 } from "@testing/harnesses/verify/harness";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
+import { createInMemoryVerifyRepository, inMemoryRealpath } from "@testing/harnesses/verify/in-memory-repository";
 
-const FIXTURE_DIR = resolve(import.meta.dirname, "../../fixtures/verify/audit");
-export const AUDIT_FIXTURE = {
-  TERMINAL_VALID: resolve(FIXTURE_DIR, "terminal-valid.json"),
-  TERMINAL_METADATA: resolve(FIXTURE_DIR, "terminal-metadata.json"),
-  TERMINAL_DUPLICATE_ROOT: resolve(FIXTURE_DIR, "terminal-duplicate-root.json"),
-  ROOT: resolve(FIXTURE_DIR, "root.json"),
-  CHILD: resolve(FIXTURE_DIR, "child.json"),
-  ORPHAN: resolve(FIXTURE_DIR, "orphan.json"),
-  MISSING_CLASS: resolve(FIXTURE_DIR, "missing-class.json"),
-  MISSING_MESSAGE: resolve(FIXTURE_DIR, "missing-message.json"),
-  UNKNOWN_UNIT: resolve(FIXTURE_DIR, "unknown-unit.json"),
-  EMPTY_EVIDENCE: resolve(FIXTURE_DIR, "empty-evidence.json"),
-} as const;
-
-/** Read a complete inert payload; the caller owns all expectations about it. */
-export async function readVerificationFixture<T>(path: string): Promise<T> {
-  return JSON.parse(await readFile(path, "utf8")) as T;
+function isAuditFixture(name: string): name is AuditFixture {
+  return Object.hasOwn(AUDIT_FIXTURE_PAYLOADS, name);
 }
 
+/** The text of a fixture payload, as a payload source read returns it. */
+function auditFixtureText(name: string): string {
+  if (!isAuditFixture(name)) throw new Error(`no audit fixture is named ${name}`);
+  return JSON.stringify(AUDIT_FIXTURE_PAYLOADS[name]);
+}
+
+/** Read a complete inert payload; the caller owns all expectations about it. */
+export async function readVerificationFixture<T>(name: AuditFixture): Promise<T> {
+  return JSON.parse(auditFixtureText(name)) as T;
+}
+
+/** The operations of one started file-scoped fixture run, each returning the production result. */
+export interface VerificationFixtureRun {
+  readonly runToken: string;
+  /** Render the run through the production `render` operation. */
+  render(): ReturnType<typeof verifyRenderCommand>;
+  appendScope(name: AuditFixture): ReturnType<typeof verifyAppendScopeCommand>;
+  appendFinding(name: AuditFixture): ReturnType<typeof verifyAppendFindingCommand>;
+  /** Record `payload` as a finding through the production `finding add` with an inline payload. */
+  appendFindingPayload(payload: JsonValue): ReturnType<typeof verifyAppendFindingCommand>;
+  finish(options: Omit<VerifyFinishCliOptions, keyof VerifyInputCliOptions>): ReturnType<typeof verifyFinishCommand>;
+  events(): Promise<readonly JournalEvent[]>;
+}
+
+/**
+ * Start a file-scoped run of `verificationType` on the root fixture's subject over `binding`, reading
+ * each payload and terminal-metadata source by fixture name.
+ */
+export async function startVerificationFixtureRun(
+  binding: VerifyRepositoryBinding,
+  verificationType: VerifyVerificationType = VERIFY_VERIFICATION_TYPE.AUDIT,
+): Promise<VerificationFixtureRun> {
+  const root = await readVerificationFixture<AuditScopeUnit>(AUDIT_FIXTURE.ROOT);
+  const scenario = {
+    ...withFileScope(withVerificationType(createVerifyRunContextScenario(), verificationType), root.subject),
+    productDir: binding.productDir,
+  };
+  const deps: VerifyCliDeps = {
+    cwd: binding.productDir,
+    git: binding.git,
+    processEnv: {},
+    fs: binding.fs,
+    ...(binding.realpath === undefined ? {} : { realpath: binding.realpath }),
+    readInputSource: async () => new TextEncoder().encode(scenario.inputContent),
+    readPayloadSource: async (name) => auditFixtureText(name),
+    journalBinding: { localSink: createRecordingStreamSink().sink },
+  };
+  const run = await startedRunToken(scenario, deps);
+  return {
+    runToken: run,
+    render: () =>
+      verifyRenderCommand({
+        verificationType: scenario.verificationType,
+        scopeType: scenario.scopeType,
+        scope: scenario.scope,
+        run,
+      }, deps),
+    finish: (options) =>
+      verifyFinishCommand({
+        verificationType: scenario.verificationType,
+        scopeType: scenario.scopeType,
+        scope: scenario.scope,
+        run,
+        ...options,
+      }, deps),
+    appendScope: (payload) =>
+      verifyAppendScopeCommand(verifyAppendOptions(scenario, { run, payload, idempotencyKey: randomUUID() }), deps),
+    appendFinding: (payload) =>
+      verifyAppendFindingCommand(verifyAppendOptions(scenario, { run, payload, idempotencyKey: randomUUID() }), deps),
+    appendFindingPayload: (payload) =>
+      verifyAppendFindingCommand(
+        verifyAppendOptions(scenario, { run, payload: JSON.stringify(payload), idempotencyKey: randomUUID() }),
+        { ...deps, readPayloadSource: async (source) => source },
+      ),
+    events: async () => {
+      const result = await journalReadCommand(
+        { type: scenario.verificationType, runToken: run },
+        String(JOURNAL_SEQ_BASE),
+        deps,
+      );
+      if (result.exitCode !== 0) throw new Error(result.output);
+      return JSON.parse(result.output) as readonly JournalEvent[];
+    },
+  };
+}
+
+/** Start a fixture run over an in-memory repository and hand it to the callback. */
 export async function withVerificationFixtureRun<T>(
-  callback: (env: {
-    appendScope(path: string): ReturnType<typeof verifyAppendScopeCommand>;
-    appendFinding(path: string): ReturnType<typeof verifyAppendFindingCommand>;
-    finish(
-      options: Omit<VerifyFinishCliOptions, keyof VerifyInputCliOptions>,
-    ): ReturnType<typeof verifyFinishCommand>;
-    events(): Promise<readonly JournalEvent[]>;
-  }) => Promise<T>,
+  callback: (env: VerificationFixtureRun) => Promise<T>,
   verificationType: VerifyVerificationType = VERIFY_VERIFICATION_TYPE.AUDIT,
 ): Promise<T> {
-  return withTempDir("audit-append-", async (productDir) => {
-    await runGit(productDir, [GIT_TEST_SUBCOMMANDS.INIT]);
-    await runGit(productDir, [GIT_TEST_SUBCOMMANDS.CONFIG, GIT_TEST_CONFIG.EMAIL_KEY, GIT_TEST_CONFIG.EMAIL]);
-    await runGit(productDir, [GIT_TEST_SUBCOMMANDS.CONFIG, GIT_TEST_CONFIG.USER_NAME_KEY, GIT_TEST_CONFIG.USER_NAME]);
-    await runGit(productDir, [
-      GIT_TEST_SUBCOMMANDS.COMMIT,
-      GIT_TEST_FLAGS.ALLOW_EMPTY,
-      GIT_TEST_FLAGS.COMMIT_MESSAGE,
-      "Initialize audit fixture",
-    ]);
-    const root = await readVerificationFixture<AuditScopeUnit>(AUDIT_FIXTURE.ROOT);
-    const scenario = {
-      ...withFileScope(
-        withVerificationType(createVerifyRunContextScenario(), verificationType),
-        root.subject,
-      ),
-      productDir,
-    };
-    const deps: VerifyCliDeps = {
-      cwd: productDir,
-      git: {
-        execa: async (command, args, options) => {
-          const result = await execa(command, [...args], {
-            cwd: options?.cwd ?? productDir,
-            env: buildGitTestEnvironment(),
-            extendEnv: false,
-            reject: false,
-          });
-          return { exitCode: result.exitCode ?? 1, stdout: result.stdout, stderr: result.stderr };
-        },
-      },
-      processEnv: {},
-      fs: defaultStateStoreFileSystem,
-      readInputSource: async () => new TextEncoder().encode(scenario.inputContent),
-      readPayloadSource: (path) => readFile(path, "utf8"),
-      journalBinding: { localSink: createRecordingStreamSink().sink },
-    };
-    const run = await startedRunToken(scenario, deps);
-    return callback({
-      finish: (options) =>
-        verifyFinishCommand({
-          verificationType: scenario.verificationType,
-          scopeType: scenario.scopeType,
-          scope: scenario.scope,
-          run,
-          ...options,
-        }, deps),
-      appendScope: (payload) =>
-        verifyAppendScopeCommand(verifyAppendOptions(scenario, { run, payload, idempotencyKey: randomUUID() }), deps),
-      appendFinding: (payload) =>
-        verifyAppendFindingCommand(verifyAppendOptions(scenario, { run, payload, idempotencyKey: randomUUID() }), deps),
-      events: async () => {
-        const result = await journalReadCommand(
-          { type: scenario.verificationType, runToken: run },
-          String(JOURNAL_SEQ_BASE),
-          deps,
-        );
-        if (result.exitCode !== 0) throw new Error(result.output);
-        return JSON.parse(result.output) as readonly JournalEvent[];
-      },
-    });
-  });
+  const { repository, fs } = createInMemoryVerifyRepository();
+  return callback(
+    await startVerificationFixtureRun(
+      { productDir: repository.productDir, git: repository.git, fs, realpath: inMemoryRealpath },
+      verificationType,
+    ),
+  );
 }

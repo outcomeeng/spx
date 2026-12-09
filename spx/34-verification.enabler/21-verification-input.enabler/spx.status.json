@@ -5,7 +5,7 @@
     "test": {
       "tests/digests.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/digests.property.l1.test.ts",
@@ -32,7 +32,7 @@
       },
       "tests/inspection-effects.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection-effects.compliance.l1.test.ts",
@@ -58,7 +58,7 @@
       },
       "tests/inspection.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection.scenario.l1.test.ts",
@@ -84,7 +84,7 @@
       },
       "tests/operand-resolution.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/operand-resolution.mapping.l1.test.ts",
@@ -110,7 +110,7 @@
       },
       "tests/rejection.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/rejection.compliance.l1.test.ts",

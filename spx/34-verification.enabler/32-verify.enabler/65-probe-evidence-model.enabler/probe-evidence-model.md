@@ -1,4 +1,5 @@
 ---
+id: 01a22985-df49-7076-b97f-414f282bd239
 malleability: implementation
 ---
 
@@ -9,6 +10,13 @@ SO THAT an Author, person or agent, that ran a Probe's protocol
 CAN record and seal that attested run under `--verification-type probe` as a Verification Run, with every payload that breaks the probe form refused before it reaches the journal
 
 ## Assertions
+
+### Test.Scenario: real boundary
+
+- [agrees-with-real-repository](tests/probe-evidence-model.scenario.l2.test.ts):
+  - Given one attested probe run whose protocol, assertion and artifact units and staged payloads are recorded, once against the in-memory file tree and the recording git runner and once against a temporary git repository on the real file system
+  - When `finish` records `passed` for each run
+  - Then both seal `passed` with the same scope units, judged paths and terminal projection
 
 ### Test.Scenario: attested run
 
