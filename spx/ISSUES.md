@@ -245,15 +245,15 @@ hand-write the outcome values.
 
 ## The agent-harness placement rules carry no implementing evidence
 
-[spx/12-agent-harness.pdr.md](12-agent-harness.pdr.md) states four placement
-rules under `### Testing`, each tagged `[compliance]`: every harness write of a
-marketplace, plugin, or skill targets the agent home spx sets; the harness never
-writes into a coding agent's user scope; a plugin, plugin cache, or marketplace
+[spx/33-harness-environment.enabler/15-agent-harness.pdr.md](spx/33-harness-environment.enabler/15-agent-harness.pdr.md) states four placement
+rules as `Test.Compliance` rows: every write spx makes of a
+marketplace, plugin, or skill targets the agent home spx sets; spx never
+writes into an agent harness's user scope; a plugin, plugin cache, or marketplace
 clone found under the repository is reported as a defect naming the path and the
 agent home it belongs in; and no repository ignore rule admits installed plugin,
 skill, or marketplace content as tracked.
 
-**Impact:** the tag names testable evidence, and none of the four rules has an
+**Impact:** each row names testable evidence, and none of the four rules has an
 implementing spec assertion backed by a test. A reader takes the rules for
 verified behavior when only the fourth is even exercised, and then only
 incidentally, by the removal of the `.codex/skills/*` ignore exception.
