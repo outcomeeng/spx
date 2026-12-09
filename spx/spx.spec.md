@@ -9,15 +9,6 @@ kind: product
 
 Outcome Engineering requires agents that follow the methodology — ingesting spec-tree context, respecting truth hierarchy, executing quality gates, journaling agentic verification runs, managing harness environment configuration, and preserving session continuity. spx is the deterministic harness that turns those methodology operations into configured local commands.
 
-## Consumers and jobs
-
-| Consumer / persona                   | Job to be done                                                                                            |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| Outcome Engineering practitioners    | Run methodology-governed product work through deterministic local commands instead of manual agent steps. |
-| Coding agents                        | Receive product context, execute governed workflows, and preserve handoff context without inference.      |
-| CI and release automation            | Validate, test, package, and publish the product through repeatable gates.                                |
-| Verification and review participants | Record, inspect, render, and deliver verification run data through typed run lifecycles.                  |
-
 ## Surfaces
 
 - CLI — practitioners, coding agents, CI, and release automation invoke deterministic methodology operations.
@@ -42,30 +33,6 @@ Outcome Engineering requires agents that follow the methodology — ingesting sp
 - Repository files — product specs, configuration files, and instruction files carry durable map artifacts.
 - Local `.spx/` files — session records, run journals, and derived snapshots carry workflow persistence.
 - GitHub artifacts and release records — hosted artifacts carry verification, review, validation, and package-publication evidence.
-
-## Actors and sidedness
-
-- Practitioner — provides product intent and receives deterministic command results, review findings, handoffs, and release evidence.
-- Coding agent — consumes context and skills, executes product work, records evidence, and returns reviewable changes.
-- Repository host — stores git history, pull requests, workflow artifacts, and release records consumed by the harness.
-- Package consumer — installs the published CLI and receives the deterministic harness behavior shipped from the product repository.
-
-## Product hypothesis
-
-WE BELIEVE THAT providing a deterministic agent harness for Outcome Engineering — context ingestion, spec-tree execution, harness environment management, validation, and session management
-WILL cause practitioners to trust AI agents to follow the methodology, keeping agents on the rails instead of drifting from specs, quality gates, verification run records, or agent selection
-CONTRIBUTING TO higher engineering velocity — teams ship quality code faster because the methodology overhead drops from minutes to milliseconds
-
-### Evidence of success
-
-| Metric                         | Current                       | Target                         | Measurement approach                                                      |
-| ------------------------------ | ----------------------------- | ------------------------------ | ------------------------------------------------------------------------- |
-| Agent methodology drift        | Frequent (no guardrails)      | Rare (harness enforces)        | Count spec violations per agent session                                   |
-| Quality gate coverage          | Manual (developer remembers)  | Automatic (spx executes gates) | % of commits passing configured spx execution gates                       |
-| Verification run observability | Result revealed at end of run | Streamed incrementally         | Count agentic verification runs streamed to their backend as they advance |
-| Harness environment drift      | Manual config edits           | Configured and reproducible    | Count agent files reconciled from configured inputs                       |
-| Session context loss           | Common (manual file handoffs) | Eliminated (CLI handoffs)      | Count context-loss incidents per week                                     |
-| Methodology operation latency  | Minutes (LLM-based scanning)  | Milliseconds (deterministic)   | Benchmark CLI command execution time                                      |
 
 ## Scope
 
@@ -93,10 +60,7 @@ CONTRIBUTING TO higher engineering velocity — teams ship quality code faster b
 ### Compliance
 
 - ALWAYS: complete any CLI command that reads repository state in <100ms once the CLI process is running — agents depend on deterministic response times; this excludes Node.js process startup, and a command that scans an agent-native transcript store is bounded by the native locator's time over that store rather than by this limit ([audit])
-- ALWAYS: ingest spec-tree context deterministically from the tracked `spx/` tree, root decisions, ancestor specs, lower-index siblings, co-located evidence links, and node-local escape hatches ([audit])
 - ALWAYS: govern spec-tree deterministic testing and validation through `spx.config.{toml,json,yaml}` rather than ad hoc files or command-local policy ([audit])
-- ALWAYS: persist spec-tree execution results so status commands can report last-run results and staleness without re-running the configured execution ([audit])
-- ALWAYS: provide a typed `spx verification run` lifecycle agents and launchers drive to record and stream verification runs, persisting each run's append-only event journal under `.spx/branch/{branch-slug}/` and validating the run type, scope, and finding payload before recording durable evidence ([audit])
 - ALWAYS: deliver a rendered verification, validation, or test result to the environment-bound backend, upserting one backend target per marker and naming no result kind, so consumers publish results without holding backend-specific I/O ([audit])
 - ALWAYS: manage methodology context source/version, harness environment configuration, `AGENTS.md`, each registered agent's native configuration, configured plugin marketplaces, plugins, and skills deterministically through typed product configuration ([audit])
 - ALWAYS: a command that resolves a product root resolves it via `git rev-parse` with fallback to `$PWD` — consistent behavior across worktrees and subdirectories ([audit])
