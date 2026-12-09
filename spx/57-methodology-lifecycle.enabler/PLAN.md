@@ -2,7 +2,7 @@
 
 ## Governing decision
 
-[`spx/33-harness-environment.enabler/18-agent-capabilities.pdr.md`](spx/33-harness-environment.enabler/18-agent-capabilities.pdr.md) separates exact methodology inspection, routine capability reconciliation, and target-methodology-owned migration.
+[`spx/13-agent-capability-lifecycle.pdr.md`](spx/13-agent-capability-lifecycle.pdr.md) governs exact methodology inspection, and [`spx/33-harness-environment.enabler/18-agent-capabilities.pdr.md`](spx/33-harness-environment.enabler/18-agent-capabilities.pdr.md) separates routine capability reconciliation from target-methodology-owned migration.
 
 ## Pending architecture
 
