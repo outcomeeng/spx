@@ -5,7 +5,7 @@
     "test": {
       "tests/occupancy-store.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/32-occupancy-store.enabler/occupancy-store.md",
@@ -42,7 +42,7 @@
       },
       "tests/occupancy-store.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/32-occupancy-store.enabler/occupancy-store.md",
@@ -73,7 +73,7 @@
       },
       "tests/occupancy-store.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/32-occupancy-store.enabler/occupancy-store.md",
@@ -103,7 +103,7 @@
       },
       "tests/occupancy-store.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/32-occupancy-store.enabler/occupancy-store.md",

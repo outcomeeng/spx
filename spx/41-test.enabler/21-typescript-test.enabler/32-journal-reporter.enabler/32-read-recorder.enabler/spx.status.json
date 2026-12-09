@@ -5,7 +5,7 @@
     "test": {
       "tests/read-recorder.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/read-recorder.md",
@@ -123,7 +123,7 @@
       },
       "tests/read-recorder.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/read-recorder.md",
@@ -240,7 +240,7 @@
       },
       "tests/read-recorder.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/read-recorder.md",
@@ -358,7 +358,7 @@
       },
       "tests/read-recorder.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/read-recorder.md",
