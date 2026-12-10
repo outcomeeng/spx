@@ -7,7 +7,8 @@
 
 import { existsSync } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { join, resolve, sep } from "node:path";
 
 import { configFileForFormat, DEFAULT_CONFIG_FILE_FORMAT, parseConfigFileSections } from "@/config/index";
 import type { Config, Result } from "@/config/types";
@@ -23,7 +24,6 @@ import {
 } from "@testing/generators/test-environment/test-environment";
 import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import { readMaterializedSpecTree } from "@testing/harnesses/spec-tree/spec-tree-env";
-import { TEMP_ROOT } from "@testing/harnesses/temp-root";
 import { withOutsideDirectory } from "@testing/harnesses/test-environment/outside-directory";
 import { removeTempDir, withTempDir } from "@testing/harnesses/with-temp-dir";
 
@@ -96,7 +96,11 @@ async function see(path: string): Promise<SeenDirectory> {
 
 function observe(seen: SeenDirectory | undefined): DirectoryObservation {
   if (seen === undefined) throw new Error("the environment ran no callback");
-  return { ...seen, underTempRoot: seen.path.startsWith(TEMP_ROOT), existsAfterwards: existsSync(seen.path) };
+  return {
+    ...seen,
+    underTempRoot: seen.path.startsWith(`${resolve(tmpdir())}${sep}`),
+    existsAfterwards: existsSync(seen.path),
+  };
 }
 
 async function observePrimitive(): Promise<EnvironmentObservations["primitive"]> {
