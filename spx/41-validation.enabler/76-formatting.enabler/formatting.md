@@ -35,4 +35,4 @@ CAN catch unformatted files before they reach the repository, with one verdict r
 
 ### Audit: participating files
 
-- formatted-files: ALWAYS: this repository's `dprint.jsonc` includes every file whose extension is `.ts`, `.tsx`, `.js`, `.json`, `.jsonc`, `.md`, `.toml`, `.yaml`, or `.yml`, except `pnpm-lock.yaml` and each file below `testing/fixtures/`; a missing extension or exclusion fails
+- formatted-files: ALWAYS: this repository's `dprint.jsonc` includes every file outside `node_modules/` whose extension is `.ts`, `.tsx`, `.js`, `.json`, `.jsonc`, `.md`, `.toml`, `.yaml`, or `.yml`, except `pnpm-lock.yaml` and each file below `testing/fixtures/`, and holds a plugin that formats each of those extensions; a missing extension, plugin or exclusion fails
