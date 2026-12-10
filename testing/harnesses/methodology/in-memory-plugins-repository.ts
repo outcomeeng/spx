@@ -147,10 +147,10 @@ function filesBelow(files: ReadonlyMap<string, string>, directory: string): read
 
 /** A file system over the map, in which a directory exists while it holds a file. */
 function createPackageFileSystem(files: Map<string, string>): MethodologyFetchFileSystem {
-  const requireFound = <T>(value: T | undefined, operation: string, path: string): T => {
+  function requireFound<T>(value: T | undefined, operation: string, path: string): T {
     if (value !== undefined) return value;
     throw Object.assign(new Error(`${ERROR_CODE_NOT_FOUND}: ${operation} '${path}'`), { code: ERROR_CODE_NOT_FOUND });
-  };
+  }
   return {
     isFile: async (path) => files.has(path),
     listFiles: async (directory) =>
