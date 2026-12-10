@@ -1,5 +1,3 @@
-import { existsSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
 import {
@@ -12,20 +10,16 @@ import {
 import { compareAsciiStrings } from "@/lib/state-store";
 import { MINIMAL_SPEC_TREE_CONFIG } from "@testing/generators/config/config";
 import { sampleSpecTreeTestValue, SPEC_TREE_TEST_GENERATOR } from "@testing/generators/spec-tree/spec-tree";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withInMemorySpecTreeEnv } from "@testing/harnesses/spec-tree/in-memory-spec-tree";
 
 describe("withSpecTreeEnv lifecycle", () => {
-  it("provides working spec-tree helpers over a representative fixture and removes the temp product directory after callback return", async () => {
+  it("provides working spec-tree helpers over a representative fixture", async () => {
     const otherFixture = sampleSpecTreeTestValue(
       SPEC_TREE_TEST_GENERATOR.representativeFixture(KIND_REGISTRY),
       1,
     );
-    let observedProductDir = "";
 
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      observedProductDir = env.productDir;
-      expect(existsSync(env.productDir)).toBe(true);
-
+    await withInMemorySpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
       const { fixture } = env;
       expect(fixture.entries).toEqual([
         fixture.product,
@@ -123,9 +117,6 @@ describe("withSpecTreeEnv lifecycle", () => {
       ]);
       expect(filesystemProjection.decisions.map((decision) => decision.slug)).toEqual([fixture.decision.slug]);
     });
-
-    expect(observedProductDir.length).toBeGreaterThan(0);
-    expect(existsSync(observedProductDir)).toBe(false);
   });
 });
 

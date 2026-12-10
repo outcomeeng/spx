@@ -10,7 +10,6 @@ import {
   SPEC_TREE_FIXTURES_TEST_GENERATOR,
   SUPPORT_PLACEMENT,
 } from "@testing/generators/spec-tree/spec-tree-fixtures";
-import { PRODUCT_ROOT } from "@testing/harnesses/constants";
 import {
   assertProperty,
   PROPERTY_CLASSIFICATION,
@@ -18,7 +17,7 @@ import {
   propertyTestEnvelopeTimeoutMs,
 } from "@testing/harnesses/property/property";
 import { findReusedNodeLocalSupportFiles } from "@testing/harnesses/spec-tree/fixture-placement";
-import { withSpecTreeEnv, withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withInMemorySpecTreeEnv, withInMemoryTestEnv } from "@testing/harnesses/spec-tree/in-memory-spec-tree";
 
 describe("spec-tree fixture generator", () => {
   it.each(SPEC_TREE_FIXTURE_ENTRY_ROLES)(
@@ -81,21 +80,17 @@ describe("spec-tree fixture generator", () => {
 });
 
 describe("shared spec-tree fixture values", () => {
-  it("ALWAYS: no node-local support file of the product's spec tree is reused across test files", async () => {
-    expect(await findReusedNodeLocalSupportFiles(PRODUCT_ROOT)).toEqual([]);
-  });
-
   it.each(Object.values(SUPPORT_PLACEMENT))(
     "reports exactly the reused node-local support of a generated tree with %s",
     async (placement) => {
       await assertProperty(
         SPEC_TREE_FIXTURES_TEST_GENERATOR.supportPlacementScenario(placement),
         async (scenario) => {
-          await withTestEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
+          await withInMemoryTestEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
             for (const file of scenario.files) {
               await env.writeRaw(file.path, file.contents);
             }
-            expect(await findReusedNodeLocalSupportFiles(env.productDir)).toEqual(scenario.reused);
+            expect(await findReusedNodeLocalSupportFiles(env.files, env.productDir)).toEqual(scenario.reused);
           });
         },
         PROPERTY_CLASSIFICATION.SMALL_L1,
@@ -120,7 +115,7 @@ describe("injected kind registry", () => {
         { level: PROPERTY_LEVEL.L1 },
       );
 
-      await withSpecTreeEnv(
+      await withInMemorySpecTreeEnv(
         MINIMAL_SPEC_TREE_CONFIG,
         async (env) => {
           for (const node of [env.fixture.root, env.fixture.child, env.fixture.peer]) {

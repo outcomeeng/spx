@@ -6,7 +6,7 @@ import {
   GIT_TEST_ENVIRONMENT_KEYS,
   GIT_TEST_OUTPUT,
   GITHUB_ACTIONS_REPORTER_TRIGGER_KEY,
-} from "@testing/harnesses/git-test-constants";
+} from "@testing/harnesses/git-test-vocabulary";
 
 describe("git command test harness scenario", () => {
   it("strips ambient git and GitHub Actions context while preserving non-git overrides", () => {

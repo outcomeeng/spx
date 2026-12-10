@@ -14,7 +14,8 @@ import { DEFAULT_ESLINT_CONFIG_FILE, ESLINT_LOCAL_BIN_SEGMENTS } from "@/validat
 import { type ValidationWritableStream } from "@/validation/steps/subprocess-output";
 import { EXECUTION_MODES, VALIDATION_SCOPES, type ValidationContext } from "@/validation/types";
 import { LITERAL_TEST_GENERATOR, sampleLiteralTestValue } from "@testing/generators/literal/literal";
-import { withTestEnv, writeOrderedDirectory } from "@testing/harnesses/spec-tree/spec-tree";
+import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { writeOrderedDirectory } from "@testing/harnesses/spec-tree/spec-tree-env";
 import { RecordingSpawnOptionsRunner } from "@testing/harnesses/validation/subprocess";
 
 const RECORDED_ARGUMENTS_FILE = "eslint-args.txt";

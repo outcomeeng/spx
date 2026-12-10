@@ -27,7 +27,8 @@ import {
   runGit,
   runTsxEval,
 } from "@testing/harnesses/git-test-constants";
-import { withTestEnv, writeOrderedDirectory } from "@testing/harnesses/spec-tree/spec-tree";
+import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { writeOrderedDirectory } from "@testing/harnesses/spec-tree/spec-tree-env";
 import { writeValidationProductDeclaration } from "@testing/harnesses/validation/product";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
 

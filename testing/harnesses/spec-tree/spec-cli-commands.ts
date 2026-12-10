@@ -44,7 +44,7 @@ import {
 } from "@testing/generators/spec-tree/spec-tree";
 import { GIT_TEST_CONFIG, GIT_TEST_FLAGS, GIT_TEST_SUBCOMMANDS, runGit } from "@testing/harnesses/git-test-constants";
 import type { PinnedNodeRepository } from "@testing/harnesses/node-status/node-status";
-import type { CurrentSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import type { CurrentSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree-env";
 import { writeTestFileFixture } from "@testing/harnesses/testing/harness";
 import { SIMULATED_EXIT_CODE, SIMULATED_REPORT } from "@testing/harnesses/testing/simulated-report";
 import {

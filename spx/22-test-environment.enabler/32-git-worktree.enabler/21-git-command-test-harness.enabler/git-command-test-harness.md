@@ -33,7 +33,7 @@ The git command constants and the argument comparison map to the values real-git
 
 ## Test.Scenario: git subprocess environment
 
-- explicit-environment:
+- [explicit-environment](tests/git-command-test-harness.scenario.l2.test.ts):
   - Given an environment whose `GIT_DIR` and `GIT_WORK_TREE` name another repository
   - When `runGit` and `readGit` each run a git command in a repository with that environment
   - Then each command acts on the repository it runs in

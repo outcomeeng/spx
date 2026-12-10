@@ -20,10 +20,12 @@ export type FileTreeErrorCode = (typeof FILE_TREE_ERROR_CODE)[keyof typeof FILE_
 
 const ROOT_DIRECTORY = "/";
 
-/** The in-memory file tree, with the write of an empty directory a test needs to build state. */
+/** The in-memory file tree, with the write of an empty directory and the removal of a file a test needs to build state. */
 export interface InMemoryFileTree extends FileTree {
   /** Creates the directory and each missing parent. */
   writeDirectory(path: string): void;
+  /** Removes the file. */
+  removeFile(path: string): void;
 }
 
 function fileTreeError(code: FileTreeErrorCode, operation: string, path: string): NodeJS.ErrnoException {
@@ -81,6 +83,12 @@ export function createInMemoryFileTree(): InMemoryFileTree {
       if (files.has(normalized)) throw fileTreeError(FILE_TREE_ERROR_CODE.NOT_A_DIRECTORY, "mkdir", path);
       addParents(normalized);
       directories.add(normalized);
+    },
+    removeFile(path) {
+      const normalized = posix.normalize(path);
+      if (files.delete(normalized)) return;
+      if (directories.has(normalized)) throw fileTreeError(FILE_TREE_ERROR_CODE.IS_A_DIRECTORY, "unlink", path);
+      throw fileTreeError(FILE_TREE_ERROR_CODE.NOT_FOUND, "unlink", path);
     },
   };
 }

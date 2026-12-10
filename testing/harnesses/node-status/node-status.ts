@@ -83,7 +83,8 @@ import {
   GIT_TEST_FLAGS,
   GIT_TEST_SUBCOMMANDS,
 } from "@testing/harnesses/git-test-constants";
-import { type SpecTreeEnv, withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import type { SpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree-env";
 import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-runner";
 
 const ROOT = SPEC_TREE_CONFIG.ROOT_DIRECTORY;

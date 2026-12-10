@@ -1,6 +1,7 @@
 import { METHODOLOGY_CONFIG_FIELDS } from "@/config/methodology";
 import type { SegmentOrderGovernanceCase } from "@testing/generators/spec-tree/segment-order-governance";
-import { type CurrentSpecTreeEnv, withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import type { CurrentSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree-env";
 import { methodologyTreeConfig } from "@testing/harnesses/spec/context";
 
 /**

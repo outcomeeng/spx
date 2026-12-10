@@ -10,27 +10,27 @@ CAN construct real filesystem fixtures without hand-written directory trees, man
 
 ## Test.Scenario: environment lifecycle
 
-- [temp-dir-callback](tests/temp-dir.scenario.l1.test.ts):
+- [temp-dir-callback](tests/test-environment.scenario.l2.test.ts):
   - Given the temp-directory primitive is invoked with a callback
   - When the callback returns or throws
   - Then a fresh directory under `os.tmpdir()` is created for the callback and removed before the primitive returns, and the callback's result is returned unchanged
-- [config-materialized](tests/lifecycle.scenario.l1.test.ts):
+- [config-materialized](tests/test-environment.scenario.l2.test.ts):
   - Given a test passes a Config and a callback
   - When the environment starts
   - Then a fresh temp directory is created, the config module's default product config file is materialized from the Config, and the callback receives an env object with `productDir` and write helpers
-- [removed-on-return](tests/lifecycle.scenario.l1.test.ts):
+- [removed-on-return](tests/test-environment.scenario.l2.test.ts):
   - Given the callback returns normally
   - When the environment completes
   - Then the temp directory and all its contents are removed before the outer test continues
-- [removed-on-throw](tests/lifecycle.scenario.l1.test.ts):
+- [removed-on-throw](tests/test-environment.scenario.l2.test.ts):
   - Given the callback throws
   - When the environment completes
   - Then the temp directory is removed and the original error is rethrown unchanged
-- [nested-environments](tests/nesting.scenario.l1.test.ts):
+- [nested-environments](tests/test-environment.scenario.l2.test.ts):
   - Given a `withTestEnv` call nested inside another
   - When the inner callback returns
   - Then only the inner temp directory is removed, and the outer environment remains intact for the outer callback
-- [helper-writes](tests/helpers.scenario.l1.test.ts):
+- [helper-writes](tests/test-environment.scenario.l2.test.ts):
   - Given a callback destructures a helper, such as `writeNode`
   - When the helper is invoked
   - Then the corresponding file is written under the temp product directory, and subsequent reads see the change
@@ -42,19 +42,19 @@ CAN construct real filesystem fixtures without hand-written directory trees, man
 
 ## Test.Scenario: environment invariants
 
-- always-removed:
+- [always-removed](tests/test-environment.scenario.l2.test.ts):
   - Given three callbacks, of which one returns at once, one throws at once and one suspends several times before it returns
   - When each runs in its own environment and that environment completes
   - Then none of the three temp directories exists any more
-- independent-environments:
+- [independent-environments](tests/test-environment.scenario.l2.test.ts):
   - Given two callbacks that run in parallel, each writing a file of its own name
   - When both have written
   - Then each has a temp directory of its own, and neither directory holds the other's file
-- generated-tree-on-disk:
+- [generated-tree-on-disk](tests/test-environment.scenario.l2.test.ts):
   - Given one generated tree that holds a node of every kind the generators draw
   - When it is materialized inside a callback
   - Then the spec-tree read operation recognizes every node and resolves each node's spec file to the directory that holds it
-- outside-directory-kept:
+- [outside-directory-kept](tests/test-environment.scenario.l2.test.ts):
   - Given a directory outside `os.tmpdir()` and an environment the primitive created
   - When the primitive is asked to remove each
   - Then it refuses the outside directory, which stays as it was, and removes the environment, whose path lay under `os.tmpdir()`

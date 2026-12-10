@@ -9,7 +9,7 @@ import {
   GIT_TEST_REF,
   GIT_TEST_SUBCOMMANDS,
   gitArgsEqual,
-} from "@testing/harnesses/git-test-constants";
+} from "@testing/harnesses/git-test-vocabulary";
 
 describe("git command test harness mapping", () => {
   it("maps git command vocabulary through source-owned constants", () => {
