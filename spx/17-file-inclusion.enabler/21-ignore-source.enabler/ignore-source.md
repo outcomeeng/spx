@@ -37,4 +37,4 @@ CAN consult the operator's effective scope through one typed surface without re-
 - NEVER: parse `.gitignore`, `.git/info/exclude`, or `core.excludesFile` content directly — spx delegates the ignore-resolution semantics to git plumbing ([review])
 - NEVER: emit tool-specific flag syntax from this enabler — tool-flag production lives in [`spx/17-file-inclusion.enabler/54-tool-adapters.enabler`](spx/17-file-inclusion.enabler/54-tool-adapters.enabler/tool-adapters.md) ([review])
 - NEVER: write to any file in the worktree or the git repository — the reader is read-only ([review])
-- NEVER: use `vi.mock()`, `jest.mock()`, `memfs`, or any filesystem-mocking mechanism — tests construct real git worktrees under temp directories via [`spx/22-test-environment.enabler`](spx/22-test-environment.enabler/test-environment.md) ([review])
+- NEVER: use `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — level-1 tests inject the recording git runner and the in-memory file tree, and a level-2 test builds a real git worktree under a temp directory, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md) ([review])
