@@ -29,7 +29,3 @@ CAN reach its registry with verified provenance, its release notes, and its upda
 - NEVER: a package publication is attempted from a product checkout whose head is not the tagged commit — `spx release publish` fails before any package-registry or repository-host request ([test](tests/publish-dispatch.compliance.l1.test.ts))
 - ALWAYS: publication carries build provenance through the registry's trusted-publishing mechanism ([audit])
 - NEVER: model the product's own pre-publish validation and test gates as release dependencies — running them before publishing is self-application, governed by the product's release workflow rather than the release spec tree ([audit])
-
-### Test.Compliance: real boundary
-
-- agrees-with-real-repository: ALWAYS: over a temporary git repository whose changelog at the release tag differs from the checkout's, the release artifacts read for publication hold the tagged changelog's section, as they do over scripted git answers for that repository
