@@ -41,8 +41,8 @@ CAN consult the operator's effective scope through one typed surface without re-
 ### Test.Scenario: real boundary
 
 - agrees-with-real-git:
-  - Given a git worktree holding a tracked path, an untracked path, a path `.gitignore` matches, a path `.git/info/exclude` matches and a path the global gitignore matches, once as the recording git runner's scripted answers and once as a temporary git worktree
-  - When the reader is constructed over each with no override, with `--no-ignore`, with `--no-ignore-vcs` and with `--ignore-file`
+  - Given a git worktree holding a tracked path, an untracked path, a path `.gitignore` matches, a path `.git/info/exclude` matches, a path the global gitignore matches and an ignore file that matches one further untracked path, once as the recording git runner's scripted answers and once as a temporary git worktree
+  - When the reader is constructed over each with no override, with `--no-ignore`, with `--no-ignore-vcs` and with `--ignore-file` naming that ignore file
   - Then for each of the four, both readers report the same membership for every path
 
 ### Audit: test fixtures

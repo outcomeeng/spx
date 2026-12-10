@@ -22,6 +22,6 @@ CAN publish a rendered result to where consumers watch for it — a local surfac
 ### Test.Scenario: real boundary
 
 - agrees-with-real-file-system:
-  - Given two deliveries for one marker through the local backend, once in the in-memory file tree and once in a temporary directory on the real file system
+  - Given two deliveries for one marker through the local backend, once in the in-memory file system and once in a temporary directory on the real file system
   - When the second delivery completes in each
   - Then each holds one surface for the marker, carrying the second body

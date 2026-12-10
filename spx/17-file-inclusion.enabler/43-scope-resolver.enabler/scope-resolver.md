@@ -36,7 +36,7 @@ CAN obtain a resolved included set, a resolved excluded set, the decision trail 
 - agrees-with-real-worktree:
   - Given a worktree holding a tracked path, a git-ignored path, a path a domain filter excludes and a path inside a submodule, once in the in-memory file tree with the recording git runner and once as a temporary git worktree
   - When the resolver runs over each with a walk root and one explicit path that git ignores
-  - Then both return the same `ScopeResult`
+  - Then both return the same included entries, excluded entries, decision trails and applied overrides, in any order
 
 ### Audit: injected boundaries
 

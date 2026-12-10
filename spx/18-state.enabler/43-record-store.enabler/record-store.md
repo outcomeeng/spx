@@ -32,6 +32,6 @@ CAN append run records, recover the latest complete record, parse a run token fr
 ### Test.Scenario: real boundary
 
 - agrees-with-real-file-system:
-  - Given two records appended to one JSONL run file and a symbolic link planted at the next candidate run path, once in the in-memory file system and once in a temporary directory on the real file system
-  - When the latest record is read and the next run file is created in each
-  - Then both reads return the second record, and neither create writes through the symbolic link
+  - Given two records appended to one JSONL run file, once in the in-memory file system and once in a temporary directory on the real file system, and a symbolic link planted at the next candidate run path in that directory
+  - When the latest record is read from each and the next run file is created in that directory
+  - Then both reads return the second record, and the create writes nothing through the symbolic link

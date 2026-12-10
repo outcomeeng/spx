@@ -53,5 +53,5 @@ CAN read its configuration through a uniform, type-checked API without inline co
 
 ### Audit: test fixtures
 
-- generated-fixtures: ALWAYS: tests for the config module and descriptors generate their fixtures, never hand-write them — level-1 tests write config content to the in-memory file tree, and a level-2 test builds its directory tree and config content through the shared spec-tree harness, per [`spx/16-config.enabler/21-descriptor-registration.adr.md`](21-descriptor-registration.adr.md)
+- generated-fixtures: ALWAYS: tests for the config module and descriptors generate their directory trees and config content, never hand-write them — a level-1 test writes them to the in-memory file tree, and a level-2 test writes them under a temp root, per [`spx/16-config.enabler/21-descriptor-registration.adr.md`](21-descriptor-registration.adr.md)
 - no-module-substitution: NEVER: `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — a level-1 test passes the in-memory file tree to config resolution, and a level-2 test passes a real directory under a temp root as `productDir`, per [`spx/16-config.enabler/21-descriptor-registration.adr.md`](21-descriptor-registration.adr.md)

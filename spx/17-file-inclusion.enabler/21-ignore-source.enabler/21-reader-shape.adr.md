@@ -20,6 +20,7 @@ type IgnoreSourceReaderConfig = {
 buildIgnoreSourceGitLsFilesArgs(
   productDir: string,
   overrides?: Partial<IgnoreSourceOverrides>,
+  deps?: IgnoreSourceDependencies,
 ): readonly string[];
 
 createIgnoreSourceReader(
@@ -58,7 +59,6 @@ Rejected: pure functions `isInIncludedSet(productDir, path)` that shell out per 
 
 ### Audit
 
-- ALWAYS: the override-to-plumbing argument construction is exposed as `buildIgnoreSourceGitLsFilesArgs(productDir: string, overrides?: Partial<IgnoreSourceOverrides>): readonly string[]` and consumed by the reader factory, so mapping evidence can verify the exact git argument protocol without replacing subprocess execution ([audit])
 - ALWAYS: the factory accepts `productDir` per [spx/15-worktree-management.pdr.md](spx/15-worktree-management.pdr.md) and `IgnoreSourceReaderConfig` carrying structured override flags, translating overrides into git plumbing arguments at construction ([audit])
 - ALWAYS: the factory invokes `git ls-files -z` once at construction with the override-derived arguments, plus `git rev-parse --git-common-dir`, `git config --type=path --get core.excludesFile`, and default global-ignore path fallback lookups when `noIgnoreVcs` is active; query methods are pure over the constructed in-memory set ([audit])
 - NEVER: invoke git plumbing for scope determination from any module outside this enabler ([audit])
@@ -70,7 +70,8 @@ Rejected: pure functions `isInIncludedSet(productDir, path)` that shell out per 
 
 ### Audit: injected boundaries
 
-- reader-factory: ALWAYS: the reader is exposed as `createIgnoreSourceReader(productDir: string, config: IgnoreSourceReaderConfig, deps?: IgnoreSourceDependencies): IgnoreSourceReader` — a factory function, not a class and not a method on another module
-- reader-dependencies: ALWAYS: every git command, directory check and environment lookup of the factory goes through `deps`, which defaults to the real git executable, file system and process environment
-- scripted-and-real-reader: ALWAYS: level-1 tests construct the reader with `deps` scripted through the recording git runner, and one level-2 test shows that the scripted reader and a reader over a real git worktree agree, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)
+- reader-factory: ALWAYS: the reader is exposed as `createIgnoreSourceReader(productDir: string, config: IgnoreSourceReaderConfig, deps?: IgnoreSourceDependencies): IgnoreSourceReader` — a synchronous factory function, not a class and not a method on another module
+- argument-builder: ALWAYS: the override-to-plumbing argument construction is exposed as the synchronous `buildIgnoreSourceGitLsFilesArgs(productDir: string, overrides?: Partial<IgnoreSourceOverrides>, deps?: IgnoreSourceDependencies): readonly string[]` and consumed by the reader factory, so mapping evidence can verify the exact git argument protocol
+- reader-dependencies: ALWAYS: every git command, every check that the product directory or an exclude file exists, and every environment lookup of the factory and the argument builder goes through `deps` — a synchronous git runner, a path-existence check and an environment — which defaults to the real git executable, file system and process environment
+- scripted-and-real-reader: ALWAYS: level-1 tests construct the reader with `deps` whose git runner is the recording git runner's synchronous runner, and one level-2 test shows that the scripted reader and a reader over a real git worktree agree, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)
 - no-module-interception: NEVER: replace filesystem or subprocess boundaries through module interception — tests reach them only through the factory's injected `deps`

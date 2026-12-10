@@ -41,5 +41,5 @@ Rejected: static top-level keys baked into the config module (every new concern 
 
 ### Audit: test fixtures
 
-- generated-fixtures: ALWAYS: tests for the config module and every registered descriptor generate their fixtures, never hand-write them — level-1 tests write config content to the in-memory file tree, and a level-2 test builds its directory tree and config content through the shared spec-tree harness, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)
-- no-module-substitution: NEVER: `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — a level-1 test passes the in-memory file tree to config resolution, and a level-2 test builds real fixtures through the shared harness under temp directories, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)
+- generated-fixtures: ALWAYS: tests for the config module and every registered descriptor generate their directory trees and config content, never hand-write them — a level-1 test writes them to the in-memory file tree, and a level-2 test writes them under a temp root, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)
+- no-module-substitution: NEVER: `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — a level-1 test passes the in-memory file tree to config resolution, and a level-2 test passes a real directory under a temp root, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)

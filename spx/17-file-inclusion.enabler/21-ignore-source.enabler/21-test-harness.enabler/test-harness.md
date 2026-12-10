@@ -1,8 +1,8 @@
 # Ignore Source Test Harness
 
 PROVIDES generator-sampled ignore-source fixtures — reader config builders, git-worktree path samples, ignore patterns, file content samples, submodule paths, bogus git directories, and property limits
-SO THAT the ignore-source enabler's L1 scenario, property, mapping, and compliance tests
-CAN build real git-worktree reader inputs without hardcoded path, pattern, or content literals
+SO THAT the ignore-source enabler's tests
+CAN build reader inputs — scripted git answers at level 1 and a real git worktree at level 2 — without hardcoded path, pattern, or content literals
 
 ## Assertions
 

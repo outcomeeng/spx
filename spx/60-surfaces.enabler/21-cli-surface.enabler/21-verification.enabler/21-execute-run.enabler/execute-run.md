@@ -20,6 +20,6 @@ CAN have spx run a verification over selected product paths and read the resulti
 ### Test.Scenario: real boundary
 
 - agrees-with-built-cli:
-  - Given a product with one passing test file, once in the in-memory file tree with the recording process runner and once as a temporary git repository that the built CLI runs in
+  - Given a product with one passing test file, once through a controlled streaming runner with the in-memory file system and the recording git runner, and once as a temporary git repository that the built CLI runs in
   - When `spx verification test run` runs over each from a subdirectory
   - Then both report one structured result whose terminal status is `passed`, and both exit zero
