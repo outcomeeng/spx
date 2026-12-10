@@ -33,13 +33,6 @@ CAN catch unformatted files before they reach the repository, with one verdict r
 - ALWAYS: the tracked dprint dependency is exact-pinned and every formatter plugin carries a sha256 checksum, so clean installs resolve an integrity-verified formatter set ([audit])
 - ALWAYS: when the product directory has no `dprint.jsonc`, `spx validation format` skips and exits 0 — a product with no formatting config has no contract to enforce, so no personal global dprint config decides the verdict ([test](tests/formatting.compliance.l1.test.ts))
 
-### Test.Scenario: participating files
+### Audit: participating files
 
-- extensions-reported:
-  - Given a product with one unformatted file of each extension `.ts`, `.tsx`, `.js`, `.json`, `.jsonc`, `.md`, `.toml`, `.yaml`, and `.yml`
-  - When `spx validation format` runs
-  - Then it exits non-zero, and its output names all nine files
-- excluded-paths-unreported:
-  - Given a product whose only unformatted files are `pnpm-lock.yaml`, one file directly in `testing/fixtures/`, and one in a directory below it
-  - When `spx validation format` runs
-  - Then no problem is reported, and it exits 0
+- formatted-files: ALWAYS: this repository's `dprint.jsonc` includes every file whose extension is `.ts`, `.tsx`, `.js`, `.json`, `.jsonc`, `.md`, `.toml`, `.yaml`, or `.yml`, except `pnpm-lock.yaml` and each file below `testing/fixtures/`; a missing extension or exclusion fails
