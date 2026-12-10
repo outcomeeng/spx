@@ -15,4 +15,7 @@ CAN build real git-worktree reader inputs without hardcoded path, pattern, or co
 
 - ALWAYS: every path, ignore pattern, file content, submodule path, and bogus git directory fixture comes from `testing/generators/git-worktree/` through the harness ([audit])
 - ALWAYS: reader config construction stays structured as `IgnoreSourceReaderConfig`, never free-form git argument arrays ([audit])
-- NEVER: use `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — level-1 tests inject the recording git runner and the in-memory file tree, and a level-2 test builds a real git worktree under a temp directory, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md) ([audit])
+
+### Audit: test fixtures
+
+- no-module-substitution: NEVER: use `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — level-1 tests inject the recording git runner and the in-memory file tree, and a level-2 test builds a real git worktree under a temp directory, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)

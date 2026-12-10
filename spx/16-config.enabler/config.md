@@ -40,11 +40,9 @@ CAN read its configuration through a uniform, type-checked API without inline co
 - ALWAYS: resolution reads exactly one recognized config file from the supplied `productDir`; parent directories, nested directories, and unrecognized same-directory files are not resolution inputs ([test](tests/resolution-scope.compliance.l1.test.ts))
 - ALWAYS: config file format probing, raw parsing, and serialization are owned by `src/config/`; downstream modules consume config-file and section APIs instead of importing format parsers, per [`spx/16-config.enabler/21-config-file-formats.adr.md`](21-config-file-formats.adr.md) ([audit])
 - ALWAYS: each descriptor's validator receives only its own section from the config file — validators cannot read other descriptors' values or the raw file content ([test](tests/validation-isolation.compliance.l1.test.ts))
-- ALWAYS: tests for the config module and descriptors generate their fixtures, never hand-write them — level-1 tests write config content to the in-memory file tree, and a level-2 test builds its directory tree and config content through the shared spec-tree harness, per [`spx/16-config.enabler/21-descriptor-registration.adr.md`](21-descriptor-registration.adr.md) ([audit])
 - ALWAYS: the `validation` and `testing` config sections are registered as separate domain descriptors; repeated structural shapes such as path include/exclude filters are imported from shared config primitives and exposed under each domain's own section, not parsed by commands, per [`spx/16-config.enabler/21-descriptor-registration.adr.md`](21-descriptor-registration.adr.md) ([audit])
 - ALWAYS: config-module evidence for composition, defaults application, validation, and rejection exercises generated test-scoped descriptors, so no production descriptor's field rules decide those results; production-descriptor evidence is confined to the type-completeness mapping over the complete production registry, per [`spx/22-test-environment.enabler/21-callback-scoped-environment.adr.md`](spx/22-test-environment.enabler/21-callback-scoped-environment.adr.md) ([audit])
 - NEVER: return a partial or untyped config when any descriptor's validator rejects its section — the load either returns a fully-typed `Config` or an error ([test](tests/typed-or-error.compliance.l1.test.ts))
-- NEVER: `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — a level-1 test passes the in-memory file tree to config resolution, and a level-2 test passes a real directory under a temp root as `productDir`, per [`spx/16-config.enabler/21-descriptor-registration.adr.md`](21-descriptor-registration.adr.md) ([audit])
 
 ### Test.Scenario: real boundary
 
@@ -52,3 +50,8 @@ CAN read its configuration through a uniform, type-checked API without inline co
   - Given one product config file that overrides a subset of sections, once in the in-memory file tree and once in a temporary directory on the real file system
   - When the config loads from each
   - Then both yield the same typed `Config`
+
+### Audit: test fixtures
+
+- generated-fixtures: ALWAYS: tests for the config module and descriptors generate their fixtures, never hand-write them — level-1 tests write config content to the in-memory file tree, and a level-2 test builds its directory tree and config content through the shared spec-tree harness, per [`spx/16-config.enabler/21-descriptor-registration.adr.md`](21-descriptor-registration.adr.md)
+- no-module-substitution: NEVER: `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — a level-1 test passes the in-memory file tree to config resolution, and a level-2 test passes a real directory under a temp root as `productDir`, per [`spx/16-config.enabler/21-descriptor-registration.adr.md`](21-descriptor-registration.adr.md)

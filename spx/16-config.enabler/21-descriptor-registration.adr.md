@@ -32,11 +32,14 @@ Rejected: static top-level keys baked into the config module (every new concern 
 - ALWAYS: descriptor-section digest inputs use canonical descriptor JSON — recursively sorted object keys, preserved array order, `JSON.stringify` primitive semantics, no insignificant whitespace, and UTF-8 bytes ([audit])
 - ALWAYS: descriptor validators reject non-JSON-representable values before digest computation — `undefined`, `NaN`, `Infinity`, functions, symbols, and any other value outside JSON primitives, arrays, and objects ([audit])
 - ALWAYS: `resolveConfig(productDir: string)` accepts `productDir` as its first parameter — callers pass in the resolved product directory per [spx/15-worktree-management.pdr.md](spx/15-worktree-management.pdr.md) ([audit])
-- ALWAYS: tests for the config module and every registered descriptor generate their fixtures, never hand-write them — level-1 tests write config content to the in-memory file tree, and a level-2 test builds its directory tree and config content through the shared spec-tree harness, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md) ([audit])
 - NEVER: parse raw `spx.config.*` content or reference config-file keys anywhere outside `src/config/` and descriptor modules ([audit])
 - NEVER: import one descriptor from another descriptor — descriptors are isolated by design ([audit])
 - NEVER: put domain policy defaults in shared config primitives — primitives validate reusable structure; descriptors own meaning and defaults ([audit])
 - NEVER: accept a `--config` flag, walk parent directories searching for config files, or overlay multiple config sources — resolution reads the product-directory config file and defaults only ([audit])
 - NEVER: return a partial or untyped config when any descriptor's validator rejects its section ([audit])
-- NEVER: `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — a level-1 test passes the in-memory file tree to config resolution, and a level-2 test builds real fixtures through the shared harness under temp directories, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md) ([audit])
 - NEVER: hardcode configurable vocabulary (suffixes, rule identifiers, path literals) anywhere except inside descriptor declarations, and NEVER declare kind names in a descriptor section — kind vocabulary is owned by the spec-tree library's `KIND_REGISTRY` per [spx/23-spec-tree.enabler/21-kind-registry.adr.md](spx/23-spec-tree.enabler/21-kind-registry.adr.md) ([audit])
+
+### Audit: test fixtures
+
+- generated-fixtures: ALWAYS: tests for the config module and every registered descriptor generate their fixtures, never hand-write them — level-1 tests write config content to the in-memory file tree, and a level-2 test builds its directory tree and config content through the shared spec-tree harness, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)
+- no-module-substitution: NEVER: `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — a level-1 test passes the in-memory file tree to config resolution, and a level-2 test builds real fixtures through the shared harness under temp directories, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)

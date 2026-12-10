@@ -14,4 +14,7 @@ CAN assemble layered scope decisions over real git worktrees without hardcoded p
 
 - ALWAYS: every path, ignore pattern, and file-content fixture comes from `testing/generators/` through the harness, never from hardcoded literals in tests ([audit])
 - ALWAYS: fixture writing goes through the git-worktree env, which owns temp-directory lifecycle, git initialization, and `GIT_*` isolation ([audit])
-- NEVER: use `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — level-1 tests inject the recording git runner and the in-memory file tree, and a level-2 test builds a real git worktree under a temp directory, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md) ([audit])
+
+### Audit: test fixtures
+
+- no-module-substitution: NEVER: use `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — level-1 tests inject the recording git runner and the in-memory file tree, and a level-2 test builds a real git worktree under a temp directory, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)

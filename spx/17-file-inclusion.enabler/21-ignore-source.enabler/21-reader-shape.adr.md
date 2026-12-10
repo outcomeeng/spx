@@ -58,16 +58,19 @@ Rejected: pure functions `isInIncludedSet(productDir, path)` that shell out per 
 
 ### Audit
 
-- ALWAYS: the reader is exposed as `createIgnoreSourceReader(productDir: string, config: IgnoreSourceReaderConfig, deps?: IgnoreSourceDependencies): IgnoreSourceReader` — a factory function, not a class and not a method on another module ([audit])
-- ALWAYS: every git command, directory check and environment lookup of the factory goes through `deps`, which defaults to the real git executable, file system and process environment ([audit])
 - ALWAYS: the override-to-plumbing argument construction is exposed as `buildIgnoreSourceGitLsFilesArgs(productDir: string, overrides?: Partial<IgnoreSourceOverrides>): readonly string[]` and consumed by the reader factory, so mapping evidence can verify the exact git argument protocol without replacing subprocess execution ([audit])
 - ALWAYS: the factory accepts `productDir` per [spx/15-worktree-management.pdr.md](spx/15-worktree-management.pdr.md) and `IgnoreSourceReaderConfig` carrying structured override flags, translating overrides into git plumbing arguments at construction ([audit])
 - ALWAYS: the factory invokes `git ls-files -z` once at construction with the override-derived arguments, plus `git rev-parse --git-common-dir`, `git config --type=path --get core.excludesFile`, and default global-ignore path fallback lookups when `noIgnoreVcs` is active; query methods are pure over the constructed in-memory set ([audit])
-- ALWAYS: level-1 tests construct the reader with `deps` scripted through the recording git runner, and one level-2 test shows that the scripted reader and a reader over a real git worktree agree, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md) ([audit])
 - NEVER: invoke git plumbing for scope determination from any module outside this enabler ([audit])
 - NEVER: parse `.gitignore`, `.git/info/exclude`, or `core.excludesFile` content directly — git plumbing is the sole ignore-resolution authority ([audit])
 - NEVER: call `resolveConfig` or any config-resolution function inside the factory — overrides arrive as pre-structured `IgnoreSourceReaderConfig` from the caller ([audit])
 - NEVER: expose tool-specific flag generation from this enabler — that surface lives in `spx/17-file-inclusion.enabler/54-tool-adapters.enabler/` ([audit])
 - NEVER: write to any file in the worktree or the git repository — the reader is read-only ([audit])
 - NEVER: accept override flag names other than ripgrep's `noIgnore`, `noIgnoreVcs`, and `ignoreFile` — the override vocabulary is fixed by [spx/17-file-inclusion.enabler/11-ignore-defaults.pdr.md](spx/17-file-inclusion.enabler/11-ignore-defaults.pdr.md) ([audit])
-- NEVER: replace filesystem or subprocess boundaries through module interception — tests reach them only through the factory's injected `deps` ([audit])
+
+### Audit: injected boundaries
+
+- reader-factory: ALWAYS: the reader is exposed as `createIgnoreSourceReader(productDir: string, config: IgnoreSourceReaderConfig, deps?: IgnoreSourceDependencies): IgnoreSourceReader` — a factory function, not a class and not a method on another module
+- reader-dependencies: ALWAYS: every git command, directory check and environment lookup of the factory goes through `deps`, which defaults to the real git executable, file system and process environment
+- scripted-and-real-reader: ALWAYS: level-1 tests construct the reader with `deps` scripted through the recording git runner, and one level-2 test shows that the scripted reader and a reader over a real git worktree agree, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)
+- no-module-interception: NEVER: replace filesystem or subprocess boundaries through module interception — tests reach them only through the factory's injected `deps`
