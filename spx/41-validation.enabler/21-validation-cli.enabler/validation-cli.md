@@ -39,4 +39,7 @@ CAN trust that well-formed subcommands reach the correct stage and that malforme
 - ALWAYS: reject invalid `--kind` values before literal detection, emit the sanitized kind to stderr, and exit non-zero ([test](tests/dispatch.compliance.l2.test.ts))
 - NEVER: invoke a stage handler during dispatch failure ([test](tests/dispatch.compliance.l2.test.ts))
 - NEVER: invoke a stage handler when Commander rejects an unknown option ([test](tests/dispatch.compliance.l2.test.ts))
-- NEVER: use `vi.mock()`, `jest.mock()`, or any filesystem-mocking mechanism in tests under this enabler ([audit])
+
+### Audit: test boundaries
+
+- no-module-substitution: NEVER: `vi.mock()`, `jest.mock()`, or any mechanism that replaces a module, the file system included, in a test under this enabler — a level-1 test injects its stage handlers and in-memory collaborators, and the one level-2 test runs against the real ones, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)

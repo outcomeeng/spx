@@ -4,7 +4,7 @@ id: 01a2034e-dbcc-7098-ad39-1afa421f0787
 
 # Property Test Harness
 
-PROVIDES a fast-check property runner that takes an arbitrary, a property callback, and a classification, owning the run count, seed selection, the per-run timeout that fast-check enforces for asynchronous predicates, and the whole-run envelope a caller passes as the test-level timeout
+PROVIDES a fast-check property runner that takes an arbitrary, a property callback, and a classification, owning the run count, seed selection, and the per-run timeout that fast-check enforces for asynchronous predicates
 SO THAT property tests across the spec tree
 CAN assert invariants over generated inputs without declaring test-owned run counts, seeds, or timeouts, and can replay a failing run deterministically
 
@@ -55,15 +55,6 @@ A classification's execution level selects its own positive per-run timeout, whi
 | l2   | `l2`  | the `l2` per-run timeout |
 | l3   | `l3`  | the `l3` per-run timeout |
 
-## Test.Mapping: [run-envelope](tests/property-harness.mapping.l1.test.ts)
-
-A classification's whole-run envelope, which the harness exports for a caller to pass as the test-level timeout, is its run count times its per-run timeout, plus the harness-owned margin; an omitted size selects the envelope of the standard size.
-
-| Case         | Classification      | Whole-run envelope                                                        |
-| ------------ | ------------------- | ------------------------------------------------------------------------- |
-| sized        | a size and a level  | that size's run count times that level's per-run timeout, plus the margin |
-| omitted-size | a level and no size | the envelope of the standard size at that level                           |
-
 ## Test.Property: seeds
 
 - [seed-resolution-total](tests/property-harness.property.l1.test.ts): seed resolution is total: for any environment, the resolved seed is the parsed `SPX_PROPERTY_SEED` when it holds a valid integer, and a freshly drawn seed otherwise
@@ -76,5 +67,6 @@ A classification's whole-run envelope, which the harness exports for a caller to
 ## Audit: harness ownership
 
 - no-test-owned-policy: NEVER: a property test that uses the harness declares its own run count, seed, or timeout — the harness owns them
+- test-timeout-kept: NEVER: the harness exports a test-level timeout, or a property test passes one — the test timeout of `testing/vitest-policy.ts` bounds every property run, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)
 - composes-on-fast-check: NEVER: the harness reimplements case generation or shrinking — it composes on fast-check
 - generators-own-domains: ALWAYS: the property-harness evidence generators own seed, invalid-environment, shrinking, and sampler-probe input domains, leaving linked assertion files to own only predicates and observations

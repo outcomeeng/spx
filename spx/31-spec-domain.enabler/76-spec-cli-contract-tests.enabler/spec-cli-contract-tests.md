@@ -4,7 +4,7 @@ malleability: spec
 
 # Spec CLI Contract Tests
 
-PROVIDES local process-level contract tests for `spx spec` command routing, flags, errors, and package-script invocation
+PROVIDES local contract tests, in process at level 1 and through the packaged executable at level 2, for `spx spec` command routing, flags, errors, and package-script invocation
 SO THAT developers and release automation verifying the `spx spec` executable
 CAN prove the user-facing CLI entry point routes the spec-domain commands hermetically
 
@@ -27,8 +27,6 @@ CAN prove the user-facing CLI entry point routes the spec-domain commands hermet
 
 ### Compliance
 
-- ALWAYS: contract tests invoke the packaged executable without network access or remote services ([test](tests/spec-cli-contract.compliance.l2.test.ts))
-- NEVER: contract tests share mutable state with the invoking agent outside the temp product directory ([test](tests/spec-cli-contract.compliance.l2.test.ts))
 - NEVER: command handlers write to product configuration files such as `spx.config.toml`, `spx.config.json`, `spx.config.yaml`, `package.json`, `pyproject.toml`, or `tsconfig.json` ([test](tests/spec-cli-contract.compliance.l2.test.ts))
 - ALWAYS: a rejected target makes `spx spec context list` and `show` write a stderr diagnostic naming the failure kind and the rejected operand, and every canonical match when the target is ambiguous ([test](tests/context-failure.compliance.l2.test.ts))
 - ALWAYS: a product root holding no recognized product spec, whatever else the root holds, makes `spx spec context list` and `show` write a stderr diagnostic naming the failure kind and the product root ([test](tests/context-failure.compliance.l2.test.ts))
@@ -37,3 +35,15 @@ CAN prove the user-facing CLI entry point routes the spec-domain commands hermet
 - ALWAYS: malformed source makes `spx spec context list` and `show` write a stderr diagnostic naming the failure kind and the source path ([test](tests/context-failure.compliance.l2.test.ts))
 - ALWAYS: a methodology failure makes `spx spec context list` and `show` write a stderr diagnostic naming the failure kind and the methodology version as `MAJOR.MINOR` or the missing methodology resource ([test](tests/context-failure.compliance.l2.test.ts))
 - ALWAYS: a rejected target, a product root without a recognized product spec, a missing selected document, an unresolved citation, malformed source, or a methodology failure makes `spx spec context list` and `show` exit non-zero with empty stdout ([test](tests/context-failure.compliance.l2.test.ts))
+
+### Test.Scenario: process isolation
+
+- hermetic-executable:
+  - Given a temp product directory and a guard that records every outbound network attempt and denies every write outside that directory
+  - When the packaged executable runs `spx spec status --format json` under the guard, and a probe under the same guard attempts one outbound request and one write outside the directory
+  - Then the executable exits zero with no attempt recorded, and the probe exits non-zero with its request recorded and no file written outside the directory
+
+### Audit: contract tests
+
+- hermetic-contract-tests: ALWAYS: every level-2 contract test invokes the packaged executable, and no contract test reaches the network or a remote service
+- isolated-state: NEVER: a contract test shares mutable state with the invoking agent outside the temp product directory
