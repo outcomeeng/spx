@@ -38,11 +38,11 @@ CAN carry human-readable notes that describe and group the release's changes
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-file-system:
+- [agrees-with-real-file-system](tests/release-notes.scenario.l2.test.ts):
   - Given one release whose staged notes follow the Keep a Changelog structure, once in memory and once in a temporary product directory
   - When release-notes generation runs over each with one controlled agent
   - Then both hold the same changelog
-- real-symlink-unpromoted:
+- [real-symlink-unpromoted](tests/release-notes.scenario.l2.test.ts):
   - Given a temporary product directory whose changelog path is a symbolic link to a file outside that directory
   - When release-notes generation runs
   - Then it fails, and the linked file does not change

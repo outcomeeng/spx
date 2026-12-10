@@ -37,11 +37,11 @@ CAN reflect the released version's behavior and product release-version referenc
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-file-system:
+- [agrees-with-real-file-system](tests/documentation-sync.scenario.l2.test.ts):
   - Given two configured documents that name the previous release version, once in memory and once in a temporary product directory
   - When `spx release docs sync` runs over each with one controlled agent
   - Then both hold the same updated documents
-- real-symlink-unpromoted:
+- [real-symlink-unpromoted](tests/documentation-sync.scenario.l2.test.ts):
   - Given a temporary product directory in which a configured document is a symbolic link to a file outside that directory
   - When `spx release docs sync` runs
   - Then it fails, and neither the linked file nor any configured document changes

@@ -81,6 +81,8 @@ const LEVEL_1_IN_MEMORY_NODES = [
   "spx/25-outcomeeng.enabler/31-methodology-plugin.enabler",
   "spx/26-release.enabler",
   "spx/26-release.enabler/21-release-data.enabler",
+  "spx/26-release.enabler/32-documentation-sync.enabler",
+  "spx/26-release.enabler/32-release-notes.enabler",
   "spx/26-release.enabler/43-publish-dispatch.enabler",
   "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler",
   "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler",

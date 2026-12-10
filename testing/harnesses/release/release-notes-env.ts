@@ -1,6 +1,5 @@
-import { rename, rm, writeFile } from "node:fs/promises";
-
-import { canonicalizeExistingPath, createReleaseNotesFilesystem } from "@/commands/release";
+import type { ReleaseFiles } from "@/commands/release/release-files";
+import { canonicalizeExistingPath, createReleaseNotesFilesystem } from "@/commands/release/release-notes-filesystem";
 import {
   type ArtifactPromoter,
   type ArtifactReader,
@@ -11,11 +10,9 @@ import {
   ReleaseNotesError,
 } from "@/domains/release/release-notes";
 import type { AtomicWriteFileSystem } from "@/lib/atomic-file-write";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
+import { releaseFiles } from "@testing/harnesses/release/in-memory-files";
 
-const TEMP_DIR_PREFIX = "spx-release-notes-";
-export const RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE = "dir";
-export const RELEASE_NOTES_FILE_SYMLINK_TYPE = "file";
+export const RELEASE_NOTES_TEMP_DIR_PREFIX = "spx-release-notes-";
 export const RELEASE_NOTES_OUTSIDE_TEMP_DIR_PREFIX = "spx-release-notes-outside-";
 
 interface ReleaseNotesEnvOptions {
@@ -28,69 +25,56 @@ interface ReleaseNotesEnvOptions {
   readonly beforeStageArtifactRead?: (path: string) => Promise<void>;
 }
 
-/** A real temp working tree plus the production filesystem reader for release-notes composition tests. */
+/** A product working tree with the production staging, promotion and read-back boundaries over it. */
 export interface ReleaseNotesEnv {
   /** The product working tree the changelog is resolved and written within. */
   readonly workingDirectory: string;
-  /** The injected read-back dependency: a real filesystem reader over the working tree. */
+  /** The injected read-back dependency over the working tree. */
   readonly readArtifact: ArtifactReader;
-  /** The injected staging dependency: a real temp path the agent writes before promotion. */
+  /** The injected staging dependency: a path outside the working tree the agent writes before promotion. */
   readonly createArtifactStage: ArtifactStager;
-  /** The injected promotion dependency: a real filesystem final-path writer. */
+  /** The injected promotion dependency: the writer of the final path. */
   readonly promoteArtifact: ArtifactPromoter;
-  /** The injected canonicalizer: a real filesystem `realpath` boundary over the temp tree. */
+  /** The injected canonicalizer over the working tree. */
   readonly canonicalizePath: PathCanonicalizer;
-  /** The injected symlink detector: a real filesystem `lstat` boundary over the temp tree. */
+  /** The injected symlink detector over the working tree. */
   readonly isSymbolicLink: PathSymlinkDetector;
-  /** The injected file detector: a real filesystem `lstat` boundary over the temp tree. */
+  /** The injected file detector over the working tree. */
   readonly isFile: PathFileDetector;
 }
 
-/**
- * Provisions a real temp working tree and real filesystem staging, promotion, and
- * artifact-reader boundaries, runs the callback against them, and removes the
- * directory afterward. The read-back is exercised against real files the agent
- * double wrote and the promoter wrote.
- */
+/** The environment over the working tree, whose boundaries perform their file operations through `files`. */
+export async function createReleaseNotesEnv(
+  files: ReleaseFiles,
+  workingDirectory: string,
+  options: ReleaseNotesEnvOptions = {},
+): Promise<ReleaseNotesEnv> {
+  const canonicalWorkingDirectory = await canonicalizeExistingPath(workingDirectory, files);
+  if (canonicalWorkingDirectory === undefined) {
+    throw new ReleaseNotesError(
+      `Release-notes working directory cannot be canonicalized: ${workingDirectory}`,
+    );
+  }
+  return { workingDirectory: canonicalWorkingDirectory, ...createReleaseNotesFilesystem({ ...options, files }) };
+}
+
+/** Runs the callback over a fresh in-memory working tree and removes the tree afterward. */
 export async function withReleaseNotesEnv(
   callback: (env: ReleaseNotesEnv) => Promise<void>,
   options: ReleaseNotesEnvOptions = {},
 ): Promise<void> {
-  await withTempDir(TEMP_DIR_PREFIX, async (workingDirectory) => {
-    const canonicalWorkingDirectory = await canonicalizeExistingPath(workingDirectory);
-    if (canonicalWorkingDirectory === undefined) {
-      throw new ReleaseNotesError(
-        `Release-notes working directory cannot be canonicalized: ${workingDirectory}`,
-      );
-    }
-    const filesystem = createReleaseNotesFilesystem({
-      atomicWriteFileSystem: options.atomicWriteFileSystem,
-      beforeArtifactRead: options.beforeArtifactRead,
-      beforeDirectoryCreate: options.beforeDirectoryCreate,
-      beforeArtifactPromotionOpen: options.beforeArtifactPromotionOpen,
-      beforeArtifactPromotion: options.beforeArtifactPromotion,
-      beforeFinalArtifactWrite: options.beforeFinalArtifactWrite,
-      beforeStageArtifactRead: options.beforeStageArtifactRead,
-    });
-    await callback({
-      workingDirectory: canonicalWorkingDirectory,
-      readArtifact: filesystem.readArtifact,
-      createArtifactStage: filesystem.createArtifactStage,
-      promoteArtifact: filesystem.promoteArtifact,
-      canonicalizePath: filesystem.canonicalizePath,
-      isSymbolicLink: filesystem.isSymbolicLink,
-      isFile: filesystem.isFile,
-    });
+  await releaseFiles.withDirectory(RELEASE_NOTES_TEMP_DIR_PREFIX, async (workingDirectory) => {
+    await callback(await createReleaseNotesEnv(releaseFiles, workingDirectory, options));
   });
 }
 
 export function partialWriteFailureAtomicFileSystem(): AtomicWriteFileSystem {
   return {
     writeFile: async (path, data) => {
-      await writeFile(path, data.slice(0, Math.floor(data.length / 2)));
+      await releaseFiles.writeText(path, data.slice(0, Math.floor(data.length / 2)));
       throw new Error("Injected failure after partial temporary artifact write");
     },
-    rename,
-    rm: (path, options) => rm(path, options),
+    rename: (from, to) => releaseFiles.rename(from, to),
+    rm: (path) => releaseFiles.remove(path),
   };
 }
