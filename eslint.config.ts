@@ -62,6 +62,8 @@ const LEVEL_1_IN_MEMORY_NODES = [
   "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler",
   "spx/13-cli.enabler/21-spawn-fixture-harness.enabler",
   "spx/15-agent-run-journal.enabler",
+  "spx/33-harness-environment.enabler",
+  "spx/33-harness-environment.enabler/32-agent-config.enabler",
   "spx/34-verification.enabler/21-verification-context.enabler",
   "spx/34-verification.enabler/21-verification-input.enabler",
   "spx/34-verification.enabler/32-verify.enabler",

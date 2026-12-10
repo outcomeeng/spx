@@ -21,7 +21,7 @@ CAN use exact configured local projections without manual setup drift or user-sc
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-file-system:
+- [agrees-with-real-file-system](tests/agent-config.scenario.l2.test.ts):
   - Given one resolved config and native Claude Code and Codex files that hold unowned content, once in memory and once in a temporary product directory
   - When reconciliation runs twice over each
   - Then both hold the same native files, unowned content included, and the second run changes no byte of either
