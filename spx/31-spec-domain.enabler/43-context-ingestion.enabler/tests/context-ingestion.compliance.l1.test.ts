@@ -1,4 +1,3 @@
-import { chmod, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -32,25 +31,32 @@ import {
   specContextAbsentDecisionPath,
   specContextUnknownTarget,
 } from "@testing/generators/spec-tree/context-target";
-import { fixtureNodePath } from "@testing/harnesses/spec-tree/spec-cli-commands";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { fixtureNodePath } from "@testing/harnesses/spec-tree/fixture-nodes";
 import {
   contextShowEntries,
   METHODOLOGY_FIXTURE_IDENTITY,
   methodologyDeclaredConfig,
   methodologyTreeConfig,
   runSpecDescriptor,
-  withProductlessContextTreeEnv,
-  withRichContextEnv,
   writeMethodologyTree,
 } from "@testing/harnesses/spec/context";
+import {
+  withInMemoryContextEnv,
+  withInMemoryProductlessContextTreeEnv,
+  withInMemoryRichContextEnv,
+} from "@testing/harnesses/spec/in-memory-context";
 
 describe("spec context ingestion writes nothing to standard output after a failure", () => {
   it("writes no list or show output when one requested target fails to resolve, and the complete output when every target resolves", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       const unknown = specContextUnknownTarget(env.fixture);
       for (const command of [SPEC_CONTEXT_COMMAND_PATH.LIST, SPEC_CONTEXT_COMMAND_PATH.SHOW]) {
-        const failed = await runSpecDescriptor({ productDir: env.productDir }, ...command, paths.targetId, unknown);
+        const failed = await runSpecDescriptor(
+          { productDir: env.productDir, collaborators: env.collaborators },
+          ...command,
+          paths.targetId,
+          unknown,
+        );
         expect(failed.stdout, command.join(" ")).toHaveLength(0);
         expect(failed.exitCode, command.join(" ")).toBe(1);
         expect(failed.stderr).toContain(
@@ -59,7 +65,11 @@ describe("spec context ingestion writes nothing to standard output after a failu
         expect(failed.stderr).toContain(unknown);
         // The same command over the resolvable target alone writes its output,
         // so the empty stream above is the failure's doing.
-        const resolved = await runSpecDescriptor({ productDir: env.productDir }, ...command, paths.targetId);
+        const resolved = await runSpecDescriptor(
+          { productDir: env.productDir, collaborators: env.collaborators },
+          ...command,
+          paths.targetId,
+        );
         expect(resolved.exitCode, resolved.stderr).toBeUndefined();
         expect(resolved.stdout).toContain(paths.targetSpecPath);
       }
@@ -67,21 +77,22 @@ describe("spec context ingestion writes nothing to standard output after a failu
   });
 
   it("returns a failure and no projection when the product root holds no recognized product spec", async () => {
-    await withProductlessContextTreeEnv(methodologyDeclaredConfig(), async (env, paths) => {
-      await expect(contextShowEntries({ targets: [paths.nodeTargetPath], cwd: env.productDir })).rejects.toThrow(
-        SPEC_CONTEXT_MISSING_PRODUCT_SPEC_ERROR,
-      );
+    await withInMemoryProductlessContextTreeEnv(methodologyDeclaredConfig(), async (env, paths) => {
+      await expect(contextShowEntries({ ...env.collaborators, targets: [paths.nodeTargetPath], cwd: env.productDir }))
+        .rejects.toThrow(
+          SPEC_CONTEXT_MISSING_PRODUCT_SPEC_ERROR,
+        );
     });
   });
 
   it("writes no show output when a selected document's source is not strict UTF-8", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      await writeFile(
-        join(env.productDir, paths.higherIndexSiblingSpecPath),
-        Buffer.from(sampleGeneratedValue(arbitrarySpecContextInvalidUtf8Bytes())),
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      await env.writeBytes(
+        paths.higherIndexSiblingSpecPath,
+        Uint8Array.from(sampleGeneratedValue(arbitrarySpecContextInvalidUtf8Bytes())),
       );
       const run = await runSpecDescriptor(
-        { productDir: env.productDir },
+        { productDir: env.productDir, collaborators: env.collaborators },
         ...SPEC_CONTEXT_COMMAND_PATH.SHOW,
         paths.targetId,
       );
@@ -92,34 +103,28 @@ describe("spec context ingestion writes nothing to standard output after a failu
   });
 
   it("writes no show output when a selected document cannot be read", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      // Removing every permission bit makes the read fail on POSIX non-root
-      // runners; restored afterwards so temp-directory cleanup stays quiet.
-      await chmod(join(env.productDir, paths.rootSpecPath), 0o000);
-      try {
-        const run = await runSpecDescriptor(
-          { productDir: env.productDir },
-          ...SPEC_CONTEXT_COMMAND_PATH.SHOW,
-          paths.targetId,
-        );
-        expect(run.stdout).toHaveLength(0);
-        expect(run.exitCode).toBe(1);
-        expect(run.stderr).toContain(paths.rootSpecPath);
-      } finally {
-        await chmod(join(env.productDir, paths.rootSpecPath), 0o644);
-      }
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      env.makeUnreadable(paths.rootSpecPath);
+      const run = await runSpecDescriptor(
+        { productDir: env.productDir, collaborators: env.collaborators },
+        ...SPEC_CONTEXT_COMMAND_PATH.SHOW,
+        paths.targetId,
+      );
+      expect(run.stdout).toHaveLength(0);
+      expect(run.exitCode).toBe(1);
+      expect(run.stderr).toContain(paths.rootSpecPath);
     });
   });
 
   it("writes no show output when a selected document cites a decision no tracked path satisfies", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       const missing = specContextAbsentDecisionPath(env.fixture, paths.targetId);
       await env.writeRaw(
         paths.targetSpecPath,
         `${paths.sourceText[paths.targetSpecPath]}\nGoverned by [absent](${missing}).\n`,
       );
       const run = await runSpecDescriptor(
-        { productDir: env.productDir },
+        { productDir: env.productDir, collaborators: env.collaborators },
         ...SPEC_CONTEXT_COMMAND_PATH.SHOW,
         paths.targetId,
       );
@@ -132,11 +137,15 @@ describe("spec context ingestion writes nothing to standard output after a failu
 
   it("writes no list or show output when the methodology declaration is malformed, naming the field", async () => {
     for (const invalid of generatedInvalidMethodologyConfigs()) {
-      await withSpecTreeEnv({ ...methodologyDeclaredConfig(), ...invalid.config }, async (env) => {
+      await withInMemoryContextEnv({ ...methodologyDeclaredConfig(), ...invalid.config }, async (env) => {
         await env.materialize();
         const target = join(SPEC_TREE_CONFIG.ROOT_DIRECTORY, fixtureNodePath(env.fixture.root));
         for (const command of [SPEC_CONTEXT_COMMAND_PATH.LIST, SPEC_CONTEXT_COMMAND_PATH.SHOW]) {
-          const run = await runSpecDescriptor({ productDir: env.productDir }, ...command, target);
+          const run = await runSpecDescriptor(
+            { productDir: env.productDir, collaborators: env.collaborators },
+            ...command,
+            target,
+          );
           expect(run.stdout, `${invalid.field} ${command.join(" ")}`).toHaveLength(0);
           expect(run.exitCode, invalid.field).toBe(1);
           expect(run.stderr, invalid.field).toContain(invalid.field);
@@ -148,7 +157,7 @@ describe("spec context ingestion writes nothing to standard output after a failu
   it("writes no list or show output when the declared methodology line is one no spec-tree read accepts, naming the declared version", async () => {
     const declared = sampleGeneratedValue(arbitraryUnreadableMethodologyVersion());
     for (const field of [METHODOLOGY_CONFIG_FIELDS.VERSION, METHODOLOGY_CONFIG_FIELDS.MIGRATING_FROM]) {
-      await withSpecTreeEnv(
+      await withInMemoryContextEnv(
         methodologyTreeConfig({
           [METHODOLOGY_CONFIG_FIELDS.VERSION]: METHODOLOGY_FIXTURE_IDENTITY.text,
           [field]: declared.text,
@@ -157,7 +166,11 @@ describe("spec context ingestion writes nothing to standard output after a failu
           await env.materialize();
           const target = join(SPEC_TREE_CONFIG.ROOT_DIRECTORY, fixtureNodePath(env.fixture.root));
           for (const command of [SPEC_CONTEXT_COMMAND_PATH.LIST, SPEC_CONTEXT_COMMAND_PATH.SHOW]) {
-            const run = await runSpecDescriptor({ productDir: env.productDir }, ...command, target);
+            const run = await runSpecDescriptor(
+              { productDir: env.productDir, collaborators: env.collaborators },
+              ...command,
+              target,
+            );
             expect(run.stdout, `${field} ${command.join(" ")}`).toHaveLength(0);
             expect(run.exitCode, field).toBe(1);
             expect(run.stderr, field).toContain(declared.text);
@@ -172,21 +185,28 @@ describe("spec context ingestion writes nothing to standard output after a failu
   // a refactor of this command's config path can neither drop the
   // legacy-placement rejection nor start failing on unrelated config content.
   it("writes no list or show output when the methodology declaration sits in the retired harness placement", async () => {
-    await withSpecTreeEnv({ ...methodologyDeclaredConfig(), ...generatedHarnessMethodologyConfig() }, async (env) => {
-      await env.materialize();
-      const target = join(SPEC_TREE_CONFIG.ROOT_DIRECTORY, fixtureNodePath(env.fixture.root));
-      for (const command of [SPEC_CONTEXT_COMMAND_PATH.LIST, SPEC_CONTEXT_COMMAND_PATH.SHOW]) {
-        const run = await runSpecDescriptor({ productDir: env.productDir }, ...command, target);
-        expect(run.stdout, command.join(" ")).toHaveLength(0);
-        expect(run.exitCode).toBe(1);
-        expect(run.stderr).toContain(`${HARNESS_ENVIRONMENT_SECTION}.${METHODOLOGY_SECTION}`);
-      }
-    });
+    await withInMemoryContextEnv(
+      { ...methodologyDeclaredConfig(), ...generatedHarnessMethodologyConfig() },
+      async (env) => {
+        await env.materialize();
+        const target = join(SPEC_TREE_CONFIG.ROOT_DIRECTORY, fixtureNodePath(env.fixture.root));
+        for (const command of [SPEC_CONTEXT_COMMAND_PATH.LIST, SPEC_CONTEXT_COMMAND_PATH.SHOW]) {
+          const run = await runSpecDescriptor(
+            { productDir: env.productDir, collaborators: env.collaborators },
+            ...command,
+            target,
+          );
+          expect(run.stdout, command.join(" ")).toHaveLength(0);
+          expect(run.exitCode).toBe(1);
+          expect(run.stderr).toContain(`${HARNESS_ENVIRONMENT_SECTION}.${METHODOLOGY_SECTION}`);
+        }
+      },
+    );
   });
 
   it("writes the complete list output when only unrelated harness config is defective", async () => {
     const { section, version } = generatedMethodologyIdentity(arbitraryFixtureAuthoredLine());
-    await withSpecTreeEnv({
+    await withInMemoryContextEnv({
       ...methodologyDeclaredConfig(),
       [METHODOLOGY_SECTION]: section,
       [HARNESS_ENVIRONMENT_SECTION]: {
@@ -195,7 +215,11 @@ describe("spec context ingestion writes nothing to standard output after a failu
     }, async (env) => {
       await env.materialize();
       const target = (await env.readFilesystemSnapshot()).allNodes[0].id;
-      const run = await runSpecDescriptor({ productDir: env.productDir }, ...SPEC_CONTEXT_COMMAND_PATH.LIST, target);
+      const run = await runSpecDescriptor(
+        { productDir: env.productDir, collaborators: env.collaborators },
+        ...SPEC_CONTEXT_COMMAND_PATH.LIST,
+        target,
+      );
       expect(run.exitCode, run.stderr).toBeUndefined();
       expect(run.stdout).toContain(version.line);
     });
@@ -209,13 +233,17 @@ describe("spec context ingestion writes nothing to standard output after a failu
         candidate.line !== METHODOLOGY_FIXTURE_IDENTITY.line
       ),
     );
-    await withSpecTreeEnv(
+    await withInMemoryContextEnv(
       methodologyTreeConfig({ [METHODOLOGY_CONFIG_FIELDS.VERSION]: declared.text }),
       async (env) => {
         await env.materialize();
         const fixture = await writeMethodologyTree(env);
         const target = (await env.readFilesystemSnapshot()).allNodes[0].id;
-        const context = { productDir: env.productDir, methodologyTreeRoot: fixture.treeRoot };
+        const context = {
+          productDir: env.productDir,
+          collaborators: env.collaborators,
+          methodologyTreeRoot: fixture.treeRoot,
+        };
         const run = await runSpecDescriptor(
           context,
           ...SPEC_CONTEXT_COMMAND_PATH.SHOW,

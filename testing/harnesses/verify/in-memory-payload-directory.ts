@@ -36,7 +36,7 @@ export async function withInMemoryPayloadDirectoryRepository<T>(
   const headCommit = repository.commit({ [layout.filePath]: HEAD_COMMIT_MESSAGE }, HEAD_COMMIT_MESSAGE);
   repository.setBranch(layout.headBranch, headCommit);
   repository.detachHead(baseCommit);
-  const linkedPaths = createLinkedPaths(fs);
+  const linkedPaths = createLinkedPaths((path) => fs.lstat(path));
   return callback({
     ...createPayloadDirectoryRepository({
       productDir,

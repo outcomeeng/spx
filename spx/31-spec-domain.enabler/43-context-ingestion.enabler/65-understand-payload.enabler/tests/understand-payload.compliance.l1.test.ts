@@ -1,18 +1,14 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
-import { join, posix } from "node:path";
+import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import { METHODOLOGY_CONFIG_FIELDS } from "@/config/methodology";
 import {
   formatMethodologyVersionName,
-  FOUNDATION_MANIFEST_FIELDS,
   FOUNDATION_MANIFEST_RELATIVE_PATH,
-  FOUNDATION_SKILL_DIR_PLACEHOLDERS,
-  METHODOLOGY_CODING_AGENTS,
   SOURCE_RECORD_RELATIVE_PATH,
 } from "@/lib/methodology";
-import { compareSpecContextOrdinal, SPEC_CONTEXT_ENTRY_TYPE } from "@/lib/spec-tree";
+import { SPEC_CONTEXT_ENTRY_TYPE } from "@/lib/spec-tree";
 import * as fc from "fast-check";
 
 import { generatedMethodologyIdentity, generatedMigratingMethodology } from "@testing/generators/config/descriptors";
@@ -26,21 +22,15 @@ import {
 import { arbitraryFixtureAuthoredLine, arbitraryMethodologyVersion } from "@testing/generators/methodology/tree";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { sampleSpecTreeTestValue, SPEC_TREE_TEST_GENERATOR } from "@testing/generators/spec-tree/spec-tree";
-import { PRODUCT_ROOT } from "@testing/harnesses/constants";
-import {
-  shippedFoundationCoreBody,
-  shippedMethodologyVersion,
-  shippedTreeRelativeDir,
-} from "@testing/harnesses/methodology/shipped-tree";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { listFilePaths } from "@testing/harnesses/file-tree-walk";
 import {
   contextShowEntries,
   contextShowFailure,
   documentAt,
   methodologyTreeConfig,
-  withRichContextEnv,
   writeMethodologyTree,
 } from "@testing/harnesses/spec/context";
+import { withInMemoryContextEnv, withInMemoryRichContextEnv } from "@testing/harnesses/spec/in-memory-context";
 
 describe("spec context understand payload provider match", () => {
   it("fails naming both declarations when the recorded provides selects another line, fails naming the migration source when no range holds it or the record declares none, and serves the tree when both agree, the provides in either accepted form", async () => {
@@ -57,7 +47,7 @@ describe("spec context understand payload provider match", () => {
         candidate.line !== declared.line
       ),
     );
-    await withSpecTreeEnv(methodologyTreeConfig(migrating), async (env) => {
+    await withInMemoryContextEnv(methodologyTreeConfig(migrating), async (env) => {
       await env.materialize();
       const snapshot = await env.readFilesystemSnapshot();
       const target = snapshot.allNodes[0];
@@ -67,6 +57,7 @@ describe("spec context understand payload provider match", () => {
         sourceRecord: generatedSourceRecordProviding(other.text),
       });
       const mismatch = await contextShowFailure({
+        ...env.collaborators,
         targets: [target.id],
         cwd: env.productDir,
         methodology: true,
@@ -81,6 +72,7 @@ describe("spec context understand payload provider match", () => {
         sourceRecord: generatedSourceRecordProviding(version, excluding),
       });
       const outside = await contextShowFailure({
+        ...env.collaborators,
         targets: [target.id],
         cwd: env.productDir,
         methodology: true,
@@ -94,6 +86,7 @@ describe("spec context understand payload provider match", () => {
         sourceRecord: generatedSourceRecordProviding(version),
       });
       const unverifiable = await contextShowFailure({
+        ...env.collaborators,
         targets: [target.id],
         cwd: env.productDir,
         methodology: true,
@@ -106,6 +99,7 @@ describe("spec context understand payload provider match", () => {
         sourceRecord: generatedSourceRecordProviding(version, supportsRangeContaining(migratingFrom)),
       });
       const entries = await contextShowEntries({
+        ...env.collaborators,
         targets: [target.id],
         cwd: env.productDir,
         methodology: true,
@@ -121,6 +115,7 @@ describe("spec context understand payload provider match", () => {
         sourceRecord: generatedSourceRecordProviding(declared.line, supportsRangeContaining(migratingFrom)),
       });
       const servedAcrossForms = await contextShowEntries({
+        ...env.collaborators,
         targets: [target.id],
         cwd: env.productDir,
         methodology: true,
@@ -137,7 +132,7 @@ describe("spec context understand payload provider match", () => {
 describe("spec context understand payload sourcing", () => {
   it("serves the manifest-named core and keeps the manifest, source record, and catalog resources out of show", async () => {
     const identity = generatedMethodologyIdentity(arbitraryFixtureAuthoredLine());
-    await withSpecTreeEnv(methodologyTreeConfig(identity.section), async (env) => {
+    await withInMemoryContextEnv(methodologyTreeConfig(identity.section), async (env) => {
       await env.materialize();
       // The tree carries the source record, so the absence below is the
       // projection leaving it out rather than the file never existing.
@@ -148,6 +143,7 @@ describe("spec context understand payload sourcing", () => {
       });
       const snapshot = await env.readFilesystemSnapshot();
       const served = await contextShowEntries({
+        ...env.collaborators,
         targets: [snapshot.allNodes[0].id],
         cwd: env.productDir,
         methodology: true,
@@ -169,11 +165,12 @@ describe("spec context understand payload sourcing", () => {
 
   it("resolves every core-relative catalog resource against the framed bundle path to the shipped resource", async () => {
     const identity = generatedMethodologyIdentity(arbitraryFixtureAuthoredLine());
-    await withSpecTreeEnv(methodologyTreeConfig(identity.section), async (env) => {
+    await withInMemoryContextEnv(methodologyTreeConfig(identity.section), async (env) => {
       await env.materialize();
       const fixture = await writeMethodologyTree(env, { version: identity.version });
       const snapshot = await env.readFilesystemSnapshot();
       const served = await contextShowEntries({
+        ...env.collaborators,
         targets: [snapshot.allNodes[0].id],
         cwd: env.productDir,
         methodology: true,
@@ -185,53 +182,21 @@ describe("spec context understand payload sourcing", () => {
       expect(framedPath.endsWith(fixture.corePath)).toBe(true);
       const bundlePath = framedPath.slice(0, framedPath.length - fixture.corePath.length);
       for (const catalogPath of fixture.catalogPaths) {
-        expect(await readFile(join(fixture.packageRoot, bundlePath, catalogPath)), catalogPath).toEqual(
-          Buffer.from(fixture.catalogTexts[catalogPath]),
+        expect(await env.files.readText(join(fixture.packageRoot, bundlePath, catalogPath)), catalogPath).toBe(
+          fixture.catalogTexts[catalogPath],
         );
       }
     });
-  });
-
-  it("delivers a shipped core whose every named reference addresses a shipped resource and which carries no skill-directory placeholder", async () => {
-    const { line } = await shippedMethodologyVersion();
-    for (const codingAgent of METHODOLOGY_CODING_AGENTS) {
-      const body = await shippedFoundationCoreBody(line, codingAgent);
-      for (const placeholder of FOUNDATION_SKILL_DIR_PLACEHOLDERS) {
-        expect(body.includes(placeholder), `${codingAgent} ${placeholder}`).toBe(false);
-      }
-      // Every reference resolves against the package root the framed core path
-      // is relative to: the bundle address names the shipped tree, and the
-      // reference path follows the skill directory the placeholders stood for.
-      const addressPrefix = shippedTreeRelativeDir(line, codingAgent).replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-      const { REFERENCES, TEMPLATES } = FOUNDATION_MANIFEST_FIELDS;
-      const referenceAddress = new RegExp(
-        String.raw`${addressPrefix}/[A-Za-z0-9._/-]+/${REFERENCES}/[A-Za-z0-9._-]+\.md`,
-        "g",
-      );
-      const templateAddress = new RegExp(String.raw`${addressPrefix}/[A-Za-z0-9._/-]+/${TEMPLATES}`, "g");
-      const templateRoots = [...new Set(body.match(templateAddress) ?? [])];
-      expect(templateRoots.length, codingAgent).toBeGreaterThan(0);
-      for (const templateRoot of templateRoots) {
-        expect((await readdir(join(PRODUCT_ROOT, ...templateRoot.split(posix.sep)))).length, templateRoot)
-          .toBeGreaterThan(0);
-      }
-      const named = [...new Set(body.match(referenceAddress) ?? [])];
-      expect(named.length, codingAgent).toBeGreaterThan(0);
-      for (const reference of named) {
-        expect((await readFile(join(PRODUCT_ROOT, ...reference.split(posix.sep)))).length, reference).toBeGreaterThan(
-          0,
-        );
-      }
-    }
   });
 
   it("persists no context state between show invocations and projects each invocation from the tracked and shipped content present when it runs", async () => {
     const [firstCore, laterCore] = sampleGeneratedValue(
       fc.tuple(arbitraryMarkdownBody(), arbitraryMarkdownBody()).filter(([first, later]) => first !== later),
     );
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       const fixture = await writeMethodologyTree(env, { coreText: firstCore });
       const options = {
+        ...env.collaborators,
         targets: [paths.targetId],
         cwd: env.productDir,
         methodology: true,
@@ -239,15 +204,15 @@ describe("spec context understand payload sourcing", () => {
       };
       // The shipped tree stands under the product directory, so one listing
       // covers every location an invocation could leave state in.
-      const before = (await readdir(env.productDir, { recursive: true })).sort(compareSpecContextOrdinal);
+      const before = await listFilePaths(env.files, env.productDir);
       const first = await contextShowEntries(options);
-      expect((await readdir(env.productDir, { recursive: true })).sort(compareSpecContextOrdinal)).toEqual(before);
+      expect(await listFilePaths(env.files, env.productDir)).toEqual(before);
       expect(first[0]).toMatchObject({ path: methodologyFoundationDocumentPath(fixture), content: firstCore });
       // A later invocation over changed shipped and tracked content projects
       // the content as it stands, so nothing the first run produced survives
       // into the second.
       const marker = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
-      await writeFile(join(fixture.treeDir, fixture.corePath), laterCore);
+      await env.files.writeText(join(fixture.treeDir, fixture.corePath), laterCore);
       await env.writeRaw(paths.targetSpecPath, `${paths.sourceText[paths.targetSpecPath]}\n${marker}\n`);
       const later = await contextShowEntries(options);
       expect(later[0]).toMatchObject({ path: methodologyFoundationDocumentPath(fixture), content: laterCore });

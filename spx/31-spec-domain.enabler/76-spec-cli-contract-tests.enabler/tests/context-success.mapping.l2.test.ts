@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { SPEC_CONTEXT_COMMAND_PATH } from "@/interfaces/cli/spec";
-import { runSpecCli, withRichContextEnv } from "@testing/harnesses/spec/context";
+import { runSpecCli } from "@testing/harnesses/spec/built-cli";
+import { withRichContextEnv } from "@testing/harnesses/spec/real-context";
 
 describe("spx spec context exit status through the packaged executable", () => {
   it("maps a valid list or show projection to exit status zero with output", async () => {

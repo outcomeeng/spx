@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -12,38 +11,37 @@ import {
   readNodeStatus,
 } from "@/lib/node-status";
 import { SPEC_TREE_NODE_STATE } from "@/lib/spec-tree";
-import { TEST_PATH_VERDICT, testingRunsDir } from "@/test/run-state";
-import { MINIMAL_SPEC_TREE_CONFIG } from "@testing/generators/config/config";
+import { TEST_PATH_VERDICT } from "@/test/run-state";
 import { NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
-import { currentMethodologyConfig } from "@testing/harnesses/node-status/node-status";
-import { withRealPinnedNodeRepository } from "@testing/harnesses/node-status/node-status-boundary";
+import { currentMethodologyConfig, withPinnedNodeRepository } from "@testing/harnesses/node-status/node-status";
+import { fixtureNodePath } from "@testing/harnesses/spec-tree/fixture-nodes";
 import {
   addNodeTestFile,
   changeNodeEvidenceContent,
-  fixtureNodePath,
+  holdsTestingRuns,
   readRecordedStatusFile,
   readRecordedStatusState,
   recordedEvidenceResolverFor,
   recordTestingRun,
   recordTestingRunReporting,
   uniformOutcomeResolverFor,
+  withStatusTree,
 } from "@testing/harnesses/spec-tree/spec-cli-commands";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import { SIMULATED_REPORT } from "@testing/harnesses/testing/simulated-report";
 import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 describe("spx spec status --update recorded-evidence mapping", () => {
   it("maps an uncovered reference to not-run and executes no verification", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       const rootTestFile = await addNodeTestFile(env, rootPath);
 
-      await statusCommand({ cwd: env.productDir, update: true, resolveOutcomeFor: recordedEvidenceResolverFor });
+      await statusCommand({ ...target, update: true, resolveOutcomeFor: recordedEvidenceResolverFor(tree) });
 
-      expect(existsSync(testingRunsDir(env.productDir))).toBe(false);
+      expect(await holdsTestingRuns(tree)).toBe(false);
       expect((await readRecordedStatusFile(env, rootPath))?.verification.test?.[rootTestFile]).toBe(
         NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN,
       );
@@ -51,16 +49,16 @@ describe("spx spec status --update recorded-evidence mapping", () => {
   });
 
   it("maps fresh covered passing evidence to passed without executing another run", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       const rootTestFile = await addNodeTestFile(env, rootPath);
       const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
 
-      await recordTestingRun(env.productDir, runner);
+      await recordTestingRun(tree, runner);
       const callCount = runner.calls.length;
 
-      await statusCommand({ cwd: env.productDir, update: true, resolveOutcomeFor: recordedEvidenceResolverFor });
+      await statusCommand({ ...target, update: true, resolveOutcomeFor: recordedEvidenceResolverFor(tree) });
 
       expect(runner.calls).toHaveLength(callCount);
       expect((await readRecordedStatusFile(env, rootPath))?.verification.test?.[rootTestFile]).toBe(
@@ -71,8 +69,8 @@ describe("spx spec status --update recorded-evidence mapping", () => {
   });
 
   it("maps fresh covered failing evidence to failed without executing another run", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       const rootTestFile = await addNodeTestFile(env, rootPath);
       const runner = createRecordingCommandRunner({
@@ -80,10 +78,10 @@ describe("spx spec status --update recorded-evidence mapping", () => {
         exitCode: sampleDispatchValue(TEST_DISPATCH_GENERATOR.nonZeroExitCode()),
       });
 
-      await recordTestingRun(env.productDir, runner);
+      await recordTestingRun(tree, runner);
       const callCount = runner.calls.length;
 
-      await statusCommand({ cwd: env.productDir, update: true, resolveOutcomeFor: recordedEvidenceResolverFor });
+      await statusCommand({ ...target, update: true, resolveOutcomeFor: recordedEvidenceResolverFor(tree) });
 
       expect(runner.calls).toHaveLength(callCount);
       expect((await readRecordedStatusFile(env, rootPath))?.verification.test?.[rootTestFile]).toBe(
@@ -95,20 +93,20 @@ describe("spx spec status --update recorded-evidence mapping", () => {
   for (const committed of Object.values(NODE_STATUS_EVIDENCE_OUTCOME)) {
     for (const staleVerdict of Object.values(TEST_PATH_VERDICT)) {
       it(`keeps a committed ${committed} outcome of a covered reference whose stale recorded run reported ${staleVerdict}`, async () => {
-        await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-          await env.materialize();
+        await withStatusTree(async (tree) => {
+          const { env, target } = tree;
           const rootPath = fixtureNodePath(env.fixture.root);
           const rootTestFile = await addNodeTestFile(env, rootPath);
 
           await statusCommand({
-            cwd: env.productDir,
+            ...target,
             update: true,
             resolveOutcomeFor: uniformOutcomeResolverFor(committed),
           });
-          await recordTestingRunReporting(env.productDir, rootTestFile, staleVerdict);
+          await recordTestingRunReporting(tree, rootTestFile, staleVerdict);
           await changeNodeEvidenceContent(env, rootTestFile);
 
-          await statusCommand({ cwd: env.productDir, update: true, resolveOutcomeFor: recordedEvidenceResolverFor });
+          await statusCommand({ ...target, update: true, resolveOutcomeFor: recordedEvidenceResolverFor(tree) });
 
           expect((await readRecordedStatusFile(env, rootPath))?.verification.test?.[rootTestFile]).toBe(committed);
         });
@@ -121,7 +119,7 @@ describe("spx spec status --update recorded-evidence mapping", () => {
     const committedVerdict = sampleGeneratedValue(
       NODE_STATUS_TEST_GENERATOR.contradictingEvidenceOutcome(NODE_STATUS_EVIDENCE_OUTCOME.PASSED),
     );
-    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
       const [testPath = ""] = repository.testPaths;
       const [testKey = ""] = repository.testKeys;
       const committedEntry = {
@@ -133,17 +131,17 @@ describe("spx spec status --update recorded-evidence mapping", () => {
       // The recorded run that covers the reference passed, and the test file then
       // changes, so that run's evidence is stale.
       const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
-      await recordTestingRun(repository.env.productDir, runner);
+      await recordTestingRun(repository, runner);
       await changeNodeEvidenceContent(repository.env, testPath);
 
       await statusCommand({
         cwd: repository.env.productDir,
-        gitDependencies: repository.git,
+        ...repository.target,
         update: true,
-        resolveOutcomeFor: recordedEvidenceResolverFor,
+        resolveOutcomeFor: recordedEvidenceResolverFor(repository),
       });
 
-      const written = readNodeStatus(join(repository.env.productDir, repository.nodePath));
+      const written = readNodeStatus(join(repository.env.productDir, repository.nodePath), repository.env.files);
       expect(written?.shape).toBe(NODE_STATUS_CLAIM_SHAPE.CURRENT);
       if (written?.shape !== NODE_STATUS_CLAIM_SHAPE.CURRENT) return;
       expect(written.claim[NODE_STATUS_CLAIM_FIELD.VERIFICATION][NODE_STATUS_CLAIM_SECTION.TEST]?.[testKey]).toEqual(
@@ -153,16 +151,16 @@ describe("spx spec status --update recorded-evidence mapping", () => {
   });
 
   it("folds covered references and maps only uncovered references to not-run", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       const coveredTestFile = await addNodeTestFile(env, rootPath);
       const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
 
-      await recordTestingRun(env.productDir, runner);
+      await recordTestingRun(tree, runner);
       const uncoveredTestFile = await addNodeTestFile(env, rootPath, 1);
 
-      await statusCommand({ cwd: env.productDir, update: true, resolveOutcomeFor: recordedEvidenceResolverFor });
+      await statusCommand({ ...target, update: true, resolveOutcomeFor: recordedEvidenceResolverFor(tree) });
 
       const recorded = await readRecordedStatusFile(env, rootPath);
       expect(recorded?.verification.test?.[coveredTestFile]).toBe(NODE_STATUS_EVIDENCE_OUTCOME.PASSED);
@@ -172,8 +170,8 @@ describe("spx spec status --update recorded-evidence mapping", () => {
   });
 
   it("maps each covered reference to its own file's verdict when one run covers a failing and a passing file", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       const failingTestFile = await addNodeTestFile(env, rootPath);
       const passingTestFile = await addNodeTestFile(env, rootPath, 1);
@@ -186,9 +184,9 @@ describe("spx spec status --update recorded-evidence mapping", () => {
         ]),
       });
 
-      await recordTestingRun(env.productDir, runner);
+      await recordTestingRun(tree, runner);
 
-      await statusCommand({ cwd: env.productDir, update: true, resolveOutcomeFor: recordedEvidenceResolverFor });
+      await statusCommand({ ...target, update: true, resolveOutcomeFor: recordedEvidenceResolverFor(tree) });
 
       const recorded = await readRecordedStatusFile(env, rootPath);
       expect(recorded?.verification.test?.[failingTestFile]).toBe(NODE_STATUS_EVIDENCE_OUTCOME.FAILED);
@@ -197,8 +195,8 @@ describe("spx spec status --update recorded-evidence mapping", () => {
   });
 
   it("maps a covered reference whose own recorded verdict is not-run to not-run beside a passing covered file", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       const unreportedTestFile = await addNodeTestFile(env, rootPath);
       const passingTestFile = await addNodeTestFile(env, rootPath, 1);
@@ -209,9 +207,9 @@ describe("spx spec status --update recorded-evidence mapping", () => {
         reportedStatuses: new Map([[passingTestFile, TEST_PATH_VERDICT.PASSED]]),
       });
 
-      await recordTestingRun(env.productDir, runner);
+      await recordTestingRun(tree, runner);
 
-      await statusCommand({ cwd: env.productDir, update: true, resolveOutcomeFor: recordedEvidenceResolverFor });
+      await statusCommand({ ...target, update: true, resolveOutcomeFor: recordedEvidenceResolverFor(tree) });
 
       const recorded = await readRecordedStatusFile(env, rootPath);
       expect(recorded?.verification.test?.[unreportedTestFile]).toBe(NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN);

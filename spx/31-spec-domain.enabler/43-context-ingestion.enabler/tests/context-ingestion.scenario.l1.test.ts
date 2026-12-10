@@ -22,7 +22,6 @@ import {
   rootedSpecPath,
   specLessNodeDirectories,
 } from "@testing/generators/spec-tree/rich-context";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import {
   allManifestPaths,
   contextListJson,
@@ -41,10 +40,12 @@ import {
   parseContextManifest,
   referencePaths,
   runSpecDescriptor,
-  trackSpecTreeInGit,
-  withEmptyContextTreeEnv,
-  withRichContextEnv,
 } from "@testing/harnesses/spec/context";
+import {
+  withInMemoryContextEnv,
+  withInMemoryEmptyContextTreeEnv,
+  withInMemoryRichContextEnv,
+} from "@testing/harnesses/spec/in-memory-context";
 
 /** Orders two segment lists numerically segment by segment; a list that extends another follows it. */
 function compareSegments(left: readonly number[], right: readonly number[]): number {
@@ -58,8 +59,10 @@ function compareSegments(left: readonly number[], right: readonly number[]): num
 
 describe("spec context list and show", () => {
   it("emits the versioned structural manifest from list and framed entries without manifest fields from show", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      const manifest = parseContextManifest(await contextListJson({ targets: [paths.targetId], cwd: env.productDir }));
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const manifest = parseContextManifest(
+        await contextListJson({ ...env.collaborators, targets: [paths.targetId], cwd: env.productDir }),
+      );
       // The manifest document carries exactly the declared top-level fields,
       // and each entry exactly its path, mode, per-target selections, and —
       // on a decision reached only by citation — the documents citing it.
@@ -84,7 +87,7 @@ describe("spec context list and show", () => {
         selections: [{ target: rootedSpecPath(paths.targetId), reason: SPEC_CONTEXT_SELECTION_REASON.TARGET }],
       });
 
-      const shownJson = await contextShowJson({ targets: [paths.targetId], cwd: env.productDir });
+      const shownJson = await contextShowJson({ ...env.collaborators, targets: [paths.targetId], cwd: env.productDir });
       const shown = JSON.parse(shownJson) as Record<string, unknown>;
       expect(Object.keys(shown)).toEqual([SPEC_CONTEXT_ENTRIES_KEY]);
       // Every shown entry carries only its framing fields: no mode, selection,
@@ -98,7 +101,7 @@ describe("spec context list and show", () => {
             : { type: entry.type, path: entry.path },
         );
       }
-      const text = await contextShowText({ targets: [paths.targetId], cwd: env.productDir });
+      const text = await contextShowText({ ...env.collaborators, targets: [paths.targetId], cwd: env.productDir });
       expect(text.startsWith(`<${SPEC_CONTEXT_FRAME.DOCUMENT}`)).toBe(true);
       expect(text).not.toContain(`${SPEC_CONTEXT_TEXT_LABEL.SCHEMA_VERSION}:`);
       expect(entries[0]?.path).toBe(paths.productPath);
@@ -106,8 +109,8 @@ describe("spec context list and show", () => {
   });
 
   it("supplies the complete product spec and a depth-bounded Product Tree map when show has no target", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      const entries = await contextShowEntries({ targets: [], cwd: env.productDir });
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const entries = await contextShowEntries({ ...env.collaborators, targets: [], cwd: env.productDir });
       // The product spec is the one Full document; every node at depths one and
       // two and every decision at depths zero through two is a Digest. Targetless
       // discovery follows no citation, so the decisions selected documents cite
@@ -157,14 +160,16 @@ describe("spec context list and show", () => {
       // The bound stops below the target: a node one level deeper is absent
       // here while a targeted projection of its parent still carries it.
       expect(entryPaths(entries)).not.toContain(paths.deepDescendantSpecPath);
-      expect(entryPaths(await contextShowEntries({ targets: [paths.targetId], cwd: env.productDir })))
+      expect(
+        entryPaths(await contextShowEntries({ ...env.collaborators, targets: [paths.targetId], cwd: env.productDir })),
+      )
         .toContain(paths.deepDescendantSpecPath);
     });
   });
 
   it("fails with empty stdout and a non-zero exit when show has no target over a product root holding no product spec", async () => {
-    await withEmptyContextTreeEnv(methodologyDeclaredConfig(), async (env) => {
-      const context = { productDir: env.productDir };
+    await withInMemoryEmptyContextTreeEnv(methodologyDeclaredConfig(), async (env) => {
+      const context = { productDir: env.productDir, collaborators: env.collaborators };
       for (const extra of [[], [SPEC_DOMAIN_CLI.JSON_OPTION]]) {
         const run = await runSpecDescriptor(context, ...SPEC_CONTEXT_COMMAND_PATH.SHOW, ...extra);
         expect(run.stdout).toHaveLength(0);
@@ -175,8 +180,12 @@ describe("spec context list and show", () => {
   });
 
   it("supplies Full target and ancestor context, Digest sibling and child awareness, decisions, and path references for a targeted show", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      const entries = await contextShowEntries({ targets: [paths.targetId], cwd: env.productDir });
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const entries = await contextShowEntries({
+        ...env.collaborators,
+        targets: [paths.targetId],
+        cwd: env.productDir,
+      });
       for (
         const full of [
           paths.productPath,
@@ -221,37 +230,50 @@ describe("spec context list and show", () => {
         new Set([paths.citedDecisionPath, paths.transitiveCitedDecisionPath, paths.peerDecisionPath]),
       );
       expect(appended.indexOf(paths.citedDecisionPath)).toBeLessThan(appended.indexOf(paths.peerDecisionPath));
-      const rootEntries = await contextShowEntries({ targets: [paths.rootDirectory], cwd: env.productDir });
+      const rootEntries = await contextShowEntries({
+        ...env.collaborators,
+        targets: [paths.rootDirectory],
+        cwd: env.productDir,
+      });
       expect(documentAt(rootEntries, paths.targetSpecPath)?.content).toBe(paths.openingText[paths.targetSpecPath]);
     });
   });
 
   it("selects the same targetless and targeted show entries when tracked node directories without spec files join the tree", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      await trackSpecTreeInGit(env);
-      const targetless = await contextShowEntries({ targets: [], cwd: env.productDir });
-      const targeted = await contextShowEntries({ targets: [paths.targetId], cwd: env.productDir });
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      await env.trackSpecTree();
+      const targetless = await contextShowEntries({ ...env.collaborators, targets: [], cwd: env.productDir });
+      const targeted = await contextShowEntries({
+        ...env.collaborators,
+        targets: [paths.targetId],
+        cwd: env.productDir,
+      });
       const specLess = specLessNodeDirectories(env.fixture, paths);
       for (const [path, text] of Object.entries(specLess.files)) await env.writeRaw(path, text);
-      await trackSpecTreeInGit(env);
+      await env.trackSpecTree();
       // The snapshot walks each directory as a node, so the projection meets
       // a top-level sibling, a depth-two sibling, and an immediate child of
       // the target that each name a spec file no tracked path holds.
       expect((await env.readFilesystemSnapshot()).allNodes.map((node) => node.id)).toEqual(
         expect.arrayContaining([...specLess.nodeIds]),
       );
-      expect(await contextShowEntries({ targets: [], cwd: env.productDir })).toEqual(targetless);
-      expect(await contextShowEntries({ targets: [paths.targetId], cwd: env.productDir })).toEqual(targeted);
+      expect(await contextShowEntries({ ...env.collaborators, targets: [], cwd: env.productDir })).toEqual(targetless);
+      expect(await contextShowEntries({ ...env.collaborators, targets: [paths.targetId], cwd: env.productDir }))
+        .toEqual(targeted);
     });
   });
 
   it("carries the manifest schema version and the snapshot-derived bootstrap flag", async () => {
-    await withSpecTreeEnv(methodologyDeclaredConfig(), async (env) => {
+    await withInMemoryContextEnv(methodologyDeclaredConfig(), async (env) => {
       await env.materialize();
       const snapshot = await env.readFilesystemSnapshot();
       const target = snapshot.allNodes[0];
       expect(snapshot.allNodes.length).toBeGreaterThan(0);
-      const manifest = await contextListManifest({ targets: [rootedSpecPath(target.id)], cwd: env.productDir });
+      const manifest = await contextListManifest({
+        ...env.collaborators,
+        targets: [rootedSpecPath(target.id)],
+        cwd: env.productDir,
+      });
       expect(manifest.schemaVersion).toBe(SPEC_CONTEXT_MANIFEST_SCHEMA_VERSION);
       expect(manifest.bootstrap).toBe(false);
     });
@@ -260,13 +282,14 @@ describe("spec context list and show", () => {
     // reports the opposite flag, so a fixed value in place of the derivation
     // fails one of the two. The product-root target selects only the product
     // spec, and the manifest names that target by its canonical spelling.
-    await withSpecTreeEnv(methodologyDeclaredConfig(), async (env) => {
+    await withInMemoryContextEnv(methodologyDeclaredConfig(), async (env) => {
       const productPath = rootedArtifactPath(
         undefined,
         `${env.fixture.product.title}${SPEC_TREE_CONFIG.PRODUCT.SUFFIX}`,
       );
       await env.writeRaw(productPath, markdownFixtureBody(env.fixture.product.title));
       const manifest = await contextListManifest({
+        ...env.collaborators,
         targets: [SPEC_TREE_CONFIG.ROOT_DIRECTORY],
         cwd: env.productDir,
       });
@@ -281,10 +304,12 @@ describe("spec context list and show", () => {
   });
 
   it("renders the manifest as labelled text equivalent to its JSON representation", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       const targets = [rootedSpecPath(paths.targetId), paths.rootDirectory];
-      const textOutput = await contextListText({ targets, cwd: env.productDir });
-      const manifest = parseContextManifest(await contextListJson({ targets, cwd: env.productDir }));
+      const textOutput = await contextListText({ ...env.collaborators, targets, cwd: env.productDir });
+      const manifest = parseContextManifest(
+        await contextListJson({ ...env.collaborators, targets, cwd: env.productDir }),
+      );
       // The labelled header, then one line per entry naming its mode and path,
       // each followed by one indented line per selection naming its reason
       // and target. An entry line may carry more after its mode and path, such

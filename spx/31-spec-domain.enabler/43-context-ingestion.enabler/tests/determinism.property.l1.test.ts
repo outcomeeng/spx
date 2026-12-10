@@ -8,7 +8,6 @@ import {
   PROPERTY_CLASSIFICATION,
   propertyTestEnvelopeTimeoutMs,
 } from "@testing/harnesses/property/property";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import {
   contextListJson,
   contextListText,
@@ -17,6 +16,7 @@ import {
   methodologyTreeConfig,
   writeMethodologyTree,
 } from "@testing/harnesses/spec/context";
+import { withInMemoryContextEnv } from "@testing/harnesses/spec/in-memory-context";
 
 describe("spec context determinism", () => {
   it(
@@ -25,7 +25,7 @@ describe("spec context determinism", () => {
       await assertProperty(
         arbitraryContextDeterminismCase(),
         async ({ fixture, extraDecision, extraNode, migrating, methodologySlug }) => {
-          await withSpecTreeEnv(methodologyTreeConfig(migrating.section), async (env) => {
+          await withInMemoryContextEnv(methodologyTreeConfig(migrating.section), async (env) => {
             await env.materialize();
             const tree = await writeMethodologyTree(env, { version: migrating.target, slug: methodologySlug });
             await env.writeRaw(extraNode.fixturePath, extraNode.contents);
@@ -42,13 +42,14 @@ describe("spec context determinism", () => {
               [target.ref?.path ?? rootedSpecPath(target.id)],
             ];
             const runs = [
-              (targets: readonly string[]) => contextListJson({ targets, cwd }),
-              (targets: readonly string[]) => contextListText({ targets, cwd }),
-              (targets: readonly string[]) => contextShowText({ targets, cwd }),
-              (targets: readonly string[]) => contextShowJson({ targets, cwd }),
-              () => contextShowText({ targets: [], cwd }),
+              (targets: readonly string[]) => contextListJson({ ...env.collaborators, targets, cwd }),
+              (targets: readonly string[]) => contextListText({ ...env.collaborators, targets, cwd }),
+              (targets: readonly string[]) => contextShowText({ ...env.collaborators, targets, cwd }),
+              (targets: readonly string[]) => contextShowJson({ ...env.collaborators, targets, cwd }),
+              () => contextShowText({ ...env.collaborators, targets: [], cwd }),
               (targets: readonly string[]) =>
                 contextShowText({
+                  ...env.collaborators,
                   targets,
                   cwd,
                   methodology: true,

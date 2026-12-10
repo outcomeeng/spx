@@ -15,7 +15,7 @@ CAN inspect node state, select the next non-passing node, discover relevant subt
 - Given `--methodology` and `--coding-agent <name>`, when `spx spec context show` runs, then it accepts both options
 - Given `list` or `show`, when `--json` is supplied, then only the representation changes
 - NEVER: `spx spec context show` or `spx spec context list` registers a `--content` or `--understand` option
-- Given the packaged executable and a tracked node with linked evidence, when `spx spec status --update` runs through the process boundary, then its output reports the same rollup that a subsequent `spx spec status` invocation renders
+- Given the packaged executable and a tracked node with linked evidence, when `spx spec status --update` runs through the process boundary, then its output reports the same rollup that a subsequent `spx spec status` invocation renders ([test](tests/spec-cli-commands.scenario.l2.test.ts))
 
 ### Scenarios
 
@@ -37,7 +37,7 @@ CAN inspect node state, select the next non-passing node, discover relevant subt
 - Given two sealed `test` run journals that cover one linked reference, when the reference is resolved, then its verdict and its read paths both come from the newer journal ([test](tests/status-journal-evidence.scenario.l1.test.ts))
 - Given a sealed `test` run journal whose module read a path git does not track, when the reference is resolved, then its read paths omit that path and keep every tracked path ([test](tests/status-journal-evidence.scenario.l1.test.ts))
 - Given a sealed `test` run journal that recorded the paths a module read, when a commit changes none of those paths, the module's test file, or the node's spec, then the reference resolves from the journal, and when a commit changes one of them, then exactly the references whose read set holds that path stay unresolved ([test](tests/status-journal-evidence.scenario.l1.test.ts))
-- Given a real run over one module that fails to load and one that passes, sealed as a `test` run journal, when both references are resolved, then each is `not-run` ([test](tests/status-journal-evidence.scenario.l2.test.ts))
+- Given a real run over one module that fails to load and one that passes, sealed as a `test` run journal, when both references are resolved, then each is `not-run` ([test](tests/spec-cli-commands.scenario.l2.test.ts))
 
 ### Mappings
 

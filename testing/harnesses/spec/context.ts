@@ -1,10 +1,6 @@
-import { copyFile, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
-import { dirname, join, parse } from "node:path";
-import { pathToFileURL } from "node:url";
+import { dirname, join } from "node:path";
 
 import { Command, CommanderError } from "commander";
-import { execa } from "execa";
-import { build } from "tsup";
 import { z } from "zod";
 
 import {
@@ -15,6 +11,7 @@ import {
   type SpecContextManifestResolution,
 } from "@/commands/spec/context";
 import {
+  type ContextCollaborators,
   type ContextShowOptions,
   type ContextShowResult,
   renderSpecContextEntriesJson,
@@ -22,12 +19,11 @@ import {
   SPEC_CONTEXT_ENTRIES_KEY,
   type SpecContextEntriesDocument,
 } from "@/commands/spec/context-show";
+import type { StatusCollaborators } from "@/commands/spec/status";
 import { METHODOLOGY_CONFIG_FIELDS, METHODOLOGY_SECTION } from "@/config/methodology";
 import type { Config } from "@/config/types";
 import { SPX_COMMANDER_PARSE_SOURCE } from "@/interfaces/cli/product-context";
 import { formatSpecContextTargetFailure, specDomain } from "@/interfaces/cli/spec";
-import { GIT_LS_FILES_COMMAND } from "@/lib/git/changed-paths";
-import { GIT_ROOT_COMMAND } from "@/lib/git/root";
 import {
   formatMethodologySourceRecord,
   FOUNDATION_MANIFEST_FIELDS,
@@ -58,19 +54,9 @@ import {
 } from "@/lib/spec-tree";
 import type { GeneratedMethodologyVersion } from "@testing/generators/methodology/tree";
 import { specContextFixtureDocuments, specContextRootDecisionPath } from "@testing/generators/spec-tree/context-target";
-import {
-  type RichContextPaths,
-  type RichContextScenario,
-  sampleRichContextScenario,
-} from "@testing/generators/spec-tree/rich-context";
+import type { RichContextScenario } from "@testing/generators/spec-tree/rich-context";
 import { sampleSpecTreeTestValue, SPEC_TREE_TEST_GENERATOR } from "@testing/generators/spec-tree/spec-tree";
-import { CLI_PATH, NODE_EXECUTABLE, PRODUCT_ROOT } from "@testing/harnesses/constants";
-import { GIT_TEST_SUBCOMMANDS, runGit } from "@testing/harnesses/git-test-constants";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import type { CurrentSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree-env";
-import { SPEC_CLI_ISOLATION } from "@testing/harnesses/spec/spec-cli-isolation-contract";
-import { SPEC_CLI_NETWORK_GUARD_SOURCE_PATH } from "@testing/harnesses/spec/spec-cli-network-guard";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
 
 /*
  * Readers for the two `spx spec context` JSON documents. Each schema draws its
@@ -195,6 +181,10 @@ export interface SpecDescriptorContext {
   readonly productDir: string;
   readonly invocationDir?: string;
   readonly methodologyTreeRoot?: string;
+  /** What the context commands read through; the real file system and git when absent. */
+  readonly collaborators?: ContextCollaborators;
+  /** What the status and next commands read and write through; the real file system and git when absent. */
+  readonly statusCollaborators?: StatusCollaborators;
 }
 
 function createSpecDescriptorProgram(
@@ -215,6 +205,8 @@ function createSpecDescriptorProgram(
       },
     },
     ...(context.methodologyTreeRoot === undefined ? {} : { methodologyTreeRoot: context.methodologyTreeRoot }),
+    ...(context.collaborators === undefined ? {} : { contextCollaborators: context.collaborators }),
+    ...(context.statusCollaborators === undefined ? {} : { statusCollaborators: context.statusCollaborators }),
     resolveEffectiveInvocationDir: () => invocationDir,
     resolveProductContext: () => ({ effectiveInvocationDir: invocationDir, productDir: context.productDir }),
   });
@@ -333,214 +325,6 @@ export function documentAt(
 }
 
 /**
- * Makes the product directory a git repository whose index tracks the whole
- * `spx/` tree, so root resolution from a nested invocation directory and
- * tracked-path scoping both run through real git rather than the no-git
- * fallback that treats the invocation directory as the product root.
- */
-export async function trackSpecTreeInGit(env: CurrentSpecTreeEnv): Promise<void> {
-  await runGit(env.productDir, [GIT_TEST_SUBCOMMANDS.INIT]);
-  await runGit(env.productDir, [GIT_TEST_SUBCOMMANDS.ADD, SPEC_TREE_CONFIG.ROOT_DIRECTORY]);
-}
-
-/**
- * The bundled guard module text, built once per test process. The guard
- * source does not change while a test process runs, so rebuilding it for every
- * isolated invocation only repeats a bundler run per CLI call; each isolation
- * directory still receives its own copy of the identical module.
- */
-let specCliNetworkGuardBundle: Promise<string> | undefined;
-
-async function bundleSpecCliNetworkGuard(isolationDir: string): Promise<string> {
-  await build({
-    bundle: true,
-    clean: false,
-    entry: {
-      [parse(SPEC_CLI_ISOLATION.NETWORK_GUARD_MODULE).name]: SPEC_CLI_NETWORK_GUARD_SOURCE_PATH,
-    },
-    format: "esm",
-    outDir: isolationDir,
-    outExtension: () => ({ js: parse(SPEC_CLI_ISOLATION.NETWORK_GUARD_MODULE).ext }),
-    silent: true,
-    splitting: false,
-    target: "node24",
-  });
-  return readFile(join(isolationDir, SPEC_CLI_ISOLATION.NETWORK_GUARD_MODULE), "utf8");
-}
-
-async function buildSpecCliNetworkGuard(isolationDir: string): Promise<string> {
-  const modulePath = join(isolationDir, SPEC_CLI_ISOLATION.NETWORK_GUARD_MODULE);
-  if (specCliNetworkGuardBundle === undefined) {
-    const bundle = bundleSpecCliNetworkGuard(isolationDir);
-    specCliNetworkGuardBundle = bundle;
-    try {
-      await bundle;
-    } catch (error) {
-      specCliNetworkGuardBundle = undefined;
-      throw error;
-    }
-  } else {
-    await writeFile(modulePath, await specCliNetworkGuardBundle);
-  }
-  return pathToFileURL(modulePath).href;
-}
-
-export async function runSpecCli(productDir: string, ...args: readonly string[]) {
-  return (await runSpecCliWithIsolation(productDir, ...args)).result;
-}
-
-type SpecCliIsolation = {
-  readonly env: Record<string, string>;
-  readonly nodeArgs: readonly string[];
-  readonly networkAttemptsFile: string;
-  readonly writableProductDir: string;
-};
-
-async function createSpecCliIsolation(productDir: string): Promise<SpecCliIsolation> {
-  const isolationDir = join(productDir, SPEC_CLI_ISOLATION.DIRECTORY);
-  const homeDir = join(isolationDir, SPEC_CLI_ISOLATION.HOME_DIRECTORY);
-  const tempDir = join(isolationDir, SPEC_CLI_ISOLATION.TEMP_DIRECTORY);
-  const xdgCacheDir = join(isolationDir, SPEC_CLI_ISOLATION.XDG_CACHE_DIRECTORY);
-  const xdgConfigDir = join(isolationDir, SPEC_CLI_ISOLATION.XDG_CONFIG_DIRECTORY);
-  const xdgDataDir = join(isolationDir, SPEC_CLI_ISOLATION.XDG_DATA_DIRECTORY);
-  const xdgStateDir = join(isolationDir, SPEC_CLI_ISOLATION.XDG_STATE_DIRECTORY);
-  const mutableStateDirectories = [homeDir, tempDir, xdgCacheDir, xdgConfigDir, xdgDataDir, xdgStateDir];
-  const networkAttemptsFile = join(isolationDir, SPEC_CLI_ISOLATION.NETWORK_ATTEMPTS_FILE);
-  await Promise.all(
-    mutableStateDirectories.map((path) => mkdir(path, { recursive: true })),
-  );
-  const networkGuardModule = await buildSpecCliNetworkGuard(isolationDir);
-  const writableProductDir = await realpath(productDir);
-  return {
-    env: {
-      HOME: homeDir,
-      PATH: process.env.PATH as string,
-      [SPEC_CLI_ISOLATION.GIT_EXECUTABLE_ENV]: GIT_ROOT_COMMAND.EXECUTABLE,
-      [SPEC_CLI_ISOLATION.GIT_READ_SUBCOMMANDS_ENV]: JSON.stringify([
-        GIT_ROOT_COMMAND.REV_PARSE,
-        GIT_LS_FILES_COMMAND,
-      ]),
-      [SPEC_CLI_ISOLATION.NETWORK_ATTEMPTS_ENV]: networkAttemptsFile,
-      TEMP: tempDir,
-      TMP: tempDir,
-      TMPDIR: tempDir,
-      XDG_CACHE_HOME: xdgCacheDir,
-      XDG_CONFIG_HOME: xdgConfigDir,
-      XDG_DATA_HOME: xdgDataDir,
-      XDG_STATE_HOME: xdgStateDir,
-    },
-    nodeArgs: [
-      "--no-warnings",
-      "--permission",
-      "--allow-fs-read=*",
-      `--allow-fs-write=${productDir}`,
-      `--allow-fs-write=${writableProductDir}`,
-      "--allow-child-process",
-      "--allow-worker",
-      "--import",
-      networkGuardModule,
-    ],
-    networkAttemptsFile,
-    writableProductDir,
-  };
-}
-
-async function runIsolatedNodeEntry(
-  productDir: string,
-  isolation: SpecCliIsolation,
-  entryArgs: readonly string[],
-  extraEnv?: Record<string, string>,
-) {
-  return execa(
-    NODE_EXECUTABLE,
-    [...isolation.nodeArgs, ...entryArgs],
-    {
-      cwd: productDir,
-      env: { ...isolation.env, ...extraEnv },
-      extendEnv: false,
-      reject: false,
-    },
-  );
-}
-
-export async function runSpecCliWithIsolation(productDir: string, ...args: readonly string[]) {
-  return runSpecCliWithIsolationInEnv(productDir, {}, ...args);
-}
-
-/** Runs the built CLI under the isolation contract with the supplied variables added to the isolated environment. */
-export async function runSpecCliWithIsolationInEnv(
-  productDir: string,
-  extraEnv: Readonly<Record<string, string>>,
-  ...args: readonly string[]
-) {
-  const isolation = await createSpecCliIsolation(productDir);
-  const result = await runIsolatedNodeEntry(productDir, isolation, [CLI_PATH, ...args], { ...extraEnv });
-  const networkAttempts = JSON.parse(await readFile(isolation.networkAttemptsFile, "utf8")) as readonly unknown[];
-  return {
-    networkAttempts,
-    productDirectory: isolation.writableProductDir,
-    result,
-  };
-}
-
-const NETWORK_ATTEMPT_PROBE_SCRIPT = "require(\"node:http\").get(\"http://127.0.0.1:1/\");";
-const ESCAPE_WRITE_PROBE_SCRIPT =
-  `require("node:fs").writeFileSync(process.env.${SPEC_CLI_ISOLATION.ESCAPE_PROBE_PATH_ENV}, "escape");`;
-
-/**
- * Violating fixture for the network-isolation boundary: an isolated
- * subprocess that attempts one outbound HTTP request under the same guard,
- * environment, and permission flags the CLI runs with. The recorded attempts
- * and exit result are observations for the executed test to judge.
- */
-export async function runIsolatedNetworkAttemptProbe(productDir: string) {
-  const isolation = await createSpecCliIsolation(productDir);
-  const result = await runIsolatedNodeEntry(productDir, isolation, ["-e", NETWORK_ATTEMPT_PROBE_SCRIPT]);
-  const networkAttempts = JSON.parse(await readFile(isolation.networkAttemptsFile, "utf8")) as readonly unknown[];
-  return { networkAttempts, result };
-}
-
-/**
- * Violating fixture for the mutable-state boundary: an isolated subprocess
- * that attempts one write to a sibling of the product directory — a path
- * outside every allow-fs-write grant. The exit result and the escape file's
- * existence are observations for the executed test to judge.
- */
-export async function runIsolatedEscapeWriteProbe(productDir: string) {
-  const isolation = await createSpecCliIsolation(productDir);
-  const escapeFilePath = `${isolation.writableProductDir}-escape.txt`;
-  const result = await runIsolatedNodeEntry(productDir, isolation, ["-e", ESCAPE_WRITE_PROBE_SCRIPT], {
-    [SPEC_CLI_ISOLATION.ESCAPE_PROBE_PATH_ENV]: escapeFilePath,
-  });
-  let escapeFileExists = true;
-  try {
-    await readFile(escapeFilePath);
-  } catch {
-    escapeFileExists = false;
-  }
-  return { escapeFileExists, escapeFilePath, result };
-}
-
-const SPEC_CLI_PRODUCT_CONFIG_FIXTURE_ROOT = join(PRODUCT_ROOT, "testing/fixtures/spec-cli/retired-apply-product");
-
-/**
- * Copies the named product-root files of the inert product-configuration
- * fixture into the temp product directory, so a process-level run meets real
- * package, Python, and TypeScript manifests beside the spx configuration the
- * spec-tree environment already wrote.
- */
-export async function installSpecCliProductConfigFixture(
-  productDir: string,
-  fileNames: readonly string[],
-): Promise<void> {
-  await Promise.all(
-    fileNames.map((fileName) =>
-      copyFile(join(SPEC_CLI_PRODUCT_CONFIG_FIXTURE_ROOT, fileName), join(productDir, fileName))
-    ),
-  );
-}
-
-/**
  * The exact methodology version every context fixture declares: the 3.x line
  * that the context-ingestion evidence settles on, with its line spelled out
  * rather than derived by the parser the tests judge.
@@ -605,44 +389,24 @@ export async function writeProductAndDecisionBody(
 }
 
 /**
- * Materializes a generated rich-context scenario — the representative fixture
- * plus every file the scenario declares — and hands the callback the
- * environment and the scenario's paths. The scenario is pure generated data;
- * this harness owns only its materialization and the temp-directory lifecycle.
+ * Materializes a generated rich-context scenario: the representative fixture plus every file the
+ * scenario declares. The scenario is pure generated data, so this owns only its materialization.
  */
-export async function withRichContextEnv(
-  callback: (env: CurrentSpecTreeEnv, paths: RichContextPaths) => Promise<void>,
-  scenario: RichContextScenario = sampleRichContextScenario(),
-): Promise<void> {
-  await withSpecTreeEnv(methodologyDeclaredConfig(), async (env) => {
-    await env.materialize();
-    const snapshot = await env.readFilesystemSnapshot();
-    if (snapshot.product?.ref?.path !== scenario.paths.productPath) {
-      throw new Error("Expected the materialized fixture to expose the scenario's product spec path");
-    }
-    for (const [path, text] of Object.entries(scenario.files)) await env.writeRaw(path, text);
-    await callback(env, scenario.paths);
-  }, { fixture: scenario.fixture });
+export async function arrangeRichContext(env: CurrentSpecTreeEnv, scenario: RichContextScenario): Promise<void> {
+  await env.materialize();
+  const snapshot = await env.readFilesystemSnapshot();
+  if (snapshot.product?.ref?.path !== scenario.paths.productPath) {
+    throw new Error("Expected the materialized fixture to expose the scenario's product spec path");
+  }
+  for (const [path, text] of Object.entries(scenario.files)) await env.writeRaw(path, text);
 }
 
-/**
- * Hands the callback an environment whose `spx/` directory exists and holds
- * nothing: no product spec, no node, and no decision. The callback receives
- * the environment unmaterialized; this harness owns only creating the empty
- * tree directory and confirming the snapshot sees none of the three.
- */
-export async function withEmptyContextTreeEnv(
-  config: Config,
-  callback: (env: CurrentSpecTreeEnv) => Promise<void>,
-): Promise<void> {
-  await withSpecTreeEnv(config, async (env) => {
-    await mkdir(join(env.productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY), { recursive: true });
-    const snapshot = await env.readFilesystemSnapshot();
-    if (snapshot.product?.ref !== undefined || snapshot.allNodes.length > 0 || snapshot.decisions.length > 0) {
-      throw new Error("Expected the empty tree to expose no product spec, node, or decision");
-    }
-    await callback(env);
-  });
+/** Confirms that the environment's `spx/` directory exists and holds no product spec, node, or decision. */
+export async function confirmEmptyContextTree(env: CurrentSpecTreeEnv): Promise<void> {
+  const snapshot = await env.readFilesystemSnapshot();
+  if (snapshot.product?.ref !== undefined || snapshot.allNodes.length > 0 || snapshot.decisions.length > 0) {
+    throw new Error("Expected the empty tree to expose no product spec, node, or decision");
+  }
 }
 
 /** The paths a product-spec-less tree carries: the fixture's root node target and the product-root decision beside it. */
@@ -652,43 +416,25 @@ export interface ProductlessContextTreePaths {
 }
 
 /**
- * Hands the callback an environment whose `spx/` directory holds the
- * representative fixture's nodes and a product-root decision but no product
- * spec. The harness materializes the fixture, copies the fixture decision's
- * own text to the product-root decision path, removes the product spec, and
- * confirms the snapshot sees nodes and that root decision with no product
- * spec; the callback owns every predicate.
+ * Leaves the environment's `spx/` directory holding the representative fixture's nodes and a
+ * product-root decision but no product spec: it materializes the fixture, copies the fixture
+ * decision's own text to the product-root decision path, removes the product spec, and confirms the
+ * snapshot sees nodes and that root decision with no product spec.
  */
-export async function withProductlessContextTreeEnv(
-  config: Config,
-  callback: (env: CurrentSpecTreeEnv, paths: ProductlessContextTreePaths) => Promise<void>,
-): Promise<void> {
-  await withSpecTreeEnv(config, async (env) => {
-    await env.materialize();
-    const documents = specContextFixtureDocuments(env.fixture);
-    const rootDecisionPath = specContextRootDecisionPath(env.fixture, env.fixture.decision.kind);
-    await env.writeRaw(rootDecisionPath, await env.readFile(documents.nodeDecisionPath));
-    await rm(join(env.productDir, documents.productSpecPath));
-    const snapshot = await env.readFilesystemSnapshot();
-    if (
-      snapshot.product?.ref !== undefined || snapshot.allNodes.length === 0
-      || !snapshot.decisions.some((decision) => decision.ref?.path === rootDecisionPath)
-    ) {
-      throw new Error("Expected the productless tree to expose nodes and a root decision with no product spec");
-    }
-    await callback(env, { nodeTargetPath: documents.rootTargetPath, rootDecisionPath });
-  });
-}
-
-const OUTSIDE_PRODUCT_DIRECTORY_PREFIX = "spx-context-outside-";
-
-/**
- * A directory outside every product directory, removed after the callback,
- * for the containment cases that point an operand or a symbolic link past
- * the product root.
- */
-export function withOutsideProductDir<T>(callback: (outsideDir: string) => Promise<T>): Promise<T> {
-  return withTempDir(OUTSIDE_PRODUCT_DIRECTORY_PREFIX, callback);
+export async function arrangeProductlessContextTree(env: CurrentSpecTreeEnv): Promise<ProductlessContextTreePaths> {
+  await env.materialize();
+  const documents = specContextFixtureDocuments(env.fixture);
+  const rootDecisionPath = specContextRootDecisionPath(env.fixture, env.fixture.decision.kind);
+  await env.writeRaw(rootDecisionPath, await env.readFile(documents.nodeDecisionPath));
+  await env.files.removeFile(join(env.productDir, documents.productSpecPath));
+  const snapshot = await env.readFilesystemSnapshot();
+  if (
+    snapshot.product?.ref !== undefined || snapshot.allNodes.length === 0
+    || !snapshot.decisions.some((decision) => decision.ref?.path === rootDecisionPath)
+  ) {
+    throw new Error("Expected the productless tree to expose nodes and a root decision with no product spec");
+  }
+  return { nodeTargetPath: documents.rootTargetPath, rootDecisionPath };
 }
 
 /** The materialized shipped-tree fixture: locations and exact resource text. */
@@ -829,17 +575,14 @@ export async function writeMethodologyTree(
   for (const agent of codingAgents) {
     const agentTreeDir = join(treeRoot, line.value, agent, FOUNDATION_PLUGIN_NAME);
     const agentManifestPath = join(agentTreeDir, FOUNDATION_MANIFEST_RELATIVE_PATH);
-    await mkdir(join(agentManifestPath, ".."), { recursive: true });
-    await writeFile(agentManifestPath, JSON.stringify(manifest));
-    await mkdir(join(agentTreeDir, corePath, ".."), { recursive: true });
-    await writeFile(join(agentTreeDir, corePath), coreTexts[agent] ?? baseCoreText);
+    await env.files.writeText(agentManifestPath, JSON.stringify(manifest));
+    await env.files.writeText(join(agentTreeDir, corePath), coreTexts[agent] ?? baseCoreText);
     for (const catalogPath of catalogPaths) {
-      await mkdir(join(agentTreeDir, catalogPath, ".."), { recursive: true });
-      await writeFile(join(agentTreeDir, catalogPath), catalogTexts[catalogPath] ?? "");
+      await env.files.writeText(join(agentTreeDir, catalogPath), catalogTexts[catalogPath] ?? "");
     }
   }
   if (overrides?.sourceRecord !== undefined) {
-    await writeFile(
+    await env.files.writeText(
       join(treeRoot, line.value, SOURCE_RECORD_RELATIVE_PATH),
       formatMethodologySourceRecord(overrides.sourceRecord),
     );

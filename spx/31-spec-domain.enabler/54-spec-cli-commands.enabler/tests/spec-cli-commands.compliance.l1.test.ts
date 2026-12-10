@@ -6,12 +6,14 @@ import {
   RETIRED_SPEC_CONTEXT_OPTION_FIXTURES,
   specCliProtectedConfigFiles,
 } from "@testing/generators/spec-tree/spec-cli";
-import { addNodeTestFile, fixtureNodePath } from "@testing/harnesses/spec-tree/spec-cli-commands";
-import { runSpecDescriptor, specDescriptorOptionFlags, withRichContextEnv } from "@testing/harnesses/spec/context";
+import { fixtureNodePath } from "@testing/harnesses/spec-tree/fixture-nodes";
+import { addNodeTestFile } from "@testing/harnesses/spec-tree/spec-cli-commands";
+import { runSpecDescriptor, specDescriptorOptionFlags } from "@testing/harnesses/spec/context";
+import { withInMemoryRichContextEnv } from "@testing/harnesses/spec/in-memory-context";
 
 describe("spec context commands and retired options", () => {
   it("NEVER: spx spec context show or spx spec context list registers a --content or --understand option", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       for (const commandPath of Object.values(SPEC_CONTEXT_COMMAND_PATH)) {
         const registered = specDescriptorOptionFlags(commandPath);
         // The observation reaches the descriptor's real option surface: both
@@ -20,7 +22,7 @@ describe("spec context commands and retired options", () => {
         for (const retired of RETIRED_SPEC_CONTEXT_OPTION_FIXTURES) {
           expect(registered, `${commandPath.join(" ")} ${retired.option}`).not.toContain(retired.option);
           const refused = await runSpecDescriptor(
-            { productDir: env.productDir },
+            { productDir: env.productDir, collaborators: env.collaborators },
             ...commandPath,
             paths.targetId,
             retired.option,
@@ -36,7 +38,7 @@ describe("spec context commands and retired options", () => {
 
 describe("spec command handlers and product configuration", () => {
   it("NEVER: status, status --update, next, context list, or context show writes a product configuration file", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       // A node carrying a test file reaches the --update fold, so every
       // handler path the rule governs runs against the protected files.
       await addNodeTestFile(env, fixtureNodePath(env.fixture.peer));
@@ -63,7 +65,8 @@ describe("spec command handlers and product configuration", () => {
         ],
       ];
       for (const argv of invocations) {
-        const run = await runSpecDescriptor({ productDir: env.productDir }, ...argv);
+        const { productDir, collaborators, statusCollaborators } = env;
+        const run = await runSpecDescriptor({ productDir, collaborators, statusCollaborators }, ...argv);
         // Each handler ran to completion, so the read-back judges real work.
         expect(run.exitCode, `${argv.join(" ")}: ${run.stderr}`).toBeUndefined();
         expect(run.stdout.length, argv.join(" ")).toBeGreaterThan(0);

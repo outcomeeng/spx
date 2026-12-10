@@ -23,6 +23,7 @@ import {
   type SpecTreeSource,
 } from "@/lib/spec-tree";
 import { resolveKindLabel, SPEC_TREE_CONFIG } from "@/lib/spec-tree";
+import type { StateStoreFileSystem } from "@/lib/state-store";
 import {
   authoredText,
   externalValue,
@@ -99,6 +100,14 @@ interface StatusBaseOptions {
   files?: FileTree;
   onWarning?: SpecProductDirWarningHandler;
   source?: SpecTreeSource;
+}
+
+/** What the status and next commands read and write through; the real file system and git when absent. */
+export interface StatusCollaborators {
+  readonly files?: FileTree;
+  readonly gitDependencies?: GitDependencies;
+  /** The store recorded runs are read from. */
+  readonly stateFiles?: StateStoreFileSystem;
 }
 
 // The read path takes no resolver; the --update path requires one. The injected

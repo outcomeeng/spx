@@ -1,10 +1,10 @@
-import { rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import { METHODOLOGY_CONFIG_FIELDS } from "@/config/methodology";
 import { SPEC_CONTEXT_COMMAND_PATH, SPEC_DOMAIN_CLI } from "@/interfaces/cli/spec";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import {
   formatMethodologyVersionName,
   FOUNDATION_MANIFEST_FIELDS,
@@ -23,7 +23,6 @@ import {
 } from "@testing/generators/methodology/tree";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { SPEC_CONTEXT_ESCAPE_TARGET_FILENAME } from "@testing/generators/spec-tree/rich-context";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import {
   contextShowEntries,
   contextShowFailure,
@@ -32,19 +31,21 @@ import {
   METHODOLOGY_FIXTURE_IDENTITY,
   methodologyFixtureTreeRoot,
   methodologyTreeConfig,
+  type MethodologyTreeFixture,
   runSpecDescriptor,
-  withEmptyContextTreeEnv,
   writeMethodologyTree,
 } from "@testing/harnesses/spec/context";
+import { withInMemoryContextEnv, withInMemoryEmptyContextTreeEnv } from "@testing/harnesses/spec/in-memory-context";
 
 describe("spec context understand payload", () => {
   it("emits the core body first as one Full document under the bundle address, and nothing of the manifest or catalog", async () => {
-    await withSpecTreeEnv(methodologyTreeConfig(), async (env) => {
+    await withInMemoryContextEnv(methodologyTreeConfig(), async (env) => {
       await env.materialize();
       const fixture = await writeMethodologyTree(env);
       const snapshot = await env.readFilesystemSnapshot();
       const target = snapshot.allNodes[0];
       const options = {
+        ...env.collaborators,
         targets: [target.id],
         cwd: env.productDir,
         methodology: true,
@@ -70,9 +71,13 @@ describe("spec context understand payload", () => {
   });
 
   it("fails with empty stdout when show --methodology runs over a product root holding no product spec", async () => {
-    await withEmptyContextTreeEnv(methodologyTreeConfig(), async (env) => {
+    await withInMemoryEmptyContextTreeEnv(methodologyTreeConfig(), async (env) => {
       const fixture = await writeMethodologyTree(env);
-      const context = { productDir: env.productDir, methodologyTreeRoot: fixture.treeRoot };
+      const context = {
+        productDir: env.productDir,
+        collaborators: env.collaborators,
+        methodologyTreeRoot: fixture.treeRoot,
+      };
       const options = [SPEC_DOMAIN_CLI.METHODOLOGY_OPTION, SPEC_DOMAIN_CLI.CODING_AGENT_OPTION, fixture.codingAgent];
       for (const extra of [[], [SPEC_DOMAIN_CLI.JSON_OPTION]]) {
         const run = await runSpecDescriptor(context, ...SPEC_CONTEXT_COMMAND_PATH.SHOW, ...options, ...extra);
@@ -87,11 +92,12 @@ describe("spec context understand payload", () => {
     // The injected tree root points at a directory that was never
     // materialized, so any read of the shipped tree would fail the command;
     // success proves the tree is not read.
-    await withSpecTreeEnv(methodologyTreeConfig(), async (env) => {
+    await withInMemoryContextEnv(methodologyTreeConfig(), async (env) => {
       await env.materialize();
       const snapshot = await env.readFilesystemSnapshot();
       const target = snapshot.allNodes[0];
       const entries = await contextShowEntries({
+        ...env.collaborators,
         targets: [target.id],
         cwd: env.productDir,
         methodologyTreeRoot: methodologyFixtureTreeRoot(env),
@@ -108,7 +114,7 @@ describe("spec context understand payload", () => {
         candidate.line !== METHODOLOGY_FIXTURE_IDENTITY.line
       ),
     );
-    await withSpecTreeEnv(
+    await withInMemoryContextEnv(
       methodologyTreeConfig({ [METHODOLOGY_CONFIG_FIELDS.VERSION]: declared.text }),
       async (env) => {
         await env.materialize();
@@ -117,6 +123,7 @@ describe("spec context understand payload", () => {
         const snapshot = await env.readFilesystemSnapshot();
         const target = snapshot.allNodes[0];
         const failure = await contextShowFailure({
+          ...env.collaborators,
           targets: [target.id],
           cwd: env.productDir,
           methodology: true,
@@ -135,12 +142,13 @@ describe("spec context understand payload", () => {
 
   it("serves the declared version's tree while methodology.migratingFrom is declared", async () => {
     const migrating = generatedMigratingMethodology(arbitraryFixtureAuthoredLine());
-    await withSpecTreeEnv(methodologyTreeConfig(migrating.section), async (env) => {
+    await withInMemoryContextEnv(methodologyTreeConfig(migrating.section), async (env) => {
       await env.materialize();
       const fixture = await writeMethodologyTree(env, { version: migrating.target });
       const snapshot = await env.readFilesystemSnapshot();
       const target = snapshot.allNodes[0];
       const entries = await contextShowEntries({
+        ...env.collaborators,
         targets: [target.id],
         cwd: env.productDir,
         methodology: true,
@@ -152,7 +160,7 @@ describe("spec context understand payload", () => {
 
   it("serves the declared line's tree when methodology.version is declared in the MAJOR.MINOR form", async () => {
     const declared = sampleGeneratedValue(arbitraryMethodologyLineVersion(arbitraryFixtureAuthoredLine()));
-    await withSpecTreeEnv(
+    await withInMemoryContextEnv(
       methodologyTreeConfig({ [METHODOLOGY_CONFIG_FIELDS.VERSION]: declared.text }),
       async (env) => {
         await env.materialize();
@@ -164,6 +172,7 @@ describe("spec context understand payload", () => {
         const snapshot = await env.readFilesystemSnapshot();
         const target = snapshot.allNodes[0];
         const entries = await contextShowEntries({
+          ...env.collaborators,
           targets: [target.id],
           cwd: env.productDir,
           methodology: true,
@@ -178,27 +187,27 @@ describe("spec context understand payload", () => {
   });
 
   it("fails naming the resolved manifest path when the manifest is absent or carries an unrecognized schema version", async () => {
+    const unrecognizedSchema = (corePath: string): string =>
+      JSON.stringify({
+        [FOUNDATION_MANIFEST_FIELDS.SCHEMA_VERSION]: FOUNDATION_MANIFEST_SCHEMA_VERSION + 1,
+        [FOUNDATION_MANIFEST_FIELDS.CORE]: corePath,
+      });
     for (
       const corrupt of [
-        async (fixture: Awaited<ReturnType<typeof writeMethodologyTree>>) => rm(fixture.manifestPath),
-        async (fixture: Awaited<ReturnType<typeof writeMethodologyTree>>) =>
-          writeFile(
-            fixture.manifestPath,
-            JSON.stringify({
-              [FOUNDATION_MANIFEST_FIELDS.SCHEMA_VERSION]: FOUNDATION_MANIFEST_SCHEMA_VERSION + 1,
-              [FOUNDATION_MANIFEST_FIELDS.CORE]: fixture.corePath,
-            }),
-          ),
+        (files: FileTree, fixture: MethodologyTreeFixture) => files.removeFile(fixture.manifestPath),
+        (files: FileTree, fixture: MethodologyTreeFixture) =>
+          files.writeText(fixture.manifestPath, unrecognizedSchema(fixture.corePath)),
       ]
     ) {
-      await withSpecTreeEnv(methodologyTreeConfig(), async (env) => {
+      await withInMemoryContextEnv(methodologyTreeConfig(), async (env) => {
         await env.materialize();
         const snapshot = await env.readFilesystemSnapshot();
         const target = snapshot.allNodes[0];
         const fixture = await writeMethodologyTree(env);
-        await corrupt(fixture);
+        await corrupt(env.files, fixture);
         expect(
           await contextShowFailure({
+            ...env.collaborators,
             targets: [target.id],
             cwd: env.productDir,
             methodology: true,
@@ -210,7 +219,7 @@ describe("spec context understand payload", () => {
   });
 
   it("fails naming the offending resource when the core escapes the tree by path or by symbolic link", async () => {
-    await withSpecTreeEnv(methodologyTreeConfig(), async (env) => {
+    await withInMemoryContextEnv(methodologyTreeConfig(), async (env) => {
       await env.materialize();
       const snapshot = await env.readFilesystemSnapshot();
       const target = snapshot.allNodes[0];
@@ -218,9 +227,9 @@ describe("spec context understand payload", () => {
       // The escape target exists and is readable, so only the containment
       // rule stands between the traversal path and its bytes.
       const escapePath = join(fixture.treeRoot, SPEC_CONTEXT_ESCAPE_TARGET_FILENAME);
-      await writeFile(escapePath, "# Outside the tree\n");
+      await env.files.writeText(escapePath, "# Outside the tree\n");
       const traversal = `../../../${SPEC_CONTEXT_ESCAPE_TARGET_FILENAME}`;
-      await writeFile(
+      await env.files.writeText(
         fixture.manifestPath,
         JSON.stringify({
           [FOUNDATION_MANIFEST_FIELDS.SCHEMA_VERSION]: FOUNDATION_MANIFEST_SCHEMA_VERSION,
@@ -231,6 +240,7 @@ describe("spec context understand payload", () => {
         }),
       );
       const options = {
+        ...env.collaborators,
         targets: [target.id],
         cwd: env.productDir,
         methodology: true,
@@ -240,8 +250,8 @@ describe("spec context understand payload", () => {
 
       const restored = await writeMethodologyTree(env);
       const corePath = join(restored.treeDir, restored.corePath);
-      await rm(corePath);
-      await symlink(escapePath, corePath);
+      await env.files.removeFile(corePath);
+      env.symlink(escapePath, corePath);
       expect(await contextShowFailure(options)).toContain(restored.corePath);
     });
   });

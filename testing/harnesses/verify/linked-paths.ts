@@ -20,9 +20,9 @@ export interface LinkedPaths {
 
 /**
  * A resolver of symbolic links held in a table: a path resolves by replacing its longest linked prefix
- * with that link's target until no prefix is linked.
+ * with that link's target until no prefix is linked. `probe` rejects for a path nothing exists at.
  */
-export function createLinkedPaths(fs: StateStoreFileSystem): LinkedPaths {
+export function createLinkedPaths(probe: (path: string) => Promise<unknown>): LinkedPaths {
   const links = new Map<string, string>();
   const longestLinkOn = (path: string): string | undefined =>
     [...links.keys()]
@@ -44,7 +44,7 @@ export function createLinkedPaths(fs: StateStoreFileSystem): LinkedPaths {
     realpath: async (path) => {
       const resolved = resolve(path);
       try {
-        await fs.lstat(resolved);
+        await probe(resolved);
       } catch {
         throw Object.assign(new Error(`${ERROR_CODE_NOT_FOUND}: ${path}`), { code: ERROR_CODE_NOT_FOUND });
       }

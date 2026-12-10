@@ -25,7 +25,7 @@ CAN load the methodology foundation and requested product context through one de
 ### Compliance
 
 - ALWAYS: the manifest, source record, reference catalog, templates, and examples remain absent from `show` ([test](tests/understand-payload.compliance.l1.test.ts))
-- ALWAYS: every reference path the delivered core body names addresses a resource the selected bundle ships, through a path an agent resolves against the framed bundle path, so no `${CLAUDE_SKILL_DIR}` placeholder reaches the agent and the agent can open each reference the core names and fill the Template root its marker records ([test](tests/understand-payload.compliance.l1.test.ts))
+- ALWAYS: every reference path the delivered core body names addresses a resource the selected bundle ships, through a path an agent resolves against the framed bundle path, so no `${CLAUDE_SKILL_DIR}` placeholder reaches the agent and the agent can open each reference the core names and fill the Template root its marker records ([test](tests/understand-payload.scenario.l2.test.ts), [test](tests/understand-payload.compliance.l1.test.ts))
 - ALWAYS: SPX persists no context state between `show` invocations ([test](tests/understand-payload.compliance.l1.test.ts))
 - ALWAYS: each `show` invocation projects from tracked product content, shipped methodology content, options, accepted canonical targets, and the selected coding agent alone ([test](tests/understand-payload.compliance.l1.test.ts))
 - ALWAYS: a workflow resolves an explicitly needed core-relative resource against the framed bundle path ([audit])
@@ -33,7 +33,7 @@ CAN load the methodology foundation and requested product context through one de
 
 ### Test.Scenario: packaged agent selection
 
-- packaged-agent-markers:
+- [packaged-agent-markers](tests/understand-payload.scenario.l2.test.ts):
   - Given the packaged executable and four invocations of `spx spec context show --methodology`: with only `CLAUDE_SESSION_ID` in the process environment, with only `CLAUDE_ENV_FILE`, with `CODEX_THREAD_ID` beside `CLAUDE_SESSION_ID`, and with `--coding-agent claude` beside `CODEX_THREAD_ID`
   - When each runs
   - Then they deliver the Claude, the Claude, the Codex and the Claude bundle's core body, in that order

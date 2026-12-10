@@ -1,17 +1,13 @@
 /**
- * Harness that records sealed `test` run journals the way a verification run records them and drives a real
- * Vitest run to produce the evidence such a journal carries, so the production status resolvers read a journal
- * rather than a double of one.
+ * Harness that records sealed `test` run journals the way a verification run records them, so the production
+ * status resolvers read a journal rather than a double of one.
  *
  * @module testing/harnesses/testing/status-journal
  */
-import { copyFile, mkdir } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 import { appendJournalEvent, openJournalRun, sealJournalRun } from "@/commands/journal/runtime";
 import { createNodeStatusResolvers, type NodeStatusResolvers } from "@/commands/spec/node-status-resolvers";
-import { recorderTerminalStatusFor } from "@/commands/verification-exec/executor";
 import { JOURNAL_RUN_STATE_STATUS, type JournalRunStateStatus } from "@/domains/journal/run-state";
 import {
   buildAppendEvent,
@@ -23,31 +19,19 @@ import {
   VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
 import { resolveVerificationBranchSlug } from "@/lib/state-store";
-import {
-  createVitestRunStarter,
-  productVitestNodeApiLoader,
-  runTestsStreaming,
-} from "@/test/languages/journal-reporter";
 import type { TestFinding, TestScopeUnit } from "@/test/languages/types";
 import { testingRegistry } from "@/test/registry";
 import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
 import { NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
-import { RecordingJournalStreamSink } from "@testing/harnesses/journal/harness";
-import { currentMethodologyConfig, type PinnedNodeRepository } from "@testing/harnesses/node-status/node-status";
-import { withRealPinnedNodeRepository } from "@testing/harnesses/node-status/node-status-boundary";
-import { createRecordingEvidenceSink, linkProductRunnerToolchain } from "@testing/harnesses/testing/journal-reporter";
-
-const VITEST_FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "fixtures", "vitest");
-
-/** The committed inert Vitest suites a real run is driven over. */
-export const REAL_RUN_FIXTURE = {
-  PASSING: "passing.test.ts.fixture",
-  IMPORTS_MISSING_FILE: "imports-missing-file.test.ts.fixture",
-} as const;
-
-export type RealRunFixture = (typeof REAL_RUN_FIXTURE)[keyof typeof REAL_RUN_FIXTURE];
+import {
+  currentMethodologyConfig,
+  type PinnedNodeRepository,
+  withPinnedNodeRepository,
+} from "@testing/harnesses/node-status/node-status";
+import { type JournalStore, UNWATCHED_SINK } from "@testing/harnesses/node-status/sealed-audit-journal";
+import type { StatusProductProvider } from "@testing/harnesses/node-status/status-product";
 
 /** What a sealed `test` run journal records: the commit it judged, the modules it covered, the findings, and how it ended. */
 export interface TestJournalRecord {
@@ -60,30 +44,29 @@ export interface TestJournalRecord {
   readonly at: Date;
 }
 
-/** The scope slug a verification run records under for the branch checked out in `productDir`. */
-function checkedOutBranchSlug(productDir: string): Promise<string> {
-  return resolveVerificationBranchSlug({ cwd: productDir, isGitRepo: true });
+/** The store a repository's runs record in. */
+export function journalStoreOf({ env, git, stateFiles }: PinnedNodeRepository): JournalStore {
+  return { productDir: env.productDir, git, files: stateFiles };
 }
 
-/** A branch scope slug other than the one checked out in `productDir`. */
+/** A branch scope slug other than the one checked out in the repository. */
 export function otherBranchSlug(): string {
   return sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.branchSlug());
 }
 
-/** Record `journal` as one sealed `test` run in the store of `productDir`. */
+/** Record `journal` as one sealed `test` run in the store, under `branchSlug` or the branch checked out there. */
 export async function recordSealedTestJournal(
-  productDir: string,
+  { productDir, git, files }: JournalStore,
   journal: TestJournalRecord,
   branchSlug?: string,
 ): Promise<void> {
-  const scopeSlug = branchSlug ?? await checkedOutBranchSlug(productDir);
+  const scopeSlug = branchSlug ?? await resolveVerificationBranchSlug({ cwd: productDir, isGitRepo: true, git });
   const opened = await openJournalRun(
     { productDir, branchSlug: scopeSlug, type: VERIFY_VERIFICATION_TYPE.TEST },
-    { now: () => journal.at },
+    { now: () => journal.at, fs: files },
   );
   if (!opened.ok) throw new Error(opened.error);
   const { ref } = opened.value;
-  const sink = new RecordingJournalStreamSink();
   const events = [
     buildRunContextEvent({
       runToken: ref.runToken,
@@ -117,52 +100,15 @@ export async function recordSealedTestJournal(
     buildTerminalEvent({ runToken: ref.runToken, terminalStatus: journal.terminalStatus, at: journal.at }),
   ];
   for (const event of events) {
-    const appended = await appendJournalEvent(ref, event, sink);
+    const appended = await appendJournalEvent(ref, event, UNWATCHED_SINK, { fs: files });
     if (!appended.ok) throw new Error(appended.error);
   }
-  const sealed = await sealJournalRun(ref);
+  const sealed = await sealJournalRun(ref, { fs: files });
   if (!sealed.ok) throw new Error(sealed.error);
 }
 
 /** The terminal status a run that passed seals with. */
 export const PASSED_TERMINAL_STATUS: JournalRunStateStatus = JOURNAL_RUN_STATE_STATUS.PASSED;
-
-/** What a real Vitest run streamed and how it ended, in the recorder's vocabulary. */
-export interface RealVitestRun {
-  readonly scopes: readonly TestScopeUnit[];
-  readonly findings: readonly TestFinding[];
-  readonly terminalStatus: JournalRunStateStatus;
-}
-
-/** Copy each committed fixture suite over its product-relative path in `productDir`. */
-export async function writeRealRunSuites(
-  productDir: string,
-  suites: ReadonlyMap<string, RealRunFixture>,
-): Promise<void> {
-  for (const [testPath, fixture] of suites) {
-    await mkdir(dirname(join(productDir, testPath)), { recursive: true });
-    await copyFile(join(VITEST_FIXTURE_DIR, fixture), join(productDir, testPath));
-  }
-}
-
-/**
- * Link the repository's runner toolchain into `productDir` and drive a real programmatic Vitest run over
- * `testPaths` through the production starter.
- */
-export async function runRealVitestOver(productDir: string, testPaths: readonly string[]): Promise<RealVitestRun> {
-  await linkProductRunnerToolchain(productDir);
-  const sink = createRecordingEvidenceSink();
-  const outcome = await runTestsStreaming(
-    { productDir, testPaths },
-    { sink, starter: createVitestRunStarter(productVitestNodeApiLoader) },
-  );
-  if (!outcome.started) throw new Error(`no Vitest Node API resolved in ${outcome.unresolvedProductDir}`);
-  return {
-    scopes: sink.scopes,
-    findings: sink.findings,
-    terminalStatus: recorderTerminalStatusFor(outcome.terminalStatus),
-  };
-}
 
 const NODE_RECORD_CLOCK_ORIGIN_MS = Date.UTC(2026, 0, 1);
 const NODE_RECORD_CLOCK_STEP_MS = 1_000;
@@ -183,28 +129,45 @@ export interface JournaledNode {
  * Commit a node repository whose spec links two tests, and hand back the production status resolvers
  * together with a recorder of sealed `test` run journals in it.
  */
-export function withJournaledNode(callback: (node: JournaledNode) => Promise<void>): Promise<void> {
+export function withJournaledNode(
+  callback: (node: JournaledNode) => Promise<void>,
+  withProduct?: StatusProductProvider,
+): Promise<void> {
   const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
-  return withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
-    const { productDir } = repository.env;
-    let recorded = 0;
-    const moduleIdOf = (testPath: string): string => join(productDir, testPath);
-    await callback({
-      repository,
-      resolvers: createNodeStatusResolvers({ productDir, registry: testingRegistry, git: repository.git }),
-      moduleIdOf,
-      failingCaseIn: (testPath) => ({
-        moduleId: moduleIdOf(testPath),
-        testName: sampleGeneratedValue(arbitraryDomainLiteral()),
-        errors: [sampleGeneratedValue(arbitraryDomainLiteral())],
-      }),
-      record: (journal, branchSlug) => {
-        recorded += 1;
-        return recordSealedTestJournal(productDir, {
-          ...journal,
-          at: new Date(NODE_RECORD_CLOCK_ORIGIN_MS + recorded * NODE_RECORD_CLOCK_STEP_MS),
-        }, branchSlug);
-      },
-    });
-  });
+  return withPinnedNodeRepository(
+    fixture,
+    currentMethodologyConfig(),
+    async (repository) => {
+      const { env: { files, productDir }, git, stateFiles } = repository;
+      let recorded = 0;
+      const moduleIdOf = (testPath: string): string => join(productDir, testPath);
+      await callback({
+        repository,
+        resolvers: createNodeStatusResolvers({
+          productDir,
+          registry: testingRegistry,
+          git,
+          files,
+          fs: stateFiles,
+          journalFs: stateFiles,
+          processEnv: {},
+        }),
+        moduleIdOf,
+        failingCaseIn: (testPath) => ({
+          moduleId: moduleIdOf(testPath),
+          testName: sampleGeneratedValue(arbitraryDomainLiteral()),
+          errors: [sampleGeneratedValue(arbitraryDomainLiteral())],
+        }),
+        record: (journal, branchSlug) => {
+          recorded += 1;
+          return recordSealedTestJournal(journalStoreOf(repository), {
+            ...journal,
+            at: new Date(NODE_RECORD_CLOCK_ORIGIN_MS + recorded * NODE_RECORD_CLOCK_STEP_MS),
+          }, branchSlug);
+        },
+      });
+    },
+    undefined,
+    withProduct,
+  );
 }

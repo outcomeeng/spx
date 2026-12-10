@@ -113,7 +113,7 @@ async function createInMemoryRunWorld(): Promise<InMemoryRunWorld> {
   const { repository, fs: store } = createInMemoryVerifyRepository();
   const { productDir } = repository;
   const tracking = createModificationTrackingFileSystem(store);
-  const linkedPaths = createLinkedPaths(tracking.fs);
+  const linkedPaths = createLinkedPaths((path) => tracking.fs.lstat(path));
   const fs = createLinkedFileSystem(tracking.fs, linkedPaths.resolve);
   await fs.mkdir(productDir, { recursive: true });
 

@@ -27,7 +27,7 @@ CAN accept convenient unambiguous paths while rejecting unresolved and ambiguous
 
 ### Test.Scenario: real boundary
 
-- real-symlink-resolved:
+- [real-symlink-resolved](tests/context-target-resolution.scenario.l2.test.ts):
   - Given a temporary product directory in which one symbolic link points to a node's spec and another to a file outside the directory
   - When each link is resolved as a context operand
   - Then the first identifies that node and the second is unresolved

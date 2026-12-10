@@ -101,7 +101,7 @@ export async function observeInMemoryRunContext(
     [paths.deleted]: SCRIPTED_REMOVAL,
     [paths.added]: ADDED_CONTENT,
   }, HEAD_MESSAGE);
-  const linkedPaths = createLinkedPaths(fs);
+  const linkedPaths = createLinkedPaths((path) => fs.lstat(path));
   return observeRunContext(
     {
       productDir,
