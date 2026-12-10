@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/verification-context-cli-registry.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-cli-registry.scenario.l1.test.ts",
@@ -328,6 +328,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -379,6 +380,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -390,7 +392,7 @@
       },
       "tests/verification-context-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -460,6 +462,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -498,7 +501,7 @@
       },
       "tests/verification-context-digest.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-digest.property.l1.test.ts",
@@ -563,6 +566,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -595,7 +599,7 @@
       },
       "tests/verification-context-path.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -665,6 +669,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -704,7 +709,7 @@
       },
       "tests/verification-context-shape.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -774,6 +779,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -813,7 +819,24 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "read": [
+          "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-cli-registry.scenario.l1.test.ts",
+          "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-cli.scenario.l1.test.ts",
+          "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-digest.property.l1.test.ts",
+          "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-path.property.l1.test.ts",
+          "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-shape.compliance.l1.test.ts",
+          "spx/34-verification.enabler/21-verification-context.enabler/verification-context.md",
+          "testing/generators/verification-context.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/verification-context/harness.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-08_16-08-24-070-45829c1d9178"
       }
     }
   }

@@ -3,19 +3,18 @@ import importPlugin from "eslint-plugin-import";
 import sonarjs from "eslint-plugin-sonarjs";
 import unicorn from "eslint-plugin-unicorn";
 import globals from "globals";
+import { createJiti } from "jiti";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import tseslint from "typescript-eslint";
 
 // Import custom rules and restricted syntax selectors
-import customRules from "./eslint-rules";
 import { LEVEL_1_IN_MEMORY_RULE_ID } from "./eslint-rules/level-1-in-memory";
 import { NO_ASYNC_SPAWN_OUTSIDE_LIFECYCLE_RULE_ID } from "./eslint-rules/no-async-spawn-outside-lifecycle";
 import { NO_BARE_STRING_UNIONS_RULE_ID } from "./eslint-rules/no-bare-string-unions";
 import { NO_BDD_TRY_CATCH_ANTI_PATTERN_RULE_ID } from "./eslint-rules/no-bdd-try-catch-anti-pattern";
 import { NO_DEEP_RELATIVE_IMPORTS_RULE_ID } from "./eslint-rules/no-deep-relative-imports";
 import { NO_HARDCODED_SESSION_FRONTMATTER_KEYS_RULE_ID } from "./eslint-rules/no-hardcoded-session-frontmatter-keys";
-import { NO_HARDCODED_SPEC_TREE_NODE_KINDS_RULE_ID } from "./eslint-rules/no-hardcoded-spec-tree-node-kinds";
-import { NO_HARDCODED_SPEC_TREE_NODE_STATES_RULE_ID } from "./eslint-rules/no-hardcoded-spec-tree-node-states";
 import { NO_IMPORT_SOURCE_EXTENSIONS_RULE_ID } from "./eslint-rules/no-import-source-extensions";
 import { NO_PROCESS_CWD_FOR_PRODUCT_ROOTS_RULE_ID } from "./eslint-rules/no-process-cwd-for-product-roots";
 import { NO_REGISTRY_POSITION_ACCESS_RULE_ID } from "./eslint-rules/no-registry-position-access";
@@ -36,6 +35,40 @@ import {
 import { readTypeScriptExcludeGlobs } from "./src/validation/eslint-config-exclusions";
 import { LINT_POLICY_MANIFESTS, parseLintPolicyManifest } from "./src/validation/lint-policy-constants";
 
+type CustomRulesModule = typeof import("./eslint-rules");
+type NodeKindsRuleModule = typeof import("./eslint-rules/no-hardcoded-spec-tree-node-kinds");
+type NodeStatesRuleModule = typeof import("./eslint-rules/no-hardcoded-spec-tree-node-states");
+
+// ESLint loads this file through a jiti instance that resolves none of the
+// project's path aliases. The custom rules read source registries through the
+// spec-tree library index, which imports aliased modules, so they load through
+// a jiti instance that maps `@` to `src/`.
+const SOURCE_ALIAS_LOADER = createJiti(import.meta.url, {
+  alias: { "@": fileURLToPath(new URL("src", import.meta.url)) },
+});
+const customRules = await SOURCE_ALIAS_LOADER.import<CustomRulesModule["default"]>("./eslint-rules", {
+  default: true,
+});
+const { NO_HARDCODED_SPEC_TREE_NODE_KINDS_RULE_ID } = await SOURCE_ALIAS_LOADER.import<NodeKindsRuleModule>(
+  "./eslint-rules/no-hardcoded-spec-tree-node-kinds",
+);
+const { NO_HARDCODED_SPEC_TREE_NODE_STATES_RULE_ID } = await SOURCE_ALIAS_LOADER.import<NodeStatesRuleModule>(
+  "./eslint-rules/no-hardcoded-spec-tree-node-states",
+);
+
+/** The Nodes whose level-1 tests reach nothing outside memory, so the level-1 rule holds there as an error. */
+const LEVEL_1_IN_MEMORY_NODES = [
+  "spx/13-cli.enabler",
+  "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler",
+  "spx/13-cli.enabler/21-spawn-fixture-harness.enabler",
+  "spx/15-agent-run-journal.enabler",
+  "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler",
+  "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler",
+  "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler",
+  "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler",
+  "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler",
+] as const;
+
 const TEST_LINT_DEBT_NODE_MANIFEST_FILE = LINT_POLICY_MANIFESTS.TEST_LINT_DEBT_NODES.file;
 const TEST_LINT_DEBT_NODE_MANIFEST_KEY = LINT_POLICY_MANIFESTS.TEST_LINT_DEBT_NODES.key;
 const TEST_OWNED_CONSTANT_DEBT_NODE_MANIFEST_FILE = LINT_POLICY_MANIFESTS.TEST_OWNED_CONSTANT_DEBT_NODES.file;
@@ -47,6 +80,24 @@ export const ESLINT_TYPESCRIPT_CONFIG_FILES = {
 
 /** Root build-config files: outside the TypeScript project's trees, each loaded by its own tool's native module loader. */
 const ROOT_BUILD_CONFIG_FILES = ["*.config.ts", "eslint.config.*.ts"] as const;
+
+const SPEC_TREE_LIBRARY_ROOT = "src/lib/spec-tree";
+const SPEC_TREE_BOUNDARY_MESSAGE =
+  "Import spec-tree contracts through the library index `@/lib/spec-tree`; internal spec-tree modules stay behind the library boundary.";
+const SPEC_TREE_INTERNAL_ALIAS_PATTERN = {
+  group: ["@/lib/spec-tree/*", "**/lib/spec-tree/*"],
+  message: SPEC_TREE_BOUNDARY_MESSAGE,
+};
+
+/**
+ * The relative specifiers that reach an internal spec-tree module from a sibling under `src/lib`: `./spec-tree/<module>`
+ * from a file directly in `src/lib`, and `../spec-tree/<module>` from a file one directory below it. A deeper climb is
+ * the deep-relative-import rule's to reject.
+ */
+const SPEC_TREE_RELATIVE_SIBLING_SCOPES = [
+  { files: ["src/lib/*.ts", "src/lib/*.tsx"], regex: "^\\./spec-tree/" },
+  { files: ["src/lib/*/*.ts", "src/lib/*/*.tsx"], regex: "^\\.\\./spec-tree/" },
+] as const;
 
 export interface BuildEslintConfigOptions {
   readonly typescriptConfigFile?: string;
@@ -282,6 +333,28 @@ export function buildEslintConfig(options: BuildEslintConfigOptions = {}) {
       },
     },
 
+    // Spec-tree library boundary: every module outside the library reaches its
+    // contracts through `src/lib/spec-tree/index.ts`, never an internal module.
+    {
+      files: ["**/*.ts", "**/*.tsx"],
+      ignores: [`${SPEC_TREE_LIBRARY_ROOT}/**`],
+      rules: {
+        "no-restricted-imports": ["error", { patterns: [SPEC_TREE_INTERNAL_ALIAS_PATTERN] }],
+      },
+    },
+    // A sibling module under `src/lib` can also reach an internal spec-tree
+    // module by a relative specifier. Each scope restates the alias pattern,
+    // because a later block's options replace an earlier block's for a rule.
+    ...SPEC_TREE_RELATIVE_SIBLING_SCOPES.map(({ files, regex }) => ({
+      files: [...files],
+      ignores: [`${SPEC_TREE_LIBRARY_ROOT}/**`],
+      rules: {
+        "no-restricted-imports": ["error", {
+          patterns: [SPEC_TREE_INTERNAL_ALIAS_PATTERN, { regex, message: SPEC_TREE_BOUNDARY_MESSAGE }],
+        }],
+      },
+    })),
+
     // Root build-config files sit outside the TypeScript project's trees and are
     // loaded by their own tool's native module loader — Vite's native config
     // loader resolves a relative specifier as Node ESM does and requires its
@@ -351,6 +424,16 @@ export function buildEslintConfig(options: BuildEslintConfigOptions = {}) {
       },
       rules: {
         [LEVEL_1_IN_MEMORY_RULE_ID]: "warn",
+      },
+    },
+    // Nodes whose level-1 tests run in memory: a reach outside memory is an error there.
+    {
+      files: LEVEL_1_IN_MEMORY_NODES.map((node) => `${node}/tests/**/*.l1.test.ts`),
+      plugins: {
+        spx: customRules,
+      },
+      rules: {
+        [LEVEL_1_IN_MEMORY_RULE_ID]: "error",
       },
     },
     {

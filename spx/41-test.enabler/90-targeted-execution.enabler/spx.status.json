@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/targeted-execution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/90-targeted-execution.enabler/targeted-execution.md",
@@ -89,6 +89,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -146,7 +147,7 @@
       },
       "tests/targeted-execution.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/90-targeted-execution.enabler/targeted-execution.md",
@@ -200,6 +201,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -231,7 +233,7 @@
       },
       "tests/targeted-execution.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/90-targeted-execution.enabler/targeted-execution.md",
@@ -554,6 +556,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -605,6 +608,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -636,7 +640,26 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "read": [
+          "spx/41-test.enabler/90-targeted-execution.enabler/targeted-execution.md",
+          "spx/41-test.enabler/90-targeted-execution.enabler/tests/targeted-execution.compliance.l1.test.ts",
+          "spx/41-test.enabler/90-targeted-execution.enabler/tests/targeted-execution.property.l1.test.ts",
+          "spx/41-test.enabler/90-targeted-execution.enabler/tests/targeted-execution.scenario.l1.test.ts",
+          "testing/generators/config/descriptors.ts",
+          "testing/generators/testing/dispatch.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/testing/cli.ts",
+          "testing/harnesses/testing/command-support.ts",
+          "testing/harnesses/testing/harness.ts",
+          "testing/harnesses/testing/typescript-runner.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-08_16-55-28-001-15401ea86587"
       }
     }
   }

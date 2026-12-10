@@ -11,12 +11,9 @@ import {
   type GitDependencies,
 } from "@/lib/git/root";
 import { defaultStateStoreFileSystem } from "@/lib/state-store";
+import type { StartedRepositoryRun, VerifyFinishRepository } from "@testing/harnesses/verify/finish-repository";
 import { createRecordingStreamSink } from "@testing/harnesses/verify/harness";
-import {
-  realVerifyGitDependencies,
-  type StartedRepositoryRun,
-  type VerifyFinishRepository,
-} from "@testing/harnesses/verify/repository";
+import { realVerifyGitDependencies } from "@testing/harnesses/verify/repository";
 
 /**
  * The git failures a reconcile of a changeset run meets while deriving the inventory its selector

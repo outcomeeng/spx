@@ -704,6 +704,17 @@ function directoryNaming({ version, migratingFrom }: EvidenceDeclaration): Direc
   };
 }
 
+/** The group heading a 4.0 row's slug link stands under, which names its verification type. */
+const FOUR_ZERO_TEST_GROUP_HEADING = "### Test.Scenario";
+
+/**
+ * Whether a declaration selects the 4.0 grammar alone, under which a spec declares a test through a
+ * slug linked to its file, and an evidence tag declares nothing.
+ */
+function selectsFourZeroAlone({ version, migratingFrom }: EvidenceDeclaration): boolean {
+  return migratingFrom === undefined && lineComponent(version) === SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO;
+}
+
 function directoryName(order: number | string, slug: string, kind: Kind): string {
   return `${order}${SPEC_TREE_GRAMMAR.ORDER.SEPARATOR}${slug}${KIND_REGISTRY[kind].suffix}`;
 }
@@ -757,6 +768,7 @@ export function arbitraryDeclaredGrammarLinkScenario(
       fc.uniqueArray(SPEC_TREE_TEST_GENERATOR.sourceSlug(), { minLength: 2, maxLength: 2 }),
       arbitraryAssertionText(),
       arbitraryLinkPath(),
+      arbitraryRuleSlug(),
     )
     .map(
       (
@@ -768,6 +780,7 @@ export function arbitraryDeclaredGrammarLinkScenario(
           [nodeSlug, linkedSlug],
           text,
           linkTail,
+          rowSlug,
         ],
       ) => {
         const citingKind = naming.citingKinds[citingIndex];
@@ -791,7 +804,10 @@ export function arbitraryDeclaredGrammarLinkScenario(
           "",
           SPEC_TREE_ASSERTIONS_HEADING,
           "",
-          assertionLine(text, `[${SPEC_TREE_EVIDENCE_LINK_TEXT.TEST}](${linkPath})`),
+          ...(selectsFourZeroAlone(linkCase.declaration) ? [FOUR_ZERO_TEST_GROUP_HEADING, ""] : []),
+          selectsFourZeroAlone(linkCase.declaration)
+            ? `${SPEC_TREE_ASSERTION_BULLET_PREFIX}[${rowSlug}](${linkPath}): ${text}`
+            : assertionLine(text, `[${SPEC_TREE_EVIDENCE_LINK_TEXT.TEST}](${linkPath})`),
           "",
         ].join(SPEC_TEXT.LINE_BREAK);
         return {

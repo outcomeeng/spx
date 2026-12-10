@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/reconciliation-determinism.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
@@ -330,6 +330,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -381,6 +382,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -403,14 +405,20 @@
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/verify/change-runs.ts",
+          "testing/harnesses/verify/finish-repository.ts",
           "testing/harnesses/verify/harness.ts",
+          "testing/harnesses/verify/in-memory-repository.ts",
+          "testing/harnesses/verify/payload-run.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/reconciliation-expectations.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
@@ -459,6 +467,7 @@
           "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/environment.ts",
+          "src/lib/git/name-status.ts",
           "src/lib/git/root.ts",
           "src/lib/harness-environment-section.ts",
           "src/lib/methodology/coding-agent.ts",
@@ -480,6 +489,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -515,7 +525,7 @@
       },
       "tests/reconciliation-read-only.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
@@ -840,6 +850,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -891,6 +902,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -913,14 +925,20 @@
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/verify/change-runs.ts",
+          "testing/harnesses/verify/finish-repository.ts",
           "testing/harnesses/verify/harness.ts",
+          "testing/harnesses/verify/in-memory-repository.ts",
+          "testing/harnesses/verify/payload-run.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/reconciliation-rejection.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
@@ -1245,6 +1263,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -1296,6 +1315,7 @@
           "src/validation/steps/eslint.ts",
           "src/validation/steps/formatting.ts",
           "src/validation/steps/knip.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
           "src/validation/steps/markdown-link-shape-rule.ts",
           "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown-node-spec-rule.ts",
@@ -1318,15 +1338,21 @@
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/verify/change-runs.ts",
+          "testing/harnesses/verify/finish-repository.ts",
           "testing/harnesses/verify/harness.ts",
+          "testing/harnesses/verify/in-memory-repository.ts",
+          "testing/harnesses/verify/payload-run.ts",
           "testing/harnesses/verify/reconciliation-git-failure.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/reconciliation-result.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
@@ -1375,6 +1401,7 @@
           "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/environment.ts",
+          "src/lib/git/name-status.ts",
           "src/lib/git/root.ts",
           "src/lib/harness-environment-section.ts",
           "src/lib/methodology/coding-agent.ts",
@@ -1396,6 +1423,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -1432,7 +1460,23 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
+        "read": [
+          "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
+          "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/tests/reconciliation-determinism.property.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/tests/reconciliation-expectations.property.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/tests/reconciliation-read-only.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/tests/reconciliation-rejection.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/tests/reconciliation-result.property.l1.test.ts",
+          "src/domains/verify/verify.ts",
+          "src/lib/git/name-status.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-09_01-43-45-990-e5b8d287d1dc"
       }
     }
   }

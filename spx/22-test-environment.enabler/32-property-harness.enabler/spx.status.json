@@ -5,7 +5,7 @@
     "test": {
       "tests/property-harness.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
@@ -18,7 +18,7 @@
       },
       "tests/property-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
@@ -32,7 +32,7 @@
       },
       "tests/property-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
@@ -47,7 +47,7 @@
       },
       "tests/sampler.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
@@ -63,7 +63,7 @@
     "audit": {
       "composes-on-fast-check": {
         "verdict": "passed",
-        "commit": "10355b6986e53d9111cca55633bac63baa9f3ae9",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
           "testing/generators/property/property.ts",
@@ -73,11 +73,11 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-25_08-46-49-982-0c11a1e9337a"
+        "run": "2026-12-08_15-50-54-497-d8c9d4e77af8"
       },
       "generators-own-domains": {
         "verdict": "passed",
-        "commit": "10355b6986e53d9111cca55633bac63baa9f3ae9",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
           "testing/generators/property/property.ts",
@@ -87,11 +87,11 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-25_08-46-49-982-0c11a1e9337a"
+        "run": "2026-12-08_15-52-23-260-9996f0a2d2ca"
       },
       "no-test-owned-policy": {
         "verdict": "passed",
-        "commit": "10355b6986e53d9111cca55633bac63baa9f3ae9",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
         "read": [
           "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
           "testing/generators/property/property.ts",
@@ -101,7 +101,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-25_08-46-49-982-0c11a1e9337a"
+        "run": "2026-12-08_15-53-49-139-6b2ee3ae1b05"
       }
     },
     "evidence": {

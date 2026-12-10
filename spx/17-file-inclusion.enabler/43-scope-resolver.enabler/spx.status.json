@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/scope-resolver.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/43-scope-resolver.enabler/scope-resolver.md",
@@ -70,6 +70,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -109,7 +110,7 @@
       },
       "tests/scope-resolver.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/43-scope-resolver.enabler/scope-resolver.md",
@@ -174,6 +175,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -212,7 +214,7 @@
       },
       "tests/scope-resolver.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/43-scope-resolver.enabler/scope-resolver.md",
@@ -277,6 +279,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -317,7 +320,28 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "read": [
+          "spx/17-file-inclusion.enabler/43-scope-resolver.enabler/scope-resolver.md",
+          "spx/17-file-inclusion.enabler/43-scope-resolver.enabler/tests/scope-resolver.compliance.l1.test.ts",
+          "spx/17-file-inclusion.enabler/43-scope-resolver.enabler/tests/scope-resolver.property.l1.test.ts",
+          "spx/17-file-inclusion.enabler/43-scope-resolver.enabler/tests/scope-resolver.scenario.l1.test.ts",
+          "testing/generators/git-name/git-name.ts",
+          "testing/generators/git-worktree/git-worktree.ts",
+          "testing/generators/literal/literal.ts",
+          "testing/harnesses/file-inclusion/ignore-source.ts",
+          "testing/harnesses/file-inclusion/path-predicates.ts",
+          "testing/harnesses/file-inclusion/scope-resolver.ts",
+          "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-worktree/git-worktree.ts",
+          "testing/harnesses/with-temp-dir.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-11-30_03-01-53-068-7c8f38f7090d"
       }
     }
   }

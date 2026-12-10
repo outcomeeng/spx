@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/agent-run-journal-append-only.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -21,7 +21,7 @@
       },
       "tests/agent-run-journal-concurrency.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -37,7 +37,7 @@
       },
       "tests/agent-run-journal-concurrency.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -53,7 +53,7 @@
       },
       "tests/agent-run-journal.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -69,10 +69,11 @@
       },
       "tests/agent-run-journal.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
+          "spx/15-agent-run-journal.enabler/contracts/journal-event.schema.json",
           "spx/15-agent-run-journal.enabler/tests/agent-run-journal.conformance.l1.test.ts",
           "src/lib/agent-run-journal/index.ts",
           "src/lib/appendable-journal-store/index.ts",
@@ -87,11 +88,8 @@
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
-          "testing/fixtures/cloudevents/v1.0.2/capture.json",
-          "testing/fixtures/cloudevents/v1.0.2/cloudevents.json",
           "testing/generators/agent-run-journal.ts",
           "testing/harnesses/agent-run-journal/adapters.ts",
-          "testing/harnesses/agent-run-journal/cloudevents-oracle.ts",
           "testing/harnesses/agent-run-journal/in-memory-backend.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/state/in-memory-file-system.ts"
@@ -99,7 +97,7 @@
       },
       "tests/agent-run-journal.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -124,9 +122,39 @@
           "testing/harnesses/state/in-memory-file-system.ts"
         ]
       },
+      "tests/agent-run-journal.scenario.l2.test.ts": {
+        "verdict": "passed",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "read": [
+          "pnpm-lock.yaml",
+          "spx/15-agent-run-journal.enabler/agent-run-journal.md",
+          "spx/15-agent-run-journal.enabler/contracts/journal-event.schema.json",
+          "spx/15-agent-run-journal.enabler/tests/agent-run-journal.scenario.l2.test.ts",
+          "src/lib/agent-run-journal/index.ts",
+          "src/lib/appendable-journal-store/index.ts",
+          "src/lib/atomic-file-write.ts",
+          "src/lib/config/cwd.ts",
+          "src/lib/file-system/file-tree.ts",
+          "src/lib/git/environment.ts",
+          "src/lib/git/root.ts",
+          "src/lib/sanitize-cli-argument.ts",
+          "src/lib/state-store/index.ts",
+          "src/lib/terminal-text/terminal-text.ts",
+          "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "testing/fixtures/cloudevents/v1.0.2/capture.json",
+          "testing/fixtures/cloudevents/v1.0.2/cloudevents.json",
+          "testing/generators/agent-run-journal.ts",
+          "testing/harnesses/agent-run-journal/cloudevents-oracle.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/with-temp-dir.ts"
+        ]
+      },
       "tests/runtime-config.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -191,6 +219,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -221,9 +250,66 @@
         ]
       }
     },
+    "audit": {
+      "correction-appended": {
+        "verdict": "passed",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "read": [
+          "spx/15-agent-run-journal.enabler/agent-run-journal.md",
+          "src/lib/agent-run-journal/index.ts",
+          "src/lib/appendable-journal-store/index.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-08_23-06-35-203-ea81d5d4a04f"
+      },
+      "namespace-declared-once": {
+        "verdict": "passed",
+        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
+        "read": [
+          "spx/15-agent-run-journal.enabler/agent-run-journal.md",
+          "src/domains/journal/run-state.ts",
+          "src/domains/verify/verify.ts",
+          "src/lib/agent-run-journal/config.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-09_02-16-59-129-9fc00c091552"
+      }
+    },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "read": [
+          "spx/15-agent-run-journal.enabler/agent-run-journal.md",
+          "spx/15-agent-run-journal.enabler/tests/agent-run-journal-append-only.property.l1.test.ts",
+          "spx/15-agent-run-journal.enabler/tests/agent-run-journal-concurrency.compliance.l1.test.ts",
+          "spx/15-agent-run-journal.enabler/tests/agent-run-journal-concurrency.property.l1.test.ts",
+          "spx/15-agent-run-journal.enabler/tests/agent-run-journal.compliance.l1.test.ts",
+          "spx/15-agent-run-journal.enabler/tests/agent-run-journal.conformance.l1.test.ts",
+          "spx/15-agent-run-journal.enabler/tests/agent-run-journal.property.l1.test.ts",
+          "spx/15-agent-run-journal.enabler/tests/agent-run-journal.scenario.l2.test.ts",
+          "spx/15-agent-run-journal.enabler/tests/runtime-config.compliance.l1.test.ts",
+          "testing/generators/agent-run-journal.ts",
+          "testing/generators/literal/literal.ts",
+          "testing/harnesses/agent-run-journal/adapters.ts",
+          "testing/harnesses/agent-run-journal/cloudevents-oracle.ts",
+          "testing/harnesses/agent-run-journal/contending-backends.ts",
+          "testing/harnesses/agent-run-journal/in-memory-backend.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/with-temp-dir.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-08_23-24-34-586-6d31057726e5"
       }
     }
   }

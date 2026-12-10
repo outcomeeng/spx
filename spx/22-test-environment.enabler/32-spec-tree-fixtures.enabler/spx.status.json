@@ -5,7 +5,7 @@
     "test": {
       "tests/spec-tree-env-lifecycle.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -87,6 +87,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -112,7 +113,7 @@
       },
       "tests/spec-tree-env-safety.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -194,6 +195,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -221,7 +223,7 @@
       },
       "tests/spec-tree-fixture-sources.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -303,6 +305,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -330,18 +333,18 @@
       },
       "tests/spec-tree-fixtures.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.mapping.l1.test.ts",
+          "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.scenario.l2.test.ts",
           "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/tests/lifecycle-recording-harness.property.l1.test.ts",
           "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/tests/lifecycle-recording-harness.scenario.l1.test.ts",
           "spx/13-cli.enabler/21-signal-target-harness.enabler/tests/signal-target-harness.property.l1.test.ts",
           "spx/13-cli.enabler/21-signal-target-harness.enabler/tests/signal-target-harness.scenario.l1.test.ts",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.property.l1.test.ts",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.scenario.l1.test.ts",
-          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-marker.scenario.l1.test.ts",
+          "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.scenario.l2.test.ts",
           "spx/13-cli.enabler/21-styled-output.enabler/tests/color-choice.mapping.l1.test.ts",
           "spx/13-cli.enabler/21-styled-output.enabler/tests/content-parity.property.l1.test.ts",
           "spx/13-cli.enabler/21-styled-output.enabler/tests/severity-styling.mapping.l1.test.ts",
@@ -371,6 +374,7 @@
           "spx/15-agent-run-journal.enabler/tests/agent-run-journal.compliance.l1.test.ts",
           "spx/15-agent-run-journal.enabler/tests/agent-run-journal.conformance.l1.test.ts",
           "spx/15-agent-run-journal.enabler/tests/agent-run-journal.property.l1.test.ts",
+          "spx/15-agent-run-journal.enabler/tests/agent-run-journal.scenario.l2.test.ts",
           "spx/15-agent-run-journal.enabler/tests/runtime-config.compliance.l1.test.ts",
           "spx/16-config.enabler/21-config-cli.enabler/tests/defaults.scenario.l1.test.ts",
           "spx/16-config.enabler/21-config-cli.enabler/tests/determinism.property.l1.test.ts",
@@ -563,7 +567,7 @@
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/tests/kind-registry.mapping.l1.test.ts",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/tests/knowledge-root.mapping.l1.test.ts",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/tests/knowledge-root.property.l1.test.ts",
-          "spx/23-spec-tree.enabler/29-filename-grammar.enabler/tests/lane-directories-3x.mapping.l1.test.ts",
+          "spx/23-spec-tree.enabler/29-filename-grammar.enabler/tests/lane-directories-three-x.mapping.l1.test.ts",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/tests/naming-schema-versions.property.l1.test.ts",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/tests/naming-version.compliance.l1.test.ts",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/tests/probe-directory.property.l1.test.ts",
@@ -604,6 +608,7 @@
           "spx/23-spec-tree.enabler/tests/grammar-selection.scenario.l1.test.ts",
           "spx/23-spec-tree.enabler/tests/link-grammar.compliance.l1.test.ts",
           "spx/23-spec-tree.enabler/tests/link-grammar.mapping.l1.test.ts",
+          "spx/23-spec-tree.enabler/tests/spec-tree-lint-boundary.compliance.l2.test.ts",
           "spx/23-spec-tree.enabler/tests/spec-tree-ownership.property.l1.test.ts",
           "spx/23-spec-tree.enabler/tests/spec-tree-surface.conformance.l1.test.ts",
           "spx/23-spec-tree.enabler/tests/spec-tree-surface.scenario.l1.test.ts",
@@ -750,6 +755,7 @@
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/tests/reconciliation-read-only.compliance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/tests/reconciliation-rejection.compliance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/tests/reconciliation-result.property.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/tests/terminal-projection.scenario.l2.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/tests/verify-drive-mode.compliance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/tests/verify-finish-malformed-context.compliance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/tests/verify-finish-reconcile.compliance.l1.test.ts",
@@ -766,6 +772,7 @@
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/tests/change-runs.conformance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/tests/change-runs.mapping.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/tests/change-runs.scenario.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/tests/change-runs.scenario.l2.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/tests/run-comparison.mapping.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler/tests/finding-identity.property.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler/tests/run-set-boundary.compliance.l1.test.ts",
@@ -773,6 +780,7 @@
           "spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler/tests/run-set-selector.mapping.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/tests/audit-changeset-class.mapping.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/tests/audit-changeset-root.conformance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/tests/audit-evidence-model.scenario.l2.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/tests/audit-evidence-validation.compliance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/tests/audit-file-root.conformance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/tests/audit-finding.conformance.l1.test.ts",
@@ -782,9 +790,11 @@
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/tests/audit-file-root.compliance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/tests/audit-review-unit.property.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/tests/audit-rollup.mapping.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/tests/audit-run-projection.scenario.l2.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/tests/audit-scope.scenario.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/tests/audit-terminal-metadata.compliance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/tests/audit-claim-entry.mapping.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler/tests/probe-evidence-model.scenario.l2.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler/tests/probe-payloads.compliance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler/tests/probe-run.scenario.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler/tests/probe-scope-units.mapping.l1.test.ts",
@@ -1171,6 +1181,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -1202,19 +1213,26 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
         "read": [
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-env-lifecycle.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-env-safety.compliance.l1.test.ts",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-fixture-sources.mapping.l1.test.ts",
-          "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-fixtures.mapping.l1.test.ts"
+          "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-fixtures.mapping.l1.test.ts",
+          "testing/generators/config/config.ts",
+          "testing/generators/spec-tree/spec-tree-fixtures.ts",
+          "testing/generators/spec-tree/spec-tree.ts",
+          "testing/harnesses/constants.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/spec-tree/fixture-placement.ts",
+          "testing/harnesses/spec-tree/spec-tree.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-29_20-30-50-692-bc3cb6ac2a51"
+        "run": "2026-12-08_23-27-54-732-6cd9defcd4f6"
       }
     }
   }

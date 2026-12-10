@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/test-state-generator.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/43-last-run-evidence.enabler/15-test-state-generator.enabler/test-state-generator.md",
@@ -69,6 +69,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -107,7 +108,20 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "read": [
+          "spx/41-test.enabler/43-last-run-evidence.enabler/15-test-state-generator.enabler/test-state-generator.md",
+          "spx/41-test.enabler/43-last-run-evidence.enabler/15-test-state-generator.enabler/tests/test-state-generator.property.l1.test.ts",
+          "testing/generators/testing/run-state.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/testing/harness.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-08_16-51-51-778-d6ef87e74635"
       }
     }
   }

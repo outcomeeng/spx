@@ -17,9 +17,21 @@ export const PRODUCT_ROOT = resolve(__dirname, "../..");
 export const NODE_EXECUTABLE = "node";
 
 /**
+ * Packaged CLI executable, relative to a product root.
+ */
+const PACKAGED_CLI_RELATIVE_PATH = "bin/spx.js";
+
+/**
+ * The packaged CLI executable under a product root given as an absolute path.
+ */
+export function cliPathFor(productRoot: string): string {
+  return resolve(productRoot, PACKAGED_CLI_RELATIVE_PATH);
+}
+
+/**
  * CLI binary path (absolute path)
  */
-export const CLI_PATH = resolve(PRODUCT_ROOT, "bin/spx.js");
+export const CLI_PATH = cliPathFor(PRODUCT_ROOT);
 
 /**
  * Common CLI flags used across test files.

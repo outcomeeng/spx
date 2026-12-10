@@ -13,14 +13,14 @@ import { VERIFY_EVIDENCE_FREE_SEALING_TYPES } from "@testing/generators/verify/v
 import {
   parseChangeRunsReport,
   type StartedChangeRun,
-  withChangeRunsRepository,
+  withInMemoryChangeRunsRepository,
 } from "@testing/harnesses/verify/change-runs";
 
 describe("Change runs listing mapping", () => {
   it("maps every verification type, scope type, and drive mode a run starts with, open or finished, to a listed run carrying its selectors, drive mode, sealed state, terminal status, and per-disposition finding counts", async () => {
     const scenario = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.scenario());
     const terminalStatuses = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.evidenceFreeTerminalStatuses());
-    await withChangeRunsRepository(scenario, async (repository) => {
+    await withInMemoryChangeRunsRepository(scenario, async (repository) => {
       await repository.checkoutNewBranch(scenario.firstBranch);
       const started: { readonly run: StartedChangeRun; readonly terminalStatus?: string }[] = [];
       for (const verificationType of Object.values(VERIFY_VERIFICATION_TYPE)) {

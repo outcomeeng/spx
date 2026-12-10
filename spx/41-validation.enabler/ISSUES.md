@@ -22,3 +22,17 @@ itself pending under `spx/26-release.enabler/32-release-notes.enabler/`.
 **Revisit condition:** include this migration note when adding a changelog,
 release-notes surface, validation configuration docs, or another user-facing
 validation migration notice.
+
+## The validation pipeline property test settles no Assertion
+
+**Evidence:** `tests/validation.property.l2.test.ts` registers the validation
+pipeline's stable-verdict and additive-verdicts property cases from
+`testing/harnesses/validation/pipeline.ts`. No Assertion of `validation.md`
+links it.
+
+**Impact:** The Node's test Evidence includes a test that settles no Assertion of
+its spec, and the status claim keys no result to the behavior it checks.
+
+**Settlement condition:** `validation.md` derives a Property Assertion for the
+behavior the test checks, or an existing Assertion that states it, and that
+Assertion links `tests/validation.property.l2.test.ts`.

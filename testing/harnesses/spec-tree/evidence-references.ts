@@ -3,8 +3,9 @@
  *
  * The in-memory source serves each spec's text and each present link target's text through
  * `readText` and yields the specs' node entries; the filesystem reader writes the same files into
- * a temporary product directory under a 4.0 methodology declaration and reads them through the
- * filesystem source, so an absent link target is a real missing file. Both return the snapshot
+ * a temporary product directory and reads them through the
+ * filesystem source, so an absent link target is a real missing file. The filesystem reader declares
+ * a 4.0 target migrating from 3.2, which selects the 3.x grammar whose tags declare evidence. Both return the snapshot
  * the read produces, or let its rejection propagate; the linked test states what each must be.
  *
  * @module harnesses/spec-tree/evidence-references
@@ -16,7 +17,9 @@ import { METHODOLOGY_CONFIG_FIELDS, METHODOLOGY_SECTION } from "@/config/methodo
 import {
   createFilesystemSpecTreeSource,
   readSpecTree,
+  selectSpecTreeGrammar,
   SPEC_TREE_METHODOLOGY_LINE,
+  type SpecTreeMethodologyDeclaration,
   type SpecTreeSnapshot,
   type SpecTreeSource,
 } from "@/lib/spec-tree";
@@ -43,8 +46,14 @@ export function createEvidenceTextSource(specs: readonly EvidenceSpec[]): SpecTr
 }
 
 /** The snapshot a read of the specs through the in-memory text source produces. */
-export function readEvidenceSpecsFromMemory(specs: readonly EvidenceSpec[]): Promise<SpecTreeSnapshot> {
-  return readSpecTree({ source: createEvidenceTextSource(specs) });
+export function readEvidenceSpecsFromMemory(
+  specs: readonly EvidenceSpec[],
+  declaration?: SpecTreeMethodologyDeclaration,
+): Promise<SpecTreeSnapshot> {
+  const source = createEvidenceTextSource(specs);
+  if (declaration === undefined) return readSpecTree({ source });
+  const selection = selectSpecTreeGrammar(declaration);
+  return readSpecTree({ source: { ...source, grammarSelection: () => Promise.resolve(selection) } });
 }
 
 /** The snapshot a read of the specs through a source that exposes entries and no `readText` produces. */
@@ -94,6 +103,9 @@ function readEvidenceSpecsFromFilesystemWith(
       [METHODOLOGY_SECTION]: {
         [METHODOLOGY_CONFIG_FIELDS.VERSION]: sampleGeneratedValue(
           arbitraryVersionOnLine(SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO),
+        ),
+        [METHODOLOGY_CONFIG_FIELDS.MIGRATING_FROM]: sampleGeneratedValue(
+          arbitraryVersionOnLine(SPEC_TREE_METHODOLOGY_LINE.THREE_TWO),
         ),
       },
     },

@@ -1,16 +1,21 @@
 {
   "enabledPlugins": {
-    "prose@outcomeeng": true,
-    "instructions@outcomeeng": true,
-    "typescript@outcomeeng": true,
-    "product-tree@outcomeeng": true,
-    "coding-agents@outcomeeng": true
+    "okf-skills@ekar-is": true,
+    "product-graph@outcomeeng": true,
+    "change-graph@outcomeeng": true,
+    "skill@outcomeeng": true
   },
   "extraKnownMarketplaces": {
     "outcomeeng": {
       "source": {
         "source": "github",
         "repo": "outcomeeng/plugins"
+      }
+    },
+    "ekar-is": {
+      "source": {
+        "source": "github",
+        "repo": "ekar-is/okf-skills"
       }
     }
   }

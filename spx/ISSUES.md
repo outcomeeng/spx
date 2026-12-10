@@ -195,7 +195,7 @@ One concern remains:
 
 ## Product-level audit assertions need testability review
 
-PR #138 migrates product-level assertions in [spx.product.md](spx.product.md) from the legacy `[review]` marker to `[audit]`. Review identified product-level compliance assertions whose mechanism may be deterministic `[test]` evidence instead: CLI latency after process startup, deterministic spec-tree context ingestion, `spx.config.{toml,json,yaml}` governance, persisted execution state, product-root resolution via `git rev-parse` with `$PWD` fallback, and no network access for core operations.
+PR #138 migrates product-level assertions in [spx.spec.md](spx.spec.md) from the legacy `[review]` marker to `[audit]`. Review identified product-level compliance assertions whose mechanism may be deterministic `[test]` evidence instead: CLI latency after process startup, deterministic spec-tree context ingestion, `spx.config.{toml,json,yaml}` governance, persisted execution state, product-root resolution via `git rev-parse` with `$PWD` fallback, and no network access for core operations.
 
 **Impact:** Keeping testable product behavior under `[audit]` weakens the spec-test map and conflicts with the rule that `[audit]` is judgment evidence, not a placeholder for behavior the product can verify.
 
@@ -245,15 +245,15 @@ hand-write the outcome values.
 
 ## The agent-harness placement rules carry no implementing evidence
 
-[spx/12-agent-harness.pdr.md](12-agent-harness.pdr.md) states four placement
-rules under `### Testing`, each tagged `[compliance]`: every harness write of a
-marketplace, plugin, or skill targets the agent home spx sets; the harness never
-writes into a coding agent's user scope; a plugin, plugin cache, or marketplace
+[spx/33-harness-environment.enabler/15-agent-harness.pdr.md](spx/33-harness-environment.enabler/15-agent-harness.pdr.md) states four placement
+rules as `Test.Compliance` rows: every write spx makes of a
+marketplace, plugin, or skill targets the agent home spx sets; spx never
+writes into an agent harness's user scope; a plugin, plugin cache, or marketplace
 clone found under the repository is reported as a defect naming the path and the
 agent home it belongs in; and no repository ignore rule admits installed plugin,
 skill, or marketplace content as tracked.
 
-**Impact:** the tag names testable evidence, and none of the four rules has an
+**Impact:** each row names testable evidence, and none of the four rules has an
 implementing spec assertion backed by a test. A reader takes the rules for
 verified behavior when only the fourth is even exercised, and then only
 incidentally, by the removal of the `.codex/skills/*` ignore exception.

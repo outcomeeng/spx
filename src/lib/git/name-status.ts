@@ -29,6 +29,7 @@ export function changesetInventoryNameStatusArgs(base: string, head: string): re
     `${base}${GIT_RANGE_SEPARATOR}${head}`,
   ];
 }
+export const GIT_ADD_STATUS_EXAMPLE = "A";
 export const GIT_RENAME_STATUS_EXAMPLE = "R100";
 export const GIT_COPY_STATUS_EXAMPLE = "C100";
 export const GIT_MODIFY_STATUS_EXAMPLE = "M";

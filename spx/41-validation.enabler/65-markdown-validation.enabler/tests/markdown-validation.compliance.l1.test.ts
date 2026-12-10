@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { allCommand } from "@/commands/validation/all";
 import { markdownCommand } from "@/commands/validation/markdown";
 import { VALIDATION_EXIT_CODES } from "@/commands/validation/messages";
-import { SPEC_TREE_METHODOLOGY_LINE } from "@/lib/spec-tree/config";
+import { SPEC_TREE_METHODOLOGY_LINE } from "@/lib/spec-tree";
 import { getDefaultDirectories, validateMarkdown } from "@/validation/steps/markdown";
 import { MARKDOWN_LINK_SHAPE_DIAGNOSTICS } from "@/validation/steps/markdown-link-shape-rule";
 import { sampleGeneratedValue } from "@testing/generators/sample";
@@ -26,6 +26,7 @@ import {
   specTreeTreeAbsoluteLink,
 } from "@testing/generators/validation/markdown";
 import { arbitraryIdExcludedScenario } from "@testing/generators/validation/node-spec";
+import { judgeLeadingSlugs, nodeSpecIdentityAt } from "@testing/harnesses/spec-tree/leading-slug";
 import { withMarkdownTempProject } from "@testing/harnesses/validation/markdown";
 import { MARKDOWN_HARNESS_TIMEOUT } from "@testing/harnesses/with-markdown-env";
 
@@ -347,4 +348,33 @@ describe("Node spec id uniqueness", () => {
       ]);
     }, SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO);
   }, MARKDOWN_HARNESS_TIMEOUT);
+});
+
+describe("slug scope", () => {
+  const malformedRow = "- retry-in-5s: ALWAYS: a failed capture retries.\n";
+  const canonicalSpec = "spx/21-capture.capability/capture.spec.md";
+  const priorFormSpec = "spx/21-capture.enabler/capture.md";
+  const nodeSpecs = [nodeSpecIdentityAt(canonicalSpec), { ...nodeSpecIdentityAt(priorFormSpec), canonical: false }];
+
+  it.each([canonicalSpec, priorFormSpec, "spx/21-capture.capability/15-capture.pdr.md", "spx/15-levels.adr.md"])(
+    "judges the leading slugs of the node spec or decision record %s under the 4.0 grammar",
+    (path) => {
+      expect(judgeLeadingSlugs({ path, text: malformedRow }, { selectsFourZero: true, nodeSpecs })).toHaveLength(1);
+    },
+  );
+
+  it.each([
+    "spx/21-capture.capability/ISSUES.md",
+    "spx/21-capture.capability/PLAN.md",
+    "spx/21-capture.capability/capture.outcome.md",
+    "spx/21-capture.capability/knowledge/retry.md",
+    "docs/capture.md",
+  ])("judges no leading slug in %s, which is neither a node spec nor a decision record", (path) => {
+    expect(judgeLeadingSlugs({ path, text: malformedRow }, { selectsFourZero: true, nodeSpecs })).toEqual([]);
+  });
+
+  it("judges no leading slug under a declaration that selects only the 3.x grammar", () => {
+    expect(judgeLeadingSlugs({ path: canonicalSpec, text: malformedRow }, { selectsFourZero: false, nodeSpecs }))
+      .toEqual([]);
+  });
 });

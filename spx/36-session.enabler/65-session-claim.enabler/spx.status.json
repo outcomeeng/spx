@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/session-claim.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/65-session-claim.enabler/session-claim.md",
@@ -45,7 +45,7 @@
       },
       "tests/session-claim.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "3d03c556a95d24cc079a96bad0d6422fe2e7ff55",
+        "commit": "aa502e46dff784e139260212eca296bad0d60325",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/65-session-claim.enabler/session-claim.md",
@@ -90,7 +90,21 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "read": [
+          "spx/36-session.enabler/65-session-claim.enabler/session-claim.md",
+          "spx/36-session.enabler/65-session-claim.enabler/tests/session-claim.scenario.l1.test.ts",
+          "spx/36-session.enabler/65-session-claim.enabler/tests/session-claim.scenario.l2.test.ts",
+          "testing/generators/session/session.ts",
+          "testing/harnesses/session/harness.ts",
+          "testing/harnesses/state/appendable-journal-store.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-11-30_05-32-47-275-cfd91d2c1a01"
       }
     }
   }

@@ -10,13 +10,14 @@
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { constants as osConstants } from "node:os";
+
+import {
+  resolveSpawnFixtureExitCode,
+  SPAWN_FIXTURE_UNKNOWN_EXIT_CODE,
+} from "@testing/harnesses/process-lifecycle/spawn-fixture-exit";
 
 const STDERR_ENCODING = "utf8";
-const SIGNAL_NUMBERS: Readonly<Partial<Record<string, number>>> = osConstants.signals;
 
-export const SPAWN_FIXTURE_SIGNAL_BASE_EXIT_CODE = 128;
-export const SPAWN_FIXTURE_UNKNOWN_EXIT_CODE = -1;
 export const SPAWN_FIXTURE_STREAM_EVENTS = {
   CLOSE: "close",
   DATA: "data",
@@ -55,17 +56,6 @@ export interface SpawnFixtureResult {
   readonly stderr: string;
   readonly stdoutBytesObserved: number;
   readonly stdoutMarkerObserved: boolean;
-}
-
-export function resolveSpawnFixtureExitCode(code: number | null, signal: string | null): number {
-  if (signal === null) {
-    return code ?? SPAWN_FIXTURE_UNKNOWN_EXIT_CODE;
-  }
-
-  const signalNumber = SIGNAL_NUMBERS[signal];
-  return signalNumber === undefined
-    ? SPAWN_FIXTURE_UNKNOWN_EXIT_CODE
-    : SPAWN_FIXTURE_SIGNAL_BASE_EXIT_CODE + signalNumber;
 }
 
 export async function runSpawnFixture(options: SpawnFixtureOptions): Promise<SpawnFixtureResult> {

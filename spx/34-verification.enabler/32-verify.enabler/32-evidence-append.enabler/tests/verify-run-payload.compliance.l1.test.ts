@@ -19,12 +19,11 @@ import type { JsonValue } from "@/lib/agent-run-journal";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import {
   readPayloadFile,
-  sampleIdempotencyKey,
-  samplePayloadFileName,
   stageEscapingPayload,
   stageRunPayload,
   withPayloadDirectoryRepository,
 } from "@testing/harnesses/verify/payload-directory";
+import { sampleIdempotencyKey, samplePayloadFileName } from "@testing/harnesses/verify/payload-run";
 
 /** The payloads of one evidence kind a rendered run's journal holds, in append order. */
 function payloadsOf(rendered: CliCommandResult, eventType: VerifyAppendEventType): readonly JsonValue[] {
