@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { formatMethodologyVersionUndeclaredError } from "@/config/methodology";
 import { HOOK_SESSION_START_SOURCE } from "@/domains/hooks/session-start";
 import {
-  defaultMethodologyTreeFileSystem,
   formatCompactRecoveryEntryAbsentError,
   formatFoundationManifestInvalidError,
   formatFoundationManifestUnreadableError,
@@ -13,7 +12,6 @@ import {
   formatSupportsMismatchError,
   formatSupportsUndeclaredError,
   FOUNDATION_MANIFEST_NOT_JSON_ERROR,
-  resolveCompactRecoveryDirective,
 } from "@/lib/methodology";
 import { arbitraryCompactDirectiveText } from "@testing/generators/hooks/session-start";
 import { sampleGeneratedValue } from "@testing/generators/sample";
@@ -92,13 +90,7 @@ describe("compact directive resolution failure mapping", () => {
         const result = await runCompactOutputHookCase({
           compactStdout: true,
           source: HOOK_SESSION_START_SOURCE.COMPACT,
-          resolveCompactDirective: () =>
-            resolveCompactRecoveryDirective({
-              treeRoot: fixture.treeRoot,
-              methodology: fixture.methodology,
-              codingAgent: fixture.codingAgent,
-              fs: defaultMethodologyTreeFileSystem,
-            }),
+          resolveCompactDirective: fixture.resolveCompactDirective,
         });
 
         expect(result.ok).toBe(true);

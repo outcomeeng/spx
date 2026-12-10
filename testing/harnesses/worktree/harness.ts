@@ -46,6 +46,12 @@ import { sampleWorktreeTestValue, WORKTREE_TEST_GENERATOR } from "@testing/gener
 import { CLI_PATH, NODE_EXECUTABLE } from "@testing/harnesses/constants";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
 import { withWorktreeLayoutEnv } from "@testing/harnesses/worktree-layout/worktree-layout";
+import {
+  createHolderProcessTable,
+  createProcessTable,
+  type ProcessTableEntry,
+  type WorktreePoolHolder,
+} from "@testing/harnesses/worktree/process-table";
 
 /** The result of running the built `spx` executable in a worktree CLI test. */
 export interface SpxCliResult {
@@ -153,31 +159,6 @@ export function removeClaimBySessionIdAsOperation(
   options: OccupancyFsOptions,
 ): ReturnType<typeof removeClaimBySessionId> {
   return removeClaimBySessionId(worktreesDir, name, sessionId, probe, { ...options, operation });
-}
-
-/** One process's facts in a controlled {@link createProcessTable}. */
-export interface ProcessTableEntry {
-  readonly ppid?: number;
-  readonly command?: string;
-  readonly startTime?: string;
-  readonly alive?: boolean;
-}
-
-export interface ProcessTableState {
-  readonly host: string;
-  readonly processes: ReadonlyMap<number, ProcessTableEntry>;
-}
-
-/** A controlled {@link ProcessTable} answering ancestry, command, liveness, and start time from caller state. */
-export function createProcessTable(state: ProcessTableState): ProcessTable {
-  const entry = (pid: number): ProcessTableEntry | undefined => state.processes.get(pid);
-  return {
-    currentHost: () => state.host,
-    isAlive: (pid) => entry(pid)?.alive ?? false,
-    startTimeOf: (pid) => entry(pid)?.startTime,
-    parentOf: (pid) => entry(pid)?.ppid,
-    commandOf: (pid) => entry(pid)?.command,
-  };
 }
 
 export interface ControllingProcessEvidence {
@@ -403,13 +384,6 @@ export function createRecordingOccupancyFileSystem(backing: OccupancyFileSystem)
   };
 }
 
-/** The process the {@link withWorktreePool} table reports alive on its host. */
-export interface WorktreePoolHolder {
-  readonly pid: number;
-  readonly host: string;
-  readonly startedAt: string;
-}
-
 /** A real pool worktree plus the controlled occupancy machinery a claim/status round-trip needs. */
 export interface WorktreePoolEnv {
   /** Absolute path of the provisioned pool worktree. */
@@ -442,17 +416,11 @@ export async function withWorktreePool(
     { bare: true, worktrees: [{ name: options.worktreeName }] },
     (layout) =>
       withTempDir(WORKTREE_POOL_WORKTREES_PREFIX, async (worktreesDir) => {
-        const processTable = createProcessTable({
-          host: options.holder.host,
-          processes: new Map<number, ProcessTableEntry>([
-            [options.holder.pid, { alive: true, startTime: options.holder.startedAt }],
-          ]),
-        });
         await callback({
           worktreePath: layout.worktree(options.worktreeName),
           container: layout.container,
           worktreesDir,
-          processTable,
+          processTable: createHolderProcessTable(options.holder),
           fs: defaultOccupancyFileSystem,
           holder: options.holder,
         });

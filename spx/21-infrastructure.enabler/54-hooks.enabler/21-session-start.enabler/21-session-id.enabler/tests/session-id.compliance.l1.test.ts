@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PI_SESSION_START_REJECTION_REGISTRY } from "@/domains/hooks/session-start";
-import { withUntrustedPiTranscriptPathEvidence } from "@testing/harnesses/hooks/session-start";
+import { withUntrustedPiTranscriptPathEvidence } from "@testing/harnesses/hooks/session-identity";
 
 describe("hook session-start Pi transcript provenance", () => {
   it("never reads transcript metadata through a canonical store escape", async () => {

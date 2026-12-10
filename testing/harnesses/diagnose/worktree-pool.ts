@@ -30,7 +30,7 @@ import { arbitraryOriginUrl, sampleMainCheckoutTestValue } from "@testing/genera
 import { sampleWorktreeTestValue, WORKTREE_TEST_GENERATOR } from "@testing/generators/worktree/worktree";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
-import { createProcessTable } from "@testing/harnesses/worktree/harness";
+import { createProcessTable } from "@testing/harnesses/worktree/process-table";
 
 interface WorktreePoolClassificationCase {
   readonly overrides: Partial<WorktreePoolReading>;

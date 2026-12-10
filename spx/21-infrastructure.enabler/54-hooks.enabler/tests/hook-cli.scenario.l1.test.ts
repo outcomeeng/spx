@@ -12,10 +12,10 @@ import {
   STDIN_READ_ERROR,
 } from "@/interfaces/hooks/cli-runner";
 import { HOOK_EVENT } from "@/interfaces/hooks/registry";
-import { defaultGitDependencies } from "@/lib/git/root";
-import { defaultOccupancyFileSystem } from "@/lib/worktree-occupancy-file-system";
 import { sampleWorktreeTestValue, WORKTREE_TEST_GENERATOR } from "@testing/generators/worktree/worktree";
-import { createProcessTable } from "@testing/harnesses/worktree/harness";
+import { createInMemoryHookFileSystem } from "@testing/harnesses/hooks/in-memory-claim-store";
+import { createRecordingGitRunner } from "@testing/harnesses/test-environment/recording-git-runner";
+import { createProcessTable } from "@testing/harnesses/worktree/process-table";
 
 class RecordingHookIo implements HookProcessIo {
   readonly stderr: string[] = [];
@@ -84,8 +84,8 @@ describe("hook CLI runner", () => {
       cwd,
       env: {},
       event: HOOK_EVENT.SESSION_START,
-      fs: defaultOccupancyFileSystem,
-      gitDeps: defaultGitDependencies,
+      fs: createInMemoryHookFileSystem().claims,
+      gitDeps: createRecordingGitRunner({ commands: [] }),
       io,
       processTable,
       selfPid,
@@ -114,8 +114,8 @@ describe("hook CLI runner", () => {
       cwd,
       env: {},
       event: HOOK_EVENT.SESSION_START,
-      fs: defaultOccupancyFileSystem,
-      gitDeps: defaultGitDependencies,
+      fs: createInMemoryHookFileSystem().claims,
+      gitDeps: createRecordingGitRunner({ commands: [] }),
       io,
       processTable,
       runEvent: async () => ({ ok: false, error: handlerFailure }),

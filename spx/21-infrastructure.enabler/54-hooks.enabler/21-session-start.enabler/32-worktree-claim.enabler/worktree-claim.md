@@ -16,7 +16,7 @@ to claim it
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-worktree:
+- [agrees-with-real-worktree](tests/worktree-claim.scenario.l2.test.ts):
   - Given a `session-start` payload and env-file path with enough session identity and worktree information to claim the worktree, once with an in-memory claim store and scripted git answers and once in a temporary git worktree
   - When the event runs over each
   - Then each holds one occupancy claim for the session, and each env file exports the absolute path of its claim

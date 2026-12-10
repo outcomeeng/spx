@@ -38,7 +38,8 @@ import { gitArgsEqual } from "@testing/harnesses/git-test-constants";
 import { createSessionGitDeps, SESSION_GIT_DEPS_PATHS, WORKTREE_KIND } from "@testing/harnesses/session/harness";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
 import { withWorktreeLayoutEnv } from "@testing/harnesses/worktree-layout/worktree-layout";
-import { createProcessTable, type ProcessTableEntry, withWorktreePool } from "@testing/harnesses/worktree/harness";
+import { withWorktreePool } from "@testing/harnesses/worktree/harness";
+import { createProcessTable, type ProcessTableEntry } from "@testing/harnesses/worktree/process-table";
 
 function worktreeListDeps(options: {
   readonly worktreeRoot: string;

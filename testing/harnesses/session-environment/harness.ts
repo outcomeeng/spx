@@ -15,7 +15,7 @@ import { GIT_URL_SUFFIX, type GitFacts } from "@/lib/git/root";
 import { defaultOccupancyFileSystem } from "@/lib/worktree-occupancy-file-system";
 import { sampleWorktreeTestValue, WORKTREE_TEST_GENERATOR } from "@testing/generators/worktree/worktree";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
-import { createProcessTable } from "@testing/harnesses/worktree/harness";
+import { createProcessTable } from "@testing/harnesses/worktree/process-table";
 
 export interface SessionEnvironmentProbeFixtureOptions {
   readonly claimMatchesCurrentWorktree: boolean;
