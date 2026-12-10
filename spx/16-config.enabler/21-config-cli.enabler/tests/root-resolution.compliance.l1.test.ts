@@ -10,17 +10,20 @@ import {
 
 describe("config CLI product root resolution", () => {
   it("returns the worktree root git reports when invoked from the product directory", () => {
-    withProductDirectoryRootObservation(({ actualProductDir, expectedProductDir, receivedCwd, warning }) => {
-      expect(actualProductDir).toBe(expectedProductDir);
-      expect(receivedCwd).toBe(expectedProductDir);
-      expect(warning).toBeUndefined();
-    });
+    withProductDirectoryRootObservation(
+      ({ actualProductDir, expectedProductDir, invocationDir, receivedCwd, warning }) => {
+        expect(actualProductDir).toBe(expectedProductDir);
+        expect(receivedCwd).toBe(invocationDir);
+        expect(warning).toBeUndefined();
+      },
+    );
   });
 
   it("returns the worktree root git reports when invoked from a subdirectory", () => {
-    withSubdirectoryRootObservation(({ actualProductDir, expectedProductDir, receivedCwd, warning }) => {
+    withSubdirectoryRootObservation(({ actualProductDir, expectedProductDir, invocationDir, receivedCwd, warning }) => {
       expect(actualProductDir).toBe(expectedProductDir);
-      expect(receivedCwd).not.toBe(expectedProductDir);
+      expect(invocationDir).not.toBe(expectedProductDir);
+      expect(receivedCwd).toBe(invocationDir);
       expect(warning).toBeUndefined();
     });
   });

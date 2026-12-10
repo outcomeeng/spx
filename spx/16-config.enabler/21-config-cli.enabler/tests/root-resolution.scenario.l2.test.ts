@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generators/config/descriptors";
+import { CONFIG_EFFECT_SENTINEL_PROBE_EFFECTS, observeHandlerEffects } from "@testing/harnesses/config/effect-boundary";
 import { resolveProductDirThrough, worktreeRootState } from "@testing/harnesses/config/root-resolution";
 import { observeRealWorktreeRoot } from "@testing/harnesses/config/root-resolution-boundary";
 import { createInMemoryFileTree } from "@testing/harnesses/test-environment/in-memory-file-tree";
@@ -24,5 +25,15 @@ describe("Scenario L2: product root resolution against real git", () => {
 
     expect(recorded.productDir).toBe(root);
     expect(real.resolvedProductDir).toBe(real.worktreeRoot);
+  });
+});
+
+describe("Scenario L2: config handlers against the real file system and subprocesses", () => {
+  it("attempts no file write and starts no subprocess in any handler", async () => {
+    const { handlerAttemptedEffects, handlerErrors, probeAttemptedEffects } = await observeHandlerEffects();
+
+    expect(probeAttemptedEffects).toEqual(CONFIG_EFFECT_SENTINEL_PROBE_EFFECTS);
+    expect(handlerAttemptedEffects).toEqual([]);
+    expect(handlerErrors).toEqual([]);
   });
 });

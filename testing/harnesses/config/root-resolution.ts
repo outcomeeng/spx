@@ -70,6 +70,7 @@ export function resolveProductDirThrough(git: RecordingGitRunner, invocationDir:
 export type ProductRootObservation = {
   readonly actualProductDir: string;
   readonly expectedProductDir: string;
+  readonly invocationDir: string;
   readonly receivedCwd: string | undefined;
   readonly warning: TerminalText | undefined;
 };
@@ -93,6 +94,7 @@ function observeRootFrom(
   return {
     actualProductDir: resolved.productDir,
     expectedProductDir: worktree.root,
+    invocationDir: from,
     receivedCwd: git.received[0]?.cwd,
     warning: resolved.warning,
   };

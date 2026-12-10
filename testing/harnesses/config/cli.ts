@@ -220,9 +220,8 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export async function withHandlerEnvironmentObservation(
-  consume: ObservationConsumer<ConfigHandlerEnvironmentObservation>,
-): Promise<void> {
+/** Runs every handler against successful and rejected resolution, and reports what each run left changed. */
+export async function observeHandlerEnvironment(): Promise<ConfigHandlerEnvironmentObservation> {
   const successfulDeps = configCliDeps({ ok: true, value: configCliDefaults() });
   const rejectedDeps = configCliDeps({ ok: false, error: generatedResolutionError() });
   const cwdBefore = process.cwd();
@@ -246,13 +245,19 @@ export async function withHandlerEnvironmentObservation(
       handlerErrors.push(errorMessage(error));
     }
   }
-  await consume({
+  return {
     changedEnvironmentKeys: changedEnvironmentKeys(environmentBefore, { ...process.env }),
     cwdAfter: process.cwd(),
     cwdBefore,
     handlerErrors,
     results,
-  });
+  };
+}
+
+export async function withHandlerEnvironmentObservation(
+  consume: ObservationConsumer<ConfigHandlerEnvironmentObservation>,
+): Promise<void> {
+  await consume(await observeHandlerEnvironment());
 }
 
 export function withConfigCommandOptionsObservation(
