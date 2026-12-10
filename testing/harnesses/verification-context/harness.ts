@@ -1,3 +1,5 @@
+import { join } from "node:path";
+
 import {
   VERIFICATION_CONTEXT_CLI_ENV,
   type VerificationContextCliDeps,
@@ -7,6 +9,15 @@ import {
   createVerificationContextDocument,
   type VerificationContextDocument,
 } from "@/domains/verification-context/context";
+import {
+  GIT_COMMON_DIR_ARGS,
+  GIT_CURRENT_BRANCH_ARGS,
+  GIT_DIR_BASENAME,
+  GIT_HEAD_SHA_ARGS,
+  GIT_SHOW_TOPLEVEL_ARGS,
+  type GitDependencies,
+} from "@/lib/git/root";
+import { GIT_SUCCESS_EXIT_CODE } from "@/lib/git/tracked-paths";
 import { STATE_STORE_TEXT_ENCODING, type StateStoreFileSystem } from "@/lib/state-store";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import {
@@ -19,7 +30,8 @@ import {
   type VerificationContextCliScenario,
   type VerificationContextFileScenario,
 } from "@testing/generators/verification-context";
-import { createInMemoryVerifyRepository } from "@testing/harnesses/verify/in-memory-repository";
+import { createInMemoryStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
+import { createRecordingGitRunner } from "@testing/harnesses/test-environment/recording-git-runner";
 
 interface PersistedVerificationContextOutput {
   readonly digest: string;
@@ -122,20 +134,59 @@ export type VerificationContextRepositoryDeps = VerificationContextCliDeps & {
   readonly fs: StateStoreFileSystem;
 };
 
-/** The command's dependencies for `scenario` at the main checkout of an in-memory repository. */
+/** What git reports about the checkout a context is created from. */
+interface ContextCheckout {
+  readonly storageProductDir: string;
+  readonly worktreeRoot: string;
+  readonly branchIdentity: string;
+  readonly headSha: string;
+}
+
+/** The main checkout of a repository at a drawn product directory. */
+function sampleMainCheckout(): ContextCheckout {
+  const productDir = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
+  return {
+    storageProductDir: productDir,
+    worktreeRoot: productDir,
+    branchIdentity: sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.branchIdentity()),
+    headSha: sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.headSha()),
+  };
+}
+
+/** The git runner that answers each command a context creation runs with what `checkout` reports. */
+function scriptedCheckoutGit(checkout: ContextCheckout): GitDependencies {
+  const answers = [
+    { args: GIT_SHOW_TOPLEVEL_ARGS, stdout: checkout.worktreeRoot },
+    { args: GIT_COMMON_DIR_ARGS, stdout: join(checkout.storageProductDir, GIT_DIR_BASENAME) },
+    { args: GIT_CURRENT_BRANCH_ARGS, stdout: checkout.branchIdentity },
+    { args: GIT_HEAD_SHA_ARGS, stdout: checkout.headSha },
+  ];
+  return createRecordingGitRunner({
+    commands: answers.map((answer) => ({ ...answer, exitCode: GIT_SUCCESS_EXIT_CODE, stderr: "" })),
+  });
+}
+
+/** The command's dependencies for `scenario` at `checkout`, held in memory. */
 function inMemoryRepositoryDeps(
   scenario: VerificationContextCliScenario,
   processEnv: NodeJS.ProcessEnv = {},
+  checkout: ContextCheckout = sampleMainCheckout(),
 ): VerificationContextRepositoryDeps {
-  const { repository, fs } = createInMemoryVerifyRepository();
-  return { cwd: repository.productDir, git: repository.git, fs, now: () => scenario.createdAt, processEnv };
+  return {
+    cwd: checkout.worktreeRoot,
+    git: scriptedCheckoutGit(checkout),
+    fs: createInMemoryStateStoreFileSystem(),
+    now: () => scenario.createdAt,
+    processEnv,
+  };
 }
 
 async function runPersistedScenario<TScenario extends VerificationContextCliScenario>(
   scenario: TScenario,
   processEnv: NodeJS.ProcessEnv = {},
+  checkout: ContextCheckout = sampleMainCheckout(),
 ): Promise<PersistedScenarioResult<TScenario>> {
-  const deps = inMemoryRepositoryDeps(scenario, processEnv);
+  const deps = inMemoryRepositoryDeps(scenario, processEnv, checkout);
   return persistedScenarioResult(scenario, await verificationContextCreateCommand(scenario.request, deps), deps.fs);
 }
 
@@ -213,38 +264,16 @@ export async function runMismatchedVerificationContextPersistenceScenario(): Pro
 }
 
 export async function runLinkedWorktreeVerificationContextScenario(): Promise<
-  PersistedScenarioResult<VerificationContextFileScenario> & {
-    readonly storageProductDir: string;
-    readonly worktreeRoot: string;
-    readonly branchIdentity: string;
-    readonly headSha: string;
-  }
+  PersistedScenarioResult<VerificationContextFileScenario> & ContextCheckout
 > {
-  const scenario = createVerificationContextFileScenario();
-  const { repository, fs } = createInMemoryVerifyRepository();
-  const storageProductDir = repository.productDir;
-  const worktreeRoot = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.linkedWorktreeRoot(storageProductDir));
-  const branchIdentity = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.branchIdentity());
-  repository.addWorktree(worktreeRoot, { branch: branchIdentity });
-  // A commit of its own, so the worktree's head differs from the main checkout's.
-  const headSha = repository.commit({}, worktreeRoot, worktreeRoot);
-  return {
-    ...await persistedScenarioResult(
-      scenario,
-      await verificationContextCreateCommand(scenario.request, {
-        cwd: worktreeRoot,
-        fs,
-        git: repository.git,
-        now: () => scenario.createdAt,
-        processEnv: {},
-      }),
-      fs,
+  const mainCheckout = sampleMainCheckout();
+  const checkout: ContextCheckout = {
+    ...mainCheckout,
+    worktreeRoot: sampleStateStoreTestValue(
+      STATE_STORE_TEST_GENERATOR.linkedWorktreeRoot(mainCheckout.storageProductDir),
     ),
-    storageProductDir,
-    worktreeRoot,
-    branchIdentity,
-    headSha,
   };
+  return { ...await runPersistedScenario(createVerificationContextFileScenario(), {}, checkout), ...checkout };
 }
 
 export async function runBranchOverrideVerificationContextScenario(): Promise<
