@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { createNodeOutcomeResolver } from "@/commands/spec/node-outcome-resolver";
-import { OUTPUT_FORMAT, statusCommand } from "@/commands/spec/status";
+import { statusCommand } from "@/commands/spec/status";
 import { runTestsCommand } from "@/commands/test";
 import type { GitDependencies } from "@/lib/git/root";
 import {
@@ -47,12 +47,8 @@ import type { PinnedNodeRepository } from "@testing/harnesses/node-status/node-s
 import type { CurrentSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree-env";
 import { writeTestFileFixture } from "@testing/harnesses/testing/harness";
 import { SIMULATED_EXIT_CODE, SIMULATED_REPORT } from "@testing/harnesses/testing/simulated-report";
-import {
-  createRecordingCommandRunner,
-  VITEST_FIXTURE,
-  type VitestFixture,
-  writeVitestFixture,
-} from "@testing/harnesses/testing/typescript-runner";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
+import { VITEST_FIXTURE, type VitestFixture, writeVitestFixture } from "@testing/harnesses/testing/typescript-runner";
 
 /** The tree-relative directory of a fixture node at the top of the tree, in the grammar the source owns. */
 export function fixtureNodePath(node: RepresentativeSpecTreeFixture["root"]): string {
@@ -260,52 +256,6 @@ export async function recordTestingRunReporting(
       reportedStatuses: new Map(reported),
     }),
   );
-}
-
-/** A result as the `spx spec status --json` document carries it; every field is read as the document spells it. */
-export interface ReportedStatusResult {
-  readonly section: string;
-  readonly key: string;
-  readonly verdict: string;
-  readonly commit?: string;
-  readonly read?: readonly string[];
-  readonly actor?: { readonly kind: string; readonly id: string };
-  readonly run?: string;
-  readonly currency: string;
-}
-
-/** A node as the `spx spec status --json` document carries it, with the claim it reports when it has one. */
-export interface ReportedStatusNode {
-  readonly id: string;
-  readonly state: string;
-  readonly children: readonly ReportedStatusNode[];
-  readonly claim?: {
-    readonly shape: string;
-    readonly state: string;
-    readonly results: readonly ReportedStatusResult[];
-  };
-}
-
-/**
- * Runs `spx spec status --json` through the production status command against `productDir` and returns the
- * document's entry for `nodeId`, or `undefined` when the document holds none.
- */
-export async function readStatusJsonNode(
-  productDir: string,
-  nodeId: string,
-  gitDependencies: GitDependencies,
-): Promise<ReportedStatusNode | undefined> {
-  const output = await statusCommand({ cwd: productDir, format: OUTPUT_FORMAT.JSON, gitDependencies });
-  const document = JSON.parse(output) as { readonly nodes: readonly ReportedStatusNode[] };
-  const search = (nodes: readonly ReportedStatusNode[]): ReportedStatusNode | undefined => {
-    for (const node of nodes) {
-      if (node.id === nodeId) return node;
-      const found = search(node.children);
-      if (found !== undefined) return found;
-    }
-    return undefined;
-  };
-  return search(document.nodes);
 }
 
 /**

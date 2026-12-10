@@ -10,7 +10,7 @@ import {
   writeTestFileFixture,
   writeTestingConfig,
 } from "@testing/harnesses/testing/harness";
-import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-runner";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 describe("targeted execution passing-scope interaction", () => {
   it("filters operands under the configured passing scope while running them unfiltered under plain test", async () => {

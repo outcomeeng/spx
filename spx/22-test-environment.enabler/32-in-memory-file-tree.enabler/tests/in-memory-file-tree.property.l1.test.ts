@@ -41,7 +41,7 @@ describe("in-memory file tree", () => {
         });
 
         for (const path of scenario.files.keys()) {
-          tree.removeFile(path);
+          await tree.removeFile(path);
           await expect(tree.readText(path)).rejects.toMatchObject({ code: FILE_TREE_ERROR_CODE.NOT_FOUND });
           const remaining = await tree.readDirectory(posix.dirname(path));
           expect(remaining.map(({ name }) => name)).not.toContain(posix.basename(path));

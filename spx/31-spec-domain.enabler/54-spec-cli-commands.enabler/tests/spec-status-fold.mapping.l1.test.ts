@@ -17,7 +17,8 @@ import { MINIMAL_SPEC_TREE_CONFIG } from "@testing/generators/config/config";
 import { NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
-import { currentMethodologyConfig, withPinnedNodeRepository } from "@testing/harnesses/node-status/node-status";
+import { currentMethodologyConfig } from "@testing/harnesses/node-status/node-status";
+import { withRealPinnedNodeRepository } from "@testing/harnesses/node-status/node-status-boundary";
 import {
   addNodeTestFile,
   changeNodeEvidenceContent,
@@ -31,7 +32,7 @@ import {
 } from "@testing/harnesses/spec-tree/spec-cli-commands";
 import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import { SIMULATED_REPORT } from "@testing/harnesses/testing/simulated-report";
-import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-runner";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 describe("spx spec status --update recorded-evidence mapping", () => {
   it("maps an uncovered reference to not-run and executes no verification", async () => {
@@ -120,7 +121,7 @@ describe("spx spec status --update recorded-evidence mapping", () => {
     const committedVerdict = sampleGeneratedValue(
       NODE_STATUS_TEST_GENERATOR.contradictingEvidenceOutcome(NODE_STATUS_EVIDENCE_OUTCOME.PASSED),
     );
-    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
       const [testPath = ""] = repository.testPaths;
       const [testKey = ""] = repository.testKeys;
       const committedEntry = {

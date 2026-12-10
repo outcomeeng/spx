@@ -24,7 +24,7 @@ import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
   currentMethodologyConfig,
   methodologyDeclaringConfig,
-  readNodeStatusFileBytes,
+  readNodeStatusFiles,
   withPinnedNodeRepository,
   withStatusWriterTree,
 } from "@testing/harnesses/node-status/node-status";
@@ -43,10 +43,10 @@ describe("every spx.status.json the writer produces under a 4.0 methodology", ()
         async ({ tree, version }) => {
           await withStatusWriterTree(
             tree,
-            async ({ env, expectations, resolveOutcome }) => {
-              await updateNodeStatus({ productDir: env.productDir, resolveOutcome });
+            async ({ env, target, expectations, resolveOutcome }) => {
+              await updateNodeStatus({ ...target, resolveOutcome });
 
-              const written = await readNodeStatusFileBytes(env.productDir);
+              const written = await readNodeStatusFiles(env);
               for (const expectation of expectations) {
                 const text = String(written[expectation.statusPath]);
                 const document = JSON.parse(text) as Readonly<Record<string, unknown>>;
@@ -64,7 +64,7 @@ describe("every spx.status.json the writer produces under a 4.0 methodology", ()
                 );
                 expect(text).not.toContain(NODE_STATUS_FIELD.OVERALL);
 
-                const read = readNodeStatus(dirname(join(env.productDir, expectation.statusPath)));
+                const read = readNodeStatus(dirname(join(env.productDir, expectation.statusPath)), env.files);
                 expect(read?.shape).toBe(NODE_STATUS_CLAIM_SHAPE.CURRENT);
                 const results = read?.shape === NODE_STATUS_CLAIM_SHAPE.CURRENT
                   ? nodeStatusClaimResults(read.claim)
@@ -114,17 +114,19 @@ describe("every pinned entry the writer produces under a 4.0 methodology", () =>
             repository.evidenceKinds,
           ),
           async (runs) => {
-            const committedBefore = readNodeStatus(join(repository.env.productDir, repository.nodePath));
+            const committedBefore = readNodeStatus(
+              join(repository.env.productDir, repository.nodePath),
+              repository.env.files,
+            );
             const committedEntries = committedBefore?.shape === NODE_STATUS_CLAIM_SHAPE.CURRENT
               ? nodeStatusClaimResults(committedBefore.claim)
               : [];
             await updateNodeStatus({
-              productDir: repository.env.productDir,
+              ...repository.target,
               ...repository.resolversOfRecordedRuns(runs),
-              gitDependencies: repository.git,
             });
 
-            const written = readNodeStatus(join(repository.env.productDir, repository.nodePath));
+            const written = readNodeStatus(join(repository.env.productDir, repository.nodePath), repository.env.files);
             expect(written?.shape).toBe(NODE_STATUS_CLAIM_SHAPE.CURRENT);
             if (written?.shape !== NODE_STATUS_CLAIM_SHAPE.CURRENT) return;
             const expected = [
@@ -200,10 +202,10 @@ describe("every spx.status.json the writer produces", () => {
       await assertProperty(
         NODE_STATUS_TEST_GENERATOR.statusWriterTree(),
         async (fixture) => {
-          await withStatusWriterTree(fixture, async ({ env, expectations, resolveOutcome }) => {
-            await updateNodeStatus({ productDir: env.productDir, resolveOutcome });
+          await withStatusWriterTree(fixture, async ({ env, target, expectations, resolveOutcome }) => {
+            await updateNodeStatus({ ...target, resolveOutcome });
 
-            const written = await readNodeStatusFileBytes(env.productDir);
+            const written = await readNodeStatusFiles(env);
             expect(Object.keys(written).sort(compareAsciiStrings)).toEqual(
               expectations.map((expectation) => expectation.statusPath).sort(compareAsciiStrings),
             );

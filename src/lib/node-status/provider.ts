@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
+import { type FileTree, nodeFileTree } from "@/lib/file-system/file-tree";
 import { defaultGitDependencies, type GitDependencies } from "@/lib/git/root";
 import { listTrackedPaths } from "@/lib/git/tracked-paths";
 import {
@@ -38,6 +38,8 @@ const ROOT_PREFIX = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}${PATH_SEPARATOR}`;
 export interface NodeStatusProviderOptions {
   /** Git runner for pin currency and claim history; defaults to the production runner. */
   readonly gitDependencies?: GitDependencies;
+  /** The files of the product; the real file system when absent. */
+  readonly files?: FileTree;
 }
 
 /**
@@ -58,9 +60,9 @@ export async function createNodeStatusProvider(
   productDir: string,
   options: NodeStatusProviderOptions = {},
 ): Promise<SpecTreeEvidenceProvider> {
-  const { gitDependencies = defaultGitDependencies } = options;
-  const excludeReader = createNodeStatusExcludeReader(productDir);
-  const pinChanges = createPinChangeReader({ productDir, git: gitDependencies });
+  const { gitDependencies = defaultGitDependencies, files = nodeFileTree } = options;
+  const excludeReader = createNodeStatusExcludeReader(productDir, files);
+  const pinChanges = createPinChangeReader({ productDir, git: gitDependencies, files });
   const history = createClaimHistoryReader({ productDir, git: gitDependencies });
   let trackedPaths: Promise<ReadonlySet<string>> | undefined;
   const readTrackedPaths = (): Promise<
@@ -70,10 +72,10 @@ export async function createNodeStatusProvider(
   const statesByNode = new Map<string, SpecTreeNodeState>();
   const variantsByParent = new Map<string, string[]>();
 
-  for (const statusPath of await collectNodeStatusFiles(treeRoot)) {
+  for (const statusPath of await collectNodeStatusFiles(treeRoot, files)) {
     const nodeDir = dirname(statusPath);
     const nodeId = relative(treeRoot, nodeDir).split(/[\\/]/).join(PATH_SEPARATOR);
-    const read = parseNodeStatusFile(JSON.parse(readFileSync(statusPath, "utf8")), statusPath);
+    const read = parseNodeStatusFile(JSON.parse(files.readTextSync(statusPath)), statusPath);
     if (read.shape === NODE_STATUS_CLAIM_SHAPE.VERSION_1) {
       statesByNode.set(
         nodeId,

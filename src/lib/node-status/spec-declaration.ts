@@ -1,8 +1,8 @@
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { parse } from "yaml";
 
+import { type FileTree, nodeFileTree } from "@/lib/file-system/file-tree";
 import {
   parseSpecTreeNodeDirectoryName,
   readSpecAuditRowSlugs,
@@ -14,8 +14,6 @@ import {
 } from "@/lib/spec-tree";
 
 import { NODE_STATUS_DEFAULT_MALLEABILITY, NODE_STATUS_MALLEABILITY, type NodeStatusMalleability } from "./claim";
-
-const TEXT_ENCODING = "utf8";
 
 /** What a node's spec declares that its claim is measured against. */
 export interface NodeSpecDeclaration {
@@ -34,7 +32,11 @@ const MALLEABILITIES: ReadonlySet<string> = new Set(Object.values(NODE_STATUS_MA
  * Read a node's spec: the malleability its front matter declares (the absent field means the implementation
  * layer) and the audit rule slugs its assertions tag. A spec that cannot be read declares the defaults.
  */
-export async function readNodeSpecDeclaration(productDir: string, nodeId: string): Promise<NodeSpecDeclaration> {
+export async function readNodeSpecDeclaration(
+  productDir: string,
+  nodeId: string,
+  files: FileTree = nodeFileTree,
+): Promise<NodeSpecDeclaration> {
   const nodePath = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}${SPEC_TREE_GRAMMAR.PATH_SEPARATOR}${nodeId}`;
   const directoryName = nodeId.slice(nodeId.lastIndexOf(SPEC_TREE_GRAMMAR.PATH_SEPARATOR) + 1);
   const slug = parseSpecTreeNodeDirectoryName(directoryName)?.slug ?? directoryName;
@@ -45,7 +47,7 @@ export async function readNodeSpecDeclaration(productDir: string, nodeId: string
   for (const specPath of candidates) {
     let source: string;
     try {
-      source = await readFile(join(productDir, specPath), TEXT_ENCODING);
+      source = await files.readText(join(productDir, specPath));
     } catch {
       continue;
     }

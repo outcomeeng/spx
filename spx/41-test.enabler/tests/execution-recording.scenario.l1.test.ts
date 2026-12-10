@@ -8,7 +8,7 @@ import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generator
 import { testingCommandDependencies } from "@testing/harnesses/testing/command-support";
 import { withTestingTempProductDir, writeTestFileFixture } from "@testing/harnesses/testing/harness";
 import { SIMULATED_REPORT, type SimulatedFileStatus } from "@testing/harnesses/testing/simulated-report";
-import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-runner";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 registerHarnessTestCases(executionRecordingScenarioCases);
 

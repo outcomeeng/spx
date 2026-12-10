@@ -32,7 +32,8 @@ import { NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { sampleTestRunStateValue, TEST_RUN_STATE_TEST_GENERATOR } from "@testing/generators/testing/run-state";
 import { RecordingJournalStreamSink } from "@testing/harnesses/journal/harness";
-import { currentMethodologyConfig, withPinnedNodeRepository } from "@testing/harnesses/node-status/node-status";
+import { currentMethodologyConfig } from "@testing/harnesses/node-status/node-status";
+import { withRealPinnedNodeRepository } from "@testing/harnesses/node-status/node-status-boundary";
 import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import { writeTestFileFixture } from "@testing/harnesses/testing/harness";
 
@@ -100,7 +101,7 @@ export function withRecordedReadPaths(
   callback: (read: RecordedReadPaths) => Promise<void>,
 ): Promise<void> {
   const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
-  return withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+  return withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
     const { productDir } = repository.env;
     const branchSlug = await resolveVerificationBranchSlug({ cwd: productDir, isGitRepo: true, git: repository.git });
     const at = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.timestampDate());

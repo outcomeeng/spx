@@ -47,11 +47,11 @@ import {
 import { STATUS_REPORT_TEST_GENERATOR } from "@testing/generators/spec-tree/status-report";
 import {
   currentMethodologyConfig,
-  readNodeStatusFileBytes,
+  readNodeStatusFiles,
   withClaimEntry,
   withClaimState,
-  withPinnedNodeRepository,
 } from "@testing/harnesses/node-status/node-status";
+import { withRealPinnedNodeRepository } from "@testing/harnesses/node-status/node-status-boundary";
 import {
   addNodeTestFile,
   commitNodeClaim,
@@ -61,7 +61,6 @@ import {
   fixtureNodePath,
   nodeEvidencePath,
   readRecordedStatusState,
-  readStatusJsonNode,
   runStatusCheck,
   trackPathsInGit,
   uniformOutcomeResolverFor,
@@ -69,6 +68,7 @@ import {
   writeVersionOneClaim,
 } from "@testing/harnesses/spec-tree/spec-cli-commands";
 import { withSpecTreeEnv, withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { readStatusJsonNode } from "@testing/harnesses/spec-tree/status-json";
 
 describe("spx spec status", () => {
   it("reports current spec-tree nodes from the tracked spx directory", async () => {
@@ -313,7 +313,7 @@ describe("spx spec status --json", () => {
   it("reports a committed 4.0 claim's shape and state, and per result its verdict, pin, actor, run, and pin currency", async () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
     const recorded = sampleGeneratedValue(STATUS_REPORT_TEST_GENERATOR.recordedClaimFacts());
-    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
       const edited = repository.subjectPaths[fixture.editedSubject] ?? "";
       const untouched = repository.subjectPaths.find((_, index) => index !== fixture.editedSubject) ?? "";
       const auditKey = repository.auditRuleSlugs[0] ?? "";
@@ -361,7 +361,7 @@ describe("spx spec status --json", () => {
   it("reports a committed version-1 claim's shape and state, and each result's verdict as unpinned", async () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
     const verdict = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.recordedVerdict());
-    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
       const reference = repository.testPaths[0] ?? "";
       await writeVersionOneClaim(repository.env, repository.nodePath, reference, verdict);
       await repository.commitAll();
@@ -386,7 +386,7 @@ describe("spx spec status --update --check command", () => {
   it("writes nothing, reports each node and entry that differs, and signals failure when committed claims differ from the projection", async () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
     const drift = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.committedClaimDrift());
-    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
       const projection = await commitRegeneratedProjection(repository);
       const [verdictKey = "", readKey = ""] = repository.testKeys;
       const states = Object.values(SPEC_TREE_NODE_STATE);
@@ -407,11 +407,11 @@ describe("spx spec status --update --check command", () => {
       ).get(repository.nodeId);
       if (committed === undefined) throw new Error("The drifted claim is missing");
       await commitNodeClaim(repository, committed);
-      const before = await readNodeStatusFileBytes(repository.env.productDir);
+      const before = await readNodeStatusFiles(repository.env);
 
       const outcome = await runStatusCheck(repository, projection.resolvers);
 
-      expect(await readNodeStatusFileBytes(repository.env.productDir)).toEqual(before);
+      expect(await readNodeStatusFiles(repository.env)).toEqual(before);
       const { failure } = outcome;
       if (failure === undefined) throw new Error("The check reported no differences");
       const { differences } = failure;
@@ -434,9 +434,9 @@ describe("spx spec status --update --check command", () => {
 
   it("writes nothing, reports nothing, and signals success when committed claims differ from the projection only in pin commits", async () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
-    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
       const projection = await commitRegeneratedProjection(repository);
-      const projected = await readNodeStatusFileBytes(repository.env.productDir);
+      const projected = await readNodeStatusFiles(repository.env);
       const committed = nodeStatusClaimResults(projection.claim).reduce(
         (claims, { section, key }) =>
           withClaimEntry(claims, { nodeId: repository.nodeId, section, key }, (entry) => ({
@@ -447,13 +447,13 @@ describe("spx spec status --update --check command", () => {
       ).get(repository.nodeId);
       if (committed === undefined) throw new Error("The re-pinned claim is missing");
       await commitNodeClaim(repository, committed);
-      const before = await readNodeStatusFileBytes(repository.env.productDir);
+      const before = await readNodeStatusFiles(repository.env);
       // Re-pinning must change the committed bytes, or the case would compare identical claims.
       expect(before).not.toEqual(projected);
 
       const outcome = await runStatusCheck(repository, projection.resolvers);
 
-      expect(await readNodeStatusFileBytes(repository.env.productDir)).toEqual(before);
+      expect(await readNodeStatusFiles(repository.env)).toEqual(before);
       const { output } = outcome;
       if (output === undefined) throw new Error("The check reported differences");
       expect(renderTerminalText(output)).toHaveLength(0);
@@ -465,14 +465,14 @@ describe("spx spec status --update --check command", () => {
       await env.materialize();
       const rootPath = fixtureNodePath(env.fixture.root);
       await addNodeTestFile(env, rootPath);
-      const before = await readNodeStatusFileBytes(env.productDir);
+      const before = await readNodeStatusFiles(env);
 
       // @ts-expect-error --check is valid only beside --update
       const checked = await statusCommand({ cwd: env.productDir, check: true });
 
       expect(checked).toContain(rootPath);
       expect(checked).toBe(await statusCommand({ cwd: env.productDir }));
-      expect(await readNodeStatusFileBytes(env.productDir)).toEqual(before);
+      expect(await readNodeStatusFiles(env)).toEqual(before);
     });
   });
 });

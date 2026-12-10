@@ -15,7 +15,7 @@ import {
 } from "@testing/generators/testing/dispatch";
 import { recordedTestRun, runTestingCli, type TestingCliCall, testingCliDeps } from "@testing/harnesses/testing/cli";
 import { withTestingTempProductDir, writeTestFileFixture } from "@testing/harnesses/testing/harness";
-import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-runner";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 describe("targeted execution operand resolution", () => {
   it("selects every discovered file for each product-root spelling, recursive or not", () => {

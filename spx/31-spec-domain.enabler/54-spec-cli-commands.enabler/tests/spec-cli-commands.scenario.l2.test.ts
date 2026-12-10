@@ -7,11 +7,8 @@ import { SPEC_TREE_NODE_STATE } from "@/lib/spec-tree";
 import { MINIMAL_SPEC_TREE_CONFIG } from "@testing/generators/config/config";
 import { NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
-import {
-  currentMethodologyConfig,
-  readNodeStatusFileBytes,
-  withPinnedNodeRepository,
-} from "@testing/harnesses/node-status/node-status";
+import { currentMethodologyConfig, readNodeStatusFiles } from "@testing/harnesses/node-status/node-status";
+import { withRealPinnedNodeRepository } from "@testing/harnesses/node-status/node-status-boundary";
 import {
   addNodeVitestFixture,
   fixtureNodePath,
@@ -59,10 +56,10 @@ describe("spx spec status --update --check through the built executable", () => 
   it("exits non-zero, reports each differing node and entry on the error stream, and writes nothing when committed claims differ from the projection", async () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
     const drift = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.committedClaimDrift());
-    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
       const projected = await commitBuiltProjection(repository);
       const { verdictKey, readKey } = await commitDriftedClaim(repository, projected, drift);
-      const before = await readNodeStatusFileBytes(repository.env.productDir);
+      const before = await readNodeStatusFiles(repository.env);
 
       const run = await runBuiltSpecStatus(repository.env.productDir, [
         SPEC_DOMAIN_CLI.UPDATE_OPTION,
@@ -81,17 +78,17 @@ describe("spx spec status --update --check through the built executable", () => 
       ) {
         expect(run.stderr).toContain(reported);
       }
-      expect(await readNodeStatusFileBytes(repository.env.productDir)).toEqual(before);
+      expect(await readNodeStatusFiles(repository.env)).toEqual(before);
     });
   });
 
   it("exits zero, reports nothing, and writes nothing when committed claims differ from the projection only in pin commits", async () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
-    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
       const projected = await commitBuiltProjection(repository);
-      const projectedBytes = await readNodeStatusFileBytes(repository.env.productDir);
+      const projectedBytes = await readNodeStatusFiles(repository.env);
       await commitRepinnedClaim(repository, projected);
-      const before = await readNodeStatusFileBytes(repository.env.productDir);
+      const before = await readNodeStatusFiles(repository.env);
       // Re-pinning must change the committed bytes, or the case would compare identical claims.
       expect(before).not.toEqual(projectedBytes);
 
@@ -103,22 +100,22 @@ describe("spx spec status --update --check through the built executable", () => 
       expect(run.exitCode, run.stderr).toBe(0);
       expect(run.stderr).toHaveLength(0);
       expect(run.stdout).toHaveLength(0);
-      expect(await readNodeStatusFileBytes(repository.env.productDir)).toEqual(before);
+      expect(await readNodeStatusFiles(repository.env)).toEqual(before);
     });
   });
 
   it("rejects --check without --update with a non-zero exit and writes nothing", async () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
-    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
       await repository.recordPassingClaim();
-      const before = await readNodeStatusFileBytes(repository.env.productDir);
+      const before = await readNodeStatusFiles(repository.env);
 
       const run = await runBuiltSpecStatus(repository.env.productDir, [SPEC_DOMAIN_CLI.CHECK_OPTION]);
 
       expect(run.exitCode).not.toBe(0);
       expect(run.stderr).toContain(SPEC_DOMAIN_CLI.CHECK_OPTION);
       expect(run.stderr).toContain(SPEC_DOMAIN_CLI.UPDATE_OPTION);
-      expect(await readNodeStatusFileBytes(repository.env.productDir)).toEqual(before);
+      expect(await readNodeStatusFiles(repository.env)).toEqual(before);
     });
   });
 });

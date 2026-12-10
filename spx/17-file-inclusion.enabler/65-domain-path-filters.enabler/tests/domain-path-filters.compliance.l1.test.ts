@@ -23,7 +23,7 @@ import {
 } from "@testing/harnesses/file-inclusion/scope-resolver";
 import { withGitWorktreeEnv } from "@testing/harnesses/git-worktree/git-worktree";
 import { withTestingTempProductDir, writeTestFileFixture } from "@testing/harnesses/testing/harness";
-import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-runner";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 import type { GitDependencies } from "@/lib/git/root";
 

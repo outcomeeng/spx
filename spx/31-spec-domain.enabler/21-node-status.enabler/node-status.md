@@ -79,7 +79,7 @@ For a language whose dependencies a lockfile resolves, `spx spec status --update
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-repository:
+- [agrees-with-real-repository](tests/node-status.scenario.l2.test.ts):
   - Given a product with one tracked Node whose committed claim differs from its recorded evidence and one untracked node-shaped directory, once in the in-memory file tree with scripted git answers and once as a temporary git repository
   - When `spx spec status --update` runs over each
   - Then both write the same claim for the tracked Node and none for the untracked directory

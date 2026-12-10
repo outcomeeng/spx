@@ -39,7 +39,7 @@ import {
   writeTestFileFixture,
   writeTestingConfig,
 } from "@testing/harnesses/testing/harness";
-import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-runner";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 function recordedProductInputDigest(
   recorded: { readonly productInputDigests: readonly { readonly descriptorId: string; readonly digest: string }[] },

@@ -5,7 +5,7 @@ import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import { NODE_STATUS_EVIDENCE_OUTCOME } from "@/lib/node-status";
 import { testingRegistry } from "@/test/registry";
 import { otherBranchSlug, withJournaledNode } from "@testing/harnesses/testing/status-journal";
-import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-runner";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 describe("a sealed test run journal supplies the verdict of each linked reference", () => {
   it("resolves a reference whose module a recorded finding names as failed", async () => {

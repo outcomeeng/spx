@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
 /** The text encoding every file-tree read and write uses. */
@@ -23,6 +23,8 @@ export interface FileTree {
   readTextSync(path: string): string;
   /** Writes the text at the path, creating each missing parent directory. */
   writeText(path: string, text: string): Promise<void>;
+  /** Removes the file; rejects with code `ENOENT` when the path holds none. */
+  removeFile(path: string): Promise<void>;
 }
 
 /** The file tree of the real file system. */
@@ -37,4 +39,5 @@ export const nodeFileTree: FileTree = {
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, text, FILE_TREE_TEXT_ENCODING);
   },
+  removeFile: (path) => rm(path),
 };

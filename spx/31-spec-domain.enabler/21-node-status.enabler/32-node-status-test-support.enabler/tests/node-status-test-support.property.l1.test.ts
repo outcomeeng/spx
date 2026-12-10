@@ -1,10 +1,9 @@
-import { readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { GIT_NULL_DELIMITED_FLAG, GIT_NULL_RECORD_SEPARATOR } from "@/lib/git/name-status";
-import { defaultGitDependencies, detectWorktreeProductRoot } from "@/lib/git/root";
+import { detectWorktreeProductRoot } from "@/lib/git/root";
+import { listTrackedPaths } from "@/lib/git/tracked-paths";
 import {
   NODE_STATUS_EVIDENCE_OUTCOME,
   NODE_STATUS_EXCLUDE_LINE_GRAMMAR,
@@ -20,12 +19,10 @@ import {
 } from "@/lib/spec-tree";
 import { compareAsciiStrings } from "@/lib/state-store";
 import { TEST_RUN_STATE_STATUS } from "@/test/run-state";
+import { CLASSIFICATION_SPEC, CLASSIFICATION_TEST } from "@testing/fixtures/node-status/payloads";
 import { NODE_STATUS_READABLE_SLUGS, NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node-status";
-import { GIT_TEST_SUBCOMMANDS } from "@testing/harnesses/git-test-constants";
 import {
-  CLASSIFICATION_FIXTURE_PATHS,
   readVersion1NodeStatus,
-  runFixtureGit,
   withClassificationTree,
   withStatusWriterTree,
 } from "@testing/harnesses/node-status/node-status";
@@ -43,14 +40,10 @@ describe("node-status test support", () => {
     await assertProperty(
       NODE_STATUS_TEST_GENERATOR.classificationTree(),
       async (fixture) => {
-        await withClassificationTree(fixture, async ({ env, expectations, recordOutcomeEvidence }) => {
+        await withClassificationTree(fixture, async ({ env, target, expectations, recordOutcomeEvidence }) => {
           expect(expectations.map((expectation) => expectation.nodeId)).toEqual(
             fixture.nodes.map((node) => node.dirName),
           );
-          const [specFixtureBytes, testFixtureBytes] = await Promise.all([
-            readFile(CLASSIFICATION_FIXTURE_PATHS.spec),
-            readFile(CLASSIFICATION_FIXTURE_PATHS.test),
-          ]);
 
           for (const node of fixture.nodes) {
             const expectation = expectations.find((candidate) => candidate.nodeId === node.dirName);
@@ -63,7 +56,7 @@ describe("node-status test support", () => {
               ]
                 .join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR),
             );
-            expect(Buffer.from(specText)).toEqual(specFixtureBytes);
+            expect(specText).toBe(CLASSIFICATION_SPEC);
             expect(node.evidenceReference !== undefined).toBe(node.facts.hasVerificationReferences);
             expect(expectation?.evidencePaths).toEqual(
               node.evidenceReference === undefined
@@ -75,7 +68,7 @@ describe("node-status test support", () => {
                 ],
             );
             for (const evidencePath of expectation?.evidencePaths ?? []) {
-              expect(Buffer.from(await env.readFile(evidencePath))).toEqual(testFixtureBytes);
+              expect(await env.readFile(evidencePath)).toBe(CLASSIFICATION_TEST);
             }
           }
 
@@ -90,12 +83,7 @@ describe("node-status test support", () => {
             ).toEqual(excludedNodeIds.sort((left, right) => left.localeCompare(right)));
           }
 
-          const trackedSpecTreePaths = (
-            await runFixtureGit(env.productDir, [GIT_TEST_SUBCOMMANDS.LS_FILES, GIT_NULL_DELIMITED_FLAG], {
-              stripFinalNewline: false,
-            })
-          )
-            .split(GIT_NULL_RECORD_SEPARATOR)
+          const trackedSpecTreePaths = [...await listTrackedPaths(env.productDir, target.gitDependencies) ?? []]
             .filter((path) => path.startsWith(`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}${SPEC_TREE_GRAMMAR.PATH_SEPARATOR}`));
           const materializedPaths = [
             ...fixture.nodes.flatMap((node) => [
@@ -149,12 +137,8 @@ describe("node-status test support", () => {
       await assertProperty(
         NODE_STATUS_TEST_GENERATOR.statusWriterTree(),
         async (fixture) => {
-          await withStatusWriterTree(fixture, async ({ env, expectations, resolveOutcome }) => {
-            const [specFixtureBytes, testFixtureBytes, worktreeRoot] = await Promise.all([
-              readFile(CLASSIFICATION_FIXTURE_PATHS.spec),
-              readFile(CLASSIFICATION_FIXTURE_PATHS.test),
-              detectWorktreeProductRoot(env.productDir, defaultGitDependencies),
-            ]);
+          await withStatusWriterTree(fixture, async ({ env, target, expectations, resolveOutcome }) => {
+            const worktreeRoot = await detectWorktreeProductRoot(env.productDir, target.gitDependencies);
             expect(worktreeRoot.isGitRepo).toBe(false);
             expect(expectations.map((expectation) => expectation.nodeId)).toEqual(
               fixture.nodes.map((node) => node.dirName),
@@ -167,14 +151,14 @@ describe("node-status test support", () => {
                 node.dirName,
                 `${node.slug}${SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX}`,
               ].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR);
-              expect(Buffer.from(await env.readFile(specPath))).toEqual(specFixtureBytes);
+              expect(await env.readFile(specPath)).toBe(CLASSIFICATION_SPEC);
               expect(expectation?.evidencePaths).toEqual(
                 node.references.map(({ reference }) =>
                   [SPEC_TREE_CONFIG.ROOT_DIRECTORY, node.dirName, reference].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR)
                 ),
               );
               for (const evidencePath of expectation?.evidencePaths ?? []) {
-                expect(Buffer.from(await env.readFile(evidencePath))).toEqual(testFixtureBytes);
+                expect(await env.readFile(evidencePath)).toBe(CLASSIFICATION_TEST);
               }
 
               const committedClaims = [
@@ -201,6 +185,7 @@ describe("node-status test support", () => {
               ];
               const committedRecord = readVersion1NodeStatus(
                 join(env.productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY, node.dirName),
+                env.files,
               )?.[NODE_STATUS_FIELD.VERIFICATION][NODE_STATUS_VERIFICATION_MECHANISM.TEST];
               expect(
                 committedRecord === undefined ? undefined : Object.fromEntries(

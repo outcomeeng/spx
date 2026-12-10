@@ -1,5 +1,6 @@
 import { normalizePathPrefix, type PathFilterConfig } from "@/config/primitives/path-filter";
 import { aggregateTestExitCode, groupTestFiles, type LanguageTestGroup } from "@/domains/test";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
 import type { TargetSelection } from "@/lib/test-targeting";
 import type {
@@ -46,6 +47,8 @@ export interface TestDispatchOptions {
   readonly targets?: TargetSelection;
   /** Changed source files that could not be resolved into related tests. */
   readonly unresolvedChangedSourceFiles?: readonly string[];
+  /** The files of the product; the real file system when absent. */
+  readonly files?: FileTree;
 }
 
 export interface TestDispatchDependencies {

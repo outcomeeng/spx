@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
+import { type FileTree, nodeFileTree } from "@/lib/file-system/file-tree";
 import { defaultGitDependencies, type GitDependencies } from "@/lib/git/root";
 import { SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR, type SpecTreeNodeState } from "@/lib/spec-tree";
 
@@ -45,6 +45,8 @@ export interface NodeStatusClaimReport {
 
 export interface ReadNodeStatusReportsOptions {
   readonly gitDependencies?: GitDependencies;
+  /** The files of the product; the real file system when absent. */
+  readonly files?: FileTree;
 }
 
 /**
@@ -55,14 +57,14 @@ export async function readNodeStatusReports(
   productDir: string,
   options: ReadNodeStatusReportsOptions = {},
 ): Promise<ReadonlyMap<string, NodeStatusClaimReport>> {
-  const { gitDependencies = defaultGitDependencies } = options;
-  const pinChanges = createPinChangeReader({ productDir, git: gitDependencies });
+  const { gitDependencies = defaultGitDependencies, files = nodeFileTree } = options;
+  const pinChanges = createPinChangeReader({ productDir, git: gitDependencies, files });
   const treeRoot = join(productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY);
   const reports = new Map<string, NodeStatusClaimReport>();
 
-  for (const statusPath of await collectNodeStatusFiles(treeRoot)) {
+  for (const statusPath of await collectNodeStatusFiles(treeRoot, files)) {
     const nodeId = relative(treeRoot, dirname(statusPath)).split(/[\\/]/).join(PATH_SEPARATOR);
-    const read = parseNodeStatusFile(JSON.parse(readFileSync(statusPath, "utf8")), statusPath);
+    const read = parseNodeStatusFile(JSON.parse(files.readTextSync(statusPath)), statusPath);
     if (read.shape === NODE_STATUS_CLAIM_SHAPE.VERSION_1) {
       const results: NodeStatusResultReport[] = [];
       for (const [section, record] of Object.entries(read.claim.verification)) {

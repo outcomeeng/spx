@@ -53,7 +53,7 @@ than only the descriptor validator and JSON helper path.
 
 ## FOLLOW-UP: the recording command runner is declared once per language harness
 
-`createRecordingCommandRunner` and an interface named `RecordingCommandRunner` are declared in both `testing/harnesses/testing/python-runner.ts` and `testing/harnesses/testing/typescript-runner.ts`, and `testing/harnesses/testing/recording-command-runner.ts` declares a third `RecordingCommandRunner` interface for the shared drive. Each language copy records the commands its runner constructs and returns a configured exit code over the shared `TestingLanguageDescriptor` contract (`src/test/languages/types.ts`), so the structure is identical across languages. With two language runners the parallel structure is the cheaper choice; a third runner makes the duplication worth extracting and risks silent divergence.
+`createRecordingCommandRunner` and an interface named `RecordingCommandRunner` are declared in both `testing/harnesses/testing/python-runner.ts` and `testing/harnesses/testing/typescript-recording-runner.ts`, and `testing/harnesses/testing/recording-command-runner.ts` declares a third `RecordingCommandRunner` interface for the shared drive. Each language copy records the commands its runner constructs and returns a configured exit code over the shared `TestingLanguageDescriptor` contract (`src/test/languages/types.ts`), so the structure is identical across languages. With two language runners the parallel structure is the cheaper choice; a third runner makes the duplication worth extracting and risks silent divergence.
 
 The consumers import the factory from the language harness that matches their subject:
 
@@ -66,7 +66,7 @@ The consumers import the factory from the language harness that matches their su
 
 **Recording-runner observation already shared:** the parallel recording-runner *drive* is extracted to `testing/harnesses/testing/recording-command-runner.ts` (`observeRecordingCommandRunner`) with its invocation domain in `testing/generators/testing/recording-command-runner.ts`, consumed by the python and typescript runner test-harness nodes whose linked property tests own the predicates over that observation. Only the shared drive was lifted, parametrized by each language's factory and source-owned generators; the two `createRecordingCommandRunner` source copies stay parallel.
 
-**Evidence:** `testing/harnesses/testing/python-runner.ts`, `testing/harnesses/testing/typescript-runner.ts`, and `testing/harnesses/testing/recording-command-runner.ts`; `testing/generators/testing/runner-paths.ts`; `testing/harnesses/testing/simulated-report.ts`; the shared contract `src/test/languages/types.ts` both runners conform to.
+**Evidence:** `testing/harnesses/testing/python-runner.ts`, `testing/harnesses/testing/typescript-runner.ts`, `testing/harnesses/testing/typescript-recording-runner.ts`, and `testing/harnesses/testing/recording-command-runner.ts`; `testing/generators/testing/runner-paths.ts`; `testing/harnesses/testing/simulated-report.ts`; the shared contract `src/test/languages/types.ts` both runners conform to.
 
 ## FOLLOW-UP: pnpm script gates can enter dependency repair before the requested command
 

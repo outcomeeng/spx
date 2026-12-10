@@ -18,13 +18,7 @@ import {
   resultCurrency,
   updateNodeStatus,
 } from "@/lib/node-status";
-import {
-  createFilesystemSpecTreeSource,
-  readSpecTree,
-  SPEC_TREE_CONFIG,
-  SPEC_TREE_ENTRY_TYPE,
-  SPEC_TREE_NODE_STATE,
-} from "@/lib/spec-tree";
+import { readSpecTree, SPEC_TREE_CONFIG, SPEC_TREE_ENTRY_TYPE, SPEC_TREE_NODE_STATE } from "@/lib/spec-tree";
 import { compareAsciiStrings } from "@/lib/state-store";
 import { NODE_STATUS_TEST_GENERATOR, VARIANT_PARTITION } from "@testing/generators/node-status/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
@@ -48,8 +42,8 @@ describe("a tree holding a version-1 claim and a 4.0 claim", () => {
       const versionOneDirectory = await repository.writeVersionOneSiblingClaim();
       const productDir = repository.env.productDir;
 
-      const current = readNodeStatus(join(productDir, repository.nodePath));
-      const versionOne = readNodeStatus(join(productDir, versionOneDirectory));
+      const current = readNodeStatus(join(productDir, repository.nodePath), repository.env.files);
+      const versionOne = readNodeStatus(join(productDir, versionOneDirectory), repository.env.files);
 
       expect(current?.shape).toBe(NODE_STATUS_CLAIM_SHAPE.CURRENT);
       expect(versionOne?.shape).toBe(NODE_STATUS_CLAIM_SHAPE.VERSION_1);
@@ -158,11 +152,12 @@ describe("a parent whose variants' claims carry its entries", () => {
         async (tree) => {
           await tree.recordClaims();
           const snapshot = await readSpecTree({
-            source: createFilesystemSpecTreeSource({ productDir: tree.env.productDir }),
-            evidence: await createNodeStatusProvider(tree.env.productDir, { gitDependencies: tree.git }),
+            source: tree.env.treeSource(),
+            evidence: await createNodeStatusProvider(tree.env.productDir, tree.target),
           });
           const parentClaim = readNodeStatus(
             join(tree.env.productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY, tree.parentId),
+            tree.env.files,
           );
 
           expect(
@@ -234,41 +229,42 @@ describe("spx spec status --update under a 4.0 methodology over a node with link
         const asking = createAttributedRequestRecorder(repository.passedAttributedResults([subject]));
 
         await updateNodeStatus({
-          productDir: repository.env.productDir,
+          ...repository.target,
           resolveOutcome: repository.passingOutcomes,
           resolveReadPaths: () => Promise.resolve([subject]),
           resolveAttributedResults: asking.resolveAttributedResults,
-          gitDependencies: repository.git,
         });
 
-        const written = readNodeStatus(join(repository.env.productDir, repository.nodePath));
-        expect(written?.shape, specFixture).toBe(NODE_STATUS_CLAIM_SHAPE.CURRENT);
+        const written = readNodeStatus(join(repository.env.productDir, repository.nodePath), repository.env.files);
+        expect(written?.shape, specFixture.name).toBe(NODE_STATUS_CLAIM_SHAPE.CURRENT);
         if (written?.shape !== NODE_STATUS_CLAIM_SHAPE.CURRENT) return;
         const results = nodeStatusClaimResults(written.claim);
         const keysOf = (section: string) =>
           results.filter((result) => result.section === section).map((result) => result.key).sort(compareAsciiStrings);
 
-        expect(keysOf(NODE_STATUS_CLAIM_SECTION.TEST), specFixture).toEqual(
+        expect(keysOf(NODE_STATUS_CLAIM_SECTION.TEST), specFixture.name).toEqual(
           [...repository.testKeys].sort(compareAsciiStrings),
         );
-        expect(keysOf(NODE_STATUS_CLAIM_SECTION.EVAL), specFixture).toEqual(
+        expect(keysOf(NODE_STATUS_CLAIM_SECTION.EVAL), specFixture.name).toEqual(
           repository.evalPaths.map((path) => repository.testKey(path)).sort(compareAsciiStrings),
         );
-        expect(keysOf(NODE_STATUS_CLAIM_SECTION.AUDIT), specFixture).toEqual(
+        expect(keysOf(NODE_STATUS_CLAIM_SECTION.AUDIT), specFixture.name).toEqual(
           [...repository.auditRuleSlugs].sort(compareAsciiStrings),
         );
-        expect(keysOf(NODE_STATUS_CLAIM_SECTION.EVIDENCE), specFixture).toEqual([...requiredKinds]);
-        expect(asking.requests, specFixture).toEqual([
+        expect(keysOf(NODE_STATUS_CLAIM_SECTION.EVIDENCE), specFixture.name).toEqual([...requiredKinds]);
+        expect(asking.requests, specFixture.name).toEqual([
           { auditRuleSlugs: repository.auditRuleSlugs, evidenceKinds: requiredKinds },
         ]);
-        expect(written.claim[NODE_STATUS_CLAIM_FIELD.MALLEABILITY], specFixture).toBe(
+        expect(written.claim[NODE_STATUS_CLAIM_FIELD.MALLEABILITY], specFixture.name).toBe(
           repository.declaredMalleability,
         );
         for (const result of results) {
-          expect(result.entry[NODE_STATUS_CLAIM_FIELD.VERDICT], specFixture).toBe(NODE_STATUS_EVIDENCE_OUTCOME.PASSED);
-          expect(result.entry[NODE_STATUS_CLAIM_FIELD.COMMIT], specFixture).toBe(repository.commit);
-          expect(result.entry[NODE_STATUS_CLAIM_FIELD.READ], specFixture).toContain(repository.specPath);
-          expect(result.entry[NODE_STATUS_CLAIM_FIELD.READ], specFixture).toContain(subject);
+          expect(result.entry[NODE_STATUS_CLAIM_FIELD.VERDICT], specFixture.name).toBe(
+            NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
+          );
+          expect(result.entry[NODE_STATUS_CLAIM_FIELD.COMMIT], specFixture.name).toBe(repository.commit);
+          expect(result.entry[NODE_STATUS_CLAIM_FIELD.READ], specFixture.name).toContain(repository.specPath);
+          expect(result.entry[NODE_STATUS_CLAIM_FIELD.READ], specFixture.name).toContain(subject);
         }
         for (
           const result of results.filter((candidate) =>
@@ -276,10 +272,10 @@ describe("spx spec status --update under a 4.0 methodology over a node with link
             || candidate.section === NODE_STATUS_CLAIM_SECTION.EVIDENCE
           )
         ) {
-          expect(result.entry[NODE_STATUS_CLAIM_FIELD.ACTOR], specFixture).toEqual(repository.attribution.actor);
-          expect(result.entry[NODE_STATUS_CLAIM_FIELD.RUN], specFixture).toBe(repository.attribution.run);
+          expect(result.entry[NODE_STATUS_CLAIM_FIELD.ACTOR], specFixture.name).toEqual(repository.attribution.actor);
+          expect(result.entry[NODE_STATUS_CLAIM_FIELD.RUN], specFixture.name).toBe(repository.attribution.run);
         }
-        expect(written.claim[NODE_STATUS_CLAIM_FIELD.STATE], specFixture).toBe(SPEC_TREE_NODE_STATE.PASSING);
+        expect(written.claim[NODE_STATUS_CLAIM_FIELD.STATE], specFixture.name).toBe(SPEC_TREE_NODE_STATE.PASSING);
       }, specFixture);
     }
   });
@@ -288,12 +284,11 @@ describe("spx spec status --update under a 4.0 methodology over a node with link
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
     await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
       await updateNodeStatus({
-        productDir: repository.env.productDir,
+        ...repository.target,
         resolveOutcome: repository.passingOutcomes,
-        gitDependencies: repository.git,
       });
 
-      const written = readNodeStatus(join(repository.env.productDir, repository.nodePath));
+      const written = readNodeStatus(join(repository.env.productDir, repository.nodePath), repository.env.files);
       expect(
         written?.shape === NODE_STATUS_CLAIM_SHAPE.CURRENT
           ? nodeStatusClaimResults(written.claim).map((result) => result.entry)
@@ -314,19 +309,18 @@ describe("spx spec status --update under a 4.0 methodology over a node with link
     await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
       const subject = repository.subjectPaths[0] ?? "";
       const options = {
-        productDir: repository.env.productDir,
+        ...repository.target,
         resolveOutcome: repository.passingOutcomes,
         resolveReadPaths: () => Promise.resolve([subject]),
-        gitDependencies: repository.git,
       };
       await updateNodeStatus(options);
-      const before = readNodeStatus(join(repository.env.productDir, repository.nodePath));
+      const before = readNodeStatus(join(repository.env.productDir, repository.nodePath), repository.env.files);
       await repository.commitAll();
       const laterCommit = await repository.commitUnrelatedFile();
 
       await updateNodeStatus(options);
 
-      const after = readNodeStatus(join(repository.env.productDir, repository.nodePath));
+      const after = readNodeStatus(join(repository.env.productDir, repository.nodePath), repository.env.files);
       expect(laterCommit).not.toBe(repository.commit);
       expect(after).toEqual(before);
     });
@@ -340,12 +334,11 @@ describe("spx spec status --update under a 4.0 methodology over a node with link
       await repository.writeClaim(committed);
 
       await updateNodeStatus({
-        productDir: repository.env.productDir,
+        ...repository.target,
         resolveOutcome: () => Promise.resolve({}),
-        gitDependencies: repository.git,
       });
 
-      const written = readNodeStatus(join(repository.env.productDir, repository.nodePath));
+      const written = readNodeStatus(join(repository.env.productDir, repository.nodePath), repository.env.files);
       const entries = written?.shape === NODE_STATUS_CLAIM_SHAPE.CURRENT
         ? written.claim[NODE_STATUS_CLAIM_FIELD.VERIFICATION][NODE_STATUS_CLAIM_SECTION.TEST]
         : undefined;
@@ -368,14 +361,13 @@ describe("spx spec status --update under a 4.0 methodology over a node with link
       await repository.writeClaim({ [NODE_STATUS_CLAIM_SECTION.TEST]: { [key]: unreachable } });
       await repository.commitAll();
       const entryOf = () => {
-        const written = readNodeStatus(join(repository.env.productDir, repository.nodePath));
+        const written = readNodeStatus(join(repository.env.productDir, repository.nodePath), repository.env.files);
         return written?.shape === NODE_STATUS_CLAIM_SHAPE.CURRENT ? written.claim : undefined;
       };
 
       await updateNodeStatus({
-        productDir: repository.env.productDir,
+        ...repository.target,
         resolveOutcome: () => Promise.resolve({}),
-        gitDependencies: repository.git,
       });
       const kept = entryOf();
       const keptEntry = kept?.[NODE_STATUS_CLAIM_FIELD.VERIFICATION][NODE_STATUS_CLAIM_SECTION.TEST]?.[key];
@@ -385,10 +377,9 @@ describe("spx spec status --update under a 4.0 methodology over a node with link
       expect(kept?.[NODE_STATUS_CLAIM_FIELD.STATE]).not.toBe(SPEC_TREE_NODE_STATE.PASSING);
 
       await updateNodeStatus({
-        productDir: repository.env.productDir,
+        ...repository.target,
         resolveOutcome: repository.passingOutcomes,
         resolveReadPaths: () => Promise.resolve([subject]),
-        gitDependencies: repository.git,
       });
       const refolded = entryOf()?.[NODE_STATUS_CLAIM_FIELD.VERIFICATION][NODE_STATUS_CLAIM_SECTION.TEST]?.[key];
       expect(refolded?.[NODE_STATUS_CLAIM_FIELD.COMMIT]).not.toBe(absentCommit);
@@ -427,16 +418,15 @@ describe("spx spec status --update under a 4.0 methodology over a node with link
       await repository.writeClaim(committed);
 
       await updateNodeStatus({
-        productDir: repository.env.productDir,
+        ...repository.target,
         resolveOutcome: (_nodeId, evidencePaths) =>
           Promise.resolve(
             Object.fromEntries(evidencePaths.map((path) => [path, NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN])),
           ),
         resolveAttributedResults: () => Promise.resolve({}),
-        gitDependencies: repository.git,
       });
 
-      const written = readNodeStatus(join(repository.env.productDir, repository.nodePath));
+      const written = readNodeStatus(join(repository.env.productDir, repository.nodePath), repository.env.files);
       const verification = written?.shape === NODE_STATUS_CLAIM_SHAPE.CURRENT
         ? written.claim[NODE_STATUS_CLAIM_FIELD.VERIFICATION]
         : undefined;
@@ -458,15 +448,15 @@ describe("a node with no spx.status.json", () => {
   it("derives its lifecycle state live instead of reading a file", async () => {
     await withClassificationTree(
       sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.classificationTreeWithVerificationReferences()),
-      async ({ env, expectations }) => {
-        expect(await listNodeStatusFiles(env.productDir)).toEqual([]);
+      async ({ env, target, expectations }) => {
+        expect(await listNodeStatusFiles(env)).toEqual([]);
 
-        const provider = await createNodeStatusProvider(env.productDir);
+        const provider = await createNodeStatusProvider(env.productDir, target);
         const liveSnapshot = await readSpecTree({
-          source: createFilesystemSpecTreeSource({ productDir: env.productDir }),
+          source: env.treeSource(),
         });
         const providedSnapshot = await readSpecTree({
-          source: createFilesystemSpecTreeSource({ productDir: env.productDir }),
+          source: env.treeSource(),
           evidence: provider,
         });
 
@@ -491,9 +481,9 @@ describe("spx spec status --update over a node with linked verification referenc
   it("records outcomes for exactly those references from recorded evidence, then derives the lifecycle projection", async () => {
     await withClassificationTree(
       sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.delegationTree()),
-      async ({ env, expectations, recordOutcomeEvidence }) => {
+      async ({ env, target, expectations, recordOutcomeEvidence }) => {
         const recording = createConsultationRecordingResolver((await recordOutcomeEvidence()).resolveOutcome);
-        await updateNodeStatus({ productDir: env.productDir, resolveOutcome: recording.resolveOutcome });
+        await updateNodeStatus({ ...target, resolveOutcome: recording.resolveOutcome });
 
         expect(recording.consultations).toEqual(
           expectations
@@ -504,6 +494,7 @@ describe("spx spec status --update over a node with linked verification referenc
         for (const expectation of expectations) {
           const recorded = readVersion1NodeStatus(
             join(env.productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY, expectation.nodeId),
+            env.files,
           );
           expect(recorded?.[NODE_STATUS_FIELD.SCHEMA_VERSION]).toBe(NODE_STATUS_SCHEMA_VERSION);
           expect(recorded?.[NODE_STATUS_FIELD.VERIFICATION]).toEqual(
@@ -519,8 +510,8 @@ describe("spx spec status --update over a node with linked verification referenc
         }
 
         const projected = await readSpecTree({
-          source: createFilesystemSpecTreeSource({ productDir: env.productDir }),
-          evidence: await createNodeStatusProvider(env.productDir),
+          source: env.treeSource(),
+          evidence: await createNodeStatusProvider(env.productDir, target),
         });
         for (const expectation of expectations) {
           expect(projected.allNodes.find((node) => node.id === expectation.nodeId)?.state).toBe(

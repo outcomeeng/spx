@@ -1,10 +1,10 @@
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { parse as parseToml } from "smol-toml";
 import { parse as parseYaml } from "yaml";
 
 import { toMessage } from "../lib/error-message";
+import { type FileTree, nodeFileTree } from "../lib/file-system/file-tree";
 
 import { CONFIG_FILE_DEFINITIONS, CONFIG_FILE_FORMAT, CONFIG_FILE_FORMAT_ORDER } from "./filenames";
 import type { ConfigFileFormat, ConfigFilename } from "./filenames";
@@ -126,10 +126,13 @@ export async function detectProductConfigFile(
   return { ok: true, value: { kind: CONFIG_FILE_READ_KIND.OK, file: detected[0] } };
 }
 
-export async function readProductConfigFile(productDir: string): Promise<Result<ConfigFileReadResult>> {
+export async function readProductConfigFile(
+  productDir: string,
+  files: FileTree = nodeFileTree,
+): Promise<Result<ConfigFileReadResult>> {
   return detectProductConfigFile(productDir, async (filename) => {
     try {
-      return await readFile(join(productDir, filename), "utf8");
+      return await files.readText(join(productDir, filename));
     } catch (error) {
       if (isFileNotFound(error)) return null;
       throw error;

@@ -18,7 +18,7 @@ import {
   recordTestingRun,
 } from "@testing/harnesses/spec-tree/spec-cli-commands";
 import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
-import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-runner";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 describe("status-to-testing delegation compliance", () => {
   it("NEVER: plain status executes verification over a node whose tests have no recorded evidence", async () => {
