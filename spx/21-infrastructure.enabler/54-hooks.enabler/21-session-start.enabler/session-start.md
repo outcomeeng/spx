@@ -30,3 +30,10 @@ Each Pi transcript the hook cannot trust maps to degraded successful completion 
 | unreadable         | its path lies inside the store and cannot be read             |
 | malformed-header   | its opening header is malformed                               |
 | directory-mismatch | its header names a directory other than the product directory |
+
+### Test.Scenario: real boundary
+
+- linked-pi-transcript:
+  - Given a Pi payload whose transcript path is a symbolic link inside the configured Pi session store to a file outside it
+  - When `spx hook run session-start` runs through the packaged CLI in a git worktree
+  - Then it exits zero with the outside-store diagnostic, exports no session identity, and leaves the worktree reading `free`
