@@ -63,7 +63,7 @@ CAN write and revise the one file SPX designates, address the same draft from an
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-repository:
+- [agrees-with-real-repository](tests/drafts.scenario.l2.test.ts):
   - Given a repository with its main worktree and one linked worktree, once as in-memory storage with scripted git answers and once as a temporary git repository
   - When a draft of one kind is created from the linked worktree of each, listed from the main worktree and then deleted there
   - Then each listing returns exactly that draft, each deletion removes its one file, and the real draft file and its kind directory were accessible only to their owner

@@ -4,7 +4,7 @@ import { DRAFT_COMMAND } from "@/commands/draft/contract";
 import { generateUuidV7 } from "@/lib/change-drafts/contract";
 import { arbitraryListSelectionStore } from "@testing/generators/change-drafts";
 import { sampleGeneratedValue } from "@testing/generators/sample";
-import { withChangeDraftEnv } from "@testing/harnesses/change-drafts";
+import { withChangeDraftEnv } from "@testing/harnesses/change-drafts-cli";
 import { PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS } from "@testing/harnesses/property/property";
 
 interface Placed {

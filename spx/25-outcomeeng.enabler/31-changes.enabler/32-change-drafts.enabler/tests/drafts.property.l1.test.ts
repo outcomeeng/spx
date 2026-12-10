@@ -11,13 +11,13 @@ import {
   arbitraryInvalidDraftKind,
   arbitraryKindBatch,
 } from "@testing/generators/change-drafts";
-import { fixedIdDependencies, uuidFields, withChangeDraftEnv } from "@testing/harnesses/change-drafts";
+import { fixedIdDependencies, uuidFields, withInMemoryChangeDraftEnv } from "@testing/harnesses/change-drafts";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
 
 describe("draft creation and listing", () => {
   it("create-names-empty-file: creates one empty file per creation and returns its kind, ID, and path", async () => {
     await assertProperty(fc.tuple(arbitraryDraftKind(), arbitraryDraftKind()), async ([firstKind, secondKind]) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const first = await env.store.create(firstKind);
         const second = await env.store.create(secondKind);
         for (const [draft, kind] of [[first, firstKind], [second, secondKind]] as const) {
@@ -34,7 +34,7 @@ describe("draft creation and listing", () => {
 
   it("shared-storage: every worktree creates, lists, and deletes the same drafts under .spx/drafts/<kind>/", async () => {
     await assertProperty(arbitraryDraftKind(), async (kind) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const linked = await env.linkedWorktree();
         const fromMain = await env.store.create(kind);
         const fromLinked = await linked.store.create(kind);
@@ -50,7 +50,7 @@ describe("draft creation and listing", () => {
     await assertProperty(fc.tuple(arbitraryDraftKind(), arbitraryInvalidDraftKind(), arbitraryDraftId()), async (
       [kind, invalid, draftId],
     ) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         expect((await env.store.create(kind)).kind).toBe(kind);
         for (
           const operation of [
@@ -68,7 +68,7 @@ describe("draft creation and listing", () => {
 
   it("list-by-kind: lists one kind or every kind newest first without changing a draft", async () => {
     await assertProperty(fc.tuple(arbitraryKindBatch(), arbitraryDraftContent()), async ([kinds, content]) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const created = [];
         for (const kind of kinds) created.push(await env.store.create(kind));
         for (const draft of created) await env.write(draft, content);
@@ -87,7 +87,7 @@ describe("draft creation and listing", () => {
 
   it("draft-identifiers: returns the injected generator's identifier unchanged", async () => {
     await assertProperty(fc.tuple(arbitraryDraftKind(), arbitraryDraftId()), async ([kind, draftId]) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const store = await env.storeWith(fixedIdDependencies(env, [draftId]));
         expect((await store.create(kind)).draftId).toBe(draftId);
       });
@@ -113,7 +113,7 @@ describe("draft creation and listing", () => {
 describe("draft deletion", () => {
   it("delete-isolated: deleting a draft leaves published Changes and verification records unchanged", async () => {
     await assertProperty(fc.tuple(arbitraryDraftKind(), arbitraryDraftContent()), async ([kind, content]) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const records = await env.addSharedRecords(content);
         const draft = await env.store.create(kind);
         expect((await env.store.delete(kind, draft.draftId)).removed).toBe(true);

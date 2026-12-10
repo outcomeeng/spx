@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { DRAFT_COMMAND } from "@/commands/draft/contract";
 import { DRAFT_LISTING_SCENARIO } from "@testing/fixtures/drafts/listing-scenario";
-import { withChangeDraftEnv } from "@testing/harnesses/change-drafts";
+import { withChangeDraftEnv } from "@testing/harnesses/change-drafts-cli";
 
 interface Draft {
   readonly kind: string;

@@ -77,6 +77,8 @@ const LEVEL_1_IN_MEMORY_NODES = [
   "spx/23-spec-tree.enabler/43-entry-recognition.enabler",
   "spx/23-spec-tree.enabler/48-evidence-references.capability",
   "spx/23-spec-tree.enabler/54-spec-tree-assembly.enabler",
+  "spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler",
+  "spx/25-outcomeeng.enabler/31-methodology-plugin.enabler",
   "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler",
   "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler",
   "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler",

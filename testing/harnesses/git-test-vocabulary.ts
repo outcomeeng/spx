@@ -12,6 +12,7 @@ export const GIT_TEST_COMMAND = "git";
 export const GIT_TEST_SUBCOMMANDS = {
   ADD: "add",
   BRANCH: "branch",
+  CHECK_IGNORE: "check-ignore",
   CHECKOUT: "checkout",
   CLONE: "clone",
   COMMIT: "commit",

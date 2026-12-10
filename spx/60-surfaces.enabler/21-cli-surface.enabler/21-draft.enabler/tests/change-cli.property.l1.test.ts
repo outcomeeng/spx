@@ -12,7 +12,8 @@ import {
   arbitraryInvalidDraftKind,
   arbitraryKindBatch,
 } from "@testing/generators/change-drafts";
-import { codePoints, uuidFields, withChangeDraftEnv } from "@testing/harnesses/change-drafts";
+import { codePoints, uuidFields } from "@testing/harnesses/change-drafts";
+import { withChangeDraftEnv } from "@testing/harnesses/change-drafts-cli";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
 
 const { name, operations, kindOption, allOption } = DRAFT_COMMAND;

@@ -1,5 +1,4 @@
 import fc from "fast-check";
-import { constants as fsConstants } from "node:fs";
 
 import { DRAFT_COMMAND } from "@/commands/draft/contract";
 
@@ -8,6 +7,9 @@ const KIND_HEAD = "abcdefghijklmnopqrstuvwxyz".split("");
 const KIND_TAIL = [...KIND_HEAD, ..."0123456789-".split("")];
 const DRAFT_BATCH = { minLength: 2, maxLength: 5 } as const;
 const MILLISECOND_RANGE = { min: 1, max: 2 ** 40 } as const;
+
+/** The permission bits of a POSIX file mode, written out apart from the modes production sets. */
+export const POSIX_PERMISSION = { OWNER_ALL: 0o700, OWNER_READ_WRITE: 0o600, GROUP_AND_OTHER: 0o077 } as const;
 
 /** A kind in the kind grammar: a lowercase letter, then lowercase letters, digits, and hyphens. */
 export function arbitraryDraftKind(): fc.Arbitrary<string> {
@@ -78,8 +80,8 @@ export function arbitraryCliInvalidDraftId(): fc.Arbitrary<string> {
 export function arbitraryUnsafeDraftDirectory(): fc.Arbitrary<{ kind: string; mode: number }> {
   return fc.record({
     kind: arbitraryDraftKind(),
-    mode: fc.integer({ min: 1, max: fsConstants.S_IRWXG | fsConstants.S_IRWXO })
-      .map((groupOrOtherPermissions) => fsConstants.S_IRWXU | groupOrOtherPermissions),
+    mode: fc.integer({ min: 1, max: POSIX_PERMISSION.GROUP_AND_OTHER })
+      .map((groupOrOtherPermissions) => POSIX_PERMISSION.OWNER_ALL | groupOrOtherPermissions),
   });
 }
 

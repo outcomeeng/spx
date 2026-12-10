@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { METHODOLOGY_TREE_ROOT, PLUGINS_REPOSITORY, runMethodologyFetch } from "@/lib/methodology";
 import { arbitraryPluginsContent } from "@testing/generators/methodology/plugin";
 import { arbitraryMethodologyVersion } from "@testing/generators/methodology/tree";
-import { readDirectoryTree, withPluginsRepository } from "@testing/harnesses/methodology/plugins-repository";
+import { withInMemoryPluginsRepository } from "@testing/harnesses/methodology/in-memory-plugins-repository";
 import {
   assertProperty,
   PROPERTY_LEVEL,
@@ -21,7 +21,7 @@ describe("methodology fetch determinism", () => {
         arbitraryPluginsContent(version.text).map((content) => ({ line: version.line, content }))
       ),
       async ({ line, content }) => {
-        await withPluginsRepository(content, async (repository) => {
+        await withInMemoryPluginsRepository(content, async (repository) => {
           await repository.seedMigration(line);
           const fetchOnce = async (): Promise<ReadonlyMap<string, string>> => {
             const outcome = await runMethodologyFetch({
@@ -32,7 +32,7 @@ describe("methodology fetch determinism", () => {
               dependencies: repository.dependencies,
             });
             expect(outcome.ok).toBe(true);
-            return readDirectoryTree(join(repository.packageRoot, METHODOLOGY_TREE_ROOT));
+            return repository.readTree(join(repository.packageRoot, METHODOLOGY_TREE_ROOT));
           };
           const first = await fetchOnce();
           const second = await fetchOnce();
