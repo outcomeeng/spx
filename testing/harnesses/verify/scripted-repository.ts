@@ -38,6 +38,7 @@ import {
   GIT_HEAD_SHA_ARGS,
   GIT_REV_PARSE_UNRESOLVED_EXIT_CODE,
   GIT_ROOT_COMMAND,
+  GIT_SHOW_REF_MISSING_REF_EXIT_CODE,
   GIT_SHOW_TOPLEVEL_ARGS,
   type GitDependencies,
 } from "@/lib/git/root";
@@ -55,12 +56,49 @@ const COMMIT_OBJECT_HEADER = "commit";
 const GIT_SUCCESS_EXIT_CODE = 0;
 /** The exit code git reports for a fatal error, such as a directory outside every repository. */
 const GIT_FATAL_EXIT_CODE = 128;
+/** The exit code `git symbolic-ref --quiet` reports when the head names no branch. */
+const GIT_DETACHED_SYMBOLIC_REF_EXIT_CODE = 1;
 const NOT_A_REPOSITORY_MESSAGE = "fatal: not a git repository (or any of the parent directories): .git";
 const UNRESOLVED_REVISION_MESSAGE = "fatal: Needed a single revision";
+const AMBIGUOUS_HEAD_MESSAGE = "fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.";
 const REGULAR_FILE_MODE = "100644";
+const SYMBOLIC_LINK_MODE = "120000";
+const LOCAL_BRANCH_REF_PREFIX = "refs/heads/";
+/** The status git reports for a path whose file type a commit changes. */
+const TYPE_CHANGE_STATUS = "T";
 
-/** The file content one commit holds, by product-relative path. */
-export type ScriptedTree = ReadonlyMap<string, string>;
+/** One path's entry in a commit: its file mode and its content, the link target for a symbolic link. */
+interface ScriptedTreeEntry {
+  readonly mode: string;
+  readonly content: string;
+}
+
+/** The entries one commit holds, by product-relative path. */
+type ScriptedTree = ReadonlyMap<string, ScriptedTreeEntry>;
+
+/** What a commit does to one path: gives it a file's content, makes it a symbolic link, or removes it. */
+export type ScriptedPathChange = string | { readonly linkTo: string } | { readonly removed: true };
+
+/** A path change that removes the path. */
+export const SCRIPTED_REMOVAL: ScriptedPathChange = { removed: true };
+
+/** The tree `changes` make of `parent`. */
+function changedTree(
+  parent: ScriptedTree,
+  changes: Readonly<Record<string, ScriptedPathChange>>,
+): ScriptedTree {
+  const tree = new Map(parent);
+  for (const [path, change] of Object.entries(changes)) {
+    if (typeof change === "string") tree.set(path, { mode: REGULAR_FILE_MODE, content: change });
+    else if ("linkTo" in change) tree.set(path, { mode: SYMBOLIC_LINK_MODE, content: change.linkTo });
+    else tree.delete(path);
+  }
+  return tree;
+}
+
+function sameEntry(left: ScriptedTreeEntry | undefined, right: ScriptedTreeEntry | undefined): boolean {
+  return left?.mode === right?.mode && left?.content === right?.content;
+}
 
 interface ScriptedCommit {
   readonly id: string;
@@ -112,14 +150,20 @@ export interface ScriptedRepository {
   readonly git: GitDependencies;
   /** Every git command the runner received, in the order received. */
   readonly received: readonly RecordedGitCommand[];
-  /** Commit `files` on top of the head of `worktreeDir`, advancing its branch or detached head; returns the commit. */
-  commit(files: Readonly<Record<string, string>>, message: string, worktreeDir?: string): string;
+  /** Commit `changes` on top of the head of `worktreeDir`, advancing its branch or detached head; returns the commit. */
+  commit(changes: Readonly<Record<string, ScriptedPathChange>>, message: string, worktreeDir?: string): string;
   /** Create `branch` at the head of `worktreeDir` and check it out there. */
   checkoutNewBranch(branch: string, worktreeDir?: string): void;
   /** Check out `ref` — a branch name or a commit — detached in `worktreeDir`. */
   detachHead(ref?: string, worktreeDir?: string): void;
   /** Point `branch` at `commit`, creating it when absent. */
   setBranch(branch: string, commit: string): void;
+  /** Delete `branch`, so its name no longer resolves; its commits stay. */
+  deleteBranch(branch: string): void;
+  /** Check out `branch` in `worktreeDir` before any commit exists for it, leaving the head unborn. */
+  checkoutUnbornBranch(branch: string, worktreeDir?: string): void;
+  /** Every branch with the commit it names, and every worktree with the branch or commit it has checked out. */
+  refs(): Readonly<Record<string, string>>;
   /** Rename `from` to `to`, moving every worktree that has `from` checked out. */
   renameBranch(from: string, to: string): void;
   /**
@@ -165,15 +209,20 @@ export function createScriptedRepository(
     return worktree;
   };
 
-  const headOf = (worktreeDir: string): string => {
+  /** The commit the head of `worktreeDir` names, or `undefined` while its branch holds no commit. */
+  const bornHeadOf = (worktreeDir: string): string | undefined => {
     const worktree = worktreeOf(worktreeDir);
-    const head = worktree.branch === undefined ? worktree.detachedAt : branches.get(worktree.branch);
+    return worktree.branch === undefined ? worktree.detachedAt : branches.get(worktree.branch);
+  };
+
+  const headOf = (worktreeDir: string): string => {
+    const head = bornHeadOf(worktreeDir);
     if (head === undefined) throw new Error(`scripted repository worktree ${worktreeDir} has no head commit`);
     return head;
   };
 
   const resolve = (ref: string, worktreeDir: string = productDir): string | undefined => {
-    if (ref === GIT_ROOT_COMMAND.HEAD) return worktrees.has(worktreeDir) ? headOf(worktreeDir) : undefined;
+    if (ref === GIT_ROOT_COMMAND.HEAD) return worktrees.has(worktreeDir) ? bornHeadOf(worktreeDir) : undefined;
     return branches.get(ref) ?? (commits.has(ref) ? ref : undefined);
   };
 
@@ -200,19 +249,24 @@ export function createScriptedRepository(
     const deleted = new Set([...base.keys()].filter((path) => !head.has(path)));
     for (const path of head.keys()) {
       const before = base.get(path);
-      if (before !== undefined && before !== head.get(path)) {
-        records.push({ path, fields: [GIT_MODIFY_STATUS_EXAMPLE, path] });
-      }
+      const after = head.get(path);
+      if (before === undefined || sameEntry(before, after)) continue;
+      const status = before.mode === after?.mode ? GIT_MODIFY_STATUS_EXAMPLE : TYPE_CHANGE_STATUS;
+      records.push({ path, fields: [status, path] });
     }
     for (const path of added) {
       const content = head.get(path);
-      const renamedFrom = detectCopies ? [...deleted].find((source) => base.get(source) === content) : undefined;
+      const renamedFrom = detectCopies
+        ? [...deleted].find((source) => sameEntry(base.get(source), content))
+        : undefined;
       if (renamedFrom !== undefined) {
         deleted.delete(renamedFrom);
         records.push({ path, fields: [GIT_RENAME_STATUS_EXAMPLE, renamedFrom, path] });
         continue;
       }
-      const copiedFrom = detectCopies ? [...base.keys()].find((source) => base.get(source) === content) : undefined;
+      const copiedFrom = detectCopies
+        ? [...base.keys()].find((source) => sameEntry(base.get(source), content))
+        : undefined;
       records.push({
         path,
         fields: copiedFrom === undefined ? [GIT_ADD_STATUS_EXAMPLE, path] : [GIT_COPY_STATUS_EXAMPLE, copiedFrom, path],
@@ -254,10 +308,12 @@ export function createScriptedRepository(
     const paths = [...new Set(args.slice(prefix.length + 2))].sort(compareAsciiStrings);
     return success(
       paths
-        .filter((path) => tree.has(path))
-        .map((path) =>
-          `${REGULAR_FILE_MODE} ${GIT_BLOB_OBJECT_TYPE} ${scriptedBlobName(tree.get(path) ?? "")}\t${path}\0`
-        )
+        .flatMap((path) => {
+          const entry = tree.get(path);
+          return entry === undefined
+            ? []
+            : [`${entry.mode} ${GIT_BLOB_OBJECT_TYPE} ${scriptedBlobName(entry.content)}\t${path}\0`];
+        })
         .join(""),
     );
   };
@@ -266,9 +322,13 @@ export function createScriptedRepository(
     if (sameArgs(args, GIT_SHOW_TOPLEVEL_ARGS)) return success(worktreeDir);
     if (sameArgs(args, GIT_COMMON_DIR_ARGS)) return success(join(productDir, GIT_DIR_BASENAME));
     if (sameArgs(args, GIT_CURRENT_BRANCH_ARGS)) {
+      if (bornHeadOf(worktreeDir) === undefined) return failure(GIT_FATAL_EXIT_CODE, AMBIGUOUS_HEAD_MESSAGE);
       return success(worktreeOf(worktreeDir).branch ?? GIT_ROOT_COMMAND.HEAD);
     }
-    if (sameArgs(args, GIT_HEAD_SHA_ARGS)) return success(headOf(worktreeDir));
+    if (sameArgs(args, GIT_HEAD_SHA_ARGS)) {
+      const head = bornHeadOf(worktreeDir);
+      return head === undefined ? failure(GIT_FATAL_EXIT_CODE, AMBIGUOUS_HEAD_MESSAGE) : success(head);
+    }
     const peeled = args.at(-1) ?? "";
     if (!peeled.endsWith(GIT_COMMIT_PEEL_SUFFIX)) return undefined;
     const revision = resolve(peeled.slice(0, -GIT_COMMIT_PEEL_SUFFIX.length), worktreeDir);
@@ -289,11 +349,30 @@ export function createScriptedRepository(
     return undefined;
   };
 
+  const refAnswer = (args: readonly string[], worktreeDir: string): ExecResult | undefined => {
+    if (sameArgs(args, [GIT_ROOT_COMMAND.SYMBOLIC_REF, GIT_ROOT_COMMAND.QUIET, GIT_ROOT_COMMAND.HEAD])) {
+      const { branch } = worktreeOf(worktreeDir);
+      return branch === undefined
+        ? failure(GIT_DETACHED_SYMBOLIC_REF_EXIT_CODE, "")
+        : success(`${LOCAL_BRANCH_REF_PREFIX}${branch}`);
+    }
+    const shown = args.at(-1) ?? "";
+    if (!sameArgs(args, [GIT_ROOT_COMMAND.SHOW_REF, GIT_ROOT_COMMAND.VERIFY, GIT_ROOT_COMMAND.QUIET, shown])) {
+      return undefined;
+    }
+    return shown.startsWith(LOCAL_BRANCH_REF_PREFIX) && branches.has(shown.slice(LOCAL_BRANCH_REF_PREFIX.length))
+      ? success("")
+      : failure(GIT_SHOW_REF_MISSING_REF_EXIT_CODE, "");
+  };
+
   /** The answer the repository's current state gives to `args` run from `cwd`, when it scripts one. */
   const answer = (args: readonly string[], cwd: string): ExecResult | undefined => {
     const worktreeDir = enclosingWorktree(cwd);
     if (worktreeDir === undefined) return failure(GIT_FATAL_EXIT_CODE, NOT_A_REPOSITORY_MESSAGE);
-    return revParseAnswer(args, worktreeDir) ?? diffAnswer(args, worktreeDir) ?? lsTreeAnswer(args, worktreeDir);
+    return revParseAnswer(args, worktreeDir)
+      ?? diffAnswer(args, worktreeDir)
+      ?? lsTreeAnswer(args, worktreeDir)
+      ?? refAnswer(args, worktreeDir);
   };
 
   const git: GitDependencies = {
@@ -307,7 +386,7 @@ export function createScriptedRepository(
     },
   };
 
-  const initial = addCommit(undefined, new Map(Object.entries(options.files)), options.message);
+  const initial = addCommit(undefined, changedTree(new Map(), options.files), options.message);
   branches.set(options.branch, initial);
   worktrees.set(productDir, { branch: options.branch, detachedAt: undefined });
 
@@ -315,11 +394,9 @@ export function createScriptedRepository(
     productDir,
     git,
     received,
-    commit(files, message, worktreeDir = productDir) {
+    commit(changes, message, worktreeDir = productDir) {
       const parent = headOf(worktreeDir);
-      const tree = new Map(treeOf(parent));
-      for (const [path, content] of Object.entries(files)) tree.set(path, content);
-      const id = addCommit(parent, tree, message);
+      const id = addCommit(parent, changedTree(treeOf(parent), changes), message);
       const worktree = worktreeOf(worktreeDir);
       if (worktree.branch === undefined) worktrees.set(worktreeDir, { branch: undefined, detachedAt: id });
       else branches.set(worktree.branch, id);
@@ -338,6 +415,18 @@ export function createScriptedRepository(
       if (!commits.has(commit)) throw new Error(`scripted repository holds no commit ${commit}`);
       branches.set(branch, commit);
     },
+    deleteBranch(branch) {
+      if (!branches.delete(branch)) throw new Error(`scripted repository holds no branch ${branch}`);
+    },
+    checkoutUnbornBranch(branch, worktreeDir = productDir) {
+      if (branches.has(branch)) throw new Error(`scripted repository branch ${branch} holds a commit`);
+      worktrees.set(worktreeDir, { branch, detachedAt: undefined });
+    },
+    refs: () =>
+      Object.fromEntries([
+        ...[...branches].map(([branch, commit]) => [`${LOCAL_BRANCH_REF_PREFIX}${branch}`, commit] as const),
+        ...[...worktrees].map(([dir, worktree]) => [dir, worktree.branch ?? worktree.detachedAt ?? ""] as const),
+      ]),
     renameBranch(from, to) {
       const commit = branches.get(from);
       if (commit === undefined) throw new Error(`scripted repository holds no branch ${from}`);

@@ -70,7 +70,7 @@ CAN operate on one scoped verification run with a stable subject, recorded input
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-repository:
+- [agrees-with-real-repository](tests/run-context.scenario.l2.test.ts):
   - Given a changeset that adds, renames, and deletes a file, and the payload directory of one sealed run, once in memory with scripted git answers and once in a temporary git repository
   - When a run of that changeset starts in each
   - Then both record the same change inventory, create the new run's payload directory, and remove the sealed run's

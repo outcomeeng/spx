@@ -47,13 +47,13 @@ import {
   sampleIdempotencyKey,
   samplePayloadFileName,
 } from "@testing/harnesses/verify/payload-run";
+import { withVerifyHeadCommitRepository } from "@testing/harnesses/verify/real-run-repositories";
 import {
   initializeVerifyRepository,
-  type RepositoryStateEntry,
   snapshotRepositoryState,
   withChangeRunsRepository,
-  withVerifyHeadCommitRepository,
 } from "@testing/harnesses/verify/repository";
+import type { RepositoryStateEntry } from "@testing/harnesses/verify/run-repositories";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
 
 /** The bundle `bin/spx.js` loads; absent until `pnpm run build` produces it. */

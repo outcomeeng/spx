@@ -29,7 +29,7 @@ CAN record inspected scope, the files and deletions it judged, and typed finding
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-repository:
+- [agrees-with-real-repository](tests/evidence-append.scenario.l2.test.ts):
   - Given a started run whose payload directory holds one payload file and a symbolic link to a file outside that directory, once in memory with scripted git answers and once in a temporary git repository
   - When scope evidence names each of the two as its run-relative payload
   - Then both record the file's evidence, and both reject the link before they read it

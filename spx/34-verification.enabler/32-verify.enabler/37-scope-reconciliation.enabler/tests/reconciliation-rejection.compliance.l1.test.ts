@@ -15,22 +15,22 @@ import {
   VERIFY_INVENTORY_ENTRY_MALFORMATION,
   VERIFY_TEST_GENERATOR,
 } from "@testing/generators/verify/verify";
+import { withInMemoryVerifyFinishRepository } from "@testing/harnesses/verify/in-memory-repository";
+import {
+  withInMemoryVerifyChangeInventoryRepository,
+  withInMemoryVerifyHeadCommitRepository,
+} from "@testing/harnesses/verify/in-memory-run-repositories";
 import {
   RECONCILE_GIT_FAILURE,
   RECONCILE_NON_SELECTOR_GIT_FAILURES,
   reconcileUnderGitFailure,
 } from "@testing/harnesses/verify/reconciliation-git-failure";
-import {
-  withVerifyChangeInventoryRepository,
-  withVerifyFinishRepository,
-  withVerifyHeadCommitRepository,
-} from "@testing/harnesses/verify/repository";
 
 describe("verify scope reconciliation rejection", () => {
   it.each(Object.values(VERIFY_VERIFICATION_TYPE))(
     "rejects a %s run that is not changeset-scoped, naming its scope type",
     async (verificationType) => {
-      await withVerifyHeadCommitRepository(async (repository) => {
+      await withInMemoryVerifyHeadCommitRepository(async (repository) => {
         const run = await repository.startRun(VERIFY_SCOPE_TYPE.FILE, verificationType);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
 
@@ -53,7 +53,7 @@ describe("verify scope reconciliation rejection", () => {
   it.each(Object.values(VERIFY_INVENTORY_ENTRY_MALFORMATION))(
     "rejects a run whose recorded change inventory carries a %s entry, naming the offending entry and its position",
     async (malformation) => {
-      await withVerifyFinishRepository(async (repository) => {
+      await withInMemoryVerifyFinishRepository(async (repository) => {
         const entry = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.malformedChangeInventoryEntry(malformation));
         const verificationType = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.verificationType());
         const run = await repository.startChangesetRunRecordingInventoryEntry(verificationType, entry);
@@ -76,7 +76,7 @@ describe("verify scope reconciliation rejection", () => {
   it.each(Object.values(VERIFY_VERIFICATION_TYPE))(
     "does not reject a %s run whose recorded change inventory carries only well-formed entries",
     async (verificationType) => {
-      await withVerifyFinishRepository(async (repository) => {
+      await withInMemoryVerifyFinishRepository(async (repository) => {
         const run = await repository.startChangesetRun(verificationType, false);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
 
@@ -91,7 +91,7 @@ describe("verify scope reconciliation rejection", () => {
   it.each(Object.values(VERIFY_VERIFICATION_TYPE))(
     "rejects a %s run whose changeset selector no longer resolves, naming the selector",
     async (verificationType) => {
-      await withVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
+      await withInMemoryVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
         const run = await repository.startChangesetRun(verificationType);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         await repository.removeHeadBranch();
@@ -109,7 +109,7 @@ describe("verify scope reconciliation rejection", () => {
   it.each(RECONCILE_NON_SELECTOR_GIT_FAILURES)(
     "reports a %s git failure as a reconcile failure carrying the git error, never as an unresolved selector",
     async (failure) => {
-      await withVerifyFinishRepository(async (repository) => {
+      await withInMemoryVerifyFinishRepository(async (repository) => {
         const verificationType = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.verificationType());
         const gitError = sampleVerifyTestValue(RECONCILIATION_TEST_GENERATOR.gitFailureMessage());
         const run = await repository.startChangesetRun(verificationType, false);
@@ -131,7 +131,7 @@ describe("verify scope reconciliation rejection", () => {
   it.each(Object.values(VERIFY_VERIFICATION_TYPE))(
     "rejects a %s run whose changeset base names no commit as an unresolved selector, naming the selector",
     async (verificationType) => {
-      await withVerifyFinishRepository(async (repository) => {
+      await withInMemoryVerifyFinishRepository(async (repository) => {
         const gitError = sampleVerifyTestValue(RECONCILIATION_TEST_GENERATOR.gitFailureMessage());
         const run = await repository.startChangesetRun(verificationType, false);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);

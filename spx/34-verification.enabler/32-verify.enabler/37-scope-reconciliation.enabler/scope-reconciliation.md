@@ -23,7 +23,7 @@ CAN learn whether every path the run was expected to judge was judged, and which
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-repository:
+- [agrees-with-real-repository](tests/scope-reconciliation.scenario.l2.test.ts):
   - Given a changeset run whose scope evidence judges every changed path but one, once in memory with scripted git answers and once in a temporary git repository
   - When each is reconciled
   - Then both report that path as unaccounted, and no journal, working tree, index, or ref changes
