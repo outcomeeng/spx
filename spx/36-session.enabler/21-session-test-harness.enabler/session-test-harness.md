@@ -1,6 +1,6 @@
 # Session Test Harness
 
-PROVIDES a reusable session fixture factory with temp directory creation, session file writing, and status directory lookup — all derived from `SESSION_STATUSES` and `DEFAULT_CONFIG` — together with the `arbitrarySessionContent` generator over every session frontmatter shape
+PROVIDES a reusable session fixture factory that keeps its sessions in memory for level-1 tests and in a temp directory for level-2 tests, with session file writing and status directory lookup — all derived from `SESSION_STATUSES` and `DEFAULT_CONFIG` — together with the `arbitrarySessionContent` generator over every session frontmatter shape
 SO THAT core-operations, session-lifecycle, advanced-operations, and auto-injection outcome nodes
 CAN write Level 1 and Level 2 tests without hardcoding status strings or reimplementing fixture setup
 
@@ -24,3 +24,7 @@ CAN write Level 1 and Level 2 tests without hardcoding status strings or reimple
 
 - ALWAYS: derive directory names from `DEFAULT_CONFIG.sessions.statusDirs` per ADR `21-directory-structure` ([review](spx/36-session.enabler/21-directory-structure.adr.md))
 - NEVER: hardcode status strings outside of `SESSION_STATUSES` and `DEFAULT_CONFIG` per ADR `21-directory-structure` ([review](spx/36-session.enabler/21-directory-structure.adr.md))
+
+### Test.Property: in-memory sessions
+
+- in-memory-round-trip: For every session the `arbitrarySessionContent` generator draws and every session status, a session written to the in-memory store reads back with the same content, and the status lookup names the one directory that lists it
