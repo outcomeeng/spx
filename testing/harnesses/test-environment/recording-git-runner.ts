@@ -30,7 +30,7 @@ export interface RecordingGitRunner extends GitDependencies, SyncGitDependencies
 }
 
 /** The message of the error an unscripted command raises, naming the command and its arguments. */
-export function unscriptedGitMessage(command: string, args: readonly string[]): string {
+function unscriptedGitMessage(command: string, args: readonly string[]): string {
   return `The recording git runner's repository state scripts no command: ${[command, ...args].join(" ")}`;
 }
 

@@ -3,10 +3,7 @@ import { describe, expect, it } from "vitest";
 import { GIT_ROOT_COMMAND } from "@/lib/git/root";
 import { arbitraryUnscriptedGitCommand } from "@testing/generators/test-environment/recording-git-runner";
 import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
-import {
-  createRecordingGitRunner,
-  unscriptedGitMessage,
-} from "@testing/harnesses/test-environment/recording-git-runner";
+import { createRecordingGitRunner } from "@testing/harnesses/test-environment/recording-git-runner";
 
 describe("recording git runner, unscripted commands", () => {
   it("fails every git command its repository state does not script, naming the command and its arguments", async () => {
@@ -15,7 +12,7 @@ describe("recording git runner, unscripted commands", () => {
       async ({ state, args }) => {
         const runner = createRecordingGitRunner(state);
         await expect(runner.execa(GIT_ROOT_COMMAND.EXECUTABLE, [...args])).rejects.toThrow(
-          unscriptedGitMessage(GIT_ROOT_COMMAND.EXECUTABLE, args),
+          [GIT_ROOT_COMMAND.EXECUTABLE, ...args].join(" "),
         );
       },
       PROPERTY_CLASSIFICATION.SMALL_L1,
@@ -28,7 +25,7 @@ describe("recording git runner, unscripted commands", () => {
       ({ state, args }) => {
         const runner = createRecordingGitRunner(state);
         expect(() => runner.execaSync(GIT_ROOT_COMMAND.EXECUTABLE, [...args])).toThrow(
-          unscriptedGitMessage(GIT_ROOT_COMMAND.EXECUTABLE, args),
+          [GIT_ROOT_COMMAND.EXECUTABLE, ...args].join(" "),
         );
       },
       PROPERTY_CLASSIFICATION.SMALL_L1,
