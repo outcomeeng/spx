@@ -24,7 +24,6 @@ CAN claim, query, and release worktree occupancy with predictable output, exit c
 - Given a worktree claimed under its own git-common-dir scope, when the status handler runs with that worktree's path from an unrelated directory, then it resolves the claim scope from the target worktree, not the caller's directory, and reports `running` ([test](tests/worktree-cli.scenario.l1.test.ts))
 - Given shell expansion supplies multiple sibling paths to `spx worktree status`, when at least one path resolves to a worktree, then text output reports each first-seen resolved worktree under its parent-directory group with that worktree's basename and occupancy, emits no line whose worktree name is `undefined`, and exits 0 ([test](tests/worktree-cli.scenario.l1.test.ts))
 - Given text status reports one or more worktrees, when their roots share or differ by parent directory, then output groups worktrees under parent-directory headings and renders each child with its basename plus `-` for `free` or a runtime-qualified running pid for `running` ([test](tests/worktree-cli.scenario.l1.test.ts))
-- Given a claimed pool worktree, when `spx worktree status` is executed through `node bin/spx.js` from inside it, against its root path, and against a path within it, then each reports the same occupancy as the claim, and `spx worktree status` of a single path that is not a worktree exits non-zero ([test](tests/worktree-cli.scenario.l2.test.ts))
 
 ### Mappings
 
@@ -45,3 +44,10 @@ CAN claim, query, and release worktree occupancy with predictable output, exit c
 - NEVER: status reports a path outside every worktree as a `free` worktree -- single-target status refuses such a path with a diagnostic, and multi-target status excludes unresolved paths from reported occupancy ([test](tests/worktree-name-resolution.compliance.l1.test.ts))
 - ALWAYS: every externally-originated value the text status report and the status refusals render — a worktree's parent directory and basename, and the operand a refusal names — carries its terminal-control bytes escaped, while the tree glyphs, labels, agent-runtime names, and line structure the product authored keep their bytes ([test](tests/output-escaping.compliance.l1.test.ts))
 - ALWAYS: the JSON status report reaches the terminal with no raw control byte or DEL outside its own line structure, each written in JSON's own notation so a machine consumer decodes the holder's session, host, and pid verbatim ([test](tests/output-escaping.compliance.l1.test.ts))
+
+### Test.Scenario: status by path
+
+- status-by-path:
+  - Given a claimed pool worktree
+  - When `spx worktree status` runs from inside it, against its root path, against a path within it, and against a path that is not a worktree
+  - Then the first three report the occupancy the claim gives, and the fourth exits non-zero

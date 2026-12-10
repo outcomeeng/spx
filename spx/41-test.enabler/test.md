@@ -62,3 +62,10 @@ CAN run spec-tree tests with a single command, honor configured passing-scope ex
 - NEVER: write to product configuration files (`pyproject.toml`, `package.json`, `tsconfig.json`, `vitest.config.ts`) — exclusion applies via runner flags at invocation time ([audit])
 - NEVER: infer runner identity from the selected output environment; environment selection changes output handling and reporting only per [`spx/41-test.enabler/11-test-runner-environments.pdr.md`](spx/41-test.enabler/11-test-runner-environments.pdr.md) ([audit])
 - NEVER: infer passing scope from persisted last-run state — state accelerates reporting but does not decide policy ([audit])
+
+### Test.Scenario: real boundary
+
+- agrees-with-built-cli:
+  - Given a product with one passing TypeScript test file, once in the in-memory file tree with the recording process runner and once as a temporary product that the built CLI runs in
+  - When `spx test` runs over each
+  - Then both run exactly that file, and both exit zero
