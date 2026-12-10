@@ -4,7 +4,7 @@
  * @module commands/session/file-system
  */
 
-import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 
 /** The file-system operations the session commands make on the session store and the files a session lists. */
 export interface SessionFileSystem {
@@ -14,7 +14,16 @@ export interface SessionFileSystem {
   readFile(path: string, encoding: BufferEncoding): Promise<string>;
   rename(from: string, to: string): Promise<void>;
   stat(path: string): Promise<{ isDirectory(): boolean; isFile(): boolean }>;
+  unlink(path: string): Promise<void>;
   writeFile(path: string, content: string, encoding: BufferEncoding): Promise<void>;
 }
 
-export const defaultSessionFileSystem: SessionFileSystem = { mkdir, readdir, readFile, rename, stat, writeFile };
+export const defaultSessionFileSystem: SessionFileSystem = {
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  stat,
+  unlink,
+  writeFile,
+};

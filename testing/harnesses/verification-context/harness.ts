@@ -18,7 +18,7 @@ import {
   type GitDependencies,
 } from "@/lib/git/root";
 import { GIT_SUCCESS_EXIT_CODE } from "@/lib/git/tracked-paths";
-import { STATE_STORE_TEXT_ENCODING, type StateStoreFileSystem } from "@/lib/state-store";
+import { slugBranchIdentity, STATE_STORE_TEXT_ENCODING, type StateStoreFileSystem } from "@/lib/state-store";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import {
   createDivergentVerificationContextContent,
@@ -280,9 +280,14 @@ export async function runBranchOverrideVerificationContextScenario(): Promise<
   PersistedScenarioResult<VerificationContextFileScenario> & { readonly branchIdentity: string }
 > {
   const scenario = createVerificationContextFileScenario();
-  const branchIdentity = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.branchIdentity());
+  const checkout = sampleMainCheckout();
+  const branchIdentity = sampleStateStoreTestValue(
+    STATE_STORE_TEST_GENERATOR.branchIdentity().filter((candidate) =>
+      slugBranchIdentity(candidate) !== slugBranchIdentity(checkout.branchIdentity)
+    ),
+  );
   return {
-    ...await runPersistedScenario(scenario, { [VERIFICATION_CONTEXT_CLI_ENV.BRANCH]: branchIdentity }),
+    ...await runPersistedScenario(scenario, { [VERIFICATION_CONTEXT_CLI_ENV.BRANCH]: branchIdentity }, checkout),
     branchIdentity,
   };
 }

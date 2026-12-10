@@ -10,7 +10,7 @@ import {
 } from "@testing/generators/agent-environment/agent-names";
 import { findAgentNameLiterals } from "@testing/harnesses/agent-environment/agent-names";
 
-describe("agent-names-in-registry-only", () => {
+describe("agent-names-rule-rejects", () => {
   it.each(AGENT_NAME_LITERAL_CONTEXTS)("rejects a source file that holds a name as a literal: %s", (context) => {
     fc.assert(
       fc.property(arbitraryViolatingAgentNameFixture(context), (fixture) => {

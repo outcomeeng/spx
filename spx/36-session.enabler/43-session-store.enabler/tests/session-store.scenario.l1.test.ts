@@ -14,6 +14,7 @@ import { basename, join } from "node:path";
 import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { deleteCommand } from "@/commands/session/delete";
 import { handoffCommand } from "@/commands/session/handoff";
 import { listCommand, SESSION_LIST_EMPTY_TEXT, SESSION_LIST_FORMAT } from "@/commands/session/list";
 import { pickupCommand } from "@/commands/session/pickup";
@@ -155,6 +156,12 @@ function requireHandoffBasePrerequisite(error: SessionHandoffBaseError, label: s
     throw new Error(`Missing handoff-base prerequisite: ${label}`);
   }
   return prerequisite;
+}
+
+/** The name of every session file the store holds, whatever its status. */
+async function writtenSessions(harness: InMemorySessionHarness): Promise<readonly string[]> {
+  const names = await Promise.all(SESSION_STATUSES.map((status) => harness.fs.readdir(harness.statusDir(status))));
+  return names.flat();
 }
 
 describe("listCommand", () => {
@@ -566,6 +573,19 @@ describe("DEFAULT_SESSION_CONFIG", () => {
 // Delete: resolveDeletePath, error types
 // ============================================================
 
+describe("deleteCommand over the session store", () => {
+  it.each(SESSION_STATUSES)("GIVEN a session in %s WHEN deleted THEN no status directory holds it", async (status) => {
+    const harness = await createInMemorySessionHarness();
+    const id = sampleSessionId();
+    await harness.writeSession(status, id);
+    expect(await writtenSessions(harness)).toHaveLength(1);
+
+    await deleteCommand({ sessionIds: [id], sessionsDir: harness.sessionsDir, fs: harness.fs });
+
+    expect(await writtenSessions(harness)).toEqual([]);
+  });
+});
+
 describe("resolveDeletePath", () => {
   it("GIVEN session ID matching a path WHEN resolved THEN returns that path", () => {
     const existingPaths = ["/sessions/doing/2026-01-13_08-01-05.md"];
@@ -894,12 +914,14 @@ describe("handoffCommand over the session store", () => {
     await expect(
       handoffCommand({ content: "", sessionsDir: harness.sessionsDir, fs: harness.fs, deps: handoffGitDeps }),
     ).rejects.toThrow(SessionInvalidContentError);
+    expect(await writtenSessions(harness)).toEqual([]);
   });
 
   it("GIVEN whitespace-only stdin WHEN handoff executes THEN rejects with SessionInvalidContentError before writing", async () => {
     await expect(
       handoffCommand({ content: "   \n\t  ", sessionsDir: harness.sessionsDir, fs: harness.fs, deps: handoffGitDeps }),
     ).rejects.toThrow(SessionInvalidContentError);
+    expect(await writtenSessions(harness)).toEqual([]);
   });
 
   it("GIVEN JSON header with empty goal WHEN piped THEN rejects with SessionInvalidGoalError before writing", async () => {
@@ -911,6 +933,7 @@ describe("handoffCommand over the session store", () => {
     await expect(
       handoffCommand({ content: stdin, sessionsDir: harness.sessionsDir, fs: harness.fs, deps: handoffGitDeps }),
     ).rejects.toThrow(SessionInvalidGoalError);
+    expect(await writtenSessions(harness)).toEqual([]);
   });
 
   it("GIVEN JSON header with empty next_step WHEN piped THEN rejects with SessionInvalidNextStepError before writing", async () => {
@@ -922,6 +945,7 @@ describe("handoffCommand over the session store", () => {
     await expect(
       handoffCommand({ content: stdin, sessionsDir: harness.sessionsDir, fs: harness.fs, deps: handoffGitDeps }),
     ).rejects.toThrow(SessionInvalidNextStepError);
+    expect(await writtenSessions(harness)).toEqual([]);
   });
 
   it("GIVEN stdin opening with the YAML-frontmatter delimiter WHEN handoff executes THEN rejects with SessionLegacyFrontmatterInputError", async () => {
@@ -935,6 +959,7 @@ describe("handoffCommand over the session store", () => {
         deps: handoffGitDeps,
       }),
     ).rejects.toThrow(SessionLegacyFrontmatterInputError);
+    expect(await writtenSessions(harness)).toEqual([]);
   });
 
   it("GIVEN JSON header that opens with `{` but is not parseable WHEN handoff executes THEN rejects with SessionInvalidJsonHeaderError", async () => {
@@ -948,6 +973,7 @@ describe("handoffCommand over the session store", () => {
         deps: handoffGitDeps,
       }),
     ).rejects.toThrow(SessionInvalidJsonHeaderError);
+    expect(await writtenSessions(harness)).toEqual([]);
   });
 
   // -- Bug-report regressions: caller content containing YAML-significant characters --

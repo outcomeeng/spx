@@ -146,6 +146,9 @@ const SESSION_FIXTURE_BODY = "# Session body";
 /** Fixed seed for single-value draws so scenario/compliance tests stay deterministic. */
 const SESSION_CONTENT_SAMPLE_SEED = 0x5e5510;
 
+/** Enough draws that a generator which can draw a front-matter shape draws it. */
+const SESSION_CONTENT_SAMPLE_COUNT = 200;
+
 const SESSION_FRONT_MATTER_KEY_SET = new Set<string>(Object.values(SESSION_FRONT_MATTER));
 
 /** The declared content keys a `spx session handoff` session file carries. */
@@ -315,6 +318,14 @@ export function arbitrarySessionContent(): fc.Arbitrary<string> {
  */
 export function sampleSessionContent(seed: number = SESSION_CONTENT_SAMPLE_SEED): string {
   return fc.sample(arbitrarySessionContent(), { numRuns: 1, seed })[0];
+}
+
+/** Draws session content often enough that every front-matter shape the generator can draw appears. */
+export function sampleSessionContents(): readonly string[] {
+  return fc.sample(arbitrarySessionContent(), {
+    numRuns: SESSION_CONTENT_SAMPLE_COUNT,
+    seed: SESSION_CONTENT_SAMPLE_SEED,
+  });
 }
 
 /** Fields a test may override when constructing an in-memory `Session`. */

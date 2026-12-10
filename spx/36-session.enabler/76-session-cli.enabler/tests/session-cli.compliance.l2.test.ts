@@ -61,9 +61,7 @@ import {
   HANDOFF_ID_TAG_PATTERN,
   SESSION_FORBIDDEN_JSON_RECORD_FIELD,
 } from "@testing/harnesses/session/harness";
-import { withReconcileStore } from "@testing/harnesses/session/reconcile";
 import { extractSessionFile } from "@testing/harnesses/session/session-store";
-import { writeReadableEntry } from "@testing/harnesses/session/temp-harness";
 import {
   createNonGitSessionEnv,
   createSessionHarness,
@@ -71,6 +69,8 @@ import {
   SESSION_FIXTURE_COMMIT_MESSAGE,
   type SessionHarness,
   withCommittedGitCwd,
+  withTempReconcileStore,
+  writeReadableEntry,
 } from "@testing/harnesses/session/temp-harness";
 import { ANSI_ESCAPE } from "@testing/harnesses/styled-output/ansi";
 import { withWorktreeLayoutEnv } from "@testing/harnesses/worktree-layout/worktree-layout";
@@ -939,7 +939,7 @@ describe("session CLI list color compliance", () => {
 });
 describe("session CLI reconcile", () => {
   it("ALWAYS: reconcile writes one JSON verdict per recorded reference and exits 0", async () => {
-    await withReconcileStore(async ({ harness: reconcileStore, cwd }) => {
+    await withTempReconcileStore(async ({ harness: reconcileStore, cwd }) => {
       const [readablePath, absentPath] = sampleLiteralTestValue(arbitraryDistinctReconcileEntryPaths(2));
       const id = sampleSessionId();
       await writeReadableEntry(cwd, readablePath);
@@ -973,7 +973,7 @@ describe("session CLI reconcile", () => {
     });
   });
   it("NEVER: reconcile accepts more than one session ID operand", async () => {
-    await withReconcileStore(async ({ harness: reconcileStore, cwd }) => {
+    await withTempReconcileStore(async ({ harness: reconcileStore, cwd }) => {
       const ids = [...sampleDistinctSessionIds(2)];
       for (const id of ids) {
         await reconcileStore.writeSession(TODO, id, { git_ref: "", specs: [], files: [] });

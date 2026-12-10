@@ -25,6 +25,7 @@ export function createInMemorySessionFileSystem(): SessionFileSystem {
     },
     rename: async (from, to) => store.rename(from, to),
     stat: async (path) => store.lstat(path),
+    unlink: async (path) => store.rm(path),
     writeFile: async (path, content) => store.writeFile(path, content),
   };
 }

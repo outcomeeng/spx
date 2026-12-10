@@ -15,7 +15,7 @@ import { sessionsScopeDir } from "@/lib/state-store";
 import { GIT_TEST_FLAGS, GIT_TEST_SUBCOMMANDS } from "@testing/harnesses/git-test-constants";
 import { withGitWorktreeEnv } from "@testing/harnesses/git-worktree/git-worktree";
 import { createSessionStore, type SessionMetadataOptions, type SessionStore } from "@testing/harnesses/session/harness";
-import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
+import { createTempDir, removeTempDir, withTempDir } from "@testing/harnesses/with-temp-dir";
 
 /** Absolute path to the built CLI entry the l2 session tests invoke via `node`. */
 export const SESSION_CLI_ENTRY = join(process.cwd(), "bin/spx.js");
@@ -80,6 +80,18 @@ export async function createSessionHarness(): Promise<SessionHarness> {
     ...await createSessionStore(sessionsDir, defaultSessionFileSystem),
     cleanup: () => removeTempDir(sessionsDir),
   };
+}
+
+/** Hands the callback a session store and an empty working directory, each in a temp directory. */
+export async function withTempReconcileStore(
+  callback: (context: { readonly harness: SessionHarness; readonly cwd: string }) => Promise<void>,
+): Promise<void> {
+  const harness = await createSessionHarness();
+  try {
+    await withTempDir("spx-reconcile-", (cwd) => callback({ harness, cwd }));
+  } finally {
+    await harness.cleanup();
+  }
 }
 
 /**

@@ -20,12 +20,12 @@ CAN name a verification input by its content, confirm the content a run starts o
 
 ### Mapping
 
-- An operand maps to one product file per [`spx/29-verification-path-scope.pdr.md`](spx/29-verification-path-scope.pdr.md): an absolute operand as written, and a relative operand to the candidates its join with the effective invocation directory and with the local worktree root yield, plus its complete-path-component suffix matches over the files `git ls-files --cached --others --exclude-standard` lists from that root; candidates are normalized, resolved through symbolic links, discarded outside the root, and collapsed, and exactly one remaining identity is accepted ([test](tests/operand-resolution.mapping.l1.test.ts))
+- An operand maps to one product file per [`spx/29-verification-path-scope.pdr.md`](spx/29-verification-path-scope.pdr.md): an absolute operand as written, and a relative operand to the candidates its join with the effective invocation directory and with the local worktree root yield, plus its complete-path-component suffix matches over the files `git ls-files --cached --others --exclude-standard` lists from that root; candidates are normalized, resolved through symbolic links, discarded outside the root, and collapsed, and exactly one remaining identity is accepted ([test](tests/operand-resolution.mapping.l1.test.ts), [test](tests/verification-input.scenario.l2.test.ts))
 
 ### Compliance
 
 - ALWAYS: inspection rejects, with a structured diagnostic naming the operand, an operand that resolves to no file or to several, that is not a regular file, that is unreadable, that resolves outside the local worktree root through lexical traversal or a symbolic link, or whose bytes fail strict UTF-8 decoding; a byte-order mark is text and is kept ([test](tests/rejection.compliance.l1.test.ts))
-- NEVER: inspection opens a verification run, appends a journal event, or writes a file ([test](tests/inspection-effects.compliance.l1.test.ts))
+- NEVER: inspection opens a verification run, appends a journal event, or writes a file ([test](tests/inspection-effects.compliance.l1.test.ts), [test](tests/verification-input.scenario.l2.test.ts))
 
 ### Audit
 
