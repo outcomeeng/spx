@@ -32,3 +32,10 @@ CAN obtain a resolved included set, a resolved excluded set, the decision trail 
 - NEVER: shell out to git from this enabler — git invocation is the ignore-source reader's responsibility ([review])
 - NEVER: produce a `ScopeResult` without per-path decision trails on the excluded set, or without the explicit-override trail entry on caller-supplied paths ([test](tests/scope-resolver.compliance.l1.test.ts))
 - NEVER: use `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — level-1 tests inject the recording git runner and the in-memory file tree, and a level-2 test builds a real git worktree under a temp directory, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md) ([review])
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-worktree:
+  - Given a worktree holding a tracked path, a git-ignored path, a path a domain filter excludes and a path inside a submodule, once in the in-memory file tree with the recording git runner and once as a temporary git worktree
+  - When the resolver runs over each with a walk root and one explicit path that git ignores
+  - Then both return the same `ScopeResult`

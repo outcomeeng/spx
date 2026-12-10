@@ -28,3 +28,10 @@ CAN address shared branch-scoped, per-worktree, shared change, shared draft, sha
 
 - Branch slugging is deterministic, path-separator-free, byte-bounded, and hash-suffixed for every branch identity ([test](tests/branch-identity.property.l1.test.ts))
 - For every scope token containing a path separator or relative segment (`/`, `\`, `.`, or `..`), validation rejects it before it becomes a path segment ([test](tests/scope-token.property.l1.test.ts))
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-git:
+  - Given a repository with its main worktree and one linked worktree, once as the recording git runner's scripted answers and once as a temporary git repository
+  - When the branch, worktree, sessions, changes, drafts and worktrees scopes are resolved from both worktrees of each
+  - Then the scripted and the real resolution address the corresponding directories

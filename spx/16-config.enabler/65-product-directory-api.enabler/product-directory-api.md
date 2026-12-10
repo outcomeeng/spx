@@ -24,3 +24,10 @@ CAN refer to tracked product files through `productDir` and gitignored state thr
 - ALWAYS: root-directory APIs expose `productDir` rather than `projectRoot` or `projectDir` ([test](tests/product-directory-api.compliance.l1.test.ts))
 - ALWAYS: a config command invoked from a dirty unrelated worktree with `-C <target>` resolves config from `<target>` rather than the caller's worktree ([test](tests/product-context.compliance.l1.test.ts))
 - NEVER: add compatibility aliases for non-product root-directory names ([test](tests/product-directory-api.compliance.l1.test.ts))
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-worktree:
+  - Given a target product whose config file overrides one section and an unrelated dirty worktree, once in the in-memory file tree with the recording git runner and once as temporary git repositories on the real file system
+  - When `spx -C <target> config show --json` runs from the unrelated worktree in each
+  - Then both print the target's resolved Config

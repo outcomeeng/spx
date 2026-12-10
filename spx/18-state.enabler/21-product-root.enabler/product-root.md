@@ -17,3 +17,10 @@ CAN resolve which directory a command's tracked, per-worktree, and shared state 
 - Each `detectGitCommonDirProductRoot` resolution outcome maps to a result carrying `worktreeRoot`: the `git rev-parse --show-toplevel` value on the git-success and common-dir-fallback paths, and `cwd` on the non-git and git-error paths ([test](tests/result-shape.mapping.l1.test.ts))
 - A successful `--git-common-dir` read maps `productDir` to the parent of that common directory; a failed read maps `productDir` to the `--show-toplevel` value ([test](tests/result-shape.mapping.l1.test.ts))
 - A `detectWorktreeProductRoot` outcome maps to a base `GitProductDirResult` carrying no `worktreeRoot` field, its `productDir` the worktree root ([test](tests/result-shape.mapping.l1.test.ts))
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-git:
+  - Given a bare-repository pool with one worktree and a non-worktree repository, each once as the recording git runner's scripted answers and once as temporary git repositories
+  - When the local and the shared product root are resolved from a subdirectory of each
+  - Then the scripted and the real resolution name the corresponding directories

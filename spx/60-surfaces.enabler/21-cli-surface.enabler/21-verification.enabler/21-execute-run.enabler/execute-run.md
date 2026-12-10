@@ -16,3 +16,10 @@ CAN have spx run a verification over selected product paths and read the resulti
 - ALWAYS: `spx verification <type> run` roots discovery, the run selector, and the runner at the local worktree root the invocation directory resolves to, from any directory inside the product, and invokes the recorder from that root so its branch-scoped run store resolves to the Git common-dir product root the worktrees share, per [`spx/15-worktree-management.pdr.md`](spx/15-worktree-management.pdr.md); outside a repository the invocation directory itself is the root and the result carries a warning ([test](tests/execute-run.compliance.l1.test.ts))
 - ALWAYS: a run the command cannot complete — a recorder or runner failure — is reported as a diagnostic with a non-zero exit, never as an unhandled process failure ([test](tests/execute-run.compliance.l1.test.ts))
 - NEVER: the verification-type noun slot admits only deterministic types — an spx-driven agentic verification occupies the same slot ([audit])
+
+### Test.Scenario: real boundary
+
+- agrees-with-built-cli:
+  - Given a product with one passing test file, once in the in-memory file tree with the recording process runner and once as a temporary git repository that the built CLI runs in
+  - When `spx verification test run` runs over each from a subdirectory
+  - Then both report one structured result whose terminal status is `passed`, and both exit zero

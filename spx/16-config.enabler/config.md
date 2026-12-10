@@ -45,3 +45,10 @@ CAN read its configuration through a uniform, type-checked API without inline co
 - ALWAYS: config-module evidence for composition, defaults application, validation, and rejection exercises generated test-scoped descriptors, so no production descriptor's field rules decide those results; production-descriptor evidence is confined to the type-completeness mapping over the complete production registry, per [`spx/22-test-environment.enabler/21-callback-scoped-environment.adr.md`](spx/22-test-environment.enabler/21-callback-scoped-environment.adr.md) ([audit])
 - NEVER: return a partial or untyped config when any descriptor's validator rejects its section — the load either returns a fully-typed `Config` or an error ([test](tests/typed-or-error.compliance.l1.test.ts))
 - NEVER: `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — a level-1 test passes the in-memory file tree to config resolution, and a level-2 test passes a real directory under a temp root as `productDir`, per [`spx/16-config.enabler/21-descriptor-registration.adr.md`](21-descriptor-registration.adr.md) ([audit])
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-file-system:
+  - Given one product config file that overrides a subset of sections, once in the in-memory file tree and once in a temporary directory on the real file system
+  - When the config loads from each
+  - Then both yield the same typed `Config`
