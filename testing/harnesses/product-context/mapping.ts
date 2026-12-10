@@ -13,7 +13,7 @@ import type {
 import { GIT_TEST_FLAGS, GIT_TEST_SUBCOMMANDS, runGit } from "@testing/harnesses/git-test-constants";
 import { type ProductContextCliRun, runProductContextCli } from "@testing/harnesses/product-context/cli";
 import { PROPERTY_CLASSIFICATION, propertyTestEnvelopeTimeoutMs } from "@testing/harnesses/property/property";
-import { createSessionHarness } from "@testing/harnesses/session/harness";
+import { createSessionHarness } from "@testing/harnesses/session/temp-harness";
 import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
 

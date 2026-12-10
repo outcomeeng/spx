@@ -23,7 +23,7 @@ CAN learn which of a session's recorded references still hold before acting on i
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-repository:
+- [agrees-with-real-repository](tests/session-reconciliation.scenario.l2.test.ts):
   - Given session records that together name a branch `origin` holds, a branch it no longer holds, a file that exists, and a file that does not, with the branches and files once in memory with scripted git answers and once in a temporary git repository
   - When each record's references are resolved against both
   - Then both give the same verdict for every reference, and no file of either changes

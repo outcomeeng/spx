@@ -58,17 +58,20 @@ import {
   ABSENT_SESSION_ID,
   buildHandoffStdin,
   buildSessionMarkdownBody,
+  HANDOFF_ID_TAG_PATTERN,
+  SESSION_FORBIDDEN_JSON_RECORD_FIELD,
+} from "@testing/harnesses/session/harness";
+import { withReconcileStore } from "@testing/harnesses/session/reconcile";
+import { extractSessionFile } from "@testing/harnesses/session/session-store";
+import { writeReadableEntry } from "@testing/harnesses/session/temp-harness";
+import {
   createNonGitSessionEnv,
   createSessionHarness,
-  HANDOFF_ID_TAG_PATTERN,
   runSessionCli,
   SESSION_FIXTURE_COMMIT_MESSAGE,
-  SESSION_FORBIDDEN_JSON_RECORD_FIELD,
   type SessionHarness,
   withCommittedGitCwd,
-} from "@testing/harnesses/session/harness";
-import { withReconcileStore, writeReadableEntry } from "@testing/harnesses/session/reconcile";
-import { extractSessionFile } from "@testing/harnesses/session/session-store";
+} from "@testing/harnesses/session/temp-harness";
 import { ANSI_ESCAPE } from "@testing/harnesses/styled-output/ansi";
 import { withWorktreeLayoutEnv } from "@testing/harnesses/worktree-layout/worktree-layout";
 import { Command } from "commander";

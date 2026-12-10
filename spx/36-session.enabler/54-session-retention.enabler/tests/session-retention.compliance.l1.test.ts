@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { archiveCommand } from "@/commands/session/archive";
 import { SESSION_STATUSES } from "@/domains/session/types";
 import { sampleSessionContent, sampleSessionId } from "@testing/generators/session/session";
-import { createSessionHarness, type SessionHarness } from "@testing/harnesses/session/harness";
+import { createSessionHarness, type SessionHarness } from "@testing/harnesses/session/temp-harness";
 
 const [TODO, , ARCHIVE] = SESSION_STATUSES;
 

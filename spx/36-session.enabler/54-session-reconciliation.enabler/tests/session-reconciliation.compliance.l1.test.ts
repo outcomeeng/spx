@@ -29,8 +29,9 @@ describe("session-reconciliation verdict distinguishability", () => {
         await reconcileCommand({
           sessionId,
           sessionsDir: harness.sessionsDir,
+          fs: harness.fs,
           cwd,
-          deps: createReconcileDeps(createFatalGitDeps()),
+          deps: createReconcileDeps(createFatalGitDeps(), harness.fs),
         }),
       ) as ReconcileFinding[];
 

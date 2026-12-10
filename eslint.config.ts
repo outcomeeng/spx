@@ -76,6 +76,12 @@ const LEVEL_1_IN_MEMORY_NODES = [
   "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler",
   "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler",
   "spx/34-verification.enabler/43-execute.enabler",
+  "spx/36-session.enabler/21-session-test-harness.enabler",
+  "spx/36-session.enabler/32-session-identity.enabler",
+  "spx/36-session.enabler/43-session-store.enabler",
+  "spx/36-session.enabler/43-session-store.enabler/21-test-harness.enabler",
+  "spx/36-session.enabler/54-auto-injection.enabler",
+  "spx/36-session.enabler/54-session-reconciliation.enabler",
 ] as const;
 
 const TEST_LINT_DEBT_NODE_MANIFEST_FILE = LINT_POLICY_MANIFESTS.TEST_LINT_DEBT_NODES.file;
