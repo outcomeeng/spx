@@ -17,7 +17,21 @@ CAN append a test module's scope carrying every file the module opened, without 
 
 ### Compliance
 
-- ALWAYS: the recorder's only effect is the module's metadata — it writes no file, journal event, or output and alters no value a test reads ([test](tests/read-recorder.compliance.l2.test.ts))
 - ALWAYS: every wrapped `node:fs` read entry point delegates to the original function with the original arguments and returns its result unchanged, and a read that fails fails with the same error ([test](tests/read-recorder.compliance.l1.test.ts))
-- ALWAYS: restoring the recorder returns every wrapped `node:fs` function, and every named binding of the `node:fs` module, to its original value ([test](tests/read-recorder.compliance.l1.test.ts))
 - ALWAYS: the recorder lives in a TypeScript test-language module under `src/test/languages/`, and its metadata key and setup-file path are exported from a constants module that holds no worker-side behavior, so the reporter names the recorder without importing its worker code ([audit])
+
+### Test.Compliance: injected read functions
+
+- only-effect-metadata: NEVER: over an injected table of read functions and an injected module-metadata object, the recorder calls a function outside the table or changes anything but its own entry of the metadata
+- restores-every-function: ALWAYS: restoring the recorder returns every function of the injected table to its original value
+
+### Test.Scenario: real module
+
+- real-module-unaffected:
+  - Given a real Vitest module that reads one data file and writes nothing
+  - When it runs once without the recorder and once with it
+  - Then both runs report the same test results and output and leave the same files, and only the second holds the recorder's metadata entry
+- real-bindings-restored:
+  - Given the recorder registered over the real `node:fs` module in a Vitest worker
+  - When it is restored
+  - Then every `node:fs` function it wrapped and every named binding of that module holds its original value
