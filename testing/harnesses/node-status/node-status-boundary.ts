@@ -57,7 +57,7 @@ export const isolatedFixtureGitDependencies: GitDependencies = {
  * Run git in `productDir` through the isolated fixture git runner, taking the
  * executable from its production owner; a non-zero exit rejects.
  */
-export async function runFixtureGit(productDir: string, args: readonly string[]): Promise<string> {
+async function runFixtureGit(productDir: string, args: readonly string[]): Promise<string> {
   const result = await isolatedFixtureGitDependencies.execa(GIT_ROOT_COMMAND.EXECUTABLE, [...args], {
     cwd: productDir,
   });
