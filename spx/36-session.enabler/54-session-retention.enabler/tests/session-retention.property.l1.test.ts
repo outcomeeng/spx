@@ -14,7 +14,7 @@ import {
   samplePathUnsafeAgentSessionIdentity,
 } from "@testing/generators/session/session";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
-import { createSessionHarness } from "@testing/harnesses/session/harness";
+import { createSessionHarness } from "@testing/harnesses/session/temp-harness";
 
 const [TODO, DOING, ARCHIVE] = SESSION_STATUSES;
 const fixtureYear = 2026;

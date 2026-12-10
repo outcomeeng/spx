@@ -16,8 +16,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { pickupCommand } from "@/commands/session/pickup";
 import { SESSION_OUTPUT_MARKER, SESSION_PRIORITY, SESSION_STATUSES } from "@/domains/session/types";
 import { sampleDistinctSessionIds, sampleSessionId } from "@testing/generators/session/session";
-import type { SessionHarness } from "@testing/harnesses/session/harness";
-import { createSessionHarness } from "@testing/harnesses/session/harness";
+import type { SessionHarness } from "@testing/harnesses/session/temp-harness";
+import { createSessionHarness } from "@testing/harnesses/session/temp-harness";
 import { isFulfilledOutcome } from "@testing/harnesses/state/appendable-journal-store";
 
 const [TODO, DOING] = SESSION_STATUSES;

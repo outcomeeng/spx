@@ -4,7 +4,6 @@
  * @module commands/session/pickup
  */
 
-import { mkdir, readdir, readFile, rename } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { processBatch } from "@/domains/session/batch";
@@ -24,6 +23,7 @@ import {
 } from "@/domains/session/types";
 import { CONFIG_PROCESS_CWD } from "@/lib/config/cwd";
 import { authoredText, externalValue, terminal, type TerminalText } from "@/lib/terminal-text/terminal-text";
+import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
 
 /** Status of sessions after being claimed. */
@@ -45,34 +45,19 @@ export interface PickupOptions {
   noInject?: boolean;
   /** Receives the non-git-repo diagnostic for the descriptor to surface. */
   onWarning?: SessionWarningHandler;
-  /** Injectable filesystem boundary for focused pickup tests. */
-  deps?: PickupDependencies;
+  /** The file system the sessions live in; the real one when absent. */
+  fs?: SessionFileSystem;
 }
-
-export interface PickupDependencies {
-  readonly mkdir: (path: string, options: { readonly recursive: true }) => Promise<string | undefined>;
-  readonly readdir: (path: string) => Promise<string[]>;
-  readonly readFile: (path: string, encoding: BufferEncoding) => Promise<string>;
-  readonly rename: (oldPath: string, newPath: string) => Promise<void>;
-}
-
-const PICKUP_DEPS: PickupDependencies = {
-  mkdir,
-  readdir,
-  readFile,
-  rename,
-};
 
 /**
  * Loads sessions from the claimable-session directory.
  */
-export async function loadTodoSessions(config: SessionDirectoryConfig): Promise<Session[]> {
-  return loadTodoSessionsWithDeps(config, PICKUP_DEPS);
-}
-
-async function loadTodoSessionsWithDeps(config: SessionDirectoryConfig, deps: PickupDependencies): Promise<Session[]> {
+export async function loadTodoSessions(
+  config: SessionDirectoryConfig,
+  fs: SessionFileSystem = defaultSessionFileSystem,
+): Promise<Session[]> {
   try {
-    const files = await deps.readdir(config.todoDir);
+    const files = await fs.readdir(config.todoDir);
     const sessions: Session[] = [];
 
     for (const file of files) {
@@ -80,7 +65,7 @@ async function loadTodoSessionsWithDeps(config: SessionDirectoryConfig, deps: Pi
 
       const id = file.replace(".md", "");
       const filePath = join(config.todoDir, file);
-      const content = await deps.readFile(filePath, SESSION_FILE_ENCODING);
+      const content = await fs.readFile(filePath, SESSION_FILE_ENCODING);
       const metadata = parseSessionMetadata(content);
 
       sessions.push({
@@ -130,7 +115,7 @@ function formatInjectionWarning(error: unknown, listedPath: string): TerminalTex
 async function readInjectedFiles(
   metadata: Session["metadata"],
   cwd: string,
-  deps: PickupDependencies,
+  fs: SessionFileSystem,
   onWarning?: SessionWarningHandler,
 ): Promise<string[]> {
   const sections: string[] = [];
@@ -138,7 +123,7 @@ async function readInjectedFiles(
     // The claim has already committed, so an injection read that throws for any
     // reason degrades to a warning naming the path rather than aborting pickup.
     try {
-      const content = await deps.readFile(injectionPath(cwd, listedPath), SESSION_FILE_ENCODING);
+      const content = await fs.readFile(injectionPath(cwd, listedPath), SESSION_FILE_ENCODING);
       sections.push(formatInjectedFile(listedPath, content));
     } catch (error) {
       onWarning?.(formatInjectionWarning(error, listedPath));
@@ -154,23 +139,23 @@ async function pickupSingle(
   sessionId: string,
   config: SessionDirectoryConfig,
   cwd: string,
-  deps: PickupDependencies,
+  fs: SessionFileSystem,
   noInject: boolean,
   onWarning?: SessionWarningHandler,
 ): Promise<string> {
   const paths = buildClaimPaths(sessionId, config);
-  await deps.mkdir(config.doingDir, { recursive: true });
+  await fs.mkdir(config.doingDir, { recursive: true });
 
   try {
-    await deps.rename(paths.source, paths.target);
+    await fs.rename(paths.source, paths.target);
   } catch (error) {
     throw classifyClaimError(error, sessionId);
   }
 
-  const content = await deps.readFile(paths.target, SESSION_FILE_ENCODING);
+  const content = await fs.readFile(paths.target, SESSION_FILE_ENCODING);
   const metadata = parseSessionMetadata(content);
   const output = formatShowOutput(content, { status: PICKUP_TARGET_STATUS });
-  const injected = noInject ? [] : await readInjectedFiles(metadata, cwd, deps, onWarning);
+  const injected = noInject ? [] : await readInjectedFiles(metadata, cwd, fs, onWarning);
   const injectionOutput = injected.length === 0 ? "" : `\n\n${injected.join("\n\n")}`;
 
   return `Claimed session ${
@@ -191,7 +176,7 @@ async function pickupSingle(
  * @throws {BatchError} When one or more explicit IDs fail
  */
 export async function pickupCommand(options: PickupOptions): Promise<string> {
-  const deps = options.deps ?? PICKUP_DEPS;
+  const fs = options.fs ?? defaultSessionFileSystem;
   const cwd = options.cwd ?? CONFIG_PROCESS_CWD.read();
   const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, cwd);
   const noInject = options.noInject === true;
@@ -201,14 +186,14 @@ export async function pickupCommand(options: PickupOptions): Promise<string> {
       throw new Error("Session IDs cannot be combined with --auto");
     }
 
-    const sessions = await loadTodoSessionsWithDeps(config, deps);
+    const sessions = await loadTodoSessions(config, fs);
     const selected = selectBestSession(sessions);
 
     if (!selected) {
       throw new NoSessionsAvailableError();
     }
 
-    return pickupSingle(selected.id, config, cwd, deps, noInject, options.onWarning);
+    return pickupSingle(selected.id, config, cwd, fs, noInject, options.onWarning);
   }
 
   if (options.sessionIds.length === 0) {
@@ -216,8 +201,8 @@ export async function pickupCommand(options: PickupOptions): Promise<string> {
   }
 
   if (options.sessionIds.length === 1) {
-    return pickupSingle(options.sessionIds[0], config, cwd, deps, noInject, options.onWarning);
+    return pickupSingle(options.sessionIds[0], config, cwd, fs, noInject, options.onWarning);
   }
 
-  return processBatch(options.sessionIds, (id) => pickupSingle(id, config, cwd, deps, noInject, options.onWarning));
+  return processBatch(options.sessionIds, (id) => pickupSingle(id, config, cwd, fs, noInject, options.onWarning));
 }

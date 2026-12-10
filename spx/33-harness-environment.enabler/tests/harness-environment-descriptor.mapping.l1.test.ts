@@ -1,23 +1,14 @@
-import { rm } from "node:fs/promises";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
-import {
-  CONFIG_FILE_FORMAT,
-  CONFIG_FILE_FORMAT_ORDER,
-  CONFIG_FILENAMES,
-  type ConfigFileFormat,
-  DEFAULT_CONFIG_FILENAME,
-  resolveConfig,
-} from "@/config/index";
+import { CONFIG_FILE_FORMAT, CONFIG_FILE_FORMAT_ORDER, type ConfigFileFormat } from "@/config/index";
+import type { Config } from "@/config/types";
 import { harnessEnvironmentConfigDescriptor } from "@/domains/agent-environment/config";
 import { HARNESS_ENVIRONMENT_SECTION } from "@/lib/harness-environment-section";
 import { compareAsciiStrings } from "@/lib/state-store";
 import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generators/config/descriptors";
 import { serializeConfig } from "@testing/harnesses/agent-environment/config";
-import type { Config } from "@testing/harnesses/spec-tree/spec-tree";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { resolveConfigInTree, writeRawConfigFile } from "@testing/harnesses/config/in-memory-config";
+import { createInMemoryFileTree } from "@testing/harnesses/test-environment/in-memory-file-tree";
 
 function runHarnessEnvironmentDescriptorMappingTests(): void {
   describe("harness environment descriptor format mapping", () => {
@@ -26,14 +17,12 @@ function runHarnessEnvironmentDescriptorMappingTests(): void {
       const results: Partial<Record<ConfigFileFormat, Config>> = {};
 
       for (const format of CONFIG_FILE_FORMAT_ORDER) {
-        await withTestEnv({}, async ({ productDir, writeRaw }) => {
-          const defaultConfigPath = join(productDir, DEFAULT_CONFIG_FILENAME);
-          await rm(defaultConfigPath);
-          await writeRaw(CONFIG_FILENAMES[format], serializeConfig(format, generated.config));
-          const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
-          expect(result.ok).toBe(true);
-          if (result.ok) results[format] = result.value;
-        });
+        const tree = createInMemoryFileTree();
+        const productDir = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
+        await writeRawConfigFile(tree, productDir, serializeConfig(format, generated.config), format);
+        const result = await resolveConfigInTree(tree)(productDir, [harnessEnvironmentConfigDescriptor]);
+        expect(result.ok).toBe(true);
+        if (result.ok) results[format] = result.value;
       }
 
       expect(Object.keys(results).sort(compareAsciiStrings)).toEqual(

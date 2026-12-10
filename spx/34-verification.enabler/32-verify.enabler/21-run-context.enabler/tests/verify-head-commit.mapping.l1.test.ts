@@ -4,10 +4,10 @@ import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
 import { VERIFY_RUN_CONTEXT_EVENT_FIELD, VERIFY_SCOPE_TYPE } from "@/domains/verify/verify";
 import { GIT_SUCCESS_EXIT_CODE } from "@/lib/git/tracked-paths";
 import {
-  withVerifyHeadCommitRepository,
-  withVerifyOutsideRepositoryDirectory,
-  withVerifyUnbornHeadRepository,
-} from "@testing/harnesses/verify/repository";
+  withInMemoryVerifyCommitlessDirectory,
+  withInMemoryVerifyHeadCommitRepository,
+} from "@testing/harnesses/verify/in-memory-run-repositories";
+import { VERIFY_COMMITLESS_DIRECTORY } from "@testing/harnesses/verify/run-repositories";
 
 // Inside a Git repository, the repository's checkout is detached at the base commit while its
 // changeset ranges end at a branch naming the head commit. A changeset run judges the commit its range
@@ -18,7 +18,7 @@ describe("verify start head commit", () => {
   it.each(Object.values(VERIFY_SCOPE_TYPE))(
     "records on the run-context event the commit the %s scope judges",
     async (scopeType) => {
-      await withVerifyHeadCommitRepository(async (repository) => {
+      await withInMemoryVerifyHeadCommitRepository(async (repository) => {
         await repository.startRun(scopeType).then((run) => {
           expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
           expect(run.runContextData).toHaveLength(1);
@@ -30,25 +30,17 @@ describe("verify start head commit", () => {
     },
   );
 
-  it("starts a file-scope run outside any Git repository and records no head commit on its run-context event", async () => {
-    await withVerifyOutsideRepositoryDirectory(async (directory) => {
-      expect(directory.gitEntries).toEqual([]);
-      await directory.startFileRun().then((run) => {
-        expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-        expect(run.runContextData).toHaveLength(1);
-        expect(run.runContextData[0]).not.toHaveProperty(VERIFY_RUN_CONTEXT_EVENT_FIELD.HEAD_COMMIT);
+  it.each(Object.values(VERIFY_COMMITLESS_DIRECTORY))(
+    "starts a file-scope run %s and records no head commit on its run-context event",
+    async (kind) => {
+      await withInMemoryVerifyCommitlessDirectory(kind, async (directory) => {
+        expect(directory.gitExitCode).not.toBe(GIT_SUCCESS_EXIT_CODE);
+        await directory.startFileRun().then((run) => {
+          expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+          expect(run.runContextData).toHaveLength(1);
+          expect(run.runContextData[0]).not.toHaveProperty(VERIFY_RUN_CONTEXT_EVENT_FIELD.HEAD_COMMIT);
+        });
       });
-    });
-  });
-
-  it("starts a file-scope run in a Git repository holding no commit and records no head commit on its run-context event", async () => {
-    await withVerifyUnbornHeadRepository(async (repository) => {
-      expect(repository.headVerifyExitCode).not.toBe(GIT_SUCCESS_EXIT_CODE);
-      await repository.startFileRun().then((run) => {
-        expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-        expect(run.runContextData).toHaveLength(1);
-        expect(run.runContextData[0]).not.toHaveProperty(VERIFY_RUN_CONTEXT_EVENT_FIELD.HEAD_COMMIT);
-      });
-    });
-  });
+    },
+  );
 });

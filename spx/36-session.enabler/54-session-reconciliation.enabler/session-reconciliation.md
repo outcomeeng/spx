@@ -20,3 +20,10 @@ CAN learn which of a session's recorded references still hold before acting on i
 
 - ALWAYS: an unverifiable verdict is distinguishable from a discrepancy verdict in the emitted result, so a caller tells a reference that could not be evaluated from one that was evaluated and contradicted ([test](tests/session-reconciliation.compliance.l1.test.ts))
 - ALWAYS: reconciliation obtains product roots, session scopes, and session records through the state module's injected-dependency API and the session-store primitives rather than reading git plumbing or composing `.spx/` paths itself per [`spx/17-state.adr.md`](spx/17-state.adr.md) ([audit])
+
+### Test.Scenario: real boundary
+
+- [agrees-with-real-repository](tests/session-reconciliation.scenario.l2.test.ts):
+  - Given session records that together name a branch `origin` holds, a branch it no longer holds, a file that exists, and a file that does not, with the branches and files once in memory with scripted git answers and once in a temporary git repository
+  - When each record's references are resolved against both
+  - Then both give the same verdict for every reference, and no file of either changes

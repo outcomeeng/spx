@@ -33,8 +33,8 @@ import {
   sampleSessionContent,
   sampleSessionId,
 } from "@testing/generators/session/session";
-import type { SessionHarness } from "@testing/harnesses/session/harness";
-import { createSessionHarness } from "@testing/harnesses/session/harness";
+import type { SessionHarness } from "@testing/harnesses/session/temp-harness";
+import { createSessionHarness } from "@testing/harnesses/session/temp-harness";
 
 const [TODO, DOING, ARCHIVE] = SESSION_STATUSES;
 

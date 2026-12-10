@@ -11,13 +11,13 @@ import {
   VERIFY_CHANGESET_EVIDENCE_TYPES,
   VERIFY_TEST_GENERATOR,
 } from "@testing/generators/verify/verify";
-import { withVerifyChangeInventoryRepository } from "@testing/harnesses/verify/repository";
+import { withInMemoryVerifyChangeInventoryRepository } from "@testing/harnesses/verify/in-memory-run-repositories";
 
 describe("verify scope reconciliation read-only", () => {
   it.each(VERIFY_CHANGESET_EVIDENCE_TYPES)(
-    "appends no journal event and changes no HEAD, ref, index, or working tree while reconciling a %s run to a reconciled result",
+    "appends no journal event and changes no ref or working tree while reconciling a %s run to a reconciled result",
     async (verificationType) => {
-      await withVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
+      await withInMemoryVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
         const run = await repository.startChangesetRun(verificationType);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         const payload = sampleVerifyTestValue(
@@ -37,9 +37,9 @@ describe("verify scope reconciliation read-only", () => {
   );
 
   it.each(Object.values(VERIFY_VERIFICATION_TYPE))(
-    "appends no journal event and changes no HEAD, ref, index, or working tree while reconciling a %s run to an unreconciled result",
+    "appends no journal event and changes no ref or working tree while reconciling a %s run to an unreconciled result",
     async (verificationType) => {
-      await withVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
+      await withInMemoryVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
         const run = await repository.startChangesetRun(verificationType);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         await repository.dirtyWorkingTree(sampleGeneratedValue(RECONCILIATION_TEST_GENERATOR.workingTreeDirtying()));
@@ -55,9 +55,9 @@ describe("verify scope reconciliation read-only", () => {
   );
 
   it.each(Object.values(VERIFY_VERIFICATION_TYPE))(
-    "appends no journal event and changes no HEAD, ref, index, or working tree while rejecting a %s run whose selector no longer resolves",
+    "appends no journal event and changes no ref or working tree while rejecting a %s run whose selector no longer resolves",
     async (verificationType) => {
-      await withVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
+      await withInMemoryVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
         const run = await repository.startChangesetRun(verificationType);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         await repository.removeHeadBranch();

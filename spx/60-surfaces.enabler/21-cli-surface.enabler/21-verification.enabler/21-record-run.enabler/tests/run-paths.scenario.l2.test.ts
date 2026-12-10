@@ -15,7 +15,7 @@ import { STATE_STORE_SCOPE_PATH } from "@/lib/state-store";
 import { RUN_PAYLOAD_REPORTING_FIXTURE } from "@testing/fixtures/verify/record-run/run-payload-reporting";
 import { CLI_TIMEOUTS_MS } from "@testing/harnesses/constants";
 import { observeBuiltRunPathsAgainstStart } from "@testing/harnesses/verify/built-cli";
-import { REPOSITORY_STATE_ENTRY_KIND, type RepositoryStateEntry } from "@testing/harnesses/verify/repository";
+import { REPOSITORY_STATE_ENTRY_KIND, type RepositoryStateEntry } from "@testing/harnesses/verify/run-repositories";
 
 const pathsOf = (kind: string, state: readonly RepositoryStateEntry[]): string[] =>
   state.filter((entry) => entry.kind === kind).map((entry) => entry.path);

@@ -67,3 +67,10 @@ CAN operate on one scoped verification run with a stable subject, recorded input
 
 - payload-directory-addressing: ALWAYS: `start` obtains the run's payload directory from the state module's branch scope addressing under the run's opening namespace, keyed by the verification type and the run token, and creates it after the run's journal exists for every run whichever party drives it; a `start` that composes the payload directory's path itself, or creates the directory before the journal, fails.
 - payload-directory-sweep: ALWAYS: `start` sweeps before its own run's directory exists: it lists the payload directories under every verification type's payload root, finds each run token's journal across every branch scope of the repository-shared store, and removes through the injected filesystem only the directories whose journal carries a terminal-completion event or a seal; a sweep that removes through any other filesystem access, or removes the directory of a run whose journal carries neither, fails.
+
+### Test.Scenario: real boundary
+
+- [agrees-with-real-repository](tests/run-context.scenario.l2.test.ts):
+  - Given a changeset that adds, renames, and deletes a file, and the payload directory of one sealed run, once in memory with scripted git answers and once in a temporary git repository
+  - When a run of that changeset starts in each
+  - Then both record the same change inventory, create the new run's payload directory, and remove the sealed run's

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
 import { VERIFY_SCOPE_TYPE, VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
-import { VERIFICATION_TYPE_CASE_TITLE, withVerifyHeadCommitRepository } from "@testing/harnesses/verify/repository";
+import { withInMemoryVerifyHeadCommitRepository } from "@testing/harnesses/verify/in-memory-run-repositories";
+import { VERIFICATION_TYPE_CASE_TITLE } from "@testing/harnesses/verify/run-repositories";
 
 // The report never writes. Each case arranges state where a writing report would leave a trace: a
 // checkout holding no state store, which a report that creates its directories would populate, a
@@ -15,7 +16,7 @@ describe("verify write-path report is read-only", () => {
     it.each(Object.values(VERIFY_SCOPE_TYPE))(
       "leaves a checkout without a state store unchanged for a %s-scope run",
       async (scopeType) => {
-        await withVerifyHeadCommitRepository(async (repository) => {
+        await withInMemoryVerifyHeadCommitRepository(async (repository) => {
           const before = await repository.snapshotState();
           const reported = await repository.reportWritePaths(scopeType, verificationType);
 
@@ -28,7 +29,7 @@ describe("verify write-path report is read-only", () => {
     it.each(Object.values(VERIFY_SCOPE_TYPE))(
       "leaves a checkout holding a started run unchanged for a %s-scope run",
       async (scopeType) => {
-        await withVerifyHeadCommitRepository(async (repository) => {
+        await withInMemoryVerifyHeadCommitRepository(async (repository) => {
           const run = await repository.startRun(scopeType, verificationType);
           expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
           const before = await repository.snapshotState();
@@ -43,7 +44,7 @@ describe("verify write-path report is read-only", () => {
     it.each(Object.values(VERIFY_SCOPE_TYPE))(
       "leaves a checkout whose state store is a link to another location unchanged for a %s-scope run",
       async (scopeType) => {
-        await withVerifyHeadCommitRepository(async (repository) => {
+        await withInMemoryVerifyHeadCommitRepository(async (repository) => {
           await repository.linkStateStore();
           const before = await repository.snapshotState();
           const reported = await repository.reportWritePaths(scopeType, verificationType);

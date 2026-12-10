@@ -10,9 +10,9 @@ import {
   VERIFY_TEST_GENERATOR,
 } from "@testing/generators/verify/verify";
 import {
-  withVerifyChangeInventoryRepository,
-  withVerifyHeadCommitRepository,
-} from "@testing/harnesses/verify/repository";
+  withInMemoryVerifyChangeInventoryRepository,
+  withInMemoryVerifyHeadCommitRepository,
+} from "@testing/harnesses/verify/in-memory-run-repositories";
 
 // A changeset run's change inventory is recorded at start over `<base>..<head>`. A deleted path is
 // one the inventory lists as `deleted`; a path the inventory lists with another change kind, or does
@@ -22,7 +22,7 @@ describe("verify scope judged deletions", () => {
   it.each(VERIFY_CHANGESET_EVIDENCE_TYPES)(
     "records each judged deletion a %s run's change inventory lists as deleted by its product-relative path",
     async (verificationType) => {
-      await withVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
+      await withInMemoryVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
         const run = await repository.startChangesetRun(verificationType);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         const judged = sampleVerifyTestValue(
@@ -42,7 +42,7 @@ describe("verify scope judged deletions", () => {
   it.each(VERIFY_CHANGESET_EVIDENCE_TYPES)(
     "rejects a judged deletion the %s run's change inventory does not list, and appends nothing",
     async (verificationType) => {
-      await withVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
+      await withInMemoryVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
         const run = await repository.startChangesetRun(verificationType);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         const judged = sampleVerifyTestValue(
@@ -68,7 +68,7 @@ describe("verify scope judged deletions", () => {
   it.each(VERIFY_CHANGESET_EVIDENCE_TYPES)(
     "rejects, in a %s run whose change inventory lists the path as modified, a judged deletion naming it, and appends nothing",
     async (verificationType) => {
-      await withVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.MODIFY, async (repository) => {
+      await withInMemoryVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.MODIFY, async (repository) => {
         const run = await repository.startChangesetRun(verificationType);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         const payload = sampleVerifyTestValue(
@@ -93,7 +93,7 @@ describe("verify scope judged deletions", () => {
   it.each(Object.values(VERIFY_VERIFICATION_TYPE))(
     "rejects every judged deletion in a %s run that recorded no change inventory, appends nothing, and records scope evidence naming none",
     async (verificationType) => {
-      await withVerifyHeadCommitRepository(async (repository) => {
+      await withInMemoryVerifyHeadCommitRepository(async (repository) => {
         const run = await repository.startRun(VERIFY_SCOPE_TYPE.FILE, verificationType);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         const judgedPayload = sampleVerifyTestValue(

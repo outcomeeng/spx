@@ -21,7 +21,7 @@ import {
   PROPERTY_LEVEL,
   propertyTestEnvelopeTimeoutMs,
 } from "@testing/harnesses/property/property";
-import { withVerifyChangeInventoryRepository } from "@testing/harnesses/verify/repository";
+import { withInMemoryVerifyChangeInventoryRepository } from "@testing/harnesses/verify/in-memory-run-repositories";
 
 describe("verify scope reconciliation determinism", () => {
   it("derives the same result from the four inputs whatever their order and however often a path repeats", () => {
@@ -36,9 +36,9 @@ describe("verify scope reconciliation determinism", () => {
   });
 
   it.each(VERIFY_CHANGESET_EVIDENCE_TYPES)(
-    "derives the same result from a %s run however the working tree and index are dirtied",
+    "derives the same result from a %s run however the working tree is dirtied",
     async (verificationType) => {
-      await withVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
+      await withInMemoryVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
         const run = await repository.startChangesetRun(verificationType);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         const payload = sampleVerifyTestValue(

@@ -4,7 +4,6 @@
  * @module commands/session/list
  */
 
-import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import {
@@ -27,6 +26,7 @@ import {
   SESSION_STATUSES,
   SessionStatus,
 } from "@/domains/session/types";
+import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
 
 export const SESSION_LIST_FORMAT = {
@@ -52,6 +52,8 @@ export interface ListOptions {
   cwd?: string;
   /** Receives the non-git-repo diagnostic for the descriptor to surface. */
   onWarning?: SessionWarningHandler;
+  /** The file system the sessions live in; the real one when absent. */
+  fs?: SessionFileSystem;
   /** Output format */
   format?: SessionListFormat;
   /** Comma-separated field selection; implies JSON output. */
@@ -68,9 +70,10 @@ export interface ListOptions {
 async function loadSessionsFromDir(
   dir: string,
   status: SessionStatus,
+  fs: SessionFileSystem,
 ): Promise<Session[]> {
   try {
-    const files = await readdir(dir);
+    const files = await fs.readdir(dir);
     const sessions: Session[] = [];
 
     for (const file of files) {
@@ -78,7 +81,7 @@ async function loadSessionsFromDir(
 
       const id = file.replace(".md", "");
       const filePath = join(dir, file);
-      const content = await readFile(filePath, SESSION_FILE_ENCODING);
+      const content = await fs.readFile(filePath, SESSION_FILE_ENCODING);
       const metadata = parseSessionMetadata(content);
 
       sessions.push({
@@ -140,11 +143,12 @@ export async function listCommand(options: ListOptions): Promise<string> {
     ? DEFAULT_LIST_STATUSES
     : [validateStatus(options.status)];
 
+  const fs = options.fs ?? defaultSessionFileSystem;
   const sessionsByStatus: Partial<Record<SessionStatus, Session[]>> = {};
 
   for (const status of statuses) {
     const dirKey = STATUS_DIR_KEY[status];
-    const sessions = await loadSessionsFromDir(config[dirKey], status);
+    const sessions = await loadSessionsFromDir(config[dirKey], status, fs);
     sessionsByStatus[status] = sortSessions(sessions);
   }
 

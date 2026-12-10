@@ -10,7 +10,6 @@
  * @module commands/session/handoff
  */
 
-import { mkdir, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { stringify as stringifyYaml } from "yaml";
@@ -46,6 +45,7 @@ import {
   resolveDefaultBranch,
   resolveRefSha,
 } from "@/lib/git/root";
+import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { resolveSessionConfig } from "./resolve-config";
 
 /**
@@ -62,6 +62,8 @@ export interface HandoffOptions {
   deps?: GitDependencies;
   /** Environment values used to prefill agent identity */
   env?: AgentSessionEnvironment;
+  /** The file system the sessions live in; the real one when absent. */
+  fs?: SessionFileSystem;
 }
 
 /**
@@ -169,12 +171,16 @@ async function resolveRecordedGitRef(
  * entry names no injection target (it resolves to the working directory itself),
  * so it is left to record verbatim rather than probed as a directory.
  */
-async function rejectDirectoryInjectionEntries(entries: readonly string[], cwd: string): Promise<void> {
+async function rejectDirectoryInjectionEntries(
+  entries: readonly string[],
+  cwd: string,
+  fs: SessionFileSystem,
+): Promise<void> {
   for (const entry of entries) {
     if (entry.length === 0) continue;
     let entryIsDirectory = false;
     try {
-      entryIsDirectory = (await stat(resolve(cwd, entry))).isDirectory();
+      entryIsDirectory = (await fs.stat(resolve(cwd, entry))).isDirectory();
     } catch {
       continue;
     }
@@ -249,7 +255,8 @@ export async function handoffCommand(options: HandoffOptions): Promise<HandoffRe
   const gitRef = await resolveRecordedGitRef(header.git_ref, gateRef, options.cwd, options.deps);
 
   const injectionCwd = options.cwd ?? CONFIG_PROCESS_CWD.read();
-  await rejectDirectoryInjectionEntries([...header.specs, ...header.files], injectionCwd);
+  const fs = options.fs ?? defaultSessionFileSystem;
+  await rejectDirectoryInjectionEntries([...header.specs, ...header.files], injectionCwd, fs);
 
   const sessionId = generateSessionId();
   const agentSessionId = resolveAgentSessionId(options.env ?? process.env);
@@ -275,8 +282,8 @@ export async function handoffCommand(options: HandoffOptions): Promise<HandoffRe
   const sessionPath = join(config.todoDir, filename);
   const absolutePath = resolve(sessionPath);
 
-  await mkdir(config.todoDir, { recursive: true });
-  await writeFile(sessionPath, fullContent, SESSION_FILE_ENCODING);
+  await fs.mkdir(config.todoDir, { recursive: true });
+  await fs.writeFile(sessionPath, fullContent, SESSION_FILE_ENCODING);
 
   const output = `Created handoff session ${formatSessionOutputMarker(SESSION_OUTPUT_MARKER.HANDOFF_ID, sessionId)}\n${
     formatSessionOutputMarker(SESSION_OUTPUT_MARKER.SESSION_FILE, absolutePath)

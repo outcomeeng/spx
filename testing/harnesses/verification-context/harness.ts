@@ -2,7 +2,6 @@ import { join } from "node:path";
 
 import {
   VERIFICATION_CONTEXT_CLI_ENV,
-  VERIFICATION_CONTEXT_CLI_EXIT_CODE,
   type VerificationContextCliDeps,
   verificationContextCreateCommand,
 } from "@/commands/verification-context/cli";
@@ -11,7 +10,6 @@ import {
   type VerificationContextDocument,
 } from "@/domains/verification-context/context";
 import {
-  type ExecResult,
   GIT_COMMON_DIR_ARGS,
   GIT_CURRENT_BRANCH_ARGS,
   GIT_DIR_BASENAME,
@@ -19,6 +17,7 @@ import {
   GIT_SHOW_TOPLEVEL_ARGS,
   type GitDependencies,
 } from "@/lib/git/root";
+import { GIT_SUCCESS_EXIT_CODE } from "@/lib/git/tracked-paths";
 import { STATE_STORE_TEXT_ENCODING, type StateStoreFileSystem } from "@/lib/state-store";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import {
@@ -32,7 +31,7 @@ import {
   type VerificationContextFileScenario,
 } from "@testing/generators/verification-context";
 import { createInMemoryStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
-import { withGitEnv } from "@testing/harnesses/with-git-env";
+import { createRecordingGitRunner } from "@testing/harnesses/test-environment/recording-git-runner";
 
 interface PersistedVerificationContextOutput {
   readonly digest: string;
@@ -111,33 +110,6 @@ function canonicalJsonFor(document: VerificationContextDocument): string {
   return canonical.value.canonicalJson;
 }
 
-function gitSuccess(stdout: string): ExecResult {
-  return { exitCode: VERIFICATION_CONTEXT_CLI_EXIT_CODE.OK, stdout, stderr: "" };
-}
-
-function gitFailure(): ExecResult {
-  return { exitCode: VERIFICATION_CONTEXT_CLI_EXIT_CODE.ERROR, stdout: "", stderr: "unexpected git command" };
-}
-
-function gitDepsForLinkedWorktree(
-  storageProductDir: string,
-  worktreeRoot: string,
-  branchIdentity: string,
-  headSha: string,
-): GitDependencies {
-  return {
-    execa: async (_command, args) => {
-      if (args.join(" ") === GIT_SHOW_TOPLEVEL_ARGS.join(" ")) return gitSuccess(worktreeRoot);
-      if (args.join(" ") === GIT_COMMON_DIR_ARGS.join(" ")) {
-        return gitSuccess(join(storageProductDir, GIT_DIR_BASENAME));
-      }
-      if (args.join(" ") === GIT_CURRENT_BRANCH_ARGS.join(" ")) return gitSuccess(branchIdentity);
-      if (args.join(" ") === GIT_HEAD_SHA_ARGS.join(" ")) return gitSuccess(headSha);
-      return gitFailure();
-    },
-  };
-}
-
 async function persistedScenarioResult<TScenario extends VerificationContextCliScenario>(
   scenario: TScenario,
   command: Awaited<ReturnType<typeof verificationContextCreateCommand>>,
@@ -156,23 +128,66 @@ async function persistedScenarioResult<TScenario extends VerificationContextCliS
   };
 }
 
+/** The dependencies `spx verification-context create` runs with, its file system always named. */
+export type VerificationContextRepositoryDeps = VerificationContextCliDeps & {
+  readonly cwd: string;
+  readonly fs: StateStoreFileSystem;
+};
+
+/** What git reports about the checkout a context is created from. */
+interface ContextCheckout {
+  readonly storageProductDir: string;
+  readonly worktreeRoot: string;
+  readonly branchIdentity: string;
+  readonly headSha: string;
+}
+
+/** The main checkout of a repository at a drawn product directory. */
+function sampleMainCheckout(): ContextCheckout {
+  const productDir = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
+  return {
+    storageProductDir: productDir,
+    worktreeRoot: productDir,
+    branchIdentity: sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.branchIdentity()),
+    headSha: sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.headSha()),
+  };
+}
+
+/** The git runner that answers each command a context creation runs with what `checkout` reports. */
+function scriptedCheckoutGit(checkout: ContextCheckout): GitDependencies {
+  const answers = [
+    { args: GIT_SHOW_TOPLEVEL_ARGS, stdout: checkout.worktreeRoot },
+    { args: GIT_COMMON_DIR_ARGS, stdout: join(checkout.storageProductDir, GIT_DIR_BASENAME) },
+    { args: GIT_CURRENT_BRANCH_ARGS, stdout: checkout.branchIdentity },
+    { args: GIT_HEAD_SHA_ARGS, stdout: checkout.headSha },
+  ];
+  return createRecordingGitRunner({
+    commands: answers.map((answer) => ({ ...answer, exitCode: GIT_SUCCESS_EXIT_CODE, stderr: "" })),
+  });
+}
+
+/** The command's dependencies for `scenario` at `checkout`, held in memory. */
+function inMemoryRepositoryDeps(
+  scenario: VerificationContextCliScenario,
+  processEnv: NodeJS.ProcessEnv = {},
+  checkout: ContextCheckout = sampleMainCheckout(),
+): VerificationContextRepositoryDeps {
+  return {
+    cwd: checkout.worktreeRoot,
+    git: scriptedCheckoutGit(checkout),
+    fs: createInMemoryStateStoreFileSystem(),
+    now: () => scenario.createdAt,
+    processEnv,
+  };
+}
+
 async function runPersistedScenario<TScenario extends VerificationContextCliScenario>(
   scenario: TScenario,
   processEnv: NodeJS.ProcessEnv = {},
+  checkout: ContextCheckout = sampleMainCheckout(),
 ): Promise<PersistedScenarioResult<TScenario>> {
-  return await withGitEnv(async ({ path: productDir }) => {
-    const fs = createInMemoryStateStoreFileSystem();
-    return await persistedScenarioResult(
-      scenario,
-      await verificationContextCreateCommand(scenario.request, {
-        cwd: productDir,
-        fs,
-        now: () => scenario.createdAt,
-        processEnv,
-      }),
-      fs,
-    );
-  });
+  const deps = inMemoryRepositoryDeps(scenario, processEnv, checkout);
+  return persistedScenarioResult(scenario, await verificationContextCreateCommand(scenario.request, deps), deps.fs);
 }
 
 export function runFileVerificationContextScenario(): Promise<
@@ -197,84 +212,68 @@ export function runRuntimeContaminatedVerificationContextFileScenario(): Promise
   return runPersistedScenario(createRuntimeContaminatedVerificationContextFileScenario());
 }
 
-export async function runIdenticalVerificationContextPersistenceScenario(): Promise<{
+/** What creating one verification context twice in the same repository observed, without any verdict. */
+export interface RepeatedVerificationContext {
   readonly first: PersistedVerificationContextOutput;
   readonly second: PersistedVerificationContextOutput;
   readonly firstCommand: Awaited<ReturnType<typeof verificationContextCreateCommand>>;
   readonly secondCommand: Awaited<ReturnType<typeof verificationContextCreateCommand>>;
-}> {
-  return await withGitEnv(async ({ path: productDir }) => {
-    const scenario = createVerificationContextFileScenario();
-    const fs = createInMemoryStateStoreFileSystem();
-    const deps: VerificationContextCliDeps = {
-      cwd: productDir,
-      fs,
-      now: () => scenario.createdAt,
-      processEnv: {},
-    };
-    const firstCommand = await verificationContextCreateCommand(scenario.request, deps);
-    const secondCommand = await verificationContextCreateCommand(scenario.request, deps);
-    return {
-      first: parsePersistedOutput(firstCommand.output),
-      second: parsePersistedOutput(secondCommand.output),
-      firstCommand,
-      secondCommand,
-    };
-  });
+  /** The document the second creation leaves persisted. */
+  readonly document: VerificationContextDocument;
+}
+
+/** Create the verification context of `scenario` twice in the repository `deps` names. */
+export async function createVerificationContextTwice(
+  scenario: VerificationContextCliScenario,
+  deps: VerificationContextRepositoryDeps,
+): Promise<RepeatedVerificationContext> {
+  const firstCommand = await verificationContextCreateCommand(scenario.request, deps);
+  const secondCommand = await verificationContextCreateCommand(scenario.request, deps);
+  const second = parsePersistedOutput(secondCommand.output);
+  return {
+    first: parsePersistedOutput(firstCommand.output),
+    second,
+    firstCommand,
+    secondCommand,
+    document: parseDocument(await deps.fs.readFile(second.contextPath, STATE_STORE_TEXT_ENCODING)),
+  };
+}
+
+/** Create the verification context of `scenario` twice in an in-memory repository. */
+export function createInMemoryVerificationContextTwice(
+  scenario: VerificationContextCliScenario,
+): Promise<RepeatedVerificationContext> {
+  return createVerificationContextTwice(scenario, inMemoryRepositoryDeps(scenario));
+}
+
+export function runIdenticalVerificationContextPersistenceScenario(): Promise<RepeatedVerificationContext> {
+  return createInMemoryVerificationContextTwice(createVerificationContextFileScenario());
 }
 
 export async function runMismatchedVerificationContextPersistenceScenario(): Promise<{
   readonly command: Awaited<ReturnType<typeof verificationContextCreateCommand>>;
 }> {
-  return await withGitEnv(async ({ path: productDir }) => {
-    const scenario = createVerificationContextFileScenario();
-    const fs = createInMemoryStateStoreFileSystem();
-    const deps: VerificationContextCliDeps = {
-      cwd: productDir,
-      fs,
-      now: () => scenario.createdAt,
-      processEnv: {},
-    };
-    const first = await verificationContextCreateCommand(scenario.request, deps);
-    await fs.writeFile(
-      parsePersistedOutput(first.output).contextPath,
-      createDivergentVerificationContextContent(),
-    );
-    return { command: await verificationContextCreateCommand(scenario.request, deps) };
-  });
+  const scenario = createVerificationContextFileScenario();
+  const deps = inMemoryRepositoryDeps(scenario);
+  const first = await verificationContextCreateCommand(scenario.request, deps);
+  await deps.fs.writeFile(
+    parsePersistedOutput(first.output).contextPath,
+    createDivergentVerificationContextContent(),
+  );
+  return { command: await verificationContextCreateCommand(scenario.request, deps) };
 }
 
 export async function runLinkedWorktreeVerificationContextScenario(): Promise<
-  PersistedScenarioResult<VerificationContextFileScenario> & {
-    readonly storageProductDir: string;
-    readonly worktreeRoot: string;
-    readonly branchIdentity: string;
-    readonly headSha: string;
-  }
+  PersistedScenarioResult<VerificationContextFileScenario> & ContextCheckout
 > {
-  const scenario = createVerificationContextFileScenario();
-  const storageProductDir = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
-  const worktreeRoot = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.linkedWorktreeRoot(storageProductDir));
-  const branchIdentity = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.branchIdentity());
-  const headSha = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.headSha());
-  const fs = createInMemoryStateStoreFileSystem();
-  return {
-    ...await persistedScenarioResult(
-      scenario,
-      await verificationContextCreateCommand(scenario.request, {
-        cwd: worktreeRoot,
-        fs,
-        git: gitDepsForLinkedWorktree(storageProductDir, worktreeRoot, branchIdentity, headSha),
-        now: () => scenario.createdAt,
-        processEnv: {},
-      }),
-      fs,
+  const mainCheckout = sampleMainCheckout();
+  const checkout: ContextCheckout = {
+    ...mainCheckout,
+    worktreeRoot: sampleStateStoreTestValue(
+      STATE_STORE_TEST_GENERATOR.linkedWorktreeRoot(mainCheckout.storageProductDir),
     ),
-    storageProductDir,
-    worktreeRoot,
-    branchIdentity,
-    headSha,
   };
+  return { ...await runPersistedScenario(createVerificationContextFileScenario(), {}, checkout), ...checkout };
 }
 
 export async function runBranchOverrideVerificationContextScenario(): Promise<
@@ -292,20 +291,12 @@ export async function runUnsafeVerificationContextFileScenarios(): Promise<{
   readonly commands: readonly Awaited<ReturnType<typeof verificationContextCreateCommand>>[];
   readonly persistenceMutationCount: number;
 }> {
-  return await withGitEnv(async ({ path: productDir }) => {
-    const scenario = createVerificationContextFileScenario();
-    const fs = new RecordingStateStoreFileSystem(createInMemoryStateStoreFileSystem());
-    const commands = [];
-    for (const path of unsafeVerificationContextFileSubjectPaths(productDir, scenario.request.path)) {
-      commands.push(
-        await verificationContextCreateCommand({ ...scenario.request, path }, {
-          cwd: productDir,
-          fs,
-          now: () => scenario.createdAt,
-          processEnv: {},
-        }),
-      );
-    }
-    return { commands, persistenceMutationCount: fs.mutationCount };
-  });
+  const scenario = createVerificationContextFileScenario();
+  const deps = inMemoryRepositoryDeps(scenario);
+  const fs = new RecordingStateStoreFileSystem(deps.fs);
+  const commands = [];
+  for (const path of unsafeVerificationContextFileSubjectPaths(deps.cwd, scenario.request.path)) {
+    commands.push(await verificationContextCreateCommand({ ...scenario.request, path }, { ...deps, fs }));
+  }
+  return { commands, persistenceMutationCount: fs.mutationCount };
 }
