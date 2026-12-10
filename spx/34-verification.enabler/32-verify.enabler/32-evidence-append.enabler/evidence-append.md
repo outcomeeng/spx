@@ -26,3 +26,10 @@ CAN record inspected scope, the files and deletions it judged, and typed finding
 ### Audit: payload directory
 
 - payload-directory-addressing: ALWAYS: scope evidence and finding evidence resolve a run-relative payload name against the run's payload directory, which they obtain from the state module's branch scope addressing under the run's opening namespace, and reject a name whose path, resolved through symbolic links by the injected filesystem, lies outside that directory before any read; an evidence operation that composes the payload directory's path itself, or reads before that check, fails.
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-repository:
+  - Given a started run whose payload directory holds one payload file and a symbolic link to a file outside that directory, once in memory with scripted git answers and once in a temporary git repository
+  - When scope evidence names each of the two as its run-relative payload
+  - Then both record the file's evidence, and both reject the link before they read it

@@ -30,3 +30,14 @@ CAN name a verification input by its content, confirm the content a run starts o
 ### Audit
 
 - ALWAYS: content normalization, content digesting, and operand resolution live in `src/lib/verification-input/` behind its `index.ts` ([audit:verification-input-module-home])
+
+### Audit: test infrastructure
+
+- input-file-access: ALWAYS: `testing/harnesses/verification-input/` owns the in-memory file access this Node's level-1 tests inject, symbolic links included; a test of this Node that builds its own fails
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-file-system:
+  - Given a product file with CRLF line endings, a symbolic link to it and a symbolic link to a file outside the product, once in memory and once in a temporary directory
+  - When each of the three is inspected
+  - Then both map the file and its link to one path and the same digests, and both reject the link that leaves the product

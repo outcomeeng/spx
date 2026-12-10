@@ -25,3 +25,10 @@ CAN pass a stable, digest-addressed verification input to a verifier and reconst
 - ALWAYS: a verification context is pre-execution input — it records the verification subject, reconstruction fields, predicate, requested workflow, launch context, and persistence intent, and excludes run status, terminal verdict, cost, and activity trace ([test](tests/verification-context-shape.compliance.l1.test.ts))
 - NEVER: `verification-context` creation spawns, configures, or drives a verifier agent ([audit])
 - NEVER: `verification-context` exposes verification-type subcommands such as `audit` or `review`; predicate and workflow are caller-supplied strings ([audit])
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-repository:
+  - Given a changeset subject with base and head refs and a predicate, once in memory with scripted git answers and once in a temporary git repository
+  - When `spx verification-context create` runs twice over each
+  - Then each reports the same path and digest both times, and both documents hold the same subject, predicate, and reconstruction fields
