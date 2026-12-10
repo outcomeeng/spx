@@ -38,6 +38,7 @@ CAN construct real filesystem fixtures without hand-written directory trees, man
 ## Test.Property: environment invariants
 
 - [generators-valid](tests/generators.property.l1.test.ts): generator output is valid by construction: every path or tree the environment's generators produce parses cleanly through the corresponding spec-tree read operation
+- [generated-trees-materialize](tests/env-generators.property.l1.test.ts): every generated node and tree, written to the in-memory file tree, reads back through the spec-tree read operation as recognized nodes, each node's spec file resolving to the directory that holds it
 
 ## Test.Scenario: environment invariants
 
@@ -49,14 +50,18 @@ CAN construct real filesystem fixtures without hand-written directory trees, man
   - Given two callbacks that run in parallel, each writing a file of its own name
   - When both have written
   - Then each has a temp directory of its own, and neither directory holds the other's file
-- generated-trees-materialize:
+- generated-tree-on-disk:
   - Given one generated tree that holds a node of every kind the generators draw
   - When it is materialized inside a callback
   - Then the spec-tree read operation recognizes every node and resolves each node's spec file to the directory that holds it
-- removal-under-temp-root:
+- outside-directory-kept:
   - Given a directory outside `os.tmpdir()` and an environment the primitive created
   - When the primitive is asked to remove each
   - Then it refuses the outside directory, which stays as it was, and removes the environment, whose path lay under `os.tmpdir()`
+
+## Test.Compliance: temp root
+
+- [removal-under-temp-root](tests/safety.compliance.l1.test.ts): ALWAYS: temp directories live under the OS temp directory (`os.tmpdir()`), and their removal is constrained to that root, so no path outside the OS temp root is ever deleted
 
 ## Test.Compliance: level 1
 
