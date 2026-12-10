@@ -20,3 +20,10 @@ CAN reach users as a released version carrying accurate, current release informa
 - ALWAYS: the release product context reads a node's specification only where the release-range endpoint commits it, so a node directory without a committed specification contributes no document and fails no release ([test](tests/spec-less-node.compliance.l1.test.ts))
 - ALWAYS: the release product context classifies the spec tree each release-range endpoint commits by the naming-schema versions that endpoint's committed methodology declaration selects, so an endpoint declaring 3.2 and an endpoint declaring 4.0 are each read by their own grammar ([test](tests/endpoint-grammar.compliance.l1.test.ts))
 - NEVER: gate a release on an in-tree domain — running validation, testing, or agentic verification before a release is the product exercising its own commands, not a release dependency ([audit])
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-repository:
+  - Given a repository whose earlier release endpoint declares methodology 3.2 and whose later one declares 4.0, once as scripted git answers and once as a temporary git repository
+  - When the release product context is selected for that range of each
+  - Then both selections hold the same documents

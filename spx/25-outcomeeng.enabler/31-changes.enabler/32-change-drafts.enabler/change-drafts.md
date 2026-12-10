@@ -58,5 +58,12 @@ CAN write and revise the one file SPX designates, address the same draft from an
 
 ### Audit: test infrastructure
 
-- real-storage-in-tests: ALWAYS: the capability's tests use real temporary repositories and files, with controlled dependencies only for the declared failure and collision conditions; any other controlled dependency fails.
-- draft-test-infrastructure: ALWAYS: `testing/generators/change-drafts.ts` owns variable kind and draft content domains and `testing/harnesses/change-drafts.ts` owns real temporary repository and linked-worktree lifecycle and failure injection, and executed tests own all pass/fail predicates; a pass/fail predicate inside a generator or harness fails.
+- injected-storage-in-tests: ALWAYS: the capability's level-1 tests run against in-memory storage and scripted git answers, its one level-2 test runs against a real temporary repository, and every other controlled dependency serves a declared failure or collision condition; any other controlled dependency fails.
+- draft-test-infrastructure: ALWAYS: `testing/generators/change-drafts.ts` owns variable kind and draft content domains and `testing/harnesses/change-drafts.ts` owns the in-memory draft storage with its failure injection and the lifecycle of the real temporary repository and its linked worktree, and executed tests own all pass/fail predicates; a pass/fail predicate inside a generator or harness fails.
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-repository:
+  - Given a repository with its main worktree and one linked worktree, once as in-memory storage with scripted git answers and once as a temporary git repository
+  - When a draft of one kind is created from the linked worktree of each, listed from the main worktree and then deleted there
+  - Then each listing returns exactly that draft, each deletion removes its one file, and the real draft file and its kind directory were accessible only to their owner

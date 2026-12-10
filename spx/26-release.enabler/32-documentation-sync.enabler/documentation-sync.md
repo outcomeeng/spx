@@ -34,3 +34,14 @@ CAN reflect the released version's behavior and product release-version referenc
 - NEVER: overwrite a configured document whose path identity or product content changes after staging or before atomic replacement; drift in any configured document leaves the complete staged set unpromoted ([test](tests/documentation-sync.compliance.l1.test.ts))
 - NEVER: overwrite during rollback when a configured document changed after its promotion; rollback restores only the promoted file identity and content ([test](tests/documentation-sync.compliance.l1.test.ts))
 - ALWAYS: documentation updates stay faithful to the released behavior and introduce no claim absent from the release's changes ([audit])
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-file-system:
+  - Given two configured documents that name the previous release version, once in memory and once in a temporary product directory
+  - When `spx release docs sync` runs over each with one controlled agent
+  - Then both hold the same updated documents
+- real-symlink-unpromoted:
+  - Given a temporary product directory in which a configured document is a symbolic link to a file outside that directory
+  - When `spx release docs sync` runs
+  - Then it fails, and neither the linked file nor any configured document changes

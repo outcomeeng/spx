@@ -8,7 +8,7 @@ A release's deterministic core must verify without a model or network. Git plumb
 
 Commit-history touched-path discovery remains separate from the committed-range net-diff operations governed by [`spx/18-state.enabler/43-git-utility.enabler/21-git-utility-architecture.adr.md`](spx/18-state.enabler/43-git-utility.enabler/21-git-utility-architecture.adr.md). A path changed and restored within the release range still belongs to the release's commit history even though it is absent from the range's net diff.
 
-Finite git-plumbing scenarios exercise the injected runner against isolated real repositories. Combinatorial properties over release-data composition use a controlled `GitDependencies` implementation that represents generated repository states in memory, so property run counts do not multiply process and filesystem operations.
+Git-plumbing scenarios run in memory against scripted git answers, and one case shows that a real repository gives the same release data. Combinatorial properties over release-data composition use a controlled `GitDependencies` implementation that represents generated repository states in memory, so property run counts do not multiply process and filesystem operations.
 
 The package version is the product's, not the harness's. Release applies to any product spx runs against, so the version reaches computation as a caller-supplied input read from the product working tree's `package.json` — never the spx executable's own compiled-in version. Supplying it as an input keeps the composition function a pure function of its arguments and the injected runner, so identical repository state yields identical release data.
 
@@ -26,12 +26,15 @@ The dependency-injected git runner, the sanitized git environment, the prohibiti
 
 ### Audit
 
-- ALWAYS: release git-plumbing queries — release-tag listing, commit listing between two refs, and commit-history touched-path listing over the same ref range — live in `src/lib/git/` and reuse the `GitDependencies` runner, so they verify in isolation against real temp git fixtures with no ambient git state ([audit])
 - ALWAYS: release-data composition is a pure function in `src/domains/release/` that takes the product directory, the package version, and an injected `GitDependencies` runner as inputs and returns a `ReleaseData` record ([audit])
 - ALWAYS: release-data composition wraps the injected `GitDependencies` runner in its source-owned local-operation boundary before passing it to ref resolution or any release git-plumbing query ([audit])
 - ALWAYS: the package version reaches release-data computation as a caller-supplied input resolved from the product working tree's `package.json`, never the spx executable's own compiled-in version ([audit])
 - ALWAYS: `ReleaseData` is the single typed contract carrying the package version, the resolved release-endpoint commit, the previous release tag, the commits in that range, the version delta, and the changed paths that downstream release children read ([audit])
 - NEVER: a release git-plumbing query embeds release-tag selection or version-delta classification — previous-tag resolution and delta classification belong to the composition function ([audit])
 - NEVER: release changed-path discovery substitutes a committed-range net diff for the paths touched by the release commit history ([audit])
-- ALWAYS: finite git-plumbing scenarios exercise the injected runner against isolated real repositories, while combinatorial properties over release-data composition use a controlled `GitDependencies` implementation and perform no process or filesystem operation inside a generated case ([audit])
 - NEVER: `vi.mock()`, `jest.mock()`, or filesystem mocking replaces the injected `GitDependencies` boundary in release-data evidence ([audit])
+
+### Audit: git queries
+
+- git-queries: ALWAYS: release git-plumbing queries — release-tag listing, commit listing between two refs, and commit-history touched-path listing over the same ref range — live in `src/lib/git/` and reuse the `GitDependencies` runner, so they verify in isolation with no ambient git state
+- git-query-tests: ALWAYS: level-1 git-plumbing scenarios and combinatorial properties use a controlled `GitDependencies` implementation and perform no process or filesystem operation, and one level-2 case exercises the injected runner against an isolated real repository, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)

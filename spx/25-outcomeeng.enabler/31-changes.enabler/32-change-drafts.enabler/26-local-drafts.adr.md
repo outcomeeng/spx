@@ -40,4 +40,4 @@ SO THAT draft file operations run and verify independently of any command layer,
 
 ### Audit: tests
 
-- real-storage-in-tests: ALWAYS: the capability's tests use real temporary repositories and files, with controlled dependencies only for the declared failure and collision conditions.
+- injected-storage-in-tests: ALWAYS: the capability's level-1 tests run against in-memory storage and scripted git answers, its one level-2 test runs against a real temporary repository, and every other controlled dependency serves a declared failure or collision condition, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md).
