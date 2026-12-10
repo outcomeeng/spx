@@ -23,7 +23,7 @@ CAN reach users as a released version carrying accurate, current release informa
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-repository:
+- [agrees-with-real-repository](tests/release-context.scenario.l2.test.ts):
   - Given a repository whose earlier release endpoint declares methodology 3.2 and whose later one declares 4.0, once as scripted git answers and once as a temporary git repository
   - When the release product context is selected for that range of each
   - Then both selections hold the same documents
