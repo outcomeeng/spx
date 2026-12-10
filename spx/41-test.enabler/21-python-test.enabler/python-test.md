@@ -29,3 +29,10 @@ CAN execute Python tests with exclusion flags derived from `spx.config.{toml,jso
 - ALWAYS: pytest invocation is gated on the Python testing descriptor's detection result ([test](tests/python-test.compliance.l1.test.ts))
 - ALWAYS: pytest runs via `uv run --active pytest` so the provisioned active Python environment provides the tool ([audit])
 - NEVER: write pytest configuration into `pyproject.toml` — exclusion flags pass at invocation time ([audit])
+
+### Test.Scenario: real boundary
+
+- ini-file-beside-tests:
+  - Given a temporary product whose root holds no pytest ini-file while one sits nearer to its one failing and one passing test file
+  - When the python-testing runner runs real pytest over both files
+  - Then it reports `failed` for the failing path and `passed` for the passing one
