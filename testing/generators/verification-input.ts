@@ -50,6 +50,23 @@ export interface ByteOrderMarkScenario {
   readonly canonicalTextWithMark: string;
 }
 
+/** The files and links one boundary scenario arranges, every path and file name distinct. */
+export interface InspectionBoundaryScenario {
+  readonly path: string;
+  readonly linkPath: string;
+  readonly escapingLinkPath: string;
+  readonly outsideName: string;
+  /** The text of the file at `path`, its lines ended by CRLF. */
+  readonly text: string;
+  /** The same text in universal-newline form. */
+  readonly canonicalText: string;
+  /** The directory of the tracked, untracked, and ignored files. */
+  readonly directory: string;
+  readonly trackedName: string;
+  readonly untrackedName: string;
+  readonly ignoredName: string;
+}
+
 export interface RejectionScenario {
   readonly path: string;
   readonly name: string;
@@ -195,6 +212,38 @@ export function arbitraryRejectionScenario(): fc.Arbitrary<RejectionScenario> {
     }));
 }
 
+const BOUNDARY_SCENARIO_SEGMENTS = 10;
+
+/** A CRLF file, a link to it, a link leaving the product, and three files Git treats differently. */
+export function arbitraryInspectionBoundaryScenario(): fc.Arbitrary<InspectionBoundaryScenario> {
+  return fc
+    .tuple(
+      fc.uniqueArray(arbitrarySegment(), {
+        minLength: BOUNDARY_SCENARIO_SEGMENTS,
+        maxLength: BOUNDARY_SCENARIO_SEGMENTS,
+      }),
+      fc.array(arbitraryLine(), { minLength: 1, maxLength: MAX_LINES }),
+    )
+    .map(([segments, lines]) => {
+      const [directory, linkDirectory, escapingDirectory, ...stems] = segments;
+      const [stem, linkStem, escapingStem, outsideStem, tracked, untracked, ignored] = stems.map((name) =>
+        `${name}.${TEXT_FILE_EXTENSION}`
+      );
+      return {
+        path: `${directory}/${stem}`,
+        linkPath: `${linkDirectory}/${linkStem}`,
+        escapingLinkPath: `${escapingDirectory}/${escapingStem}`,
+        outsideName: String(outsideStem),
+        text: lines.map((line) => line + CRLF).join(""),
+        canonicalText: lines.map((line) => line + LF).join(""),
+        directory: String(directory),
+        trackedName: String(tracked),
+        untrackedName: String(untracked),
+        ignoredName: String(ignored),
+      };
+    });
+}
+
 /** An operand spelled from printable segments around one control byte, resolving to no product file. */
 export interface ControlByteOperandScenario {
   readonly operand: string;
@@ -224,6 +273,7 @@ export const VERIFICATION_INPUT_TEST_GENERATOR = {
   textFileScenario: arbitraryTextFileScenario,
   byteOrderMarkScenario: arbitraryByteOrderMarkScenario,
   rejectionScenario: arbitraryRejectionScenario,
+  inspectionBoundaryScenario: arbitraryInspectionBoundaryScenario,
   nestedProductRelativePath: arbitraryNestedProductRelativePath,
   leadingDotsProductRelativePath: arbitraryLeadingDotsProductRelativePath,
   productRelativePath: arbitraryProductRelativePath,

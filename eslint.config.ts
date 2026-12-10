@@ -63,6 +63,7 @@ const LEVEL_1_IN_MEMORY_NODES = [
   "spx/13-cli.enabler/21-spawn-fixture-harness.enabler",
   "spx/15-agent-run-journal.enabler",
   "spx/34-verification.enabler/21-verification-context.enabler",
+  "spx/34-verification.enabler/21-verification-input.enabler",
   "spx/34-verification.enabler/32-verify.enabler",
   "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler",
   "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler",

@@ -37,7 +37,7 @@ CAN name a verification input by its content, confirm the content a run starts o
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-file-system:
+- [agrees-with-real-file-system](tests/verification-input.scenario.l2.test.ts):
   - Given a product file with CRLF line endings, a symbolic link to it and a symbolic link to a file outside the product, once in memory and once in a temporary directory
   - When each of the three is inspected
   - Then both map the file and its link to one path and the same digests, and both reject the link that leaves the product
