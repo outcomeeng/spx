@@ -20,6 +20,7 @@ export const CONFIG_EFFECT_SENTINEL_PROBE_EFFECTS = [
 ] as const;
 
 export type ConfigEffectSentinelObservation = {
+  readonly changedEnvironmentKeys: readonly string[];
   readonly handlerAttemptedEffects: readonly string[];
   readonly handlerErrors: readonly string[];
   readonly probeAttemptedEffects: readonly string[];

@@ -100,8 +100,13 @@ async function observeConfigHandlerEffects(): Promise<ConfigEffectSentinelObserv
   installEffectTraps();
   try {
     const probeAttemptedEffects = await observeCaughtAttempts();
-    const { handlerErrors } = await observeHandlerEnvironment();
-    return { handlerAttemptedEffects: [...attemptedEffects], handlerErrors, probeAttemptedEffects };
+    const { changedEnvironmentKeys, handlerErrors } = await observeHandlerEnvironment();
+    return {
+      changedEnvironmentKeys,
+      handlerAttemptedEffects: [...attemptedEffects],
+      handlerErrors,
+      probeAttemptedEffects,
+    };
   } finally {
     restoreEffectTraps();
   }

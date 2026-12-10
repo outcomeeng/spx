@@ -5,7 +5,6 @@ import { type CliIo, createCliInvocation } from "@/interfaces/cli/product-contex
 import { GIT_SHOW_TOPLEVEL_ARGS } from "@/lib/git/root";
 import type { TerminalText } from "@/lib/terminal-text/terminal-text";
 import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generators/config/descriptors";
-import { createInMemoryFileTree } from "@testing/harnesses/test-environment/in-memory-file-tree";
 import {
   createRecordingGitRunner,
   type GitRepositoryState,
@@ -50,7 +49,7 @@ function outsideWorktreeState(): GitRepositoryState {
   };
 }
 
-/** A worktree root and a subdirectory two levels below it, held in an in-memory file tree. */
+/** A worktree root and a subdirectory two levels below it. */
 export function generatedWorktree(): { readonly root: string; readonly subdirectory: string } {
   const root = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
   const subdirectory = join(
@@ -58,7 +57,6 @@ export function generatedWorktree(): { readonly root: string; readonly subdirect
     sampleConfigTestValue(CONFIG_TEST_GENERATOR.key()),
     sampleConfigTestValue(CONFIG_TEST_GENERATOR.key()),
   );
-  createInMemoryFileTree().writeDirectory(subdirectory);
   return { root, subdirectory };
 }
 

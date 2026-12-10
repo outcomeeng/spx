@@ -29,11 +29,13 @@ describe("Scenario L2: product root resolution against real git", () => {
 });
 
 describe("Scenario L2: config handlers against the real file system and subprocesses", () => {
-  it("attempts no file write and starts no subprocess in any handler", async () => {
-    const { handlerAttemptedEffects, handlerErrors, probeAttemptedEffects } = await observeHandlerEffects();
+  it("attempts no file write, starts no subprocess and leaves process.env unchanged in every handler", async () => {
+    const { changedEnvironmentKeys, handlerAttemptedEffects, handlerErrors, probeAttemptedEffects } =
+      await observeHandlerEffects();
 
     expect(probeAttemptedEffects).toEqual(CONFIG_EFFECT_SENTINEL_PROBE_EFFECTS);
     expect(handlerAttemptedEffects).toEqual([]);
+    expect(changedEnvironmentKeys).toEqual([]);
     expect(handlerErrors).toEqual([]);
   });
 });

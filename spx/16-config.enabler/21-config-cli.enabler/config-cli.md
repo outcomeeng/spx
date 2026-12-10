@@ -60,7 +60,7 @@ CAN inspect the resolved configuration, verify that the product `spx.config.*` f
 
 - [no-forbidden-process-calls](tests/invariants.compliance.l1.test.ts): NEVER: invoking `show`, `validate`, or `defaults` calls `process.exit`, `process.chdir`, or writes to `process.stdout`/`process.stderr` — process-effect observation via runtime sentinel trapping confirms no forbidden call occurs
 - [stdout-reserved](tests/invariants.compliance.l1.test.ts): ALWAYS: command output to stdout is reserved for the resolved Config (or validation success line); errors and diagnostics route to stderr
-- [handlers-return-results](tests/invariants.compliance.l1.test.ts): NEVER: handlers write to the filesystem, spawn subprocesses, mutate `process.env`, or call `process.exit` — handlers return a `CliResult` and the registration layer owns process effects
+- [handlers-return-results](tests/root-resolution.scenario.l2.test.ts): NEVER: handlers write to the filesystem, spawn subprocesses, mutate `process.env`, or call `process.exit` — handlers return a `CliResult` and the registration layer owns process effects
 - [no-alternate-config](tests/invariants.compliance.l1.test.ts): NEVER: config subcommands accept an alternate config path or overlay option — their registered options are limited to the source-owned presentation flags, so resolution always uses the effective product directory
 
 ### Audit: composition
