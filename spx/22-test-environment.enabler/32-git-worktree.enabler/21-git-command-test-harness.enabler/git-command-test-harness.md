@@ -31,6 +31,9 @@ The git command constants and the argument comparison map to the values real-git
 | equal-args              | `gitArgsEqual` over two equal argument lists       | `true`                  |
 | different-args          | `gitArgsEqual` over two argument lists that differ | `false`                 |
 
-## Test.Compliance: git subprocess environment
+## Test.Scenario: git subprocess environment
 
-- [explicit-environment](tests/git-command-test-harness.compliance.l1.test.ts): ALWAYS: `runGit` and `readGit` invoke git subprocesses with an explicitly built environment, so a `GIT_DIR` or `GIT_WORK_TREE` value in the environment they are given does not reach the subprocess
+- explicit-environment:
+  - Given an environment whose `GIT_DIR` and `GIT_WORK_TREE` name another repository
+  - When `runGit` and `readGit` each run a git command in a repository with that environment
+  - Then each command acts on the repository it runs in

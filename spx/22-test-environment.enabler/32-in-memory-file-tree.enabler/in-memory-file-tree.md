@@ -10,7 +10,7 @@ CAN build and read that state in memory without touching the file system
 
 ## Test.Property: file tree
 
-- [write-read-round-trip](tests/in-memory-file-tree.property.l1.test.ts): For every generated set of files and directories written to the in-memory file tree, each read returns the content last written at its path, each listing returns exactly the entries written directly below its directory, and a read of a path never written fails as a read of a missing path on the file system fails.
+- [write-read-round-trip](tests/in-memory-file-tree.property.l1.test.ts): For every generated set of files and directories written to the in-memory file tree, each read returns the content last written at its path, each listing returns exactly the entries written directly below its directory, a read of a path never written fails as a read of a missing path on the file system fails, and after a file's removal a read of its path fails the same way and no listing names it.
 
 ## Test.Scenario: real boundary
 

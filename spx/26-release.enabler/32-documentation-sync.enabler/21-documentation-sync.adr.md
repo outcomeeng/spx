@@ -37,4 +37,7 @@ The document set is release policy, so its descriptor lives with the release dom
 - ALWAYS: release-version identity enters structural validation through the shared typed `ReleaseData` contract rather than document-shape heuristics or a test-owned version grammar ([audit])
 - ALWAYS: the producer and faithfulness auditor use distinct injected interfaces and distinct Claude Agent SDK queries; the producing query returns no verdict and the audit query receives no tools ([audit])
 - NEVER: direct filesystem access, config-file parsing, process access, or model access occurs inside the documentation-sync domain composition ([audit])
-- NEVER: `vi.mock()`, `jest.mock()`, filesystem mocking, or framework-level module replacement substitutes for agent, configuration, filesystem, audit, staging, or promotion dependencies ([audit])
+
+### Audit: test boundaries
+
+- no-module-substitution: NEVER: `vi.mock()`, `jest.mock()`, or any mechanism that replaces a module substitutes for the agent, configuration, filesystem, audit, staging, or promotion dependencies — each is injected, with an in-memory implementation at level 1 and real temp fixtures at level 2, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)

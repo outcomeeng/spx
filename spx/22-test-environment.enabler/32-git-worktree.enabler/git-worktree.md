@@ -59,22 +59,27 @@ CAN run against a real worktree without hand-rolled `git init` scaffolding, leak
   - When the callback passed to `withProcessEnv` sets both keys and rejects
   - Then the first key holds its prior value, the second key has no entry, and the caller receives the rejection unchanged
 
-### Test.Mapping: [ignore-sources](tests/ignore-sources.mapping.l1.test.ts)
+### Test.Scenario: ignore sources
 
-Each git ignore source, configured through its harness helper with a generated pattern, maps to an untracked path matching that pattern that `git ls-files --cached --others --exclude-standard --full-name` against `productDir` omits.
+- ignore-sources:
+  - Given one untracked path for each ignore source, the source configured through its helper with a pattern that matches that path: `writeGitignore` at the top level, `writeGitignore` in a nested directory, `writeInfoExclude` and `configureGlobalExcludes`
+  - When `git ls-files --cached --others --exclude-standard --full-name` runs against `productDir`
+  - Then its output omits all four paths
 
-| Case                | Helper                               | Ignored path        | Listed |
-| ------------------- | ------------------------------------ | ------------------- | ------ |
-| top-level-gitignore | `writeGitignore(".", pattern)`       | `pattern`           | no     |
-| nested-gitignore    | `writeGitignore(directory, pattern)` | `directory/pattern` | no     |
-| info-exclude        | `writeInfoExclude(pattern)`          | `pattern`           | no     |
-| global-excludes     | `configureGlobalExcludes(pattern)`   | `pattern`           | no     |
+### Test.Scenario: isolation
 
-### Test.Compliance: isolation
-
-- [temp-under-tmpdir](tests/safety.compliance.l1.test.ts): ALWAYS: every temp directory the harness creates lies under `os.tmpdir()`, and its removal refuses a path outside `os.tmpdir()`, removing nothing
-- [git-env-stripped](tests/safety.compliance.l1.test.ts): ALWAYS: every `GIT_*` variable the caller's `process.env` holds, except `GIT_CEILING_DIRECTORIES`, is absent from `process.env` for the callback's duration, so git invoked inside the callback, by the harness or by consumer code that inherits `process.env`, resolves `productDir` and never a repository a caller's `GIT_DIR` names
-- [git-env-restored](tests/safety.compliance.l1.test.ts): ALWAYS: after the callback returns or throws, every `GIT_*` variable the caller's `process.env` held holds its prior value again, and every `GIT_*` variable absent before is absent again
+- temp-under-tmpdir:
+  - Given an environment the harness created and a directory outside `os.tmpdir()`
+  - When the harness is asked to remove each
+  - Then the environment lay under `os.tmpdir()` and is gone, and the outside directory is refused and stays as it was
+- git-env-stripped:
+  - Given a caller's `process.env` that holds `GIT_DIR`, `GIT_WORK_TREE` and one other `GIT_*` variable, each naming another repository
+  - When the callback runs git through the harness and through code that inherits `process.env`
+  - Then `process.env` holds none of the three, and both git runs resolve `productDir`
+- git-env-restored:
+  - Given a caller's `process.env` that holds one `GIT_*` variable and lacks another, which the callback sets
+  - When the callback returns in one run and throws in another
+  - Then after each run the first variable holds its prior value and the second is absent
 
 ### Audit: harness design
 

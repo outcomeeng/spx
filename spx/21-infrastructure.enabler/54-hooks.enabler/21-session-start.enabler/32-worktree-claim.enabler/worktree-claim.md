@@ -20,3 +20,7 @@ to claim it
   - Given a `session-start` payload and env-file path with enough session identity and worktree information to claim the worktree, once with an in-memory claim store and scripted git answers and once in a temporary git worktree
   - When the event runs over each
   - Then each holds one occupancy claim for the session, and each env file exports the absolute path of its claim
+
+### Audit: test infrastructure
+
+- claim-store-harness: ALWAYS: `testing/harnesses/hooks/` owns the in-memory claim store this Node's level-1 tests inject, which implements every operation of the occupancy store's file-system interface, symbolic links included; a test of this Node that builds its own claim store fails

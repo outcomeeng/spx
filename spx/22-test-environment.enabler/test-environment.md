@@ -37,14 +37,26 @@ CAN construct real filesystem fixtures without hand-written directory trees, man
 
 ## Test.Property: environment invariants
 
-- [always-removed](tests/lifecycle.property.l1.test.ts): temp directories the environment creates are always removed: whether the callback returns or throws, and however many times it suspends, the directory is gone once the environment completes
-- [independent-environments](tests/isolation.property.l1.test.ts): concurrent environments are independent: two callbacks running in parallel receive distinct temp directories, and the writes of one do not appear in the other
 - [generators-valid](tests/generators.property.l1.test.ts): generator output is valid by construction: every path or tree the environment's generators produce parses cleanly through the corresponding spec-tree read operation
-- [generated-trees-materialize](tests/env-generators.property.l1.test.ts): every generated node and tree materializes inside a callback into a temp product state the spec-tree read operation recognizes, resolving each node's spec file to the directory that holds it
 
-## Test.Compliance: temp root
+## Test.Scenario: environment invariants
 
-- [removal-under-temp-root](tests/safety.compliance.l1.test.ts): ALWAYS: temp directories live under the OS temp directory (`os.tmpdir()`), and their removal is constrained to that root, so no path outside the OS temp root is ever deleted
+- always-removed:
+  - Given three callbacks, of which one returns at once, one throws at once and one suspends several times before it returns
+  - When each runs in its own environment and that environment completes
+  - Then none of the three temp directories exists any more
+- independent-environments:
+  - Given two callbacks that run in parallel, each writing a file of its own name
+  - When both have written
+  - Then each has a temp directory of its own, and neither directory holds the other's file
+- generated-trees-materialize:
+  - Given one generated tree that holds a node of every kind the generators draw
+  - When it is materialized inside a callback
+  - Then the spec-tree read operation recognizes every node and resolves each node's spec file to the directory that holds it
+- removal-under-temp-root:
+  - Given a directory outside `os.tmpdir()` and an environment the primitive created
+  - When the primitive is asked to remove each
+  - Then it refuses the outside directory, which stays as it was, and removes the environment, whose path lay under `os.tmpdir()`
 
 ## Test.Compliance: level 1
 
