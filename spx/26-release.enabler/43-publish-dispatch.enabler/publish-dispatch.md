@@ -32,4 +32,4 @@ CAN reach its registry with verified provenance, its release notes, and its upda
 
 ### Test.Compliance: real boundary
 
-- agrees-with-real-repository: ALWAYS: over a temporary git repository whose changelog at the release tag differs from the checkout's, `spx release publish` gives the hosted release the tagged changelog's section, as it does over scripted git answers for that repository
+- agrees-with-real-repository: ALWAYS: over a temporary git repository whose changelog at the release tag differs from the checkout's, the release artifacts read for publication hold the tagged changelog's section, as they do over scripted git answers for that repository
