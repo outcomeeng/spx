@@ -41,3 +41,14 @@ CAN continue the right Codex, Claude Code, or Pi conversation through `spx agent
 - ALWAYS: Codex candidates are read from `CODEX_HOME` plus `sessions` when set or `~/.codex/sessions` otherwise; Claude Code candidates are read from `CLAUDE_CONFIG_DIR` plus `projects` when set or `~/.claude/projects` otherwise; Pi candidates are read from `PI_CODING_AGENT_SESSION_DIR` when set, otherwise from `PI_CODING_AGENT_DIR` plus `sessions` or `~/.pi/agent/sessions` ([test](tests/pi-resume.compliance.l1.test.ts))
 - NEVER: branch-scoped discovery enumerates a session store for an agent whose transcript metadata carries no branch identity ([test](tests/pi-resume.compliance.l1.test.ts))
 - ALWAYS: when default interactive resume mode runs without stdout or stdin attached to a TTY, `spx agent resume` writes a diagnostic to stderr naming that an interactive terminal is required, writes nothing to stdout, and exits non-zero per [spx/13-cli.enabler/21-terminal-ui.adr.md](spx/13-cli.enabler/21-terminal-ui.adr.md) ([test](tests/resume-cli.compliance.l1.test.ts))
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-file-system:
+  - Given one Codex, one Claude Code, and one Pi transcript recorded inside a worktree and one of each recorded outside it, once in memory with scripted git answers and once in temporary agent homes beside a temporary git worktree
+  - When `spx agent resume --list` runs from a subdirectory of that worktree over each
+  - Then both list exactly the three sessions recorded inside the worktree
+
+### Audit: test infrastructure
+
+- transcript-store: ALWAYS: `testing/harnesses/agent/` owns the in-memory transcript store this Node's level-1 tests inject, which serves directory listings, modification times, transcript heads, tails, and whole texts; a test of this Node that builds its own fails

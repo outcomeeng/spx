@@ -18,3 +18,10 @@ CAN absorb the existing violations into configured allowlist entries without rem
 - ALWAYS: `--allowlist-existing` preserves the detected `spx.config.*` file format and reads/writes config content through `src/config/` format APIs ([test](tests/allowlist-existing.compliance.l1.test.ts))
 - ALWAYS: `--allowlist-existing` is idempotent — running it twice in succession against unchanged source yields the same `include` set ([test](tests/allowlist-existing.compliance.l1.test.ts))
 - NEVER: `--allowlist-existing` removes or reorders existing `include` entries — it only appends new values, deduplicating against the existing set ([test](tests/allowlist-existing.compliance.l1.test.ts))
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-file-system:
+  - Given a product with one reused literal and a config file that holds one other section, once in memory with scripted git answers and once in a temporary git repository
+  - When `spx validation literal --allowlist-existing` runs over each
+  - Then both config files hold that section unchanged and the literal as the one entry of `validation.literal.values.include`

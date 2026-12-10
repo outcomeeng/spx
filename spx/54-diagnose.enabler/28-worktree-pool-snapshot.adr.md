@@ -36,4 +36,7 @@ The snapshot is command-layer orchestration, not domain classification. Domain c
 - ALWAYS: the snapshot gatherer composes `mainCheckoutPath` and default-branch resolution from `spx/18-state.enabler/32-worktree-topology.enabler` rather than deriving canonical identity or the default branch inside diagnose ([audit])
 - ALWAYS: worktree-touching domain check modules remain pure over readings or snapshot-derived data and perform no process, git, or filesystem I/O ([audit])
 - NEVER: canonical-checkout health changes the state topology API's branch-independent main-checkout designation; diagnose observes branch standing only after designation ([audit])
-- NEVER: tests replace git, occupancy, session, or process dependencies with module interception; they use injected implementations, generated raw inputs, and real temp fixtures ([audit])
+
+### Audit: test boundaries
+
+- no-module-interception: NEVER: tests replace git, occupancy, session, or process dependencies with module interception; they use injected implementations and generated raw inputs, in memory at level 1 and over real temp fixtures in a Node's one level-2 test, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)

@@ -50,3 +50,10 @@ CAN find agent-native sessions by handoff pickup markers, literal transcript con
 - ALWAYS: branch-associated search returns only top-level sessions associated with the requested branch through transcript branch metadata recorded in any transcript record where the agent adapter declares a record reader and in the opening record where it declares none, same-product worktree checkout roots, accepted top-level transcript command evidence, or Codex subagent transcript branch evidence attributed to the parent top-level session ([test](tests/search.compliance.l1.test.ts))
 - NEVER: branch existence alone returns a session for `spx agent search --branch <name>` ([test](tests/search.compliance.l1.test.ts))
 - NEVER: agent subagent transcripts are returned as branch-associated search result rows, even when subagent transcript evidence associates the parent top-level session with the requested branch ([test](tests/search.compliance.l1.test.ts))
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-file-system:
+  - Given two transcripts that carry one literal, one recorded inside the product and one outside it, once in memory with a scripted locator and scripted git answers and once in temporary agent homes that real ripgrep searches beside a temporary git repository
+  - When `spx agent search --contains <literal> --json` runs over each
+  - Then both return exactly the session recorded inside the product
