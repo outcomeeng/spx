@@ -28,7 +28,7 @@ CAN pass a stable, digest-addressed verification input to a verifier and reconst
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-repository:
+- [agrees-with-real-repository](tests/verification-context.scenario.l2.test.ts):
   - Given a changeset subject with base and head refs and a predicate, once in memory with scripted git answers and once in a temporary git repository
   - When `spx verification-context create` runs twice over each
   - Then each reports the same path and digest both times, and both documents hold the same subject, predicate, and reconstruction fields
