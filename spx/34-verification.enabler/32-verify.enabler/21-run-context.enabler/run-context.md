@@ -62,6 +62,7 @@ CAN operate on one scoped verification run with a stable subject, recorded input
 
 - [payload-directory-created](tests/verify-payload-directory.compliance.l1.test.ts): ALWAYS: `start` of a run, whichever party drives it, creates the run's payload directory `.spx/branch/<branch-slug>/<verification-type>/payloads/run-<run-token>/` under the branch key its journal opened in after that journal exists, and reports it as `payloadDirectory`
 - [payload-sweep-at-start](tests/verify-payload-directory.compliance.l1.test.ts): ALWAYS: before `start` creates its run's payload directory, it removes the payload directory of every run whose journal carries a terminal-completion event or a seal, and keeps every other payload directory
+- [payload-sweep-no-git](tests/verify-payload-sweep.compliance.l1.test.ts): NEVER: the sweep at `start` runs a git command, so `start` runs the same git commands whatever payload directories and branch scopes the repository-shared store holds
 
 ### Audit: payload directory
 

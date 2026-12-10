@@ -26,16 +26,6 @@ Both entry points share the pattern through `isVerifyChangeIdentity`: `start` ch
 
 **Settlement condition:** `start` proceeds past a failed sweep and reports each directory it could not remove, while the record states that behavior.
 
-## The payload sweep reads every branch scope for each candidate `src/commands/verify/cli.ts` `sweepClosedRunPayloadDirectories` `O(n^2) traversals where O(n) suffices`
-
-**Source:** the CI review of PR 748 at head `ea2644083d497239291ed9d247aa2081f340bd05`, category performance, label DEBT, accepted by the SPX Maintainer's ruling.
-
-For each candidate payload directory, `sweepClosedRunPayloadDirectories` calls `isPayloadRunClosed`, which loops over every branch scope and reads that scope's run journal until one carries a terminal-completion event or a seal. A payload directory sits under the branch scope its run's journal opened in, yet the lookup does not try that scope first. A run that never seals keeps its payload directory, so every later `start` reads its journal again.
-
-**Impact:** each `start` costs one journal read per candidate per branch scope. Both counts grow as runs that never seal accumulate. No repository has measured the cost.
-
-**Settlement condition:** each candidate resolves against its own branch scope first, or the sweep indexes the run journals once, as the Audit row `payload-directory-sweep` of [`spx/34-verification.enabler/32-verify.enabler/17-run-payload-directory.adr.md`](spx/34-verification.enabler/32-verify.enabler/17-run-payload-directory.adr.md) already permits.
-
 ## The payload-directory sweep test exceeds its time limit under full-suite load `tests/verify-payload-directory.compliance.l1.test.ts`
 
 **Source:** the full-suite run `2026-11-22_13-27-58-043-2ffd5dfa6013` of `tsx src/cli.ts verification test run` at `3f7e97844888c1e46a6dea3832959ed87a4870c0`, on 2026-11-22.
