@@ -10,7 +10,7 @@ import { withTempDir } from "@testing/harnesses/with-temp-dir";
 
 describe("Scenario L2: testing config against the real file system", () => {
   it("yields the same typed testing config from the in-memory file tree and from a real spx.config.toml", async () => {
-    const { config } = sampleConfigTestValue(CONFIG_TEST_GENERATOR.testingConfig());
+    const { config } = sampleConfigTestValue(CONFIG_TEST_GENERATOR.discriminatingTestingConfig());
     const descriptors = [testingConfigDescriptor];
 
     const productDir = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
