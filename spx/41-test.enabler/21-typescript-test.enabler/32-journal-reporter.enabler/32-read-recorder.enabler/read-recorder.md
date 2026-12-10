@@ -22,7 +22,7 @@ CAN append a test module's scope carrying every file the module opened, without 
 
 ### Test.Compliance: injected read functions
 
-- only-effect-metadata: NEVER: over an injected table of read functions and an injected module-metadata object, the recorder calls a function outside the table or changes anything but its own entry of the metadata
+- only-effect-metadata: NEVER: over an injected table of functions, path resolver and module-metadata object, the recorder writes a file, journal event or output, alters a value a read returns, or, once restored, leaves anything changed but its own entry of the metadata
 - restores-every-function: ALWAYS: restoring the recorder returns every function of the injected table to its original value
 
 ### Test.Scenario: real module
