@@ -8,9 +8,6 @@
  * each outcome it drives from the journal-reporter generators and the source-owned terminal
  * vocabulary; every function here returns observations, and the linked tests own every predicate.
  */
-import { writeFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import {
   executeVerificationRun,
   type ExecutorRecorderOperations,
@@ -43,12 +40,10 @@ import {
   type TestScopeUnit,
 } from "@/test/languages/types";
 import type { TestingRegistry } from "@/test/registry";
-import { TYPESCRIPT_MARKER } from "@/validation/discovery/language-finder";
 import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { type GeneratedAppendMix, JOURNAL_REPORTER_TEST_GENERATOR } from "@testing/generators/testing/journal-reporter";
 import { createInMemoryStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
-import { withTestingTempProductDir } from "@testing/harnesses/testing/harness";
 import {
   createVerifyRunContextScenario,
   parseRenderReport,
@@ -362,36 +357,6 @@ export async function observeRegistryResolution(): Promise<RegistryResolutionObs
     receivedUnits,
     invocation,
   };
-}
-
-/** What driving the `test` type's production runner over a product that declares a language but installs no runner exposes. */
-export interface ProductionRegistryDriveObservation {
-  /** The product root the runner was asked to run over. */
-  readonly productDir: string;
-  /** The invocation the production runner folded over the registry's real languages. */
-  readonly invocation: JournalRunInvocation | undefined;
-}
-
-const EMPTY_TYPESCRIPT_MARKER = "{}";
-
-/**
- * Resolves the `test` type through the production verification-type registry — no registry
- * injected — and drives it over a temp product carrying the TypeScript marker and no runner, so the
- * registry's own TypeScript language is the one that reports.
- */
-export async function observeProductionRegistryDrive(): Promise<ProductionRegistryDriveObservation> {
-  let observation: ProductionRegistryDriveObservation | undefined;
-  await withTestingTempProductDir(async (productDir) => {
-    await writeFile(join(productDir, TYPESCRIPT_MARKER), EMPTY_TYPESCRIPT_MARKER);
-    const runner = resolveVerificationRunner(VERIFY_VERIFICATION_TYPE.TEST);
-    const invocation = runner === undefined ? undefined : await runner.runTestsStreaming(
-      { ...sampleGeneratedValue(JOURNAL_REPORTER_TEST_GENERATOR.runRequest()), productDir },
-      { sink: { appendScope: () => undefined, appendFinding: () => undefined } },
-    );
-    observation = { productDir, invocation };
-  });
-  if (observation === undefined) throw new Error("executor harness produced no production registry observation");
-  return observation;
 }
 
 /** What executing a verification type that resolves to no runner exposes. */

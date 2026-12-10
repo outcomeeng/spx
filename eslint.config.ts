@@ -75,6 +75,7 @@ const LEVEL_1_IN_MEMORY_NODES = [
   "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler",
   "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler",
   "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler",
+  "spx/34-verification.enabler/43-execute.enabler",
 ] as const;
 
 const TEST_LINT_DEBT_NODE_MANIFEST_FILE = LINT_POLICY_MANIFESTS.TEST_LINT_DEBT_NODES.file;

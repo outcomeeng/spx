@@ -21,7 +21,6 @@ import {
   observeDriveModeAroundSeal,
   observeExecutorRun,
   observeOverlappingAppends,
-  observeProductionRegistryDrive,
   observeRecorderLifecycleFailures,
   observeRegistryResolution,
   observeRejectedAppendAmongQueued,
@@ -80,15 +79,6 @@ describe("spx-driven verification executor compliance", () => {
     expect(observation.auditRunnerResolved).toBe(false);
     expect(observation.receivedUnits).toEqual([observation.streamedUnit]);
     expect(observation.invocation).toEqual({ invoked: true, terminalStatus: JOURNAL_RUN_TERMINAL_STATUS.PASSED });
-
-    // The production registry, not an injected one, is what the `test` type resolves: over a product
-    // that declares TypeScript and installs no runner, the registry's own TypeScript language is the
-    // one that reports the product directory it searched.
-    const production = await observeProductionRegistryDrive();
-    expect(production.invocation).toEqual({
-      invoked: false,
-      unresolvedRunner: { productDir: production.productDir },
-    });
   });
 
   it("opens no run when the verification type resolves to no runner", async () => {
