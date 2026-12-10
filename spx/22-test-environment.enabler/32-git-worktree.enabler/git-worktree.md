@@ -72,14 +72,19 @@ CAN run against a real worktree without hand-rolled `git init` scaffolding, leak
   - Given an environment the harness created and a directory outside `os.tmpdir()`
   - When the harness is asked to remove each
   - Then the environment lay under `os.tmpdir()` and is gone, and the outside directory is refused and stays as it was
-- git-env-stripped:
+- stripped-env-reaches-git:
   - Given a caller's `process.env` that holds `GIT_DIR`, `GIT_WORK_TREE` and one other `GIT_*` variable, each naming another repository
   - When the callback runs git through the harness and through code that inherits `process.env`
   - Then `process.env` holds none of the three, and both git runs resolve `productDir`
-- git-env-restored:
+- env-restored-after-callback:
   - Given a caller's `process.env` that holds one `GIT_*` variable and lacks another, which the callback sets
   - When the callback returns in one run and throws in another
   - Then after each run the first variable holds its prior value and the second is absent
+
+### Test.Compliance: isolation
+
+- [git-env-stripped](tests/safety.compliance.l1.test.ts): ALWAYS: every `GIT_*` variable the caller's `process.env` holds, except `GIT_CEILING_DIRECTORIES`, is absent from `process.env` for the callback's duration, so git invoked inside the callback, by the harness or by consumer code that inherits `process.env`, resolves `productDir` and never a repository a caller's `GIT_DIR` names
+- [git-env-restored](tests/safety.compliance.l1.test.ts): ALWAYS: after the callback returns or throws, every `GIT_*` variable the caller's `process.env` held holds its prior value again, and every `GIT_*` variable absent before is absent again
 
 ### Audit: harness design
 
