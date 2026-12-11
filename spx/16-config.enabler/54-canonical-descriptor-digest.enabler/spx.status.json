@@ -5,7 +5,7 @@
     "test": {
       "tests/canonical-json.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/54-canonical-descriptor-digest.enabler/canonical-descriptor-digest.md",
@@ -79,7 +79,7 @@
       },
       "tests/descriptor-digest.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/54-canonical-descriptor-digest.enabler/canonical-descriptor-digest.md",
@@ -169,7 +169,7 @@
       },
       "no-unrelated-input": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "spx/16-config.enabler/54-canonical-descriptor-digest.enabler/canonical-descriptor-digest.md",
           "src/commands/test/run-command.ts",
@@ -179,11 +179,11 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_02-30-59-086-97ce165bab4a"
+        "run": "2026-12-11_09-42-24-026-dfb2058b6753"
       },
       "resolved-sections-digested": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "spx/16-config.enabler/54-canonical-descriptor-digest.enabler/canonical-descriptor-digest.md",
           "src/commands/test/run-command.ts",
@@ -193,7 +193,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_02-30-59-086-97ce165bab4a"
+        "run": "2026-12-11_09-42-24-026-dfb2058b6753"
       },
       "stable-functions-exported": {
         "verdict": "passed",

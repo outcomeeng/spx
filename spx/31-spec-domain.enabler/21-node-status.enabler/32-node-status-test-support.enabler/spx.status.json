@@ -5,8 +5,9 @@
     "test": {
       "tests/node-status-test-support.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
+          "package.json",
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/node-status-test-support.md",
           "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/tests/node-status-test-support.property.l1.test.ts",
@@ -127,6 +128,7 @@
           "src/validation/literal/config.ts",
           "testing/fixtures/node-status/payloads.ts",
           "testing/generators/config/config.ts",
+          "testing/generators/config/descriptors.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/methodology/tree.ts",
           "testing/generators/node-status/node-status.ts",
@@ -135,6 +137,10 @@
           "testing/generators/spec-tree/kind-grammar.ts",
           "testing/generators/spec-tree/naming-schema-version.ts",
           "testing/generators/spec-tree/spec-tree.ts",
+          "testing/generators/state-store/state-store.ts",
+          "testing/generators/testing/dispatch.ts",
+          "testing/generators/testing/runner-paths.ts",
+          "testing/generators/testing/typescript-runner.ts",
           "testing/harnesses/file-tree-walk.ts",
           "testing/harnesses/node-status/in-memory-repository.ts",
           "testing/harnesses/node-status/node-status.ts",

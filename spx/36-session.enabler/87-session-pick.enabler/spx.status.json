@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/launch-agent.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
@@ -30,7 +30,7 @@
       },
       "tests/picker-cli.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
@@ -74,7 +74,7 @@
       },
       "tests/picker-model.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
@@ -93,7 +93,7 @@
       },
       "tests/picker-model.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
@@ -115,7 +115,7 @@
       },
       "tests/picker-render.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
@@ -139,7 +139,7 @@
       },
       "tests/picker-render.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
@@ -163,7 +163,7 @@
       },
       "tests/run-picker.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
@@ -188,7 +188,34 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "read": [
+          "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
+          "spx/36-session.enabler/87-session-pick.enabler/tests/launch-agent.scenario.l1.test.ts",
+          "spx/36-session.enabler/87-session-pick.enabler/tests/picker-cli.compliance.l2.test.ts",
+          "spx/36-session.enabler/87-session-pick.enabler/tests/picker-model.mapping.l1.test.ts",
+          "spx/36-session.enabler/87-session-pick.enabler/tests/picker-model.property.l1.test.ts",
+          "spx/36-session.enabler/87-session-pick.enabler/tests/picker-render.property.l1.test.ts",
+          "spx/36-session.enabler/87-session-pick.enabler/tests/picker-render.scenario.l1.test.ts",
+          "spx/36-session.enabler/87-session-pick.enabler/tests/run-picker.scenario.l1.test.ts",
+          "src/domains/session/display-width.ts",
+          "src/domains/session/pick-model.ts",
+          "src/domains/session/types.ts",
+          "src/interfaces/cli/session/definition.ts",
+          "src/interfaces/cli/session/pick/SessionPicker.tsx",
+          "src/interfaces/cli/session/pick/launch-agent.ts",
+          "src/interfaces/cli/session/pick/run-picker.tsx",
+          "testing/generators/session/session.ts",
+          "testing/harnesses/session/launch-runner.ts",
+          "testing/harnesses/session/picker.ts",
+          "testing/harnesses/session/temp-harness.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_10-16-03-579-fc8118b8ebd2"
       }
     }
   }

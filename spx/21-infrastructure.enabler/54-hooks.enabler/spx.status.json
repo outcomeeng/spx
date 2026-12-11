@@ -5,7 +5,7 @@
     "test": {
       "tests/hook-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/54-hooks.enabler/hooks.md",
@@ -65,12 +65,16 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "spx/21-infrastructure.enabler/54-hooks.enabler/hooks.md",
           "spx/21-infrastructure.enabler/54-hooks.enabler/tests/hook-cli.scenario.l1.test.ts",
+          "src/config/types.ts",
+          "src/interfaces/hooks/cli-runner.ts",
+          "src/interfaces/hooks/registry.ts",
           "testing/generators/worktree/worktree.ts",
           "testing/harnesses/hooks/in-memory-claim-store.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/worktree/harness.ts",
           "testing/harnesses/worktree/process-table.ts"
         ],
@@ -78,7 +82,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_05-05-08-378-ef68f058077b"
+        "run": "2026-12-11_09-57-10-878-7ecfc9d0a377"
       }
     }
   }

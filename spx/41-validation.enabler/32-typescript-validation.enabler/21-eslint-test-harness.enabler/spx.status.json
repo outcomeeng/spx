@@ -5,7 +5,7 @@
     "test": {
       "tests/eslint-test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -19,9 +19,7 @@
           "eslint-rules/no-process-cwd-for-product-roots.ts",
           "eslint-rules/no-registry-position-access.ts",
           "eslint-rules/no-spec-references.ts",
-          "eslint-rules/no-task-marker-comments.ts",
           "eslint-rules/no-test-owned-domain-constants.ts",
-          "eslint-rules/offline-mirror.ts",
           "eslint-rules/restricted-syntax.ts",
           "eslint-rules/test-literal-context.ts",
           "pnpm-lock.yaml",
@@ -65,7 +63,6 @@
           "src/lib/file-inclusion/adapters/vitest.ts",
           "src/lib/file-inclusion/config.ts",
           "src/lib/file-inclusion/ignore-source.ts",
-          "src/lib/file-inclusion/index.ts",
           "src/lib/file-inclusion/layer-sequence.ts",
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
@@ -143,7 +140,6 @@
           "src/validation/discovery/index.ts",
           "src/validation/discovery/language-finder.ts",
           "src/validation/discovery/tool-finder.ts",
-          "src/validation/eslint-config-exclusions.ts",
           "src/validation/languages/formatting.ts",
           "src/validation/languages/markdown.ts",
           "src/validation/languages/types.ts",
@@ -168,27 +164,17 @@
           "src/validation/steps/subprocess-output.ts",
           "src/validation/steps/typescript.ts",
           "src/validation/types.ts",
-          "testing/generators/config/config.ts",
           "testing/generators/literal/literal.ts",
           "testing/generators/literal/snippets.ts",
           "testing/generators/sample.ts",
-          "testing/generators/spec-tree/evidence-file-name.ts",
-          "testing/generators/spec-tree/kind-grammar.ts",
-          "testing/generators/spec-tree/naming-schema-version.ts",
-          "testing/generators/spec-tree/spec-tree.ts",
           "testing/generators/validation/ast-enforcement.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/spec-tree/spec-tree-env.ts",
-          "testing/harnesses/spec-tree/spec-tree.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/validation/eslint.ts",
-          "testing/harnesses/validation/rule-tester.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/validation/rule-tester.ts"
         ]
       },
       "tests/eslint-test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -202,9 +188,7 @@
           "eslint-rules/no-process-cwd-for-product-roots.ts",
           "eslint-rules/no-registry-position-access.ts",
           "eslint-rules/no-spec-references.ts",
-          "eslint-rules/no-task-marker-comments.ts",
           "eslint-rules/no-test-owned-domain-constants.ts",
-          "eslint-rules/offline-mirror.ts",
           "eslint-rules/restricted-syntax.ts",
           "eslint-rules/test-literal-context.ts",
           "pnpm-lock.yaml",
@@ -248,7 +232,6 @@
           "src/lib/file-inclusion/adapters/vitest.ts",
           "src/lib/file-inclusion/config.ts",
           "src/lib/file-inclusion/ignore-source.ts",
-          "src/lib/file-inclusion/index.ts",
           "src/lib/file-inclusion/layer-sequence.ts",
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
@@ -326,7 +309,6 @@
           "src/validation/discovery/index.ts",
           "src/validation/discovery/language-finder.ts",
           "src/validation/discovery/tool-finder.ts",
-          "src/validation/eslint-config-exclusions.ts",
           "src/validation/languages/formatting.ts",
           "src/validation/languages/markdown.ts",
           "src/validation/languages/types.ts",
@@ -351,40 +333,32 @@
           "src/validation/steps/subprocess-output.ts",
           "src/validation/steps/typescript.ts",
           "src/validation/types.ts",
-          "testing/generators/config/config.ts",
           "testing/generators/literal/literal.ts",
           "testing/generators/literal/snippets.ts",
           "testing/generators/sample.ts",
-          "testing/generators/spec-tree/evidence-file-name.ts",
-          "testing/generators/spec-tree/kind-grammar.ts",
-          "testing/generators/spec-tree/naming-schema-version.ts",
-          "testing/generators/spec-tree/spec-tree.ts",
           "testing/generators/validation/ast-enforcement.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/spec-tree/spec-tree-env.ts",
-          "testing/harnesses/spec-tree/spec-tree.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/validation/eslint.ts",
-          "testing/harnesses/validation/rule-tester.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/validation/rule-tester.ts"
         ]
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "spx/41-validation.enabler/32-typescript-validation.enabler/21-eslint-test-harness.enabler/eslint-test-harness.md",
           "spx/41-validation.enabler/32-typescript-validation.enabler/21-eslint-test-harness.enabler/tests/eslint-test-harness.property.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/21-eslint-test-harness.enabler/tests/eslint-test-harness.scenario.l1.test.ts",
-          "testing/harnesses/validation/eslint.ts"
+          "testing/generators/validation/ast-enforcement.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/validation/eslint.ts",
+          "testing/harnesses/validation/rule-tester.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_04-23-51-034-69651ce7a4eb"
+        "run": "2026-12-11_11-04-53-535-7cd84d549e0c"
       }
     }
   }

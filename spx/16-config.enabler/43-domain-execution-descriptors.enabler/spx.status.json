@@ -5,7 +5,7 @@
     "test": {
       "tests/domain-execution-descriptors.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-domain-execution-descriptors.enabler/domain-execution-descriptors.md",
@@ -81,7 +81,7 @@
       },
       "tests/testing-descriptor.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-domain-execution-descriptors.enabler/domain-execution-descriptors.md",
@@ -156,7 +156,7 @@
       },
       "tests/testing-descriptor.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-domain-execution-descriptors.enabler/domain-execution-descriptors.md",
@@ -249,7 +249,7 @@
       },
       "no-raw-config-parsing": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "spx/16-config.enabler/43-domain-execution-descriptors.enabler/domain-execution-descriptors.md",
           "spx/16-config.enabler/43-domain-execution-descriptors.enabler/tests/domain-execution-descriptors.scenario.l2.test.ts",
@@ -271,7 +271,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_07-43-47-046-7c567b98aa2c"
+        "run": "2026-12-11_11-21-54-655-4fe0e4bcd8ec"
       },
       "shared-primitives-imported": {
         "verdict": "passed",

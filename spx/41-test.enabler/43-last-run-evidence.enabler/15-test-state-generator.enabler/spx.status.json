@@ -5,7 +5,7 @@
     "test": {
       "tests/test-state-generator.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/43-last-run-evidence.enabler/15-test-state-generator.enabler/test-state-generator.md",
@@ -22,6 +22,7 @@
           "src/config/primitives/path-filter.ts",
           "src/config/product-file.ts",
           "src/config/registry.ts",
+          "src/config/source-roots.ts",
           "src/domains/agent-environment/config.ts",
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
@@ -76,10 +77,17 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
+          "src/outcomeeng/spec-tree/graph/source/order.ts",
           "src/test/config.ts",
+          "src/test/languages/journal-reporter.ts",
+          "src/test/languages/python-pytest-contract.ts",
+          "src/test/languages/python.ts",
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
+          "src/test/languages/types.ts",
+          "src/test/languages/typescript.ts",
+          "src/test/registry.ts",
           "src/test/run-state.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
@@ -99,30 +107,35 @@
           "testing/generators/literal/snippets.ts",
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/testing/run-state.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/testing/harness.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
+          "testing/harnesses/testing/command-support.ts",
+          "testing/harnesses/testing/in-memory-product.ts"
         ]
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "spx/41-test.enabler/43-last-run-evidence.enabler/15-test-state-generator.enabler/test-state-generator.md",
           "spx/41-test.enabler/43-last-run-evidence.enabler/15-test-state-generator.enabler/tests/test-state-generator.property.l1.test.ts",
+          "src/lib/state-store/index.ts",
+          "src/test/run-state.ts",
           "testing/generators/testing/run-state.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/testing/harness.ts"
+          "testing/harnesses/testing/harness.ts",
+          "testing/harnesses/testing/in-memory-product.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_16-51-51-778-d6ef87e74635"
+        "run": "2026-12-11_10-52-13-806-a017c3b44de1"
       }
     }
   }

@@ -5,7 +5,7 @@
     "test": {
       "tests/journal-reporter.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -114,16 +114,15 @@
           "testing/generators/literal/snippets.ts",
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/testing/journal-reporter.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/testing/journal-reporter.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/testing/journal-reporter-memory.ts"
         ]
       },
       "tests/journal-reporter.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -232,16 +231,15 @@
           "testing/generators/literal/snippets.ts",
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/testing/journal-reporter.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/testing/journal-reporter.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/testing/journal-reporter-memory.ts"
         ]
       },
       "tests/journal-reporter.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -350,8 +348,10 @@
           "testing/generators/literal/snippets.ts",
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/testing/journal-reporter.ts",
           "testing/harnesses/temp-root.ts",
+          "testing/harnesses/testing/journal-reporter-memory.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
@@ -360,21 +360,25 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/tests/journal-reporter.compliance.l1.test.ts",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/tests/journal-reporter.mapping.l1.test.ts",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/tests/journal-reporter.scenario.l2.test.ts",
+          "src/test/languages/journal-reporter.ts",
+          "src/test/languages/read-recorder.ts",
+          "src/test/languages/types.ts",
           "testing/generators/testing/journal-reporter.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/testing/journal-reporter-memory.ts",
           "testing/harnesses/testing/journal-reporter.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_16-46-23-342-3cd017beab06"
+        "run": "2026-12-11_10-45-44-459-8c8f56a8a82c"
       }
     }
   }
