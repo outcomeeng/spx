@@ -42,6 +42,12 @@ function registeredParticipationPolicy(): ValidationStage["participation"] {
   return validationPipelineStages[0].participation;
 }
 
+class CapturedCliExit extends Error {
+  constructor(readonly exitCode: number) {
+    super(`CLI exited with ${exitCode}`);
+  }
+}
+
 async function runInMemoryValidationAll(stages: readonly ValidationStage[]): Promise<{ readonly stdout: string }> {
   let stdout = "";
   const domain = createValidationDomain({ validationStages: stages });
@@ -51,6 +57,9 @@ async function runInMemoryValidationAll(stages: readonly ValidationStage[]): Pro
       stdout += chunk;
     },
     writeStderr: () => {},
+    exit: (code: number) => {
+      throw new CapturedCliExit(code);
+    },
     processCwd: () => IN_MEMORY_REGISTRY_DIR,
   });
   program.exitOverride();
@@ -60,7 +69,7 @@ async function runInMemoryValidationAll(stages: readonly ValidationStage[]): Pro
       { from: SPX_COMMANDER_PARSE_SOURCE },
     );
   } catch (error) {
-    if (!(error instanceof CommanderError)) throw error;
+    if (!(error instanceof CommanderError) && !(error instanceof CapturedCliExit)) throw error;
   }
   return { stdout };
 }

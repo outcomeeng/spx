@@ -6,6 +6,7 @@ import { formatSummary } from "@/commands/validation/format";
 import { KNIP_VALIDATION_STEP_NAME, knipCommand } from "@/commands/validation/knip";
 import {
   formatTypeScriptAbsentSkipMessage,
+  formatValidationNoProblemsMessage,
   VALIDATION_COMMAND_OUTPUT,
   VALIDATION_EXIT_CODES,
   VALIDATION_STAGE_DISPLAY_NAMES,
@@ -394,7 +395,10 @@ async function runFullPipelineWithStreamingKnip(
       }
       : {
         ...stage,
-        run: async () => ({ exitCode: VALIDATION_EXIT_CODES.SUCCESS, output: "" }),
+        run: async () => ({
+          exitCode: VALIDATION_EXIT_CODES.SUCCESS,
+          output: formatValidationNoProblemsMessage(stage.name),
+        }),
       }
   );
   const result = await allCommand({

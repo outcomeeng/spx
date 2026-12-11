@@ -268,9 +268,11 @@ describe("resolved validation configuration", () => {
         },
       },
       async (env) => {
-        const resolved = await resolveConfig(env.productDir, [
-          validationConfigDescriptor,
-        ]);
+        const resolved = await resolveConfig(
+          env.productDir,
+          [validationConfigDescriptor],
+          env.files,
+        );
 
         expect(resolved.ok).toBe(true);
         if (resolved.ok) {
