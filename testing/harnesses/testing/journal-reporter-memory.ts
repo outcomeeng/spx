@@ -191,24 +191,33 @@ const CONTRACT_NODE_API_ENTRY_SEGMENTS = [
   `${VITEST_NODE_API_ENTRY}.js`,
 ] as const;
 
-function reportersOf(options: Parameters<VitestNodeApi["startVitest"]>[2]): readonly Reporter[] {
-  const declared = options?.reporters;
+function reportersOf(options: Parameters<VitestNodeApi["createVitest"]>[1]): readonly Reporter[] {
+  const declared = options.reporters;
   if (declared === undefined) return [];
   const entries = Array.isArray(declared) ? declared : [declared];
   return entries.filter((entry): entry is Reporter => typeof entry === "object" && !Array.isArray(entry));
 }
 
 function createContractVitestNodeApi(scenario: GeneratedRunScenario, reason: JournalRunTerminalStatus): VitestNodeApi {
+  const drive = async (options: Parameters<VitestNodeApi["createVitest"]>[1]): Promise<void> => {
+    for (const reporter of reportersOf(options)) {
+      const runRoot = options.root;
+      await driveReporterOverScenario(
+        reporter,
+        runRoot === undefined ? scenario : scenarioRootedAt(scenario, runRoot),
+        reason,
+      );
+    }
+  };
   return {
-    startVitest: async (_mode, _cliFilters, options) => {
-      for (const reporter of reportersOf(options)) {
-        const runRoot = options?.root;
-        await driveReporterOverScenario(
-          reporter,
-          runRoot === undefined ? scenario : scenarioRootedAt(scenario, runRoot),
-          reason,
-        );
-      }
+    createVitest: async (_mode, options) =>
+      ({
+        projects: [],
+        start: async () => drive(options),
+        close: () => Promise.resolve(),
+      }) as unknown as Vitest,
+    startVitest: async (_mode, _cliFilters, options = {}) => {
+      await drive(options);
       return { close: () => Promise.resolve() } as unknown as Vitest;
     },
   };
@@ -739,8 +748,19 @@ async function observeSuppliedVitestRun(
   const loader = createProductVitestNodeApiLoader(fs, async (specifier) => {
     if (specifier !== entryPath) throw new Error(`unexpected specifier: ${specifier}`);
     return {
-      startVitest: async (mode, cliFilters, options) => {
-        recordedStart = { mode, files: [...(cliFilters ?? [])], root: options?.root ?? "" };
+      createVitest: async (mode, options) =>
+        ({
+          projects: [],
+          start: async (cliFilters?: readonly string[]) => {
+            recordedStart = { mode, files: [...(cliFilters ?? [])], root: options.root ?? "" };
+            for (const reporter of reportersOf(options)) {
+              await reporter.onTestRunEnd?.([], [], reason);
+            }
+          },
+          close: () => Promise.resolve(),
+        }) as unknown as Vitest,
+      startVitest: async (mode, cliFilters, options = {}) => {
+        recordedStart = { mode, files: [...(cliFilters ?? [])], root: options.root ?? "" };
         for (const reporter of reportersOf(options)) {
           await reporter.onTestRunEnd?.([], [], reason);
         }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { READ_RECORDER_SETUP_FILE } from "@/test/languages/read-recorder";
+import { injectProjectRunOptions } from "@/test/languages/journal-reporter";
+import { READ_RECORDER_SETUP_FILE, READ_RECORDER_VITEST_ENTRY_ENV } from "@/test/languages/read-recorder";
 import {
   expectedFindingsForScenario,
   expectedScopeForScenario,
@@ -81,5 +82,28 @@ describe("journal reporter programmatic registration", () => {
       },
       { level: PROPERTY_LEVEL.L1 },
     );
+  });
+
+  it("propagates setupFiles and workerEnv onto every resolved project without duplicating existing setupFiles", () => {
+    const existingSetup = "/in-memory/existing-setup.ts";
+    const vitestEntry = "/in-memory/vitest/index.js";
+    const projects = [
+      { config: { setupFiles: [existingSetup], env: { EXISTING: "1" } } },
+      { config: { setupFiles: [READ_RECORDER_SETUP_FILE], env: undefined as Record<string, string> | undefined } },
+    ];
+
+    injectProjectRunOptions(projects, [READ_RECORDER_SETUP_FILE], {
+      [READ_RECORDER_VITEST_ENTRY_ENV]: vitestEntry,
+    });
+
+    expect(projects[0]?.config.setupFiles).toEqual([existingSetup, READ_RECORDER_SETUP_FILE]);
+    expect(projects[0]?.config.env).toEqual({
+      EXISTING: "1",
+      [READ_RECORDER_VITEST_ENTRY_ENV]: vitestEntry,
+    });
+    expect(projects[1]?.config.setupFiles).toEqual([READ_RECORDER_SETUP_FILE]);
+    expect(projects[1]?.config.env).toEqual({
+      [READ_RECORDER_VITEST_ENTRY_ENV]: vitestEntry,
+    });
   });
 });

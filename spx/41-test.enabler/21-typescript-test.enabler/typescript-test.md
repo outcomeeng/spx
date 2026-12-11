@@ -33,3 +33,14 @@ CAN execute this product's TypeScript tests with exclusion flags derived from `s
 - NEVER: this adapter's own package declares Vitest a runtime dependency to satisfy the journal-streaming run — the runner belongs to the product under test ([test](tests/vitest-resolution.compliance.l1.test.ts))
 - ALWAYS: TypeScript runner command construction, explicit test-file arguments, exclusion arguments, and tool invocation stay inside the selected TypeScript adapter per [`spx/41-test.enabler/11-test-runner-environments.pdr.md`](spx/41-test.enabler/11-test-runner-environments.pdr.md) ([audit])
 - NEVER: write vitest configuration into `vitest.config.ts`, `tsconfig.json`, or `package.json` — exclusion flags pass at invocation time ([audit])
+
+### Test.Scenario: multi-project exclusion
+
+- [multi-project-exclusion-propagation](tests/typescript-test.scenario.l2.test.ts):
+  - Given a product whose `vitest.config.ts` declares inline `test.projects` separating `l1` and `l2` test files and an excluded node path in `spx.config.{toml,json,yaml}`
+  - When `typescriptTestingLanguage.runTests` (without pre-filtering the excluded node out of `testPaths`) and `spx test passing` run with invocation-time `--exclude=spx/{node}/**` flags
+  - Then Vitest executes zero test files under the excluded node across every inline project while `vitest.config.ts` holds no static node exclusion list
+
+### Test.Compliance: bounded multi-project pools
+
+- [vitest-pool-and-worker-bounds](tests/typescript-test.compliance.l1.test.ts): ALWAYS: this product's `vitest.config.ts` declares inline `test.projects` (`extends: true`) isolating `l1` (`spx/**/*.l1.test.ts`, `sequence.groupOrder: 0`, bounded `maxWorkers`, `pool: "threads"` with capped `pool: "forks"` fallback only if a `threads` incompatibility cannot be isolated) from `l2` (`spx/**/*.l2.test.ts`, `sequence.groupOrder: 1`, `pool: "forks"`, `maxWorkers <= 3`) so L1 and L2 never contend simultaneously and full runs bound host load
