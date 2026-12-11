@@ -7,7 +7,6 @@ import { NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { withAssertionAuditRepository } from "@testing/harnesses/node-status/assertion-audit";
 import { PINNED_SPEC_FIXTURE } from "@testing/harnesses/node-status/node-status";
-import { PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS } from "@testing/harnesses/property/property";
 
 describe("assertion-audit-fold: each assertion unit of a sealed audit run folds into its own audit entry", () => {
   it(
@@ -33,7 +32,6 @@ describe("assertion-audit-fold: each assertion unit of a sealed audit run folds 
         },
       );
     },
-    PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS,
   );
 
   it("rejected-run-clean-unit and finding-on-unit: a rejected run folds each unit by its own findings", async () => {
@@ -58,7 +56,7 @@ describe("assertion-audit-fold: each assertion unit of a sealed audit run folds 
         }
       },
     );
-  }, PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS);
+  });
 
   it("no-judged-paths: a unit that records no judged path folds not-run with no pin", async () => {
     await withAssertionAuditRepository(
@@ -74,7 +72,7 @@ describe("assertion-audit-fold: each assertion unit of a sealed audit run folds 
         expect(entry?.read).toBeUndefined();
       },
     );
-  }, PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS);
+  });
 
   it("newer-run-same-slug: the newer run with a current pin folds, and the older run folds nowhere", async () => {
     await withAssertionAuditRepository(
@@ -96,7 +94,7 @@ describe("assertion-audit-fold: each assertion unit of a sealed audit run folds 
         expect(entry?.verdict).toBe(NODE_STATUS_EVIDENCE_OUTCOME.FAILED);
       },
     );
-  }, PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS);
+  });
 
   it("stale-pin: a run whose judged paths changed since its commit yields no entry", async () => {
     await withAssertionAuditRepository(
@@ -115,7 +113,7 @@ describe("assertion-audit-fold: each assertion unit of a sealed audit run folds 
         expect(entry?.verdict).toBe(NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN);
       },
     );
-  }, PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS);
+  });
 });
 
 describe("assertion-audit-fold: which run and which rows fold", () => {
@@ -141,7 +139,7 @@ describe("assertion-audit-fold: which run and which rows fold", () => {
         expect(entry?.verdict).toBe(NODE_STATUS_EVIDENCE_OUTCOME.PASSED);
       },
     );
-  }, PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS);
+  });
 
   it("folds the 4.0 Audit rows of a spec whose Audit group heading stands at level 2", async () => {
     const { cleanRow, judgedPath } = ASSERTION_AUDIT_SCENARIO;
@@ -154,7 +152,7 @@ describe("assertion-audit-fold: which run and which rows fold", () => {
       expect(entry?.verdict).toBe(NODE_STATUS_EVIDENCE_OUTCOME.PASSED);
       expect(entry?.run).toBe(recorded.run);
     });
-  }, PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS);
+  });
 
   it("keeps every 4.0 Audit row no run yields in the claim as not-run", async () => {
     const { cleanRow, findingRow } = ASSERTION_AUDIT_SCENARIO;
@@ -164,5 +162,5 @@ describe("assertion-audit-fold: which run and which rows fold", () => {
       expect(new Set(entries.map((entry) => entry.key))).toEqual(new Set([cleanRow, findingRow]));
       for (const entry of entries) expect(entry.verdict).toBe(NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN);
     });
-  }, PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS);
+  });
 });

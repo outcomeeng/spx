@@ -5,7 +5,6 @@ import { generateUuidV7 } from "@/lib/change-drafts/contract";
 import { arbitraryListSelectionStore } from "@testing/generators/change-drafts";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { withInMemoryChangeDraftCliEnv } from "@testing/harnesses/change-drafts-cli-in-memory";
-import { PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS } from "@testing/harnesses/property/property";
 
 interface Placed {
   readonly kind: string;
@@ -54,5 +53,5 @@ describe("list-selection-bound: spx draft list maps its selection options to the
       }));
       expect(emitted).toEqual(row.emitted([...placed].reverse()));
     });
-  }, PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS);
+  });
 });

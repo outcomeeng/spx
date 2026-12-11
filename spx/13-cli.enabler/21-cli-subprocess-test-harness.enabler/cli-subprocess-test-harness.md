@@ -14,12 +14,12 @@ CAN invoke the packaged SPX executable and subprocess command paths through one 
 
 For a product root given as an absolute path, the CLI subprocess fixture constants map to the product-rooted packaged executable path, Node executable name, version flag, and shared timeout tiers used by CLI subprocess tests.
 
-| Case            | Constant                     | Value                                                                                                               |
-| --------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| cli-path        | the packaged executable path | `bin/spx.js` under the product root                                                                                 |
-| node-executable | the Node executable name     | `node`                                                                                                              |
-| version-flag    | the version flag             | `--version`                                                                                                         |
-| timeout-tiers   | the shared timeout tiers     | the status-check average below process start, below end-to-end, below end-to-end batch, below long end-to-end batch |
+| Case            | Constant                     | Value                                                                                                                         |
+| --------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| cli-path        | the packaged executable path | `bin/spx.js` under the product root                                                                                           |
+| node-executable | the Node executable name     | `node`                                                                                                                        |
+| version-flag    | the version flag             | `--version`                                                                                                                   |
+| timeout-tiers   | the shared timeout tiers     | the status-check average below process start, below end-to-end, and none above the test timeout of `testing/vitest-policy.ts` |
 
 ### Test.Compliance: packaged executable
 

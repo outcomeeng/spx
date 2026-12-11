@@ -44,30 +44,14 @@ export const PROPERTY_RUN_COUNTS: Record<PropertySize, number> = {
 };
 
 /**
- * Per-run timeout in milliseconds per execution level, applied to async runs. A level whose
- * timeout approaches or exceeds the Vitest test-level timeout requires the caller to raise the
- * Vitest `{ timeout }` for that test, since the test envelope bounds the whole run.
+ * Per-run timeout in milliseconds per execution level, applied to async runs.
+ * The Vitest test timeout of `testing/vitest-policy.ts` bounds every whole property run.
  */
 export const PROPERTY_TIMEOUTS_MS: Record<PropertyLevel, number> = {
   [PROPERTY_LEVEL.L1]: 5_000,
   [PROPERTY_LEVEL.L2]: 30_000,
   [PROPERTY_LEVEL.L3]: 120_000,
 };
-
-/** Margin in milliseconds added to the product of run count and per-run timeout in the whole-run envelope. */
-export const PROPERTY_TEST_ENVELOPE_MARGIN_MS = 5_000;
-
-/** Vitest envelope for evidence that exercises the L1 fast-check timeout. */
-export const PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS = PROPERTY_TIMEOUTS_MS[PROPERTY_LEVEL.L1]
-  + PROPERTY_TEST_ENVELOPE_MARGIN_MS;
-
-/**
- * Vitest envelope for a complete property run under `classification`: every
- * generated case may spend the level's per-run timeout, plus the margin.
- */
-export function propertyTestEnvelopeTimeoutMs(classification: PropertyClassification): number {
-  return resolveRunCount(classification) * resolveTimeout(classification) + PROPERTY_TEST_ENVELOPE_MARGIN_MS;
-}
 
 const SEED_MODULUS = 2 ** 32;
 const INTEGER_TEXT = /^\s*-?\d+\s*$/;

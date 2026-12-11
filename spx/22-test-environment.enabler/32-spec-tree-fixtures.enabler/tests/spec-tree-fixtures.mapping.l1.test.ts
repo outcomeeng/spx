@@ -10,12 +10,7 @@ import {
   SPEC_TREE_FIXTURES_TEST_GENERATOR,
   SUPPORT_PLACEMENT,
 } from "@testing/generators/spec-tree/spec-tree-fixtures";
-import {
-  assertProperty,
-  PROPERTY_CLASSIFICATION,
-  PROPERTY_LEVEL,
-  propertyTestEnvelopeTimeoutMs,
-} from "@testing/harnesses/property/property";
+import { assertProperty, PROPERTY_CLASSIFICATION, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { findReusedNodeLocalSupportFiles } from "@testing/harnesses/spec-tree/fixture-placement";
 import { withInMemorySpecTreeEnv, withInMemoryTestEnv } from "@testing/harnesses/spec-tree/in-memory-spec-tree";
 
@@ -96,7 +91,6 @@ describe("shared spec-tree fixture values", () => {
         PROPERTY_CLASSIFICATION.SMALL_L1,
       );
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 });
 

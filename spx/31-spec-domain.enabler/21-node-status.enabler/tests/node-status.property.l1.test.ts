@@ -28,11 +28,7 @@ import {
   withPinnedNodeRepository,
   withStatusWriterTree,
 } from "@testing/harnesses/node-status/node-status";
-import {
-  assertProperty,
-  PROPERTY_CLASSIFICATION,
-  propertyTestEnvelopeTimeoutMs,
-} from "@testing/harnesses/property/property";
+import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
 
 describe("every spx.status.json the writer produces under a 4.0 methodology", () => {
   it(
@@ -96,7 +92,6 @@ describe("every spx.status.json the writer produces under a 4.0 methodology", ()
         PROPERTY_CLASSIFICATION.SMALL_L1,
       );
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 });
 
@@ -179,7 +174,6 @@ describe("every pinned entry the writer produces under a 4.0 methodology", () =>
         );
       });
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 });
 
@@ -246,6 +240,5 @@ describe("every spx.status.json the writer produces", () => {
         PROPERTY_CLASSIFICATION.SMALL_L1,
       );
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 });

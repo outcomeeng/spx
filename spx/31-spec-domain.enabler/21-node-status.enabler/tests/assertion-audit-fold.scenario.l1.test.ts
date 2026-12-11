@@ -5,7 +5,6 @@ import { NODE_STATUS_EVIDENCE_OUTCOME } from "@/lib/node-status";
 import { ASSERTION_AUDIT_SCENARIO } from "@testing/fixtures/node-status/assertion-audit-scenario";
 import { withAssertionAuditRepository } from "@testing/harnesses/node-status/assertion-audit";
 import { PINNED_SPEC_FIXTURE } from "@testing/harnesses/node-status/node-status";
-import { PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS } from "@testing/harnesses/property/property";
 
 describe("one rejected run over two rows", () => {
   it("rejected-run-folds-per-row: the clean row folds passed and the flagged row failed, each pinned", async () => {
@@ -33,5 +32,5 @@ describe("one rejected run over two rows", () => {
         }
       },
     );
-  }, PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS);
+  });
 });

@@ -37,7 +37,6 @@ import {
   expectValidationDispatchFailureInvokesNoHandler,
   runValidationInProcess,
   runValidationSubprocess,
-  VALIDATION_PIPELINE_SUBPROCESS_TIMEOUT,
   validationCliEmptyOutput,
   validationCliOptionName,
   withEmptyValidationProject,
@@ -45,6 +44,7 @@ import {
 } from "@testing/harnesses/validation/cli";
 import { expectValidationAllOverrideOptionsDerived } from "@testing/harnesses/validation/pipeline";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
+import { HARNESS_TIMEOUT } from "@testing/harnesses/with-validation-env";
 
 const VALIDATION_CLI_TEMP_DIR_PREFIX = "spx-validation-cli-";
 const VALIDATION_OUTSIDE_TEMP_PREFIX = "spx-validation-outside-";
@@ -175,7 +175,7 @@ async function expectPackagedCircularSubcommandRoutes(): Promise<void> {
   await withIsolatedPackagedValidationCli(async ({ executablePath }) => {
     const result = await runValidationSubprocess(
       [validationCliDefinition.subcommands.circular.commandName],
-      { executablePath, timeout: VALIDATION_PIPELINE_SUBPROCESS_TIMEOUT },
+      { executablePath, timeout: HARNESS_TIMEOUT },
     );
 
     expect(result.exitCode).toBeLessThan(validationCliSuccessExitCodeUpperBound());
@@ -570,18 +570,18 @@ export function registerValidationCliScenarioTests(): void {
     it(
       "registered subcommand runs its handler without dispatch failure",
       expectRegisteredSubcommandRuns,
-      VALIDATION_PIPELINE_SUBPROCESS_TIMEOUT,
+      HARNESS_TIMEOUT,
     );
     it(
       "registered subcommand propagates a non-zero handler exit code",
       expectRegisteredSubcommandPropagatesNonZeroExit,
-      VALIDATION_PIPELINE_SUBPROCESS_TIMEOUT,
+      HARNESS_TIMEOUT,
     );
     it("streamed progress remains on stdout when a later stage fails", expectStreamedProgressSurvivesLaterFailure);
     it(
       "packaged executable routes the circular subcommand",
       expectPackagedCircularSubcommandRoutes,
-      VALIDATION_PIPELINE_SUBPROCESS_TIMEOUT,
+      HARNESS_TIMEOUT,
     );
     it("full-pipeline override emits human skip output", expectOverrideProducesHumanSkipOutput);
     it("full-pipeline JSON override emits a skipped sentinel", expectOverrideProducesJsonSkipSentinel);
