@@ -5,7 +5,7 @@
     "test": {
       "tests/digests.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/digests.property.l1.test.ts",
@@ -151,7 +151,7 @@
       },
       "tests/verification-input.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/verification-input.scenario.l2.test.ts",
@@ -212,7 +212,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/34-verification.enabler/21-verification-input.enabler/tests/digests.property.l1.test.ts",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection-effects.compliance.l1.test.ts",
@@ -221,6 +221,8 @@
           "spx/34-verification.enabler/21-verification-input.enabler/tests/rejection.compliance.l1.test.ts",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/verification-input.scenario.l2.test.ts",
           "spx/34-verification.enabler/21-verification-input.enabler/verification-input.md",
+          "src/lib/verification-input/index.ts",
+          "testing/generators/verification-input.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/verification-input/environment.ts",
           "testing/harnesses/verification-input/harness.ts",
@@ -230,7 +232,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_04-16-47-885-8e63018ec1f0"
+        "run": "2026-12-11_13-59-04-177-c4960d30d4a8"
       }
     }
   }

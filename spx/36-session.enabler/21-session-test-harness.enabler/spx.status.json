@@ -5,7 +5,7 @@
     "test": {
       "tests/session-test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/21-session-test-harness.enabler/session-test-harness.md",
@@ -117,12 +117,17 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/36-session.enabler/21-session-test-harness.enabler/session-test-harness.md",
           "spx/36-session.enabler/21-session-test-harness.enabler/tests/session-test-harness.property.l1.test.ts",
           "spx/36-session.enabler/21-session-test-harness.enabler/tests/session-test-harness.scenario.l1.test.ts",
           "spx/36-session.enabler/21-session-test-harness.enabler/tests/session-test-harness.scenario.l2.test.ts",
+          "src/config/defaults.ts",
+          "src/domains/session/archive.ts",
+          "src/domains/session/list.ts",
+          "src/domains/session/types.ts",
+          "testing/generators/session/session.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/session/harness.ts",
           "testing/harnesses/session/session-store.ts",
@@ -132,7 +137,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_06-01-08-986-f33f423ee56a"
+        "run": "2026-12-11_13-59-45-583-7c01c7a366ec"
       }
     }
   }

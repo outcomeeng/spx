@@ -114,7 +114,7 @@
       },
       "tests/spec-tree-env-safety.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -226,7 +226,7 @@
       },
       "tests/spec-tree-fixtures.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -339,7 +339,7 @@
       },
       "tests/spec-tree-fixtures.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",
@@ -536,8 +536,7 @@
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.mapping.l1.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.scenario.l1.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.scenario.l2.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start-rejection.mapping.l2.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start.compliance.l2.test.ts",
+          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start-rejection.mapping.l1.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start.scenario.l2.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/tests/hook-cli.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/32-controlled-clock.enabler/tests/controlled-clock.property.l1.test.ts",
@@ -717,10 +716,8 @@
           "spx/31-spec-domain.enabler/54-spec-cli-commands.enabler/tests/spec-status-fold.mapping.l1.test.ts",
           "spx/31-spec-domain.enabler/54-spec-cli-commands.enabler/tests/status-journal-evidence.scenario.l1.test.ts",
           "spx/31-spec-domain.enabler/54-spec-cli-commands.enabler/tests/status-testing-delegation.compliance.l1.test.ts",
-          "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/tests/context-failure.compliance.l2.test.ts",
-          "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/tests/context-success.mapping.l2.test.ts",
-          "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/tests/context-target.scenario.l2.test.ts",
-          "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/tests/spec-cli-contract.compliance.l2.test.ts",
+          "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/tests/context-failure.compliance.l1.test.ts",
+          "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/tests/context-success.mapping.l1.test.ts",
           "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/tests/spec-cli-contract.scenario.l2.test.ts",
           "spx/33-harness-environment.enabler/32-agent-config.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
           "spx/33-harness-environment.enabler/32-agent-config.enabler/tests/agent-config.compliance.l1.test.ts",
@@ -952,11 +949,9 @@
           "spx/41-test.enabler/tests/test.scenario.l1.test.ts",
           "spx/41-test.enabler/tests/test.scenario.l2.test.ts",
           "spx/41-validation.enabler/13-validation-test-generators.enabler/tests/validation-test-generators.property.l2.test.ts",
-          "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.compliance.l2.test.ts",
-          "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.mapping.l2.test.ts",
-          "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.property.l2.test.ts",
+          "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.mapping.l1.test.ts",
+          "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.property.l1.test.ts",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.scenario.l2.test.ts",
-          "spx/41-validation.enabler/21-validation-cli.enabler/tests/full-pipeline-skip.scenario.l2.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/21-eslint-test-harness.enabler/tests/eslint-test-harness.property.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/21-eslint-test-harness.enabler/tests/eslint-test-harness.scenario.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-ast-enforcement.enabler/tests/ast-enforcement.mapping.l1.test.ts",
@@ -1117,8 +1112,6 @@
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/verifier.compliance.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/verifier.scenario.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-verification-input.enabler/tests/inspect.scenario.l2.test.ts",
-          "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-verification-input.enabler/tests/read-only.compliance.l2.test.ts",
-          "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-verification-input.enabler/tests/rejection.compliance.l2.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/run-compare-arguments.compliance.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/verification.compliance.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/verification.scenario.l2.test.ts",
@@ -1235,13 +1228,16 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-env-lifecycle.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-env-safety.compliance.l1.test.ts",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-fixtures.mapping.l1.test.ts",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-fixtures.scenario.l2.test.ts",
+          "src/lib/file-system/file-tree.ts",
+          "src/lib/spec-tree/index.ts",
+          "src/lib/state-store/index.ts",
           "testing/generators/config/config.ts",
           "testing/generators/spec-tree/spec-tree-fixtures.ts",
           "testing/generators/spec-tree/spec-tree.ts",
@@ -1259,7 +1255,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_05-08-04-225-bf470d283949"
+        "run": "2026-12-11_13-58-14-253-a464068e941a"
       }
     }
   }

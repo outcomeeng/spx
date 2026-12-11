@@ -5,7 +5,7 @@
     "test": {
       "tests/release-test-generators.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/24-release-test-generators.enabler/release-test-generators.md",
@@ -141,7 +141,7 @@
       },
       "tests/release-test-generators.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/24-release-test-generators.enabler/release-test-generators.md",
@@ -279,11 +279,14 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/26-release.enabler/24-release-test-generators.enabler/release-test-generators.md",
           "spx/26-release.enabler/24-release-test-generators.enabler/tests/release-test-generators.conformance.l1.test.ts",
           "spx/26-release.enabler/24-release-test-generators.enabler/tests/release-test-generators.property.l1.test.ts",
+          "src/domains/release/publication.ts",
+          "src/domains/release/release-notes.ts",
+          "src/lib/file-system/pathContainment.ts",
           "testing/generators/release/changelog.ts",
           "testing/generators/release/publication.ts",
           "testing/generators/release/release.ts",
@@ -294,7 +297,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_05-10-45-863-5005e8b290f9"
+        "run": "2026-12-11_13-58-46-908-cebc53271534"
       }
     }
   }

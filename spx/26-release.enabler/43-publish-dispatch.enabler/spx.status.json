@@ -5,7 +5,7 @@
     "test": {
       "tests/publish-dispatch.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/43-publish-dispatch.enabler/publish-dispatch.md",
@@ -446,12 +446,22 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/26-release.enabler/43-publish-dispatch.enabler/publish-dispatch.md",
           "spx/26-release.enabler/43-publish-dispatch.enabler/tests/publish-dispatch.compliance.l1.test.ts",
           "spx/26-release.enabler/43-publish-dispatch.enabler/tests/publish-dispatch.scenario.l1.test.ts",
           "spx/26-release.enabler/43-publish-dispatch.enabler/tests/publish-dispatch.scenario.l2.test.ts",
+          "src/domains/release/publication-workflow.ts",
+          "src/domains/release/publication.ts",
+          "src/domains/release/release-notes.ts",
+          "src/interfaces/cli/release-output.ts",
+          "src/interfaces/cli/release.ts",
+          "src/lib/git/root.ts",
+          "src/lib/release-publication/github-release-publisher.ts",
+          "src/lib/release-publication/npm-package-publisher.ts",
+          "src/lib/release-publication/runner.ts",
+          "src/lib/sanitize-cli-argument.ts",
           "testing/generators/release/publication.ts",
           "testing/generators/release/release.ts",
           "testing/generators/terminal-text/terminal-text.ts",
@@ -466,7 +476,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_05-10-45-857-9fe93f41febd"
+        "run": "2026-12-11_13-58-50-329-6d0a7f6777ab"
       }
     }
   }

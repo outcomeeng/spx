@@ -5,7 +5,7 @@
     "test": {
       "tests/nested-product-layout.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/15-state-test-harness.enabler/state-test-harness.md",
@@ -127,12 +127,17 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/18-state.enabler/15-state-test-harness.enabler/state-test-harness.md",
           "spx/18-state.enabler/15-state-test-harness.enabler/tests/nested-product-layout.property.l1.test.ts",
           "spx/18-state.enabler/15-state-test-harness.enabler/tests/state-test-harness.scenario.l1.test.ts",
           "spx/18-state.enabler/15-state-test-harness.enabler/tests/state-test-harness.scenario.l2.test.ts",
+          "src/lib/git/root.ts",
+          "testing/generators/main-checkout/main-checkout.ts",
+          "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
+          "testing/generators/state/nested-product-layout.ts",
           "testing/harnesses/git-worktree/git-worktree.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/state/git-deps.ts",
@@ -144,7 +149,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_03-43-42-633-b5e5aa9562db"
+        "run": "2026-12-11_13-56-12-351-60e20687d37d"
       }
     }
   }

@@ -835,7 +835,7 @@
       },
       "tests/pass-through-boundary.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -1243,7 +1243,7 @@
       },
       "tests/sanitize.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -1287,7 +1287,7 @@
       },
       "tests/terminal-text.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -1320,7 +1320,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/13-cli.enabler/cli.md",
           "spx/13-cli.enabler/tests/commander-diagnostics.compliance.l1.test.ts",
@@ -1339,6 +1339,21 @@
           "spx/13-cli.enabler/tests/sanitize.scenario.l1.test.ts",
           "spx/13-cli.enabler/tests/terminal-text.compliance.l1.test.ts",
           "spx/13-cli.enabler/tests/terminal-text.property.l1.test.ts",
+          "src/commands/validation/messages.ts",
+          "src/interfaces/cli/invocation.ts",
+          "src/interfaces/cli/program.ts",
+          "src/interfaces/cli/test-runner-deps.ts",
+          "src/lib/file-system/file-tree.ts",
+          "src/lib/process-lifecycle/index.ts",
+          "src/lib/sanitize-cli-argument.ts",
+          "src/lib/terminal-text/terminal-text.ts",
+          "src/test/languages/typescript.ts",
+          "src/validation/steps/eslint.ts",
+          "src/validation/steps/formatting.ts",
+          "src/validation/steps/knip.ts",
+          "src/validation/steps/subprocess-output.ts",
+          "src/validation/steps/typescript.ts",
+          "src/validation/types.ts",
           "testing/generators/cli/program.ts",
           "testing/generators/literal/literal.ts",
           "testing/generators/process-lifecycle/guarded-supervision.ts",
@@ -1353,13 +1368,15 @@
           "testing/harnesses/process-lifecycle/signal-target.ts",
           "testing/harnesses/process-lifecycle/spawn-fixture.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/validation/subprocess.ts"
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
+          "testing/harnesses/validation/subprocess.ts",
+          "testing/harnesses/with-temp-dir.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_04-58-26-669-d136b73f81a0"
+        "run": "2026-12-11_13-56-05-556-4718515e2ad4"
       }
     }
   }

@@ -5,7 +5,7 @@
     "test": {
       "tests/spawn-fixture-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
@@ -81,22 +81,24 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.property.l1.test.ts",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.scenario.l2.test.ts",
+          "src/lib/process-lifecycle/index.ts",
           "testing/generators/process-lifecycle/spawn-fixture.ts",
           "testing/harnesses/process-lifecycle/spawn-fixture-exit.ts",
           "testing/harnesses/process-lifecycle/spawn-fixture-scenarios.ts",
           "testing/harnesses/process-lifecycle/spawn-fixture.ts",
-          "testing/harnesses/property/property.ts"
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/with-temp-dir.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_04-58-26-671-f6aa525da52b"
+        "run": "2026-12-11_13-55-58-678-ccfd4ebdaef4"
       }
     }
   }

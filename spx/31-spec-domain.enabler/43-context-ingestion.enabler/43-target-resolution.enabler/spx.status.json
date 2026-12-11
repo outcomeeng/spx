@@ -373,7 +373,7 @@
       },
       "tests/context-target-resolution.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/43-target-resolution.enabler/target-resolution.md",
@@ -541,8 +541,6 @@
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/generators/terminal-text/terminal-text.ts",
           "testing/generators/test-environment/test-environment.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/spec-tree/spec-tree-env.ts",
           "testing/harnesses/spec-tree/spec-tree.ts",
           "testing/harnesses/spec/context.ts",
