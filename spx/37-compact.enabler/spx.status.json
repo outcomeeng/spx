@@ -5,7 +5,7 @@
     "test": {
       "tests/compact-cli-io.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/37-compact.enabler/compact.md",
@@ -40,6 +40,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -340,6 +341,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -437,7 +439,7 @@
       },
       "tests/compact.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/37-compact.enabler/compact.md",
@@ -460,20 +462,16 @@
           "src/test/languages/read-recorder.ts",
           "testing/generators/compact/compact.ts",
           "testing/generators/state-store/state-store.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/session/harness.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/session/in-memory-file-system.ts",
+          "testing/harnesses/state/in-memory-file-system.ts"
         ]
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "spx/37-compact.enabler/compact.md",
           "spx/37-compact.enabler/tests/compact-cli-io.scenario.l1.test.ts",
@@ -481,13 +479,15 @@
           "spx/37-compact.enabler/tests/compact.scenario.l1.test.ts",
           "testing/generators/compact/compact.ts",
           "testing/harnesses/constants.ts",
+          "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-worktree/git-worktree.ts",
           "testing/harnesses/session/harness.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_05-13-32-011-8952f4a88462"
+        "run": "2026-12-11_04-23-51-022-f3afbfdf792b"
       }
     }
   }

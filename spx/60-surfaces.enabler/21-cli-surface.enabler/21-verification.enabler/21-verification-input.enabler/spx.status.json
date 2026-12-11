@@ -5,7 +5,7 @@
     "test": {
       "tests/inspect.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-verification-input.enabler/tests/inspect.scenario.l2.test.ts",
@@ -121,6 +121,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -146,13 +147,14 @@
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/verification-input/built-cli.ts",
+          "testing/harnesses/verification-input/environment.ts",
           "testing/harnesses/verification-input/harness.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/read-only.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-verification-input.enabler/tests/read-only.compliance.l2.test.ts",
@@ -268,6 +270,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -293,13 +296,14 @@
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/verification-input/built-cli.ts",
+          "testing/harnesses/verification-input/environment.ts",
           "testing/harnesses/verification-input/harness.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/rejection.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-verification-input.enabler/tests/rejection.compliance.l2.test.ts",
@@ -415,6 +419,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -440,6 +445,7 @@
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/verification-input/built-cli.ts",
+          "testing/harnesses/verification-input/environment.ts",
           "testing/harnesses/verification-input/harness.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
@@ -448,7 +454,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-verification-input.enabler/tests/inspect.scenario.l2.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-verification-input.enabler/tests/read-only.compliance.l2.test.ts",
@@ -463,7 +469,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-30_06-28-36-414-c3ceed1c477f"
+        "run": "2026-12-11_04-26-07-916-d1d59551c53b"
       }
     }
   }

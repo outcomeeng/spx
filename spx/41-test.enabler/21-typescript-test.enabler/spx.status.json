@@ -5,7 +5,7 @@
     "test": {
       "tests/typescript-test-verdicts.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test-verdicts.scenario.l2.test.ts",
@@ -98,6 +98,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -149,7 +150,7 @@
       },
       "tests/typescript-test.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.compliance.l1.test.ts",
@@ -242,6 +243,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -293,7 +295,7 @@
       },
       "tests/typescript-test.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.compliance.l2.test.ts",
@@ -386,6 +388,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -437,7 +440,7 @@
       },
       "tests/typescript-test.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.mapping.l1.test.ts",
@@ -530,6 +533,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -581,7 +585,7 @@
       },
       "tests/typescript-test.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.scenario.l1.test.ts",
@@ -674,6 +678,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -725,7 +730,7 @@
       },
       "tests/typescript-test.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.scenario.l2.test.ts",
@@ -818,6 +823,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -869,7 +875,7 @@
       },
       "tests/vitest-resolution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -963,6 +969,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",

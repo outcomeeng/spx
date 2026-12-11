@@ -5,7 +5,7 @@
     "test": {
       "tests/change-identity.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -40,6 +40,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -342,6 +343,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -410,7 +412,7 @@
       },
       "tests/change-identity.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -445,6 +447,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -747,6 +750,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -823,14 +827,16 @@
           "testing/harnesses/verify/harness.ts",
           "testing/harnesses/verify/in-memory-repository.ts",
           "testing/harnesses/verify/payload-run.ts",
+          "testing/harnesses/verify/real-run-repositories.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/run-repositories.ts",
           "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/content-identity-input-check.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -865,6 +871,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -1167,6 +1174,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -1245,14 +1253,16 @@
           "testing/harnesses/verify/harness.ts",
           "testing/harnesses/verify/in-memory-repository.ts",
           "testing/harnesses/verify/payload-run.ts",
+          "testing/harnesses/verify/real-run-repositories.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/run-repositories.ts",
           "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/content-identity-start.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -1287,6 +1297,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -1589,6 +1600,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -1667,14 +1679,16 @@
           "testing/harnesses/verify/harness.ts",
           "testing/harnesses/verify/in-memory-repository.ts",
           "testing/harnesses/verify/payload-run.ts",
+          "testing/harnesses/verify/real-run-repositories.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/run-repositories.ts",
           "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/file-scope.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -1709,6 +1723,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -2011,6 +2026,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -2080,7 +2096,7 @@
       },
       "tests/record-run.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -2115,6 +2131,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -2417,6 +2434,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -2486,7 +2504,7 @@
       },
       "tests/run-evidence-help.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -2521,6 +2539,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -2823,6 +2842,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -2900,15 +2920,17 @@
           "testing/harnesses/verify/harness.ts",
           "testing/harnesses/verify/in-memory-repository.ts",
           "testing/harnesses/verify/payload-run.ts",
+          "testing/harnesses/verify/real-run-repositories.ts",
           "testing/harnesses/verify/rejected-invocation.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/run-repositories.ts",
           "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/run-expectations-option.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -2943,6 +2965,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -3245,6 +3268,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -3321,14 +3345,16 @@
           "testing/harnesses/verify/harness.ts",
           "testing/harnesses/verify/in-memory-repository.ts",
           "testing/harnesses/verify/payload-run.ts",
+          "testing/harnesses/verify/real-run-repositories.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/run-repositories.ts",
           "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/run-finish-accounting.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -3363,6 +3389,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -3665,6 +3692,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -3741,14 +3769,16 @@
           "testing/harnesses/verify/harness.ts",
           "testing/harnesses/verify/in-memory-repository.ts",
           "testing/harnesses/verify/payload-run.ts",
+          "testing/harnesses/verify/real-run-repositories.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/run-repositories.ts",
           "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/run-finish-unaccounted.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -3783,6 +3813,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -4085,6 +4116,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -4161,14 +4193,16 @@
           "testing/harnesses/verify/harness.ts",
           "testing/harnesses/verify/in-memory-repository.ts",
           "testing/harnesses/verify/payload-run.ts",
+          "testing/harnesses/verify/real-run-repositories.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/run-repositories.ts",
           "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/run-paths.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -4203,6 +4237,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -4505,6 +4540,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -4581,14 +4617,16 @@
           "testing/harnesses/verify/harness.ts",
           "testing/harnesses/verify/in-memory-repository.ts",
           "testing/harnesses/verify/payload-run.ts",
+          "testing/harnesses/verify/real-run-repositories.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/run-repositories.ts",
           "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/run-paths.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -4623,6 +4661,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -4925,6 +4964,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -5002,14 +5042,16 @@
           "testing/harnesses/verify/harness.ts",
           "testing/harnesses/verify/in-memory-repository.ts",
           "testing/harnesses/verify/payload-run.ts",
+          "testing/harnesses/verify/real-run-repositories.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/run-repositories.ts",
           "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/run-payload.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -5044,6 +5086,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -5346,6 +5389,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -5423,14 +5467,16 @@
           "testing/harnesses/verify/in-memory-repository.ts",
           "testing/harnesses/verify/payload-directory.ts",
           "testing/harnesses/verify/payload-run.ts",
+          "testing/harnesses/verify/real-run-repositories.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/run-repositories.ts",
           "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/run-reconcile.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -5465,6 +5511,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -5767,6 +5814,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -5843,14 +5891,16 @@
           "testing/harnesses/verify/harness.ts",
           "testing/harnesses/verify/in-memory-repository.ts",
           "testing/harnesses/verify/payload-run.ts",
+          "testing/harnesses/verify/real-run-repositories.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/run-repositories.ts",
           "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/run-reconcile.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -5885,6 +5935,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -6187,6 +6238,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -6263,14 +6315,16 @@
           "testing/harnesses/verify/harness.ts",
           "testing/harnesses/verify/in-memory-repository.ts",
           "testing/harnesses/verify/payload-run.ts",
+          "testing/harnesses/verify/real-run-repositories.ts",
           "testing/harnesses/verify/repository.ts",
+          "testing/harnesses/verify/run-repositories.ts",
           "testing/harnesses/verify/scripted-repository.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/verifier.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -6305,6 +6359,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -6607,6 +6662,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -6675,7 +6731,7 @@
       },
       "tests/verifier.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -6710,6 +6766,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -7012,6 +7069,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -7082,7 +7140,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/change-identity.scenario.l1.test.ts",
@@ -7103,13 +7161,22 @@
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/verifier.compliance.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/verifier.scenario.l1.test.ts",
           "src/domains/verify/verify.ts",
-          "src/lib/git/name-status.ts"
+          "src/lib/git/name-status.ts",
+          "testing/harnesses/constants.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/verify/built-cli.ts",
+          "testing/harnesses/verify/evidence-help.ts",
+          "testing/harnesses/verify/harness.ts",
+          "testing/harnesses/verify/payload-directory.ts",
+          "testing/harnesses/verify/payload-run.ts",
+          "testing/harnesses/verify/rejected-invocation.ts",
+          "testing/harnesses/verify/run-repositories.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-09_01-55-48-538-6aacf6478d0d"
+        "run": "2026-12-11_04-26-07-870-2079cddacba1"
       }
     }
   }

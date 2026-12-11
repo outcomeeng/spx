@@ -5,11 +5,12 @@
     "test": {
       "tests/session.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/session.md",
           "spx/36-session.enabler/tests/session.scenario.l1.test.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/resolve-config.ts",
           "src/config/defaults.ts",
@@ -36,13 +37,14 @@
           "testing/generators/main-checkout/main-checkout.ts",
           "testing/generators/sample.ts",
           "testing/generators/session/session.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/session/harness.ts",
+          "testing/harnesses/session/in-memory-file-system.ts",
           "testing/harnesses/session/session-store.ts",
           "testing/harnesses/state/git-deps.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
@@ -52,7 +54,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "spx/36-session.enabler/session.md",
           "spx/36-session.enabler/tests/session.scenario.l1.test.ts",
@@ -66,7 +68,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_01-01-44-580-ad28c6d28090"
+        "run": "2026-12-11_04-23-51-034-92a7e6fdc1df"
       }
     }
   }

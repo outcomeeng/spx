@@ -98,7 +98,7 @@
       },
       "tests/worktree-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/worktree-cli.scenario.l1.test.ts",
@@ -135,13 +135,14 @@
           "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/worktree/worktree.ts",
           "testing/harnesses/constants.ts",
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/session/harness.ts",
+          "testing/harnesses/session/in-memory-file-system.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts",
@@ -345,7 +346,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
         "read": [
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/output-escaping.compliance.l1.test.ts",
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/worktree-cli.compliance.l2.test.ts",
@@ -361,8 +362,10 @@
           "testing/generators/worktree/command-output.ts",
           "testing/generators/worktree/worktree.ts",
           "testing/harnesses/constants.ts",
+          "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/session/harness.ts",
+          "testing/harnesses/with-temp-dir.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts",
           "testing/harnesses/worktree/command-output.ts",
           "testing/harnesses/worktree/harness.ts",
@@ -372,7 +375,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_05-18-31-373-7976acf17fcd"
+        "run": "2026-12-11_04-23-51-022-39c3f6c4f209"
       }
     }
   }
