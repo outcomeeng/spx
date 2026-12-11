@@ -19,10 +19,7 @@ import {
   createRealProductContextFixture,
   type RealProductContextFixture,
 } from "@testing/harnesses/product-context/compliance";
-import {
-  IN_MEMORY_PRODUCT_CONTEXT_TEST_OPTIONS,
-  observeDirtyCallerProductContextInMemory,
-} from "@testing/harnesses/product-context/in-memory";
+import { observeDirtyCallerProductContextInMemory } from "@testing/harnesses/product-context/in-memory";
 
 describe("Scenario L2: product context against real worktrees", () => {
   const scenario = sampleGeneratedValue(arbitraryProductContextCase());
@@ -38,7 +35,6 @@ describe("Scenario L2: product context against real worktrees", () => {
 
   it(
     "prints the same resolved Config for -C target from an unrelated dirty worktree in memory and on disk",
-    IN_MEMORY_PRODUCT_CONTEXT_TEST_OPTIONS,
     async () => {
       const inMemory = await observeDirtyCallerProductContextInMemory(scenario);
       const real = await runProductContextCli(
@@ -66,7 +62,6 @@ describe("Scenario L2: product context against real worktrees", () => {
 
   it(
     "maps validation typescript --scope full identically with -C and from the target worktree",
-    IN_MEMORY_PRODUCT_CONTEXT_TEST_OPTIONS,
     async () => {
       const command = PRODUCT_CONTEXT_MAPPING_COMMANDS.find((entry) =>
         entry.domain === validationCliDefinition.domain.commandName && entry.directoryOption !== undefined
@@ -85,7 +80,6 @@ describe("Scenario L2: product context against real worktrees", () => {
 
   it(
     "maps session list --json identically with -C and from the target worktree",
-    IN_MEMORY_PRODUCT_CONTEXT_TEST_OPTIONS,
     async () => {
       const command = PRODUCT_CONTEXT_MAPPING_COMMANDS.find((entry) =>
         entry.domain === SESSION_CLI.commandName && entry.directoryOption !== undefined

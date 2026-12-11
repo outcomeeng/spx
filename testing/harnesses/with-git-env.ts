@@ -14,7 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { PREPARE_HOOK_ENTRYPOINT } from "@/interfaces/cli/invocation";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
+import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
 import {
   buildGitTestEnvironment,
   GIT_TEST_CONFIG,
@@ -123,26 +123,17 @@ async function runGitEnvCommand(
   }
 }
 
+export interface DisposableGitTestEnvContext extends GitTestEnvContext {
+  cleanup: () => Promise<void>;
+}
+
 /**
- * Execute test with isolated git environment
- *
- * @example
- * await withGitEnv(async ({ path, exec, writeFile }) => {
- *   await writeFile("src/math.ts", "export const add = (a, b) => a + b;");
- *   await writeFile("tests/math.test.ts", `
- *     import { expect, it } from "vitest";
- *     it("passes", () => expect(1).toBe(1));
- *   `);
- *
- *   await exec("git add .");
- *   const result = await exec("git commit -m 'test'", { reject: false });
- *   expect(result.exitCode).toBe(0);
- * });
+ * Provision an isolated git environment with an explicit `cleanup()` hook so a Level 2 test file
+ * can build the fixture once in `beforeAll` and dispose it in `afterAll`.
  */
-export function withGitEnv<T>(
-  fn: (ctx: GitTestEnvContext) => Promise<T>,
-): Promise<T> {
-  return withTempDir("spx-git-test-", async (tempDir) => {
+export async function createGitEnv(): Promise<DisposableGitTestEnvContext> {
+  const tempDir = await createTempDir("spx-git-test-");
+  try {
     const sourceRootRelativePath = "src";
 
     // Symlink project config files (ensures tests verify ACTUAL configuration)
@@ -159,7 +150,6 @@ export function withGitEnv<T>(
     // Copy product source into the fixture so writeFile cannot escape the temp
     // repository through source-directory symlinks while the hook still runs the
     // source CLI path it uses in this product.
-
     await copyProductPath(sourceRootRelativePath, tempDir);
 
     // Initialize git repo
@@ -176,7 +166,6 @@ export function withGitEnv<T>(
     // Install hooks through the entrypoint that the product prepare script invokes.
     await runTsxFile(tempDir, PREPARE_HOOK_ENTRYPOINT);
 
-    // Create context helpers
     const exec = async (
       command: string | string[],
       options?: GitEnvExecOptions,
@@ -193,6 +182,41 @@ export function withGitEnv<T>(
       await writeFileFs(fullPath, content);
     };
 
-    return await fn({ path: tempDir, exec, writeFile });
-  });
+    return {
+      path: tempDir,
+      exec,
+      writeFile,
+      cleanup: () => removeTempDir(tempDir),
+    };
+  } catch (error) {
+    await removeTempDir(tempDir);
+    throw error;
+  }
+}
+
+/**
+ * Execute test with isolated git environment
+ *
+ * @example
+ * await withGitEnv(async ({ path, exec, writeFile }) => {
+ *   await writeFile("src/math.ts", "export const add = (a, b) => a + b;");
+ *   await writeFile("tests/math.test.ts", `
+ *     import { expect, it } from "vitest";
+ *     it("passes", () => expect(1).toBe(1));
+ *   `);
+ *
+ *   await exec("git add .");
+ *   const result = await exec("git commit -m 'test'", { reject: false });
+ *   expect(result.exitCode).toBe(0);
+ * });
+ */
+export async function withGitEnv<T>(
+  fn: (ctx: GitTestEnvContext) => Promise<T>,
+): Promise<T> {
+  const ctx = await createGitEnv();
+  try {
+    return await fn(ctx);
+  } finally {
+    await ctx.cleanup();
+  }
 }

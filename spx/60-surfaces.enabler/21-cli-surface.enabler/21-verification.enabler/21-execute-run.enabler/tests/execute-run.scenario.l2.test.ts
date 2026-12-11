@@ -4,7 +4,6 @@ import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
-import { CLI_TIMEOUTS_MS } from "@testing/harnesses/constants";
 import { invokeFromFirstTestDir, observeExecuteRunHandler } from "@testing/harnesses/verify/execute-run";
 import {
   createExecuteRunBoundaryFixture,
@@ -16,7 +15,7 @@ describe("execute run real boundary", () => {
 
   beforeAll(async () => {
     fixture = await createExecuteRunBoundaryFixture();
-  }, CLI_TIMEOUTS_MS.E2E_BATCH);
+  });
 
   afterAll(async () => {
     await fixture?.dispose();
@@ -39,7 +38,6 @@ describe("execute run real boundary", () => {
       expect(built.exitCode, built.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
       expect(built.report?.terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.PASSED);
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 
   it(
@@ -60,6 +58,5 @@ describe("execute run real boundary", () => {
       expect(linked.mainRecordedRuns).toContainEqual({ runToken: linked.report?.runToken, sealed: true });
       expect(linked.linkedRecordedRuns).toEqual([]);
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 });

@@ -9,7 +9,7 @@ import {
   readGit,
   runGit,
 } from "@testing/harnesses/git-test-constants";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
+import { createTempDir, removeTempDir, withTempDir } from "@testing/harnesses/with-temp-dir";
 
 const CONTAINER_PREFIX = "spx-worktree-layout-";
 const SOURCE_PREFIX = "spx-worktree-layout-source-";
@@ -32,6 +32,54 @@ export type WorktreeLayoutEnv = {
 };
 
 type CapturedGitEnv = ReadonlyMap<string, string>;
+
+export type DisposableWorktreeLayoutEnv = WorktreeLayoutEnv & {
+  readonly cleanup: () => Promise<void>;
+};
+
+/**
+ * Provisions a real git worktree layout in temp directories and returns the environment with an
+ * explicit `cleanup()` hook so a Level 2 test file can build the fixture once in `beforeAll` and
+ * dispose it in `afterAll`.
+ */
+export async function createWorktreeLayoutEnv(spec: WorktreeLayoutSpec): Promise<DisposableWorktreeLayoutEnv> {
+  const captured = captureAndStripProcessGitEnv();
+  const container = await createTempDir(CONTAINER_PREFIX);
+  let source: string | undefined;
+  try {
+    source = await createTempDir(SOURCE_PREFIX);
+    const headSha = await initSourceRepo(source);
+    const worktrees = spec.bare
+      ? await provisionBarePool(container, source, spec, headSha)
+      : await provisionNonBareRepo(container, source, spec, headSha);
+    return {
+      container,
+      worktrees,
+      worktree(name) {
+        if (!Object.hasOwn(worktrees, name)) {
+          throw new Error(`No worktree named '${name}' in the provisioned layout`);
+        }
+        return worktrees[name];
+      },
+      async cleanup() {
+        try {
+          if (source !== undefined) await removeTempDir(source);
+          await removeTempDir(container);
+        } finally {
+          restoreProcessGitEnv(captured);
+        }
+      },
+    };
+  } catch (error) {
+    try {
+      if (source !== undefined) await removeTempDir(source);
+      await removeTempDir(container);
+    } finally {
+      restoreProcessGitEnv(captured);
+    }
+    throw error;
+  }
+}
 
 /**
  * Provisions a real git worktree layout in temp directories, invokes the callback

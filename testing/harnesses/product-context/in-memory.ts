@@ -12,17 +12,13 @@ import type {
 import { readConfigFileInTree, resolveConfigInTree, writeConfigFile } from "@testing/harnesses/config/in-memory-config";
 import { resolveProductDirThrough, worktreeRootState } from "@testing/harnesses/config/root-resolution";
 import { type ProductContextCliRun, runProductContextCli } from "@testing/harnesses/product-context/cli";
-import { PROPERTY_CLASSIFICATION, propertyTestEnvelopeTimeoutMs } from "@testing/harnesses/property/property";
+import { PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
 import { createInMemoryFileTree } from "@testing/harnesses/test-environment/in-memory-file-tree";
 import { createRecordingGitRunner } from "@testing/harnesses/test-environment/recording-git-runner";
 
 const GIT_NOT_A_REPOSITORY_EXIT_CODE = 128;
 
 export const IN_MEMORY_PRODUCT_CONTEXT_CLASSIFICATION = PROPERTY_CLASSIFICATION.SMALL_L1;
-
-export const IN_MEMORY_PRODUCT_CONTEXT_TEST_OPTIONS = {
-  timeout: propertyTestEnvelopeTimeoutMs(IN_MEMORY_PRODUCT_CONTEXT_CLASSIFICATION),
-} as const;
 
 function isInsideDir(root: string, candidate: string): boolean {
   const rel = relative(root, resolve(candidate));

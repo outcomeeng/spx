@@ -7,7 +7,6 @@ import { VERIFY_CLI_EXIT_CODE, VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD } from "@/c
 import { VERIFY_RUN_COMPARISON_STATUS } from "@/domains/verify/change-runs";
 import { VERIFY_CLI } from "@/interfaces/cli/verify";
 import { runFileName } from "@/lib/state-store";
-import { CLI_TIMEOUTS_MS } from "@testing/harnesses/constants";
 import {
   type BuiltVerificationRunsFixture,
   createBuiltVerificationRunsFixture,
@@ -19,7 +18,7 @@ describe("verification run list and compare through the built executable", () =>
 
   beforeAll(async () => {
     fixture = await createBuiltVerificationRunsFixture();
-  }, CLI_TIMEOUTS_MS.E2E_BATCH);
+  });
 
   afterAll(async () => {
     await fixture?.dispose();
@@ -38,7 +37,6 @@ describe("verification run list and compare through the built executable", () =>
       expect(listedTokens).toContain(fixture.firstRun.runToken);
       expect(listedTokens).toContain(fixture.secondRun.runToken);
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 
   it(
@@ -52,7 +50,6 @@ describe("verification run list and compare through the built executable", () =>
       expect(list.stdout).toHaveLength(0);
       expect(list.stderr).toContain(VERIFY_CLI.changeOption);
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 
   it(
@@ -65,7 +62,6 @@ describe("verification run list and compare through the built executable", () =>
       );
       expect(storeAfterList).toEqual(fixture.storeBefore);
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 
   it(
@@ -93,7 +89,6 @@ describe("verification run list and compare through the built executable", () =>
         ),
       );
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 
   it(
@@ -139,7 +134,6 @@ describe("verification run list and compare through the built executable", () =>
       const sameChange = await fixture.runCompare(fixture.firstRun.runToken, fixture.secondRun.runToken);
       expect(sameChange.compare.exitCode, sameChange.compare.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 
   it(
@@ -174,7 +168,6 @@ describe("verification run list and compare through the built executable", () =>
         `${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.TARGET}${join(fixture.storeRoot, fixture.otherChangeRun.branchSlug)}`,
       );
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 
   it(
@@ -193,6 +186,5 @@ describe("verification run list and compare through the built executable", () =>
       );
       expect(storeAfterCompare).toEqual(fixture.storeBefore);
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 });

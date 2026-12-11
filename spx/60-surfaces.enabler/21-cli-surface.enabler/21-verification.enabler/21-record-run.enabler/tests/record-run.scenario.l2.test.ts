@@ -38,7 +38,6 @@ import {
   sampleVerifyTestValue,
   VERIFY_TEST_GENERATOR,
 } from "@testing/generators/verify/verify";
-import { CLI_TIMEOUTS_MS } from "@testing/harnesses/constants";
 import {
   type BuiltRecordRunFixture,
   type BuiltRunHelp,
@@ -125,7 +124,7 @@ describe("record-run lifecycle through the built executable", () => {
 
   beforeAll(async () => {
     fixture = await createBuiltRecordRunFixture();
-  }, CLI_TIMEOUTS_MS.E2E_BATCH);
+  });
 
   afterAll(async () => {
     await fixture?.dispose();
@@ -274,7 +273,6 @@ describe("record-run lifecycle through the built executable", () => {
       expect(finishWithExpectations.stderr).toContain(expectationsFlag);
       expect((JSON.parse(status.stdout) as VerifyStatusReport).sealed).toBe(false);
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 
   it(
@@ -299,7 +297,6 @@ describe("record-run lifecycle through the built executable", () => {
       expect(status.exitCode, status.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
       expect((JSON.parse(status.stdout) as VerifyStatusReport).sealed).toBe(false);
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 
   it(
@@ -332,7 +329,6 @@ describe("record-run lifecycle through the built executable", () => {
       expect(status.exitCode, status.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
       expect((JSON.parse(status.stdout) as VerifyStatusReport).sealed).toBe(false);
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 
   it(
@@ -401,7 +397,6 @@ describe("record-run lifecycle through the built executable", () => {
         new Set([VERIFY_CLI.startCommandName, VERIFY_CLI.listCommandName, VERIFY_CLI.compareCommandName]),
       );
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 
   it("finish-help-accounting: finish help states that judgedPaths accounts for held paths and judgedDeletions for deleted paths", () => {
@@ -451,7 +446,6 @@ describe("record-run lifecycle through the built executable", () => {
         );
       }
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 
   it(
@@ -568,7 +562,6 @@ describe("record-run lifecycle through the built executable", () => {
       expect(finishReport.sealed).toBe(true);
       expect(finishReport.terminalMetadata).toEqual(JSON.parse(runPayloadOnly.terminalMetadata));
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 
   it(
@@ -607,7 +600,6 @@ describe("record-run lifecycle through the built executable", () => {
         expect(attempt.result.stderr, attempt.label).toContain(VERIFY_CLI_ERROR.RUN_PAYLOAD_REJECTED);
       }
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 
   it(
@@ -643,6 +635,5 @@ describe("record-run lifecycle through the built executable", () => {
       expect(finished.stderr).toContain(payloadDirectory);
       expect(await isDirectory(payloadDirectory)).toBe(true);
     },
-    CLI_TIMEOUTS_MS.E2E_BATCH,
   );
 });

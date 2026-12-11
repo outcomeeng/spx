@@ -12,7 +12,6 @@ import { sampleGeneratedValue } from "@testing/generators/sample";
 import { parseProductContextJsonConfig, productContextTestingConfig } from "@testing/harnesses/product-context/cli";
 import {
   IN_MEMORY_PRODUCT_CONTEXT_CLASSIFICATION,
-  IN_MEMORY_PRODUCT_CONTEXT_TEST_OPTIONS,
   observeAbsentProductContextInMemory,
   observeConfigProductContextMappingInMemory,
 } from "@testing/harnesses/product-context/in-memory";
@@ -53,7 +52,6 @@ describe("product context mapping", () => {
     ),
   )(
     "maps absent -C product context for $args with non-git fallback warning",
-    IN_MEMORY_PRODUCT_CONTEXT_TEST_OPTIONS,
     async (command) => {
       await expectConfigProductContextMapping(
         command,
@@ -68,7 +66,6 @@ describe("product context mapping", () => {
     ),
   )(
     "maps product context for $args across generated cases in memory",
-    IN_MEMORY_PRODUCT_CONTEXT_TEST_OPTIONS,
     async (command) => {
       await assertProperty(
         arbitraryProductContextCase(),
