@@ -5,7 +5,7 @@
     "test": {
       "tests/circular-deps.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-circular-deps.enabler/circular-deps.md",
@@ -40,6 +40,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -340,6 +341,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -405,7 +407,7 @@
       },
       "tests/circular-deps.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-circular-deps.enabler/circular-deps.md",
@@ -440,6 +442,7 @@
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/delete.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/index.ts",
           "src/commands/session/list.ts",
@@ -740,6 +743,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",

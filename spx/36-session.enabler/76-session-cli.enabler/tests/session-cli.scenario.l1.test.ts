@@ -12,7 +12,8 @@ import {
   SESSION_STATUSES,
 } from "@/domains/session/types";
 import { sampleDistinctSessionIds, sampleSessionContent, sampleSessionId } from "@testing/generators/session/session";
-import { ABSENT_SESSION_ID, createSessionHarness, type SessionHarness } from "@testing/harnesses/session/harness";
+import { ABSENT_SESSION_ID } from "@testing/harnesses/session/harness";
+import { createSessionHarness, type SessionHarness } from "@testing/harnesses/session/temp-harness";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

@@ -19,7 +19,6 @@ import {
   readNodeStatus,
 } from "@/lib/node-status";
 import { SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
-import { defaultStateStoreFileSystem } from "@/lib/state-store";
 import { testingRegistry } from "@/test/registry";
 import { CLASSIFICATION_TEST, LINKED_SPEC } from "@testing/fixtures/node-status/payloads";
 import {
@@ -30,9 +29,8 @@ import {
   type AttributionTreeFixture,
 } from "@testing/generators/node-status/evidence-attribution";
 import { currentMethodologyConfig } from "@testing/harnesses/node-status/node-status";
-import { commitPaths, isolatedFixtureGitDependencies } from "@testing/harnesses/node-status/node-status-boundary";
 import { type RecordedAuditRun, recordSealedAuditJournal } from "@testing/harnesses/node-status/sealed-audit-journal";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { statusTargetOf, withInMemoryStatusProduct } from "@testing/harnesses/node-status/status-product";
 
 const PATH_SEPARATOR = SPEC_TREE_GRAMMAR.PATH_SEPARATOR;
 const SPEC_FILE_SUFFIX = SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX;
@@ -59,7 +57,8 @@ export function withAttributionTree(
   fixture: AttributionTreeFixture,
   callback: (tree: AttributionTree) => Promise<void>,
 ): Promise<void> {
-  return withTestEnv(currentMethodologyConfig(), async (env) => {
+  return withInMemoryStatusProduct(currentMethodologyConfig(), async (product) => {
+    const { env, git, stateFiles } = product;
     const linkedTargets = [...LINKED_SPEC.matchAll(EVIDENCE_LINK_TARGET)].map((match) =>
       match.at(EVIDENCE_LINK_TARGET_GROUP) ?? ""
     );
@@ -79,17 +78,17 @@ export function withAttributionTree(
       }
     }
     await env.writeRaw(fixture.sourcePath, CLASSIFICATION_TEST);
-    const headCommit = await commitPaths(env.productDir, REPOSITORY_ROOT_PATHS);
-    const store = {
-      productDir: env.productDir,
-      git: isolatedFixtureGitDependencies,
-      files: defaultStateStoreFileSystem,
-    };
+    const headCommit = await product.commit(REPOSITORY_ROOT_PATHS);
+    const store = { productDir: env.productDir, git, files: stateFiles };
     const [firstLinkedTarget = ""] = linkedTargets;
     const resolvers = createNodeStatusResolvers({
       productDir: env.productDir,
       registry: testingRegistry,
-      git: isolatedFixtureGitDependencies,
+      git,
+      files: env.files,
+      fs: stateFiles,
+      journalFs: stateFiles,
+      processEnv: {},
     });
 
     await callback({
@@ -110,7 +109,7 @@ export function withAttributionTree(
       update: async () => {
         await statusCommand({
           cwd: env.productDir,
-          gitDependencies: isolatedFixtureGitDependencies,
+          ...statusTargetOf(product),
           update: true,
           resolveOutcomeFor: () => (_nodeId, evidencePaths) =>
             Promise.resolve(
@@ -120,7 +119,7 @@ export function withAttributionTree(
         });
       },
       writtenEvidenceEntry: (role) => {
-        const read = readNodeStatus(join(env.productDir, nodePaths[role]));
+        const read = readNodeStatus(join(env.productDir, nodePaths[role]), env.files);
         if (read?.shape !== NODE_STATUS_CLAIM_SHAPE.CURRENT) {
           throw new Error(`The update wrote no current claim for ${nodePaths[role]}`);
         }

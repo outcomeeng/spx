@@ -161,7 +161,7 @@ const TOML_MANAGED_INLINE_ASSIGNMENT_PATTERN = new RegExp(
   String.raw`^${RUNTIME_CONFIG_STATE_FIELDS.SPX}\s*\.\s*${RUNTIME_CONFIG_STATE_FIELDS.HARNESS_ENVIRONMENT}\s*=`,
 );
 
-const DEFAULT_RUNTIME_CONFIG_DEPENDENCIES: RuntimeConfigDependencies = {
+export const DEFAULT_RUNTIME_CONFIG_DEPENDENCIES: RuntimeConfigDependencies = {
   fs: {
     readFile,
     mkdir,

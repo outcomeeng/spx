@@ -18,3 +18,10 @@ CAN use exact configured local projections without manual setup drift or user-sc
 - ALWAYS: coding-agent config outputs that embed the absolute `productDir` are local coding-agent state, never tracked product files ([audit])
 - NEVER: coding-agent config reconciliation selects capability versions or changes methodology identity; it consumes resolved product-scoped projections ([audit])
 - NEVER: mix invoking-agent state with a hermetic agentic verification run's execution state ([test](tests/agent-config.compliance.l1.test.ts))
+
+### Test.Scenario: real boundary
+
+- [agrees-with-real-file-system](tests/agent-config.scenario.l2.test.ts):
+  - Given one resolved config and native Claude Code and Codex files that hold unowned content, once in memory and once in a temporary product directory
+  - When reconciliation runs twice over each
+  - Then both hold the same native files, unowned content included, and the second run changes no byte of either

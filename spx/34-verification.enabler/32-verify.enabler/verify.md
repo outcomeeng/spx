@@ -41,3 +41,10 @@ For each reported directory, the write-path report resolves the symbolic link of
 ## Audit: payloads
 
 - payload-working-input: NEVER: a payload source staged in a run's payload directory is committed; a tracked file under `.spx/`, or a repository ignore rule that admits a file under `.spx/branch/`, fails.
+
+## Test.Scenario: real boundary
+
+- [agrees-with-real-file-system](tests/verify.scenario.l2.test.ts):
+  - Given a checkout whose state store is a symbolic link to another location, once in memory with scripted git answers and once in a temporary git repository
+  - When the write-path report runs over each
+  - Then both report the resolved path of every directory, and neither creates one

@@ -1,8 +1,9 @@
 import { execa } from "execa";
-import { lstat, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import { withoutGitEnvironment } from "@/lib/git/environment";
+
+import { defaultVerificationInputFileAccess, type VerificationInputFileAccess } from "./file-access";
 
 export const OPERAND_SPELLING = {
   ABSOLUTE: "absolute",
@@ -80,10 +81,12 @@ function hasComponentSuffix(file: string, operandComponents: readonly string[]):
   return tail.every((component, index) => component === operandComponents[index]);
 }
 
-async function existingRealpath(candidate: string): Promise<string | undefined> {
+async function existingRealpath(
+  candidate: string,
+  files: VerificationInputFileAccess,
+): Promise<string | undefined> {
   try {
-    await lstat(candidate);
-    return await realpath(candidate);
+    return await files.realpath(candidate);
   } catch {
     return undefined;
   }
@@ -120,6 +123,7 @@ async function classifyCandidates(
   candidates: ReadonlySet<string>,
   lexicalRoot: string,
   realRoot: string,
+  files: VerificationInputFileAccess,
 ): Promise<CandidateClassification> {
   let sawTraversal = false;
   let sawSymlinkEscape = false;
@@ -129,7 +133,7 @@ async function classifyCandidates(
       sawTraversal = true;
       continue;
     }
-    const real = await existingRealpath(candidate);
+    const real = await existingRealpath(candidate, files);
     if (real === undefined) continue;
     if (isInside(realRoot, real)) identities.add(real);
     else sawSymlinkEscape = true;
@@ -157,11 +161,12 @@ function rejectionWithoutIdentity(
 export async function resolveOperand(
   request: OperandRequest,
   listFiles: ListProductFiles = listProductFilesWithGit,
+  files: VerificationInputFileAccess = defaultVerificationInputFileAccess,
 ): Promise<OperandResolution> {
   const lexicalRoot = resolve(request.worktreeRoot);
-  const realRoot = await realpath(lexicalRoot);
+  const realRoot = await files.realpath(lexicalRoot);
   const candidates = await collectCandidates(request, lexicalRoot, listFiles);
-  const classification = await classifyCandidates(candidates, lexicalRoot, realRoot);
+  const classification = await classifyCandidates(candidates, lexicalRoot, realRoot, files);
 
   if (classification.identities.size > 1) return { ok: false, reason: VERIFICATION_INPUT_REJECTION.AMBIGUOUS };
   const first = classification.identities.values().next();

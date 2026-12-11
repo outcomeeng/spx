@@ -44,7 +44,7 @@ export interface JournalStore {
 }
 
 /** A streaming surface nothing watches. */
-const UNWATCHED_SINK: JournalStreamSink = { emit: async () => {} };
+export const UNWATCHED_SINK: JournalStreamSink = { emit: async () => {} };
 
 /** Open an `audit` run in the store at `at`. */
 async function openAuditRun(store: JournalStore, at: Date): Promise<JournalRunRef> {

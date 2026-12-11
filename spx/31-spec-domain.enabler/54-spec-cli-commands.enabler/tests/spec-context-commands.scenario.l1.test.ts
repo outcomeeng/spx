@@ -11,7 +11,6 @@ import {
 } from "@/lib/spec-tree";
 import { methodologyFoundationDocumentPath } from "@testing/generators/methodology/plugin";
 import { rootedSpecPath } from "@testing/generators/spec-tree/rich-context";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import {
   contextListManifest,
   contextShowEntries,
@@ -21,15 +20,15 @@ import {
   parseContextEntries,
   parseContextManifest,
   runSpecDescriptor,
-  withRichContextEnv,
   writeMethodologyTree,
 } from "@testing/harnesses/spec/context";
+import { withInMemoryContextEnv, withInMemoryRichContextEnv } from "@testing/harnesses/spec/in-memory-context";
 
 describe("spec context command handlers", () => {
   it("emits the context library's versioned manifest from list for one or more accepted targets", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       const run = await runSpecDescriptor(
-        { productDir: env.productDir },
+        { productDir: env.productDir, collaborators: env.collaborators },
         ...SPEC_CONTEXT_COMMAND_PATH.LIST,
         paths.rootDirectory,
         paths.targetId,
@@ -39,7 +38,11 @@ describe("spec context command handlers", () => {
       const manifest = parseContextManifest(run.stdout);
       expect(manifest.schemaVersion).toBe(SPEC_CONTEXT_MANIFEST_SCHEMA_VERSION);
       expect(manifest).toEqual(
-        await contextListManifest({ targets: [paths.rootDirectory, paths.targetId], cwd: env.productDir }),
+        await contextListManifest({
+          ...env.collaborators,
+          targets: [paths.rootDirectory, paths.targetId],
+          cwd: env.productDir,
+        }),
       );
       // Each requested target selects its own spec as the target, so the
       // manifest is the one for both accepted targets, not for either alone.
@@ -55,8 +58,8 @@ describe("spec context command handlers", () => {
   });
 
   it("emits the context library's targetless or targeted document projection from show", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      const context = { productDir: env.productDir };
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const context = { productDir: env.productDir, collaborators: env.collaborators };
 
       const targetless = await runSpecDescriptor(
         context,
@@ -65,7 +68,9 @@ describe("spec context command handlers", () => {
       );
       expect(targetless.exitCode, targetless.stderr).toBeUndefined();
       const targetlessEntries = parseContextEntries(targetless.stdout);
-      expect(targetlessEntries).toEqual(await contextShowEntries({ targets: [], cwd: env.productDir }));
+      expect(targetlessEntries).toEqual(
+        await contextShowEntries({ ...env.collaborators, targets: [], cwd: env.productDir }),
+      );
       expect(targetlessEntries[0]?.path).toBe(paths.productPath);
 
       const targeted = await runSpecDescriptor(
@@ -76,13 +81,15 @@ describe("spec context command handlers", () => {
       );
       expect(targeted.exitCode, targeted.stderr).toBeUndefined();
       const targetedEntries = parseContextEntries(targeted.stdout);
-      expect(targetedEntries).toEqual(await contextShowEntries({ targets: [paths.targetId], cwd: env.productDir }));
+      expect(targetedEntries).toEqual(
+        await contextShowEntries({ ...env.collaborators, targets: [paths.targetId], cwd: env.productDir }),
+      );
       expect(entryPaths(targetedEntries)).toContain(paths.targetSpecPath);
     });
   });
 
   it("accepts --methodology and --coding-agent <name> on show, prepending the named agent's foundation", async () => {
-    await withSpecTreeEnv(methodologyTreeConfig(), async (env) => {
+    await withInMemoryContextEnv(methodologyTreeConfig(), async (env) => {
       await env.materialize();
       // Every shipped agent's tree carries its own core text; the named agent
       // is one the invoking environment's markers would not select, so the
@@ -92,7 +99,11 @@ describe("spec context command handlers", () => {
       const named = METHODOLOGY_CODING_AGENTS.find((agent) => agent !== inferred) ?? fixture.codingAgent;
       const snapshot = await env.readFilesystemSnapshot();
       const target = snapshot.allNodes[0];
-      const context = { productDir: env.productDir, methodologyTreeRoot: fixture.treeRoot };
+      const context = {
+        productDir: env.productDir,
+        collaborators: env.collaborators,
+        methodologyTreeRoot: fixture.treeRoot,
+      };
 
       const targeted = await runSpecDescriptor(
         context,
@@ -123,9 +134,13 @@ describe("spec context command handlers", () => {
   });
 
   it("changes only the representation between the text and JSON forms of list and show", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      const context = { productDir: env.productDir };
-      const entries = await contextShowEntries({ targets: [paths.targetId], cwd: env.productDir });
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const context = { productDir: env.productDir, collaborators: env.collaborators };
+      const entries = await contextShowEntries({
+        ...env.collaborators,
+        targets: [paths.targetId],
+        cwd: env.productDir,
+      });
       const showJson = await runSpecDescriptor(
         context,
         ...SPEC_CONTEXT_COMMAND_PATH.SHOW,
@@ -136,7 +151,11 @@ describe("spec context command handlers", () => {
       expect(parseContextEntries(showJson.stdout)).toEqual(entries);
       expect(showText.stdout).toBe(renderSpecContextEntries(entries));
 
-      const manifest = await contextListManifest({ targets: [paths.targetId], cwd: env.productDir });
+      const manifest = await contextListManifest({
+        ...env.collaborators,
+        targets: [paths.targetId],
+        cwd: env.productDir,
+      });
       const listJson = await runSpecDescriptor(
         context,
         ...SPEC_CONTEXT_COMMAND_PATH.LIST,

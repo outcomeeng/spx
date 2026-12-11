@@ -1,51 +1,47 @@
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { createNodeOutcomeResolver } from "@/commands/spec/node-outcome-resolver";
 import { statusCommand } from "@/commands/spec/status";
 import { NODE_STATUS_EVIDENCE_OUTCOME } from "@/lib/node-status";
-import { testingRegistry } from "@/test/registry";
-import { testingRunsDir } from "@/test/run-state";
-import { MINIMAL_SPEC_TREE_CONFIG } from "@testing/generators/config/config";
+import { fixtureNodePath } from "@testing/harnesses/spec-tree/fixture-nodes";
 import {
   addNodeTestFile,
   createReadCountingTestRunStateFileSystem,
-  fixtureNodePath,
+  holdsTestingRuns,
   readRecordedStatusFile,
   recordedEvidenceResolverFor,
   recordTestingRun,
+  withStatusTree,
 } from "@testing/harnesses/spec-tree/spec-cli-commands";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 describe("status-to-testing delegation compliance", () => {
   it("NEVER: plain status executes verification over a node whose tests have no recorded evidence", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       await addNodeTestFile(env, rootPath);
 
-      const output = await statusCommand({ cwd: env.productDir });
+      const output = await statusCommand(target);
 
       // A run records its evidence under the testing runs directory and the
       // update path writes the claim; the read produces neither.
       expect(output).toContain(rootPath);
-      expect(existsSync(testingRunsDir(env.productDir))).toBe(false);
+      expect(await holdsTestingRuns(tree)).toBe(false);
       expect(await readRecordedStatusFile(env, rootPath)).toBeUndefined();
     });
   });
 
   it("NEVER: status update executes verification when recorded evidence is absent", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       const rootTestFile = await addNodeTestFile(env, rootPath);
 
-      await statusCommand({ cwd: env.productDir, update: true, resolveOutcomeFor: recordedEvidenceResolverFor });
+      await statusCommand({ ...target, update: true, resolveOutcomeFor: recordedEvidenceResolverFor(tree) });
 
-      expect(existsSync(testingRunsDir(env.productDir))).toBe(false);
+      expect(await holdsTestingRuns(tree)).toBe(false);
       expect((await readRecordedStatusFile(env, rootPath))?.verification.test?.[rootTestFile]).toBe(
         NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN,
       );
@@ -53,23 +49,23 @@ describe("status-to-testing delegation compliance", () => {
   });
 
   it("ALWAYS: identical covered path sets compute current staleness inputs once", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       const peerPath = fixtureNodePath(env.fixture.peer);
       const rootTestFile = await addNodeTestFile(env, rootPath);
       const peerTestFile = await addNodeTestFile(env, peerPath);
       const counting = createReadCountingTestRunStateFileSystem(
+        tree.stateFiles,
         new Set([join(env.productDir, rootTestFile), join(env.productDir, peerTestFile)]),
       );
       const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
 
-      await recordTestingRun(env.productDir, runner);
+      await recordTestingRun(tree, runner);
       await statusCommand({
-        cwd: env.productDir,
+        ...target,
         update: true,
-        resolveOutcomeFor: (productDir) =>
-          createNodeOutcomeResolver({ productDir, registry: testingRegistry, fs: counting.fs }),
+        resolveOutcomeFor: recordedEvidenceResolverFor(tree, counting.fs),
       });
 
       expect(counting.readCount(join(env.productDir, rootTestFile))).toBe(1);

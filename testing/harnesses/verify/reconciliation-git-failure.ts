@@ -1,5 +1,3 @@
-import { realpath } from "node:fs/promises";
-
 import { type VerifyCliDeps, verifyReconcileCommand } from "@/commands/verify/cli";
 import type { CliCommandResult } from "@/config/types";
 import { parseChangesetScope } from "@/domains/verify/verify";
@@ -10,15 +8,14 @@ import {
   GIT_ROOT_COMMAND,
   type GitDependencies,
 } from "@/lib/git/root";
-import { defaultStateStoreFileSystem } from "@/lib/state-store";
 import type { StartedRepositoryRun, VerifyFinishRepository } from "@testing/harnesses/verify/finish-repository";
 import { createRecordingStreamSink } from "@testing/harnesses/verify/harness";
-import { realVerifyGitDependencies } from "@testing/harnesses/verify/repository";
 
 /**
  * The git failures a reconcile of a changeset run meets while deriving the inventory its selector
  * resolves to. Each simulates a failure real git raises only by damaging the object store, so the
- * controlled git dependency answers the named invocations and runs every other invocation for real.
+ * controlled git dependency answers the named invocations and hands every other one to the
+ * repository's own git runner.
  */
 export const RECONCILE_GIT_FAILURE = {
   /** The inventory diff fails while both changeset revisions still resolve to commits. */
@@ -54,9 +51,9 @@ function revisionOf(args: readonly string[]): string {
   return (args.at(-1) ?? "").slice(0, -GIT_COMMIT_PEEL_SUFFIX.length);
 }
 
-/** Git that runs for real except for the invocations `failure` names, which fail with `gitError`. */
+/** `git` except for the invocations `failure` names, which fail with `gitError`. */
 function gitFailingWith(
-  real: GitDependencies,
+  git: GitDependencies,
   failure: ReconcileGitFailure,
   gitError: string,
   unresolvedBase: string,
@@ -68,7 +65,7 @@ function gitFailingWith(
         if (failure === RECONCILE_GIT_FAILURE.GIT_NOT_RUNNABLE) throw new Error(gitError);
         return fatal;
       }
-      if (!isRevisionLookup(args)) return real.execa(command, args, options);
+      if (!isRevisionLookup(args)) return git.execa(command, args, options);
       if (failure === RECONCILE_GIT_FAILURE.GIT_NOT_RUNNABLE) throw new Error(gitError);
       if (failure === RECONCILE_GIT_FAILURE.REVISION_LOOKUP_EXIT) return fatal;
       if (failure === RECONCILE_GIT_FAILURE.BASE_NAMES_NO_COMMIT && revisionOf(args) === unresolvedBase) {
@@ -76,7 +73,7 @@ function gitFailingWith(
           ? { exitCode: GIT_REV_PARSE_UNRESOLVED_EXIT_CODE, stdout: "", stderr: "" }
           : fatal;
       }
-      return real.execa(command, args, options);
+      return git.execa(command, args, options);
     },
   };
 }
@@ -99,10 +96,11 @@ export async function reconcileUnderGitFailure(
     throw new Error(`reconcile git-failure harness: the run scope is not a changeset: ${run.scope}`);
   }
   const deps: VerifyCliDeps = {
-    cwd: await realpath(repository.productDir),
-    git: gitFailingWith(realVerifyGitDependencies(), failure, gitError, changeset.value.base),
+    cwd: repository.binding.productDir,
+    git: gitFailingWith(repository.binding.git, failure, gitError, changeset.value.base),
     processEnv: {},
-    fs: defaultStateStoreFileSystem,
+    fs: repository.binding.fs,
+    ...(repository.binding.realpath === undefined ? {} : { realpath: repository.binding.realpath }),
     readInputSource: async (source) => new TextEncoder().encode(source),
     journalBinding: { localSink: createRecordingStreamSink().sink },
   };

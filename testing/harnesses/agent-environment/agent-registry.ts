@@ -3,14 +3,7 @@
  * the registry, and each declares its agent id, exactly one identity variable, its compact-stdout
  * default, and at most one methodology bundle.
  */
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-
 import { METHODOLOGY_CODING_AGENTS } from "@/lib/methodology";
-
-const AGENT_MODULES_DIR = fileURLToPath(new URL("../../../src/lib/agent-environment/agents/", import.meta.url));
-const TYPESCRIPT_SOURCE_PATTERN = /\.ts$/;
 
 /** What a registry check finds wrong with one agent module. */
 export const AGENT_REGISTRY_VIOLATION = {
@@ -67,15 +60,4 @@ export function agentRegistryFindings(
     ...(registry.includes(agentModule) ? [] : [{ agentModule, violation: AGENT_REGISTRY_VIOLATION.UNLISTED }]),
     ...declarationViolations(agentModule).map((violation) => ({ agentModule, violation })),
   ]);
-}
-
-/** Every value the files of the registry's `agents/` directory export, one entry per export. */
-export async function loadAgentModuleExports(): Promise<unknown[]> {
-  const files = readdirSync(AGENT_MODULES_DIR).filter((entry) => TYPESCRIPT_SOURCE_PATTERN.test(entry));
-  const modules = await Promise.all(
-    files.map(async (entry) =>
-      (await import(pathToFileURL(join(AGENT_MODULES_DIR, entry)).href)) as Record<string, unknown>
-    ),
-  );
-  return modules.flatMap((exports) => Object.values(exports));
 }

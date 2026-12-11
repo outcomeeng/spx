@@ -5,7 +5,7 @@
     "test": {
       "tests/cited-decisions.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-citation-provenance.enabler/citation-provenance.md",
@@ -141,6 +141,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -172,21 +173,23 @@
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/generators/terminal-text/terminal-text.ts",
           "testing/generators/test-environment/test-environment.ts",
-          "testing/harnesses/constants.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
+          "testing/harnesses/file-tree-walk.ts",
+          "testing/harnesses/node-status/in-memory-repository.ts",
+          "testing/harnesses/node-status/status-product.ts",
+          "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
           "testing/harnesses/spec-tree/spec-tree-env.ts",
-          "testing/harnesses/spec-tree/spec-tree.ts",
           "testing/harnesses/spec/context.ts",
-          "testing/harnesses/spec/spec-cli-isolation-contract.ts",
-          "testing/harnesses/spec/spec-cli-network-guard.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/spec/in-memory-context.ts",
+          "testing/harnesses/spec/linked-file-tree.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/verify/linked-paths.ts"
         ]
       },
       "tests/cited-decisions.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-citation-provenance.enabler/citation-provenance.md",
@@ -322,6 +325,7 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -353,16 +357,18 @@
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/generators/terminal-text/terminal-text.ts",
           "testing/generators/test-environment/test-environment.ts",
-          "testing/harnesses/constants.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
+          "testing/harnesses/file-tree-walk.ts",
+          "testing/harnesses/node-status/in-memory-repository.ts",
+          "testing/harnesses/node-status/status-product.ts",
+          "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
           "testing/harnesses/spec-tree/spec-tree-env.ts",
-          "testing/harnesses/spec-tree/spec-tree.ts",
           "testing/harnesses/spec/context.ts",
-          "testing/harnesses/spec/spec-cli-isolation-contract.ts",
-          "testing/harnesses/spec/spec-cli-network-guard.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/spec/in-memory-context.ts",
+          "testing/harnesses/spec/linked-file-tree.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/verify/linked-paths.ts"
         ]
       }
     }

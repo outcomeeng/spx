@@ -49,11 +49,8 @@ import {
   sampleIdempotencyKey,
   samplePayloadFileName,
 } from "@testing/harnesses/verify/payload-run";
-import {
-  initializeVerifyRepository,
-  type RepositoryStateEntry,
-  snapshotRepositoryState,
-} from "@testing/harnesses/verify/repository";
+import { initializeVerifyRepository, snapshotRepositoryState } from "@testing/harnesses/verify/repository";
+import type { RepositoryStateEntry } from "@testing/harnesses/verify/run-repositories";
 
 /** The bundle `bin/spx.js` loads; absent until `pnpm run build` produces it. */
 const BUILT_CLI_BUNDLE = join(PRODUCT_ROOT, "dist", "cli.js");

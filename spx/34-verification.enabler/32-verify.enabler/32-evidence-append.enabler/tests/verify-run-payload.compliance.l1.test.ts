@@ -17,12 +17,7 @@ import {
 } from "@/domains/verify/verify";
 import type { JsonValue } from "@/lib/agent-run-journal";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
-import {
-  readPayloadFile,
-  stageEscapingPayload,
-  stageRunPayload,
-  withPayloadDirectoryRepository,
-} from "@testing/harnesses/verify/payload-directory";
+import { withInMemoryPayloadDirectoryRepository } from "@testing/harnesses/verify/in-memory-payload-directory";
 import { sampleIdempotencyKey, samplePayloadFileName } from "@testing/harnesses/verify/payload-run";
 
 /** The payloads of one evidence kind a rendered run's journal holds, in append order. */
@@ -34,23 +29,23 @@ function payloadsOf(rendered: CliCommandResult, eventType: VerifyAppendEventType
 
 describe("verify run-relative evidence payload", () => {
   it("reads the scope evidence and the finding evidence a run-relative name selects from the run's payload directory, continued from a linked worktree", async () => {
-    await withPayloadDirectoryRepository(async (payloads) => {
+    await withInMemoryPayloadDirectoryRepository(async (payloads) => {
       const run = await payloads.startRun();
       const unit = sampleVerifyTestValue(
-        VERIFY_TEST_GENERATOR.unjudgedScopeUnit(VERIFY_VERIFICATION_TYPE.REVIEW, payloads.repository.filePath),
+        VERIFY_TEST_GENERATOR.unjudgedScopeUnit(VERIFY_VERIFICATION_TYPE.REVIEW, payloads.filePath),
       );
       const finding = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFinding());
-      const unitName = await stageRunPayload(run, JSON.stringify(unit));
-      const findingName = await stageRunPayload(run, JSON.stringify(finding));
-      const linked = await payloads.repository.linkWorktree();
+      const unitName = await payloads.stageRunPayload(run, JSON.stringify(unit));
+      const findingName = await payloads.stageRunPayload(run, JSON.stringify(finding));
+      const linkedWorktreeDir = payloads.linkWorktree();
 
       const scopeAdded = await verifyAppendScopeCommand(
         { ...run.selectors, runPayload: unitName, idempotencyKey: sampleIdempotencyKey() },
-        payloads.deps({ cwd: linked.worktreeDir }),
+        payloads.deps({ cwd: linkedWorktreeDir }),
       );
       const findingAdded = await verifyAppendFindingCommand(
         { ...run.selectors, runPayload: findingName, idempotencyKey: sampleIdempotencyKey() },
-        payloads.deps({ cwd: linked.worktreeDir }),
+        payloads.deps({ cwd: linkedWorktreeDir }),
       );
       const rendered = await verifyRenderCommand(run.selectors, payloads.deps());
 
@@ -64,21 +59,17 @@ describe("verify run-relative evidence payload", () => {
   });
 
   it("rejects, on scope evidence and on finding evidence, a run-relative name whose path resolves outside the run's payload directory before any read or journal append", async () => {
-    await withPayloadDirectoryRepository(async (payloads) => {
+    await withInMemoryPayloadDirectoryRepository(async (payloads) => {
       const run = await payloads.startRun();
       const unit = sampleVerifyTestValue(
-        VERIFY_TEST_GENERATOR.unjudgedScopeUnit(VERIFY_VERIFICATION_TYPE.REVIEW, payloads.repository.filePath),
+        VERIFY_TEST_GENERATOR.unjudgedScopeUnit(VERIFY_VERIFICATION_TYPE.REVIEW, payloads.filePath),
       );
-      const { outsidePath, linkName } = await stageEscapingPayload(
-        payloads.repository.productDir,
-        run,
-        JSON.stringify(unit),
-      );
+      const { outsidePath, linkName } = await payloads.stageEscapingPayload(run, JSON.stringify(unit));
       const reads: string[] = [];
       const deps = payloads.deps({
         readPayloadSource: async (source) => {
           reads.push(source);
-          return readPayloadFile(source);
+          return source;
         },
       });
 

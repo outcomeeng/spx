@@ -4,12 +4,12 @@ import { SPEC_DOMAIN_CLI } from "@/interfaces/cli/spec";
 import { SPEC_CONTEXT_ENTRY_TYPE, SPEC_CONTEXT_FRAME } from "@/lib/spec-tree";
 import { specCliContextTargetFixture } from "@testing/generators/spec-tree/spec-cli";
 import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { runSpecCli } from "@testing/harnesses/spec/built-cli";
 import {
   contextShowEntries,
   documentPaths,
   methodologyDeclaredConfig,
   parseContextEntries,
-  runSpecCli,
 } from "@testing/harnesses/spec/context";
 
 describe("spx spec context show process contract", () => {

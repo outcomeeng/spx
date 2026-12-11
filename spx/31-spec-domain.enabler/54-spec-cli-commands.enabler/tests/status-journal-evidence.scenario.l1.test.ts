@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { runTestsCommand } from "@/commands/test";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import { NODE_STATUS_EVIDENCE_OUTCOME } from "@/lib/node-status";
-import { testingRegistry } from "@/test/registry";
+import { recordTestingRun } from "@testing/harnesses/spec-tree/spec-cli-commands";
 import { otherBranchSlug, withJournaledNode } from "@testing/harnesses/testing/status-journal";
 import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
@@ -144,10 +143,7 @@ describe("a sealed test run journal supplies the verdict of each linked referenc
     await withJournaledNode(async ({ repository, resolvers, moduleIdOf, failingCaseIn, record }) => {
       const [named, unnamed] = repository.testPaths;
       const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
-      await runTestsCommand(
-        { productDir: repository.env.productDir, passing: false },
-        { registry: testingRegistry, runnerDepsFor: () => runner },
-      );
+      await recordTestingRun(repository, runner);
       await record({
         headCommit: repository.commit,
         scopes: [{ moduleId: moduleIdOf(named) }, { moduleId: moduleIdOf(unnamed) }],

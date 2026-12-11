@@ -1,3 +1,5 @@
+import type { ContextCollaborators } from "@/commands/spec/context-show";
+import type { StatusCollaborators } from "@/commands/spec/status";
 import type { TerminalText } from "@/lib/terminal-text/terminal-text";
 import { resolve } from "node:path";
 
@@ -55,6 +57,10 @@ export type CliInvocation = {
   readonly io: CliIo;
   /** Absolute path of spx's shipped `methodology/` directory, derived by the CLI entry from the package root; absent when no host supplies one. */
   readonly methodologyTreeRoot?: string;
+  /** What the `spec context` commands read through; the real file system and git when absent. */
+  readonly contextCollaborators?: ContextCollaborators;
+  /** What the `spec status` and `spec next` commands read and write through; the real file system and git when absent. */
+  readonly statusCollaborators?: StatusCollaborators;
   resolveEffectiveInvocationDir(): string;
   resolveProductContext(): ProductContext;
 };

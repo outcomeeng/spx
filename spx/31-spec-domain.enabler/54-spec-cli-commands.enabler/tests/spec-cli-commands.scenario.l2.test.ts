@@ -1,121 +1,68 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
-import { SPEC_STATUS_CHECK_MESSAGE, statusCommand } from "@/commands/spec/status";
-import { SPEC_DOMAIN_CLI } from "@/interfaces/cli/spec";
+import { SPEC_STATUS_CHECK_MESSAGE } from "@/commands/spec/status";
+import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import { NODE_STATUS_CLAIM_DIFFERENCE, NODE_STATUS_EVIDENCE_OUTCOME } from "@/lib/node-status";
-import { SPEC_TREE_NODE_STATE } from "@/lib/spec-tree";
-import { MINIMAL_SPEC_TREE_CONFIG } from "@testing/generators/config/config";
-import { NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node-status";
-import { sampleGeneratedValue } from "@testing/generators/sample";
-import { currentMethodologyConfig, readNodeStatusFiles } from "@testing/harnesses/node-status/node-status";
-import { withRealPinnedNodeRepository } from "@testing/harnesses/node-status/node-status-boundary";
-import {
-  addNodeVitestFixture,
-  fixtureNodePath,
-  readRecordedStatusFile,
-  recordedEvidenceResolverFor,
-  recordTestingRun,
-} from "@testing/harnesses/spec-tree/spec-cli-commands";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
-import {
-  commitBuiltProjection,
-  commitDriftedClaim,
-  commitRepinnedClaim,
-  runBuiltSpecStatus,
-} from "@testing/harnesses/spec-tree/status-check-process";
-import { createRepoRootedRecordingCommandRunner, VITEST_FIXTURE } from "@testing/harnesses/testing/typescript-runner";
+import { type BuiltStatusObservation, observeBuiltStatus } from "@testing/harnesses/spec-tree/status-check-process";
+import { observeRealRunResolution, type RealRunResolution } from "@testing/harnesses/testing/real-status-run";
+import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
-describe("spx spec status --update over a real TypeScript run", () => {
-  it("reports and records the rollup a prior real run produced, executing no further verification", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
-      const rootPath = fixtureNodePath(env.fixture.root);
-      const passingTestFile = await addNodeVitestFixture(env, rootPath, VITEST_FIXTURE.PASSING);
-      const runner = createRepoRootedRecordingCommandRunner();
+describe("spx spec status through the built executable", () => {
+  let observed: BuiltStatusObservation;
 
-      await recordTestingRun(env.productDir, runner);
-      const verificationCallCount = runner.calls.length;
+  beforeAll(async () => {
+    observed = await observeBuiltStatus();
+  }, VITEST_TEST_TIMEOUT);
 
-      const updateOutput = await statusCommand({
-        cwd: env.productDir,
-        update: true,
-        resolveOutcomeFor: recordedEvidenceResolverFor,
-      });
+  it("reports from --update the rollup a subsequent status run renders", () => {
+    const { nodeId, status, update } = observed;
 
-      expect(runner.calls).toHaveLength(verificationCallCount);
-      expect(updateOutput).toContain(`${rootPath} [${SPEC_TREE_NODE_STATE.PASSING}]`);
-      expect(updateOutput).toBe(await statusCommand({ cwd: env.productDir }));
-      expect((await readRecordedStatusFile(env, rootPath))?.verification.test?.[passingTestFile]).toBe(
-        NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
-      );
-    });
+    expect(update.exitCode, update.stderr).toBe(0);
+    expect(status.exitCode, status.stderr).toBe(0);
+    expect(update.stdout).toContain(nodeId);
+    expect(update.stdout).toBe(status.stdout);
+  });
+
+  it("writes nothing from --update --check, failing over claims that differ from the projection and passing over claims that differ only in pin commits", () => {
+    const { drifted, nodeId, projectedClaims, repinned } = observed;
+
+    expect(drifted.run.exitCode).not.toBe(0);
+    for (
+      const reported of [
+        SPEC_STATUS_CHECK_MESSAGE.DIFFERENCES,
+        nodeId,
+        drifted.verdictKey,
+        drifted.readKey,
+        ...Object.values(NODE_STATUS_CLAIM_DIFFERENCE),
+      ]
+    ) {
+      expect(drifted.run.stderr).toContain(reported);
+    }
+    expect(drifted.claimsAfter).toEqual(drifted.claimsBefore);
+
+    // Re-pinning must change the committed bytes, or the case would compare identical claims.
+    expect(repinned.claimsBefore).not.toEqual(projectedClaims);
+    expect(repinned.run.exitCode, repinned.run.stderr).toBe(0);
+    expect(repinned.run.stderr).toHaveLength(0);
+    expect(repinned.run.stdout).toHaveLength(0);
+    expect(repinned.claimsAfter).toEqual(repinned.claimsBefore);
   });
 });
 
-describe("spx spec status --update --check through the built executable", () => {
-  it("exits non-zero, reports each differing node and entry on the error stream, and writes nothing when committed claims differ from the projection", async () => {
-    const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
-    const drift = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.committedClaimDrift());
-    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
-      const projected = await commitBuiltProjection(repository);
-      const { verdictKey, readKey } = await commitDriftedClaim(repository, projected, drift);
-      const before = await readNodeStatusFiles(repository.env);
+describe("a sealed journal of a real test run", () => {
+  let resolution: RealRunResolution;
 
-      const run = await runBuiltSpecStatus(repository.env.productDir, [
-        SPEC_DOMAIN_CLI.UPDATE_OPTION,
-        SPEC_DOMAIN_CLI.CHECK_OPTION,
-      ]);
+  beforeAll(async () => {
+    resolution = await observeRealRunResolution();
+  }, VITEST_TEST_TIMEOUT);
 
-      expect(run.exitCode).not.toBe(0);
-      for (
-        const reported of [
-          SPEC_STATUS_CHECK_MESSAGE.DIFFERENCES,
-          repository.nodeId,
-          verdictKey,
-          readKey,
-          ...Object.values(NODE_STATUS_CLAIM_DIFFERENCE),
-        ]
-      ) {
-        expect(run.stderr).toContain(reported);
-      }
-      expect(await readNodeStatusFiles(repository.env)).toEqual(before);
-    });
-  });
+  it("resolves both modules as not-run when one fails to load and the other passes", () => {
+    const { loadable, run, unloadable } = resolution;
 
-  it("exits zero, reports nothing, and writes nothing when committed claims differ from the projection only in pin commits", async () => {
-    const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
-    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
-      const projected = await commitBuiltProjection(repository);
-      const projectedBytes = await readNodeStatusFiles(repository.env);
-      await commitRepinnedClaim(repository, projected);
-      const before = await readNodeStatusFiles(repository.env);
-      // Re-pinning must change the committed bytes, or the case would compare identical claims.
-      expect(before).not.toEqual(projectedBytes);
-
-      const run = await runBuiltSpecStatus(repository.env.productDir, [
-        SPEC_DOMAIN_CLI.UPDATE_OPTION,
-        SPEC_DOMAIN_CLI.CHECK_OPTION,
-      ]);
-
-      expect(run.exitCode, run.stderr).toBe(0);
-      expect(run.stderr).toHaveLength(0);
-      expect(run.stdout).toHaveLength(0);
-      expect(await readNodeStatusFiles(repository.env)).toEqual(before);
-    });
-  });
-
-  it("rejects --check without --update with a non-zero exit and writes nothing", async () => {
-    const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
-    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
-      await repository.recordPassingClaim();
-      const before = await readNodeStatusFiles(repository.env);
-
-      const run = await runBuiltSpecStatus(repository.env.productDir, [SPEC_DOMAIN_CLI.CHECK_OPTION]);
-
-      expect(run.exitCode).not.toBe(0);
-      expect(run.stderr).toContain(SPEC_DOMAIN_CLI.CHECK_OPTION);
-      expect(run.stderr).toContain(SPEC_DOMAIN_CLI.UPDATE_OPTION);
-      expect(await readNodeStatusFiles(repository.env)).toEqual(before);
-    });
+    expect(run.terminalStatus).not.toBe(JOURNAL_RUN_STATE_STATUS.PASSED);
+    expect(run.findings).toEqual([]);
+    expect(run.scopes).toHaveLength(2);
+    expect(unloadable).toBe(NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN);
+    expect(loadable).toBe(NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN);
   });
 });

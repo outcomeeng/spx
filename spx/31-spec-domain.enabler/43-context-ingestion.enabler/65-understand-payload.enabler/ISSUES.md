@@ -8,13 +8,13 @@
 
 **Settlement condition:** the range check evaluates a `MAJOR.MINOR` migration source and `MAJOR.MINOR` bounds against every component they carry and fails naming both declarations, and a linked test under this node exercises a line-form migration source against a patched bound and a patched source against line-form bounds.
 
-## Packaged-executable marker evidence and methodology-fixture draws leave gaps
+## Methodology-fixture draws leave gaps
 
-**Evidence:** `tests/understand-payload.mapping.l2.test.ts` draws `specContextCodingAgentWitnessCases` from `testing/generators/spec-tree/context-target.ts`, which establishes only the first marker key of each coding agent — `CODEX_THREAD_ID` and `CLAUDE_SESSION_ID` — so no packaged-executable case establishes `CLAUDE_ENV_FILE`, although the l2 Mappings assertion states the executable reads all three markers from its invoking environment. The "core escapes the tree by path or by symbolic link" scenario in `tests/understand-payload.scenario.l1.test.ts` composes its traversal-core manifest and its escape body inline, although `writeMethodologyTree` in `testing/harnesses/spec/context.ts` owns the manifest shape and `arbitraryUnsafeTreeSegment` in `testing/generators/methodology/plugin.ts` owns traversal segments. `writeMethodologyTree` draws its resource slug through `sampleSpecTreeTestValue`, and `generatedMethodologySource` in `testing/generators/config/descriptors.ts` draws through `sampleConfigTestValue`; both call `fc.sample` without the pinned seed `sampleGeneratedValue` carries.
+**Evidence:** The "core escapes the tree by path or by symbolic link" scenario in `tests/understand-payload.scenario.l1.test.ts` composes its traversal-core manifest and its escape body inline, although `writeMethodologyTree` in `testing/harnesses/spec/context.ts` owns the manifest shape and `arbitraryUnsafeTreeSegment` in `testing/generators/methodology/plugin.ts` owns traversal segments. `writeMethodologyTree` draws its resource slug through `sampleSpecTreeTestValue`, and `generatedMethodologySource` in `testing/generators/config/descriptors.ts` draws through `sampleConfigTestValue`; both call `fc.sample` without the pinned seed `sampleGeneratedValue` carries.
 
-**Impact:** the executable could stop reading `CLAUDE_ENV_FILE` from its environment while every l2 case passes; a manifest-shape change leaves the inline traversal manifest stale; a failing draw through either unseeded sampler has no replay seed.
+**Impact:** a manifest-shape change leaves the inline traversal manifest stale; a failing draw through either unseeded sampler has no replay seed.
 
-**Settlement condition:** the l2 evidence establishes every source-owned marker key through the packaged executable; the traversal-core manifest comes from the tree harness with its traversal segment from the tree generator; `writeMethodologyTree` and `generatedMethodologySource` draw through the seeded sampler.
+**Settlement condition:** the traversal-core manifest comes from the tree harness with its traversal segment from the tree generator; `writeMethodologyTree` and `generatedMethodologySource` draw through the seeded sampler.
 
 ## `show --methodology` without `--coding-agent` fails outside an agent session
 

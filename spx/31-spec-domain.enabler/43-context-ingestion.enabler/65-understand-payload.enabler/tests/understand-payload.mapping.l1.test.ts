@@ -14,13 +14,13 @@ import {
   SPEC_CONTEXT_CASE_TITLE,
   specContextCodingAgentMarkerCases,
 } from "@testing/generators/spec-tree/context-target";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import {
   contextShowEntries,
   contextShowFailure,
   methodologyTreeConfig,
   writeMethodologyTree,
 } from "@testing/harnesses/spec/context";
+import { withInMemoryContextEnv } from "@testing/harnesses/spec/in-memory-context";
 
 describe("spec context coding-agent scope", () => {
   it.each(FOUNDATION_SKILL_DIR_PLACEHOLDERS)(
@@ -42,12 +42,13 @@ describe("spec context coding-agent scope", () => {
   );
 
   it("maps a named agent to its tree, an unnamed agent on a single-agent line to that tree, and an unnamed agent on a multi-agent line to a failure naming the shipped agents", async () => {
-    await withSpecTreeEnv(methodologyTreeConfig(), async (env) => {
+    await withInMemoryContextEnv(methodologyTreeConfig(), async (env) => {
       await env.materialize();
       const fixture = await writeMethodologyTree(env);
       const snapshot = await env.readFilesystemSnapshot();
       const target = snapshot.allNodes[0];
       const options = {
+        ...env.collaborators,
         targets: [target.id],
         cwd: env.productDir,
         methodology: true,
@@ -64,12 +65,13 @@ describe("spec context coding-agent scope", () => {
       expect(sole[0]).toMatchObject({ path: methodologyFoundationDocumentPath(fixture), content: fixture.coreText });
     });
 
-    await withSpecTreeEnv(methodologyTreeConfig(), async (env) => {
+    await withInMemoryContextEnv(methodologyTreeConfig(), async (env) => {
       await env.materialize();
       const fixture = await writeMethodologyTree(env, { codingAgents: [...METHODOLOGY_CODING_AGENTS] });
       const snapshot = await env.readFilesystemSnapshot();
       const target = snapshot.allNodes[0];
       const unresolved = await contextShowFailure({
+        ...env.collaborators,
         targets: [target.id],
         cwd: env.productDir,
         methodology: true,

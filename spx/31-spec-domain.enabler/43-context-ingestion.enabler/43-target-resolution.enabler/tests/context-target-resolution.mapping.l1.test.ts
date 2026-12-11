@@ -1,4 +1,3 @@
-import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -14,54 +13,46 @@ import {
   specContextRejectedTargetOperand,
   specContextTargetDiagnosticSafetyCases,
 } from "@testing/generators/spec-tree/context-target";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
-import {
-  contextListFailure,
-  contextListManifest,
-  methodologyDeclaredConfig,
-  trackSpecTreeInGit,
-  withOutsideProductDir,
-} from "@testing/harnesses/spec/context";
+import { contextListFailure, contextListManifest, methodologyDeclaredConfig } from "@testing/harnesses/spec/context";
+import { withInMemoryContextEnv } from "@testing/harnesses/spec/in-memory-context";
 
 describe("spec context target resolution mapping", () => {
   it.each(specContextAcceptedTargetCases())(SPEC_CONTEXT_CASE_TITLE, async (mappingCase) => {
-    await withSpecTreeEnv(methodologyDeclaredConfig(), async (env) => {
+    await withInMemoryContextEnv(methodologyDeclaredConfig(), async (env) => {
       await env.materialize();
       const resolved = specContextAcceptedTargetOperand(env.fixture, env.productDir, mappingCase);
       for (const artifact of resolved.artifacts) await env.writeRaw(artifact.path, artifact.content);
-      await trackSpecTreeInGit(env);
+      await env.trackSpecTree();
       const cwd = join(env.productDir, resolved.invocationDir);
-      await mkdir(cwd, { recursive: true });
-      const manifest = await contextListManifest({ targets: [resolved.operand], cwd });
+      env.makeDirectory(cwd);
+      const manifest = await contextListManifest({ ...env.collaborators, targets: [resolved.operand], cwd });
       expect(new Set(manifest.entries.flatMap((entry) => entry.selections.map(({ target }) => target)))).toEqual(
         new Set([resolved.expectedTarget]),
       );
       // The operand selects its container's projection: the manifest equals the
       // one the container's canonical path produces when named directly.
       expect(manifest).toEqual(
-        await contextListManifest({ targets: [resolved.expectedTarget], cwd: env.productDir }),
+        await contextListManifest({ ...env.collaborators, targets: [resolved.expectedTarget], cwd: env.productDir }),
       );
     });
   });
 
   it.each(specContextRejectedTargetCases())(SPEC_CONTEXT_CASE_TITLE, async (mappingCase) => {
-    await withOutsideProductDir(async (outsideDir) => {
-      await withSpecTreeEnv(methodologyDeclaredConfig(), async (env) => {
-        await env.materialize();
-        const rejected = specContextRejectedTargetOperand(env.fixture, env.productDir, outsideDir, mappingCase);
-        for (const artifact of rejected.artifacts) await env.writeRaw(artifact.path, artifact.content);
-        for (const directory of rejected.directories) {
-          await mkdir(join(env.productDir, directory), { recursive: true });
-        }
-        await trackSpecTreeInGit(env);
-        const cwd = join(env.productDir, rejected.invocationDir);
-        const failure = await contextListFailure({ targets: [rejected.operand], cwd });
-        expect(failure).toContain(SPEC_CONTEXT_TARGET_DIAGNOSTIC_PREFIX[rejected.expectedKind]);
-        expect(failure).toContain(rejected.operand);
-        for (const candidate of rejected.expectedCandidates) {
-          expect(failure).toContain(candidate);
-        }
-      });
+    await withInMemoryContextEnv(methodologyDeclaredConfig(), async (env) => {
+      await env.materialize();
+      const rejected = specContextRejectedTargetOperand(env.fixture, env.productDir, env.outsideDir, mappingCase);
+      for (const artifact of rejected.artifacts) await env.writeRaw(artifact.path, artifact.content);
+      for (const directory of rejected.directories) {
+        env.makeDirectory(directory);
+      }
+      await env.trackSpecTree();
+      const cwd = join(env.productDir, rejected.invocationDir);
+      const failure = await contextListFailure({ ...env.collaborators, targets: [rejected.operand], cwd });
+      expect(failure).toContain(SPEC_CONTEXT_TARGET_DIAGNOSTIC_PREFIX[rejected.expectedKind]);
+      expect(failure).toContain(rejected.operand);
+      for (const candidate of rejected.expectedCandidates) {
+        expect(failure).toContain(candidate);
+      }
     });
   });
 

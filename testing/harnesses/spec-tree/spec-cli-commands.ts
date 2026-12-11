@@ -1,4 +1,10 @@
-import { existsSync } from "node:fs";
+/**
+ * What the spec commands run over in a test, held in memory: a product tree with its repository and the
+ * store its testing runs record in, and the operations that build and read its state.
+ *
+ * @module testing/harnesses/spec-tree/spec-cli-commands
+ */
+
 import { join } from "node:path";
 
 import { createNodeOutcomeResolver } from "@/commands/spec/node-outcome-resolver";
@@ -25,53 +31,94 @@ import {
   serializeNodeStatus,
   serializeNodeStatusClaim,
 } from "@/lib/node-status";
-import { KIND_REGISTRY, SPEC_TREE_CONFIG, SPEC_TREE_EVIDENCE_FILE, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
+import { SPEC_TREE_CONFIG, SPEC_TREE_EVIDENCE_FILE, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
+import { ERROR_CODE_NOT_FOUND, hasErrorCode } from "@/lib/state-store";
 import type { TerminalText } from "@/lib/terminal-text/terminal-text";
 import { testingRegistry } from "@/test/registry";
 import {
-  defaultTestRunStateFileSystem,
   TEST_PATH_VERDICT,
+  testingRunsDir,
   type TestPathVerdictValue,
   type TestRunStateFileSystem,
 } from "@/test/run-state";
+import { CLASSIFICATION_TEST } from "@testing/fixtures/node-status/payloads";
+import { MINIMAL_SPEC_TREE_CONFIG } from "@testing/generators/config/config";
 import { createClaimedTestStatus } from "@testing/generators/node-status/node-status";
 import { evidenceFileNameFor, evidenceSubject } from "@testing/generators/spec-tree/evidence-file-name";
+import { sampleSpecTreeTestValue, SPEC_TREE_TEST_GENERATOR } from "@testing/generators/spec-tree/spec-tree";
+import { listFilePaths } from "@testing/harnesses/file-tree-walk";
+import { type PinnedNodeRepository, readNodeStatusFiles } from "@testing/harnesses/node-status/node-status";
 import {
-  type RepresentativeSpecTreeFixture,
-  sampleSpecTreeTestValue,
-  SPEC_TREE_TEST_GENERATOR,
-  specTreeFixtureNodeDirectoryName,
-} from "@testing/generators/spec-tree/spec-tree";
-import { GIT_TEST_CONFIG, GIT_TEST_FLAGS, GIT_TEST_SUBCOMMANDS, runGit } from "@testing/harnesses/git-test-constants";
-import type { PinnedNodeRepository } from "@testing/harnesses/node-status/node-status";
-import type { CurrentSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree-env";
-import { writeTestFileFixture } from "@testing/harnesses/testing/harness";
+  type ProductFiles,
+  type StatusProduct,
+  type StatusTarget,
+  statusTargetOf,
+  withInMemoryStatusProduct,
+} from "@testing/harnesses/node-status/status-product";
+import {
+  createCurrentSpecTreeEnv,
+  type CurrentSpecTreeEnv,
+  type SpecTreeEnv,
+} from "@testing/harnesses/spec-tree/spec-tree-env";
+import { createDelegatingStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
 import { SIMULATED_EXIT_CODE, SIMULATED_REPORT } from "@testing/harnesses/testing/simulated-report";
 import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
-import { VITEST_FIXTURE, type VitestFixture, writeVitestFixture } from "@testing/harnesses/testing/typescript-runner";
 
-/** The tree-relative directory of a fixture node at the top of the tree, in the grammar the source owns. */
-export function fixtureNodePath(node: RepresentativeSpecTreeFixture["root"]): string {
-  return specTreeFixtureNodeDirectoryName(KIND_REGISTRY, node);
+/** A product tree the status commands run over, with the repository it may be tracked in. */
+export interface StatusTree extends StatusProduct {
+  readonly env: CurrentSpecTreeEnv;
+  /** Spread into a command's options, so it runs over this product. */
+  readonly target: StatusTarget & { readonly cwd: string };
 }
 
-/** Makes `productDir` a git repository whose index tracks `paths`, without committing them. */
-export async function trackPathsInGit(productDir: string, paths: readonly string[]): Promise<void> {
-  await runGit(productDir, [GIT_TEST_SUBCOMMANDS.INIT, GIT_TEST_FLAGS.QUIET]);
-  if (paths.length > 0) await runGit(productDir, [GIT_TEST_SUBCOMMANDS.ADD, ...paths]);
+/** Hands the callback a product under the minimal spec-tree configuration that holds no node. */
+export function withEmptyStatusTree(callback: (tree: StatusTree) => Promise<void>): Promise<void> {
+  return withInMemoryStatusProduct(MINIMAL_SPEC_TREE_CONFIG, (product) =>
+    callback({
+      ...product,
+      env: createCurrentSpecTreeEnv(product.env, {}),
+      target: { ...statusTargetOf(product), cwd: product.env.productDir },
+    }));
 }
 
-/** Makes `productDir` a git repository with one commit holding `paths`, under the test committer identity. */
-export async function commitPathsInGit(productDir: string, paths: readonly string[], message: string): Promise<void> {
-  await trackPathsInGit(productDir, paths);
-  await runGit(productDir, [GIT_TEST_SUBCOMMANDS.CONFIG, GIT_TEST_CONFIG.EMAIL_KEY, GIT_TEST_CONFIG.EMAIL]);
-  await runGit(productDir, [GIT_TEST_SUBCOMMANDS.CONFIG, GIT_TEST_CONFIG.USER_NAME_KEY, GIT_TEST_CONFIG.USER_NAME]);
-  await runGit(productDir, [GIT_TEST_SUBCOMMANDS.COMMIT, GIT_TEST_FLAGS.COMMIT_MESSAGE, message]);
+/** Hands the callback a product whose tree holds the representative fixture. */
+export function withStatusTree(callback: (tree: StatusTree) => Promise<void>): Promise<void> {
+  return withEmptyStatusTree(async (tree) => {
+    await tree.env.materialize();
+    await callback(tree);
+  });
 }
 
-/** The production resolver over recorded testing evidence, as the `--update` descriptor composes it. */
-export function recordedEvidenceResolverFor(productDir: string): NodeOutcomeResolver {
-  return createNodeOutcomeResolver({ productDir, registry: testingRegistry });
+/** The product testing runs are recorded in and read back from. */
+export interface TestingRunProduct {
+  readonly env: ProductFiles;
+  readonly git: GitDependencies;
+  readonly stateFiles: TestRunStateFileSystem;
+}
+
+/** Whether anything recorded a testing run in the product: a run writes its evidence to the testing runs directory. */
+export async function holdsTestingRuns({ env, stateFiles }: TestingRunProduct): Promise<boolean> {
+  const runsDir = testingRunsDir(env.productDir);
+  if ((await listFilePaths(env.files, env.productDir)).some((path) => path.startsWith(runsDir))) return true;
+  try {
+    await stateFiles.lstat(runsDir);
+    return true;
+  } catch (error) {
+    if (hasErrorCode(error, ERROR_CODE_NOT_FOUND)) return false;
+    throw error;
+  }
+}
+
+/**
+ * The production resolver over the testing evidence recorded in the product, as the `--update` descriptor
+ * composes it, reading run states through `fs` when a test gives one.
+ */
+export function recordedEvidenceResolverFor(
+  product: TestingRunProduct,
+  fs: TestRunStateFileSystem = product.stateFiles,
+): (productDir: string) => NodeOutcomeResolver {
+  return (productDir) =>
+    createNodeOutcomeResolver({ productDir, registry: testingRegistry, fs, files: product.env.files });
 }
 
 /**
@@ -86,35 +133,34 @@ export function uniformOutcomeResolverFor(outcome: NodeStatusEvidenceOutcome): (
 
 /**
  * A recording test-run-state filesystem under the observability exception: it
- * reads through the real filesystem and counts each read of a watched path, so
- * the test decides how often staleness inputs were computed.
+ * reads through `files` and counts each read of a watched path, so the test
+ * decides how often staleness inputs were computed.
  */
-export function createReadCountingTestRunStateFileSystem(watched: ReadonlySet<string>): {
+export function createReadCountingTestRunStateFileSystem(
+  files: TestRunStateFileSystem,
+  watched: ReadonlySet<string>,
+): {
   readonly fs: TestRunStateFileSystem;
   readonly readCount: (path: string) => number;
 } {
   const counts = new Map<string, number>();
   return {
-    fs: {
-      ...defaultTestRunStateFileSystem,
+    fs: createDelegatingStateStoreFileSystem(files, {
       readFile: async (path, encoding) => {
         if (watched.has(path)) counts.set(path, (counts.get(path) ?? 0) + 1);
-        return defaultTestRunStateFileSystem.readFile(path, encoding);
+        return files.readFile(path, encoding);
       },
-    },
+    }),
     readCount: (path) => counts.get(path) ?? 0,
   };
 }
 
-/**
- * Replaces an evidence file's bytes with the committed passing Vitest suite, so
- * any run recorded against its earlier content is stale.
- */
+/** Appends a passing case to an evidence file, so any run recorded against its earlier content is stale. */
 export async function changeNodeEvidenceContent(
-  env: Pick<CurrentSpecTreeEnv, "productDir">,
+  env: SpecTreeEnv,
   evidenceFile: string,
 ): Promise<void> {
-  await writeVitestFixture(env.productDir, evidenceFile, VITEST_FIXTURE.PASSING);
+  await env.writeRaw(evidenceFile, `${await env.readFile(evidenceFile)}${CLASSIFICATION_TEST}`);
 }
 
 /** A TypeScript spec-tree evidence path (`<slug>.<mode>.<level>.test.ts`) under `nodePath`'s tests directory. */
@@ -137,24 +183,12 @@ export function nodeEvidencePath(nodePath: string, evidenceIndex = 0): string {
  * product-relative path.
  */
 export async function addNodeTestFile(
-  env: CurrentSpecTreeEnv,
+  env: Pick<SpecTreeEnv, "writeRaw">,
   nodePath: string,
   evidenceIndex = 0,
 ): Promise<string> {
   const evidenceFile = nodeEvidencePath(nodePath, evidenceIndex);
-  await writeTestFileFixture(env.productDir, evidenceFile);
-  return evidenceFile;
-}
-
-/** Writes a real Vitest evidence file of the given fixture shape under the node; returns its product-relative path. */
-export async function addNodeVitestFixture(
-  env: CurrentSpecTreeEnv,
-  nodePath: string,
-  fixture: VitestFixture,
-  evidenceIndex = 0,
-): Promise<string> {
-  const evidenceFile = nodeEvidencePath(nodePath, evidenceIndex);
-  await writeVitestFixture(env.productDir, evidenceFile, fixture);
+  await env.writeRaw(evidenceFile, "");
   return evidenceFile;
 }
 
@@ -184,9 +218,8 @@ export async function readRecordedStatusFile(
   env: CurrentSpecTreeEnv,
   nodePath: string,
 ): Promise<NodeStatusFile | undefined> {
-  const statusPath = nodeStatusPath(nodePath);
-  if (!existsSync(join(env.productDir, statusPath))) return undefined;
-  return JSON.parse(await env.readFile(statusPath)) as NodeStatusFile;
+  const claim = (await readNodeStatusFiles(env))[nodeStatusPath(nodePath)];
+  return claim === undefined ? undefined : JSON.parse(claim) as NodeStatusFile;
 }
 
 /** The lifecycle state the node's recorded claim classifies to, or `undefined` when no claim was written. */
@@ -231,9 +264,13 @@ export function createRecordingGitRoot(productDir: string): {
 
 type RecordingRunnerDeps = ReturnType<NonNullable<Parameters<typeof runTestsCommand>[1]["runnerDepsFor"]>>;
 
-/** Records one full testing run of `productDir` through the injected `runner`, as the `--update` path reads it back. */
-export async function recordTestingRun(productDir: string, runner: RecordingRunnerDeps): Promise<void> {
-  await runTestsCommand({ productDir, passing: false }, { registry: testingRegistry, runnerDepsFor: () => runner });
+/** Records one full testing run of the product through the injected `runner`, as the `--update` path reads it back. */
+export async function recordTestingRun(product: TestingRunProduct, runner: RecordingRunnerDeps): Promise<void> {
+  const { env, git, stateFiles } = product;
+  await runTestsCommand(
+    { productDir: env.productDir, passing: false },
+    { registry: testingRegistry, runnerDepsFor: () => runner, git, fs: stateFiles, files: env.files },
+  );
 }
 
 /**
@@ -242,13 +279,13 @@ export async function recordTestingRun(productDir: string, runner: RecordingRunn
  * report, so the run covers it without an outcome.
  */
 export async function recordTestingRunReporting(
-  productDir: string,
+  product: TestingRunProduct,
   testFile: string,
   verdict: TestPathVerdictValue,
 ): Promise<void> {
   const reported = verdict === TEST_PATH_VERDICT.NOT_RUN ? [] : [[testFile, verdict] as const];
   await recordTestingRun(
-    productDir,
+    product,
     createRecordingCommandRunner({
       present: true,
       exitCode: SIMULATED_EXIT_CODE.SUCCESS,
@@ -301,12 +338,12 @@ export async function commitRegeneratedProjection(repository: PinnedNodeReposito
   };
   await statusCommand({
     cwd: repository.env.productDir,
-    gitDependencies: repository.git,
+    ...repository.target,
     update: true,
     ...resolvers,
   });
   await repository.commitAll();
-  const written = readNodeStatus(join(repository.env.productDir, repository.nodePath));
+  const written = readNodeStatus(join(repository.env.productDir, repository.nodePath), repository.env.files);
   if (written?.shape !== NODE_STATUS_CLAIM_SHAPE.CURRENT) {
     throw new Error(`The update wrote no current claim for ${repository.nodeId}`);
   }
@@ -341,7 +378,7 @@ export async function runStatusCheck(
   try {
     const output = await statusCommand({
       cwd: repository.env.productDir,
-      gitDependencies: repository.git,
+      ...repository.target,
       update: true,
       check: true,
       ...resolvers,

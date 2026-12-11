@@ -5,7 +5,7 @@
     "test": {
       "tests/digests.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/digests.property.l1.test.ts",
@@ -14,8 +14,11 @@
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",
           "src/lib/sanitize-cli-argument.ts",
+          "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
+          "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -23,18 +26,16 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/verification-input.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/verification-input/harness.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/verification-input/environment.ts",
+          "testing/harnesses/verification-input/in-memory.ts"
         ]
       },
       "tests/inspection-effects.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection-effects.compliance.l1.test.ts",
@@ -43,8 +44,11 @@
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",
           "src/lib/sanitize-cli-argument.ts",
+          "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
+          "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -52,17 +56,15 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/verification-input.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/verification-input/harness.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/verification-input/environment.ts",
+          "testing/harnesses/verification-input/in-memory.ts"
         ]
       },
       "tests/inspection.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection.scenario.l1.test.ts",
@@ -71,8 +73,11 @@
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",
           "src/lib/sanitize-cli-argument.ts",
+          "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
+          "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -80,17 +85,15 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/verification-input.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/verification-input/harness.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/verification-input/environment.ts",
+          "testing/harnesses/verification-input/in-memory.ts"
         ]
       },
       "tests/operand-resolution.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/operand-resolution.mapping.l1.test.ts",
@@ -99,8 +102,11 @@
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",
           "src/lib/sanitize-cli-argument.ts",
+          "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
+          "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -108,17 +114,15 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/verification-input.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/verification-input/harness.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/verification-input/environment.ts",
+          "testing/harnesses/verification-input/in-memory.ts"
         ]
       },
       "tests/rejection.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/rejection.compliance.l1.test.ts",
@@ -127,8 +131,11 @@
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",
           "src/lib/sanitize-cli-argument.ts",
+          "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
+          "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -136,23 +143,94 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
+          "testing/generators/verification-input.ts",
+          "testing/harnesses/verification-input/environment.ts",
+          "testing/harnesses/verification-input/in-memory.ts"
+        ]
+      },
+      "tests/verification-input.scenario.l2.test.ts": {
+        "verdict": "passed",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "read": [
+          "pnpm-lock.yaml",
+          "spx/34-verification.enabler/21-verification-input.enabler/tests/verification-input.scenario.l2.test.ts",
+          "spx/34-verification.enabler/21-verification-input.enabler/verification-input.md",
+          "src/lib/config/cwd.ts",
+          "src/lib/git/environment.ts",
+          "src/lib/git/root.ts",
+          "src/lib/sanitize-cli-argument.ts",
+          "src/lib/state-store/index.ts",
+          "src/lib/terminal-text/terminal-text.ts",
+          "src/lib/verification-env.ts",
+          "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
+          "src/lib/verification-input/index.ts",
+          "src/lib/verification-input/inspect.ts",
+          "src/lib/verification-input/resolve-operand.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/verification-input.ts",
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/temp-root.ts",
+          "testing/harnesses/verification-input/environment.ts",
           "testing/harnesses/verification-input/harness.ts",
+          "testing/harnesses/verification-input/in-memory.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       }
     },
     "audit": {
+      "input-file-access": {
+        "verdict": "passed",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "read": [
+          "spx/34-verification.enabler/21-verification-input.enabler/tests/digests.property.l1.test.ts",
+          "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection-effects.compliance.l1.test.ts",
+          "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection.scenario.l1.test.ts",
+          "spx/34-verification.enabler/21-verification-input.enabler/tests/operand-resolution.mapping.l1.test.ts",
+          "spx/34-verification.enabler/21-verification-input.enabler/tests/rejection.compliance.l1.test.ts",
+          "spx/34-verification.enabler/21-verification-input.enabler/tests/verification-input.scenario.l2.test.ts",
+          "spx/34-verification.enabler/21-verification-input.enabler/verification-input.md",
+          "src/lib/verification-input/file-access.ts",
+          "testing/harnesses/verification-input/in-memory.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_04-12-02-568-3c10ce350a6a"
+      },
       "verification-input-module-home": {
         "verdict": "not-run"
       }
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "read": [
+          "spx/34-verification.enabler/21-verification-input.enabler/tests/digests.property.l1.test.ts",
+          "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection-effects.compliance.l1.test.ts",
+          "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection.scenario.l1.test.ts",
+          "spx/34-verification.enabler/21-verification-input.enabler/tests/operand-resolution.mapping.l1.test.ts",
+          "spx/34-verification.enabler/21-verification-input.enabler/tests/rejection.compliance.l1.test.ts",
+          "spx/34-verification.enabler/21-verification-input.enabler/tests/verification-input.scenario.l2.test.ts",
+          "spx/34-verification.enabler/21-verification-input.enabler/verification-input.md",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/verification-input/environment.ts",
+          "testing/harnesses/verification-input/harness.ts",
+          "testing/harnesses/verification-input/in-memory.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_04-16-47-885-8e63018ec1f0"
       }
     }
   }
