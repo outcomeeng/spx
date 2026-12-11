@@ -5,7 +5,7 @@
     "test": {
       "tests/lifecycle-recording-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/lifecycle-recording-harness.md",
@@ -29,7 +29,7 @@
       },
       "tests/lifecycle-recording-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/lifecycle-recording-harness.md",

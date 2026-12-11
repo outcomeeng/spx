@@ -11,7 +11,7 @@ import {
   type JournalStreamBinding,
   readJournalCliEnvironment,
 } from "@/commands/journal/cli";
-import { isJournalRunSealed, JOURNAL_RUNTIME_ERROR } from "@/commands/journal/runtime";
+import { isJournalRunSealed, JOURNAL_RUNTIME_ERROR, readJournalEvents } from "@/commands/journal/runtime";
 import { verificationContextCreateCommand } from "@/commands/verification-context/cli";
 import type { CliCommandResult, Result } from "@/config/types";
 import { type JournalEdgeBackend, resolveJournalBackend } from "@/domains/journal/backend-selection";
@@ -1058,26 +1058,29 @@ async function listDirectoryNames(fs: StateStoreFileSystem, path: string): Promi
 }
 
 /**
- * Whether the run a payload directory belongs to is closed: its journal, found under any branch scope of
- * the repository-shared store, carries a terminal-completion event or a seal. A run whose journal is absent
- * or unreadable is not closed, so its payload directory stays.
+ * Whether the run a payload directory belongs to is closed: its journal carries a terminal-completion
+ * event or a seal. The journal is looked for under the directory's own branch scope first, where a run
+ * opens both, then under every other branch scope of the repository-shared store, and the first one found
+ * decides. A run whose journal is absent or unreadable is not closed, so its payload directory stays.
+ *
+ * The journal is read straight from `productDir`: a read through the journal commands would resolve the
+ * product root through git again for every branch scope.
  */
 async function isPayloadRunClosed(
   productDir: string,
   branchSlugs: readonly string[],
-  type: string,
-  runToken: string,
+  candidate: PayloadDirectoryCandidate,
   deps: VerifyCliDeps,
 ): Promise<boolean> {
-  for (const branchSlug of branchSlugs) {
-    const events = await readRunJournalEvents({ type, runToken, branchSlug }, deps);
-    if (!events.ok) continue;
-    if (findTerminalEvent(events.value) !== undefined) return true;
-    const sealed = await isJournalRunSealed(
-      { productDir, branchSlug, type, runToken },
-      { ...(deps.fs === undefined ? {} : { fs: deps.fs }) },
-    );
+  const { type, runToken } = candidate;
+  const options = { ...(deps.fs === undefined ? {} : { fs: deps.fs }) };
+  for (const branchSlug of new Set([candidate.branchSlug, ...branchSlugs])) {
+    const ref = { productDir, branchSlug, type, runToken };
+    const sealed = await isJournalRunSealed(ref, options);
+    if (!sealed.ok && sealed.error === JOURNAL_RUNTIME_ERROR.RUN_NOT_FOUND) continue;
     if (sealed.ok && sealed.value) return true;
+    const events = await readJournalEvents(ref, JOURNAL_SEQ_BASE, options);
+    return events.ok && findTerminalEvent(events.value) !== undefined;
   }
   return false;
 }
@@ -1098,7 +1101,7 @@ async function sweepClosedRunPayloadDirectories(productDir: string, deps: Verify
   const candidates = await listPayloadDirectories(productDir, branchSlugs.value, fs);
   if (!candidates.ok) return sweepFailure(candidates.error);
   for (const candidate of candidates.value) {
-    if (!(await isPayloadRunClosed(productDir, branchSlugs.value, candidate.type, candidate.runToken, deps))) continue;
+    if (!(await isPayloadRunClosed(productDir, branchSlugs.value, candidate, deps))) continue;
     try {
       await removePayloadDirectory(candidate.directory, deps);
     } catch (error) {
@@ -1108,9 +1111,10 @@ async function sweepClosedRunPayloadDirectories(productDir: string, deps: Verify
   return { ok: true, value: undefined };
 }
 
-/** A payload directory found in the store, with the verification type and run token its location names. */
+/** A payload directory found in the store, with the branch scope, verification type and run token its location names. */
 interface PayloadDirectoryCandidate {
   readonly directory: string;
+  readonly branchSlug: string;
   readonly type: string;
   readonly runToken: string;
 }
@@ -1147,7 +1151,8 @@ async function listTypePayloadDirectories(
     ok: true,
     value: names.value.flatMap((name) => {
       const runToken = runTokenOfPayloadDirectoryName(name);
-      return runToken === undefined ? [] : [{ directory: join(root.value, name), type: scope.type, runToken }];
+      if (runToken === undefined) return [];
+      return [{ directory: join(root.value, name), branchSlug: scope.branchSlug, type: scope.type, runToken }];
     }),
   };
 }

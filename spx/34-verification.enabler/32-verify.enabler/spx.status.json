@@ -5,7 +5,7 @@
     "test": {
       "tests/verify.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/tests/verify.scenario.l2.test.ts",
@@ -428,7 +428,7 @@
       },
       "tests/write-paths.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/tests/write-paths.compliance.l1.test.ts",
@@ -844,7 +844,7 @@
       },
       "tests/write-paths.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/tests/write-paths.mapping.l1.test.ts",
@@ -1263,7 +1263,7 @@
     "audit": {
       "any-driving-party": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           ".gitignore",
           "spx/34-verification.enabler/32-verify.enabler/verify.md",
@@ -1276,11 +1276,11 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_04-14-27-424-810e9d867c2c"
+        "run": "2026-12-11_09-17-06-539-cc157f788a66"
       },
       "no-agent-selection": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           ".gitignore",
           "spx/34-verification.enabler/32-verify.enabler/verify.md",
@@ -1293,11 +1293,11 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_04-14-27-424-810e9d867c2c"
+        "run": "2026-12-11_09-17-06-539-cc157f788a66"
       },
       "payload-working-input": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           ".gitignore",
           "spx/34-verification.enabler/32-verify.enabler/verify.md",
@@ -1310,11 +1310,11 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_04-14-27-424-810e9d867c2c"
+        "run": "2026-12-11_09-17-06-539-cc157f788a66"
       },
       "typed-journal-events": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           ".gitignore",
           "spx/34-verification.enabler/32-verify.enabler/verify.md",
@@ -1327,7 +1327,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_04-14-27-424-810e9d867c2c"
+        "run": "2026-12-11_09-17-06-539-cc157f788a66"
       }
     },
     "evidence": {
