@@ -15,7 +15,7 @@ import { arbitraryDomainLiteral, sampleLiteralTestValue } from "@testing/generat
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
 import { withTestingTempProductDir, writeTestFileFixture } from "@testing/harnesses/testing/harness";
-import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-runner";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 function invokedArgs(
   runner: { readonly calls: ReadonlyArray<{ readonly args: readonly string[] }> },
