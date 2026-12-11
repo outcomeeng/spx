@@ -42,9 +42,7 @@ CAN enumerate, read, write, and remove sessions without reimplementing filesyste
 - Given `CLAUDE_SESSION_ID` is set in the calling environment, when handoff creates the session file, then `agent_session_id` is written to YAML front matter with its value ([test](tests/session-store.scenario.l1.test.ts))
 - Given `CLAUDE_SESSION_ID` is absent and `CODEX_THREAD_ID` is set in the calling environment, when handoff creates the session file, then `agent_session_id` is written to YAML front matter with the value of `CODEX_THREAD_ID` ([test](tests/session-store.scenario.l1.test.ts))
 - Given neither `CLAUDE_SESSION_ID` nor `CODEX_THREAD_ID` is set in the calling environment, when handoff creates the session file, then `agent_session_id` does not appear in YAML front matter ([test](tests/session-store.scenario.l1.test.ts))
-- Given sessions of mixed priorities in doing and todo, when list is invoked without `--status`, then doing sessions and todo sessions appear in separate groups and within each group sessions are ordered by descending priority then by ascending timestamp ([test](tests/session-store.scenario.l1.test.ts))
 - Given sessions in all directories, when list `--status archive` is invoked, then only archived sessions are shown ([test](tests/session-store.scenario.l1.test.ts))
-- Given sessions of mixed priorities in todo, when todo subcommand is invoked, then sessions appear in descending priority order, ties broken by ascending timestamp ([test](tests/session-store.scenario.l2.test.ts))
 - Given a session exists on disk, when show is invoked through `showCommand`, then `priority`, `git_ref`, `goal`, `next_step`, and `agent_session_id` values appear in the printed output along with the session body ([test](tests/session-store.scenario.l1.test.ts))
 - Given a single session exists on disk, when show is invoked through `showCommand` with JSON format, then the output parses as that session's bare flat record — the same `id`, `status`, and frontmatter-field shape the JSON list emits, with `created_at` and `agent_session_id` present only when the frontmatter carries them — and carries no session body ([test](tests/session-store.scenario.l1.test.ts))
 - Given several session ids on disk, when show is invoked through `showCommand` with JSON format, then the output parses as a JSON array of those flat records in the order the ids were supplied, each carrying the same bare flat record shape — no session body, with `created_at` and `agent_session_id` present only when the frontmatter carries them ([test](tests/session-store.scenario.l1.test.ts))
@@ -59,6 +57,17 @@ CAN enumerate, read, write, and remove sessions without reimplementing filesyste
 - Given sessions with valid IDs at the same priority, when `sortSessions` sorts them, then the output orders them by newest timestamp first ([test](tests/session-store.scenario.l1.test.ts))
 - Given sessions with one valid ID and one unparsable ID at the same priority, when `sortSessions` sorts them, then the valid-ID session appears before the unparsable-ID session ([test](tests/session-store.scenario.l1.test.ts))
 - Given sessions with unparsable IDs at the same priority, when `sortSessions` sorts them, then the output contains the same session IDs as the input ([test](tests/session-store.scenario.l1.test.ts))
+
+### Test.Scenario: listing order
+
+- list-order:
+  - Given sessions of mixed priorities, several of them of one priority, in both doing and todo
+  - When list is invoked without `--status`
+  - Then doing sessions and todo sessions appear in separate groups, and within each group sessions are ordered by descending priority, then newest first
+- todo-order:
+  - Given sessions of mixed priorities, several of them of one priority, in todo
+  - When the todo subcommand is invoked
+  - Then sessions appear in descending priority order, ties broken newest first
 
 ### Properties
 
