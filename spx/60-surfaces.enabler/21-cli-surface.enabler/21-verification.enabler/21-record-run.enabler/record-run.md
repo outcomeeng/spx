@@ -4,9 +4,9 @@ id: 01a118d3-6835-7429-9743-dcc3d089a848
 
 # Record Run
 
-PROVIDES the caller-driven `spx verification run` command paths that report the directories a run writes and record a verification run the caller itself drives, together with the Change it serves and the Verifier that judges it
-SO THAT agents, CI jobs, and launchers driving a verification run
-CAN obtain its write directories before launch, start it for the Change it serves and the Verifier that judges it, append its scope and finding evidence, reconcile that evidence against the changes the run must judge, and finish it through noun-grouped command paths without constructing journal events directly
+PROVIDES the caller-driven `spx verification run` command paths that report the directories a run writes and record single or batched verification runs the caller itself drives, together with the Change they serve and the Verifier that judges them
+SO THAT agents, CI jobs, and launchers driving verification runs
+CAN obtain write directories before launch, start a run for the Change it serves and the Verifier that judges it, append its scope and finding evidence, reconcile that evidence against the changes the run must judge, finish it, or seal an entire batch of runs sequentially from one structured manifest through noun-grouped command paths without constructing journal events directly
 
 ## Assertions
 
@@ -65,3 +65,15 @@ CAN obtain its write directories before launch, start it for the Change it serve
   - Given a changeset run started through `spx verification run start --expectations <file>` whose scope evidence accounts for every changed path except one the head holds and one the changeset deletes
   - When `spx verification run finish` runs
   - Then its one JSON result names the held path with `judgedPaths` and the deleted path with `judgedDeletions` as the field that would account for it, the command exits non-zero, and a later `spx verification run status` reports the run unsealed
+
+### Test.Scenario: batch sealing
+
+- batch-seals-and-isolates:
+  - Given a Git repository and a batch manifest file carrying `schemaVersion: 1`, shared `defaults`, one valid file-audit run entry, and one malformed sibling entry
+  - When `spx verification run batch --manifest <file>` runs
+  - Then it writes one JSON batch report on standard output carrying `schemaVersion: 1`, `total: 2`, `sealed: 1`, `failed: 1`, and ordered `results` naming the valid entry's sealed `runToken` and the malformed entry's isolated `{ index, id, status: "failed", runToken, error }`, routes local backend event streams to standard error, exits `1`, and a subsequent `spx verification run status` reports the valid entry's run token as sealed
+
+### Test.Compliance: batch sealing
+
+- batch-command-surface: ALWAYS: native batch sealing is exposed at `spx verification run batch --manifest <file|stdin>` through the sole `src/interfaces/cli/verify.ts` descriptor, reads standard input for `stdin` or an invocation-relative file path otherwise, writes only its structured JSON batch report to standard output while routing backend event streams to standard error, and exits `0` when `failed === 0`, `1` when `failed > 0`, and `2` on pre-flight manifest-read or envelope rejection with zero runs opened and diagnostics on standard error
+- batch-help-documents-manifest: ALWAYS: `spx verification run batch --help` documents `--manifest <file|stdin>`, the manifest envelope fields (`schemaVersion`, `defaults`, `runs`), and exit codes (`0`, `1`, `2`), and lists no option belonging only to other `spx verification run` subcommands
