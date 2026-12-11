@@ -339,7 +339,7 @@
       },
       "tests/spec-tree-fixtures.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",
@@ -836,6 +836,10 @@
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/tests/test-finding.conformance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/tests/test-scope-read-paths.compliance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/tests/test-scope.conformance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/76-batch-sealing.enabler/tests/batch-sealing.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/76-batch-sealing.enabler/tests/batch-sealing.mapping.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/76-batch-sealing.enabler/tests/batch-sealing.scenario.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/76-batch-sealing.enabler/tests/batch-sealing.scenario.l2.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/tests/verify.scenario.l2.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/tests/write-paths.compliance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/tests/write-paths.mapping.l1.test.ts",
@@ -1103,6 +1107,7 @@
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-orchestration.enabler/tests/lock-command.scenario.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-execute-run.enabler/tests/execute-run.compliance.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-execute-run.enabler/tests/execute-run.scenario.l2.test.ts",
+          "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/batch-sealing.compliance.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/change-identity.scenario.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/content-identity-input-check.compliance.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/content-identity-start.compliance.l1.test.ts",
