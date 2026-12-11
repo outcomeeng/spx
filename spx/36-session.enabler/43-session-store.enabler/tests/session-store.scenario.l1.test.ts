@@ -212,6 +212,58 @@ describe("listCommand", () => {
         lastIndex = idx;
       }
     });
+
+    it("THEN doing and todo appear in separate groups ordered by descending priority then newest first", async () => {
+      const drawn = sampleDistinctSessionIds(8);
+      const [doingOldest, doingSecond, doingThird, doingNewest] = drawn
+        .slice(0, 4)
+        .sort((left, right) => left.localeCompare(right));
+      const [todoOldest, todoSecond, todoThird, todoNewest] = drawn
+        .slice(4, 8)
+        .sort((left, right) => left.localeCompare(right));
+
+      await harness.writeSession(DOING, doingSecond, { priority: SESSION_PRIORITY.LOW });
+      await harness.writeSession(DOING, doingOldest, { priority: SESSION_PRIORITY.HIGH });
+      await harness.writeSession(DOING, doingThird, { priority: SESSION_PRIORITY.MEDIUM });
+      await harness.writeSession(DOING, doingNewest, { priority: SESSION_PRIORITY.HIGH });
+
+      await harness.writeSession(TODO, todoThird, { priority: SESSION_PRIORITY.LOW });
+      await harness.writeSession(TODO, todoSecond, { priority: SESSION_PRIORITY.MEDIUM });
+      await harness.writeSession(TODO, todoOldest, { priority: SESSION_PRIORITY.HIGH });
+      await harness.writeSession(TODO, todoNewest, { priority: SESSION_PRIORITY.MEDIUM });
+
+      const output = await listCommand({ sessionsDir: harness.sessionsDir, fs: harness.fs });
+      const doingHeader = `${DOING.toUpperCase()}:`;
+      const todoHeader = `${TODO.toUpperCase()}:`;
+      const doingHeaderIndex = output.indexOf(doingHeader);
+      const todoHeaderIndex = output.indexOf(todoHeader);
+      expect(doingHeaderIndex).toBeGreaterThanOrEqual(0);
+      expect(todoHeaderIndex).toBeGreaterThan(doingHeaderIndex);
+
+      const doingSection = output.slice(doingHeaderIndex, todoHeaderIndex);
+      const todoSection = output.slice(todoHeaderIndex);
+
+      const expectedDoingOrder = [doingNewest, doingOldest, doingThird, doingSecond];
+      const expectedTodoOrder = [todoOldest, todoNewest, todoSecond, todoThird];
+
+      const doingLines = doingSection.split("\n");
+      const todoLines = todoSection.split("\n");
+      const lineIn = (lines: string[], id: string): number => lines.findIndex((line) => line.trim().startsWith(id));
+
+      for (const id of expectedDoingOrder) {
+        expect(lineIn(doingLines, id)).toBeGreaterThanOrEqual(0);
+        expect(lineIn(todoLines, id)).toBe(-1);
+      }
+      for (const id of expectedTodoOrder) {
+        expect(lineIn(todoLines, id)).toBeGreaterThanOrEqual(0);
+        expect(lineIn(doingLines, id)).toBe(-1);
+      }
+
+      expect([...expectedDoingOrder].sort((left, right) => lineIn(doingLines, left) - lineIn(doingLines, right)))
+        .toEqual(expectedDoingOrder);
+      expect([...expectedTodoOrder].sort((left, right) => lineIn(todoLines, left) - lineIn(todoLines, right)))
+        .toEqual(expectedTodoOrder);
+    });
   });
 
   describe("GIVEN empty directories WHEN list invoked without --status", () => {

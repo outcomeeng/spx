@@ -60,11 +60,11 @@ CAN enumerate, read, write, and remove sessions without reimplementing filesyste
 
 ### Test.Scenario: listing order
 
-- list-order:
+- [list-order](tests/session-store.scenario.l1.test.ts):
   - Given sessions of mixed priorities, several of them of one priority, in both doing and todo
   - When list is invoked without `--status`
   - Then doing sessions and todo sessions appear in separate groups, and within each group sessions are ordered by descending priority, then newest first
-- todo-order:
+- [todo-order](tests/session-store.scenario.l2.test.ts):
   - Given sessions of mixed priorities, several of them of one priority, in todo
   - When the todo subcommand is invoked
   - Then sessions appear in descending priority order, ties broken newest first

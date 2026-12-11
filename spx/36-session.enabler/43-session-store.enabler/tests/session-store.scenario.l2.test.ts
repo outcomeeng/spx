@@ -55,16 +55,20 @@ describe("spx session todo (CLI integration)", () => {
       }
     }
   });
-  it("GIVEN sessions of mixed priorities in todo WHEN spx session todo THEN shows them by descending priority", async () => {
-    const priorities = [SESSION_PRIORITY.HIGH, SESSION_PRIORITY.MEDIUM, SESSION_PRIORITY.LOW];
-    const [oldest, middle, newest] = [...sampleDistinctSessionIds(priorities.length)].sort((left, right) =>
+  it("GIVEN sessions of mixed priorities with ties in todo WHEN spx session todo THEN shows them by descending priority then newest first", async () => {
+    const [oldest, second, third, newest] = [...sampleDistinctSessionIds(4)].sort((left, right) =>
       left.localeCompare(right)
     );
-    // Neither oldest first nor newest first, so only the priorities give this order.
-    const ids = [middle, oldest, newest];
-    for (const [index, priority] of priorities.entries()) {
-      await harness.writeSession(TODO, ids[index], { priority });
+    const entries = [
+      { id: second, priority: SESSION_PRIORITY.LOW },
+      { id: oldest, priority: SESSION_PRIORITY.HIGH },
+      { id: newest, priority: SESSION_PRIORITY.MEDIUM },
+      { id: third, priority: SESSION_PRIORITY.HIGH },
+    ];
+    for (const entry of entries) {
+      await harness.writeSession(TODO, entry.id, { priority: entry.priority });
     }
+    const expectedOrder = [third, oldest, newest, second];
     const { stdout, exitCode } = await runSpx(
       sessionDomain,
       sessionSubcommand.todo.commandName,
@@ -74,8 +78,8 @@ describe("spx session todo (CLI integration)", () => {
     expect(exitCode).toBe(0);
     const lines = stdout.split("\n");
     const lineOf = (id: string): number => lines.findIndex((line) => line.trim().startsWith(id));
-    for (const id of ids) expect(lineOf(id)).toBeGreaterThanOrEqual(0);
-    expect([...ids].sort((left, right) => lineOf(left) - lineOf(right))).toEqual([...ids]);
+    for (const id of expectedOrder) expect(lineOf(id)).toBeGreaterThanOrEqual(0);
+    expect([...expectedOrder].sort((left, right) => lineOf(left) - lineOf(right))).toEqual(expectedOrder);
   });
   it("GIVEN empty todo WHEN spx session todo THEN shows no sessions", async () => {
     const { stdout, exitCode } = await runSpx(
