@@ -20,7 +20,7 @@ import {
   runIsolatedNetworkAttemptProbe,
   runSpecCli,
   runSpecCliWithIsolation,
-} from "@testing/harnesses/spec/context";
+} from "@testing/harnesses/spec/built-cli";
 
 describe("spx spec process isolation", () => {
   it("invokes the packaged executable with zero outbound network attempts while the guard records a forced attempt", async () => {

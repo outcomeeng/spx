@@ -1,11 +1,10 @@
-import type { Linter, Rule } from "eslint";
-import { ESLint, RuleTester } from "eslint";
+import type { Linter } from "eslint";
+import { ESLint } from "eslint";
 import { builtinRules } from "eslint/use-at-your-own-risk";
 import * as fc from "fast-check";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import tseslint from "typescript-eslint";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { readTypeScriptExcludeGlobs } from "@/validation/eslint-config-exclusions";
@@ -19,15 +18,22 @@ import {
   astDeepRelativeImportRun,
   astRestrictedSyntaxRuns,
   validationConfigSeverityScenarios,
-  validationEslintRuleTesterLanguageOptions,
   type ValidationLintDebtManifestEntries,
   validationLintScenarios,
   validationRuleRegistrationCases,
-  validationRuleTesterHooks,
   validationTypeScriptExclusionsScenario,
 } from "@testing/generators/validation/ast-enforcement";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
 import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import {
+  createValidationRuleTester,
+  installValidationRuleTesterHooks,
+  runValidationBuiltinRuleTester,
+  runValidationRuleTester,
+  runValidationRuleTesterWith,
+  runValidationRuleTesterWithoutParser,
+  validationBuiltinRule,
+} from "@testing/harnesses/validation/rule-tester";
 
 // The validation harness lints virtual text through `lintText`, which cannot
 // satisfy the type-aware project service the production mirror enables. Disable
@@ -61,86 +67,10 @@ function readLintDebtManifestEntries(): ValidationLintDebtManifestEntries {
   };
 }
 
-export interface ValidationRuleTesterCases {
-  readonly valid: RuleTester.ValidTestCase[] | string[];
-  readonly invalid: RuleTester.InvalidTestCase[];
-}
-
-export interface ValidationRuleTesterRun {
-  readonly ruleName: string;
-  readonly rule: Rule.RuleModule;
-  readonly cases: ValidationRuleTesterCases;
-}
-
 export interface ValidationLintTextCase {
   readonly code: string;
   readonly filePath: string;
   readonly ruleId: string;
-}
-
-export function installValidationRuleTesterHooks(): void {
-  const hooks = validationRuleTesterHooks();
-  RuleTester.describe = (_text, method) => method();
-  RuleTester.it = (_text, method) => method();
-  (RuleTester as unknown as Record<string, unknown>)[hooks.afterAllKey] = hooks.afterAll;
-}
-
-export function createValidationRuleTester(): RuleTester {
-  return new RuleTester({
-    languageOptions: {
-      ...validationEslintRuleTesterLanguageOptions(),
-      parser: tseslint.parser,
-    },
-  });
-}
-
-export function createValidationRuleTesterWithoutParser(): RuleTester {
-  return new RuleTester({
-    languageOptions: validationEslintRuleTesterLanguageOptions(),
-  });
-}
-
-export function runValidationRuleTester(run: ValidationRuleTesterRun): void {
-  createValidationRuleTester().run(run.ruleName, run.rule, run.cases);
-}
-
-export function runValidationRuleTesterWithoutParser(run: ValidationRuleTesterRun): void {
-  createValidationRuleTesterWithoutParser().run(run.ruleName, run.rule, run.cases);
-}
-
-export function runValidationBuiltinRuleTester(run: Omit<ValidationRuleTesterRun, "rule">): void {
-  runValidationRuleTester({
-    ...run,
-    rule: validationBuiltinRule(run.ruleName),
-  });
-}
-
-export function runValidationBuiltinRuleTesterRuns(
-  runs: readonly Omit<ValidationRuleTesterRun, "rule">[],
-): void {
-  for (const run of runs) runValidationBuiltinRuleTester(run);
-}
-
-export function runValidationRuleTesterRuns(
-  runs: readonly Omit<ValidationRuleTesterRun, "rule">[],
-  rule: Rule.RuleModule,
-): void {
-  for (const run of runs) runValidationRuleTester({ ...run, rule });
-}
-
-export function runValidationRuleTesterWith(
-  ruleTester: RuleTester,
-  run: ValidationRuleTesterRun,
-): void {
-  ruleTester.run(run.ruleName, run.rule, run.cases);
-}
-
-export function validationBuiltinRule(name: string): Rule.RuleModule {
-  const rule = builtinRules.get(name);
-  if (rule === undefined) {
-    throw new Error(name);
-  }
-  return rule;
 }
 
 export function createValidationEslint(): ESLint {

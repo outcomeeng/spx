@@ -14,11 +14,8 @@ import {
   WRITE_PATH_REPORT_PLACEHOLDER,
   WRITE_PATH_REPORT_SEPARATOR,
 } from "@testing/fixtures/verify/write-paths/write-path-report";
-import {
-  observeWritePathRun,
-  VERIFICATION_TYPE_CASE_TITLE,
-  withVerifyHeadCommitRepository,
-} from "@testing/harnesses/verify/repository";
+import { withInMemoryVerifyHeadCommitRepository } from "@testing/harnesses/verify/in-memory-run-repositories";
+import { observeWritePathRun, VERIFICATION_TYPE_CASE_TITLE } from "@testing/harnesses/verify/run-repositories";
 
 const compareText = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
@@ -84,7 +81,7 @@ describe("verify write-path report directories", () => {
     it.each(Object.values(VERIFY_SCOPE_TYPE))(
       "reports the canonical scope identity, the branch key, and the directories a %s-scope run then writes",
       async (scopeType) => {
-        await withVerifyHeadCommitRepository(async (repository) => {
+        await withInMemoryVerifyHeadCommitRepository(async (repository) => {
           const { reported, run, writtenDirectories } = await observeWritePathRun(
             repository,
             repository,
@@ -126,7 +123,7 @@ describe("verify write-path report path resolution", () => {
     it.each(Object.values(VERIFY_SCOPE_TYPE))(
       "reports every directory absent from a checkout without a state store, with the directories to create, for a %s-scope run",
       async (scopeType) => {
-        await withVerifyHeadCommitRepository(async (repository) => {
+        await withInMemoryVerifyHeadCommitRepository(async (repository) => {
           const { reported, run, before, after } = await observeWritePathRun(
             repository,
             repository,
@@ -162,7 +159,7 @@ describe("verify write-path report path resolution", () => {
       "reports a directory a started run of another verification type created as existing and the others as missing below the branch directory for a %s-scope run",
       async (scopeType) => {
         for (const startedType of Object.values(VERIFY_VERIFICATION_TYPE).filter((type) => type !== verificationType)) {
-          await withVerifyHeadCommitRepository(async (repository) => {
+          await withInMemoryVerifyHeadCommitRepository(async (repository) => {
             const started = await repository.startRun(scopeType, startedType);
             expect(started.started.exitCode, started.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
             const { reported, run, before, after } = await observeWritePathRun(
@@ -206,7 +203,7 @@ describe("verify write-path report path resolution", () => {
     it.each(Object.values(VERIFY_SCOPE_TYPE))(
       "reports the resolved path of every directory below a state store linked to another location for a %s-scope run",
       async (scopeType) => {
-        await withVerifyHeadCommitRepository(async (repository) => {
+        await withInMemoryVerifyHeadCommitRepository(async (repository) => {
           const linkedStore = await repository.linkStateStore();
           const { reported, run, before, after } = await observeWritePathRun(
             repository,
@@ -249,7 +246,7 @@ describe("verify write-path report in a linked worktree", () => {
     it.each(Object.values(VERIFY_SCOPE_TYPE))(
       "reports the directories below the common-dir product root a %s-scope run from a linked worktree then writes",
       async (scopeType) => {
-        await withVerifyHeadCommitRepository(async (repository) => {
+        await withInMemoryVerifyHeadCommitRepository(async (repository) => {
           const linked = await repository.linkWorktree();
           const { reported, run, writtenDirectories } = await observeWritePathRun(
             repository,

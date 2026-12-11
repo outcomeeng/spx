@@ -9,7 +9,6 @@
  * @module commands/session/reconcile
  */
 
-import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 import { parseSessionMetadata } from "@/domains/session/list";
@@ -21,7 +20,7 @@ import {
   type ReconcileFinding,
   reconcileReferences,
 } from "@/domains/session/reconcile";
-import { SESSION_FILE_ENCODING, SESSION_FILE_ERROR_CODE } from "@/domains/session/types";
+import { SESSION_FILE_ENCODING, SESSION_FILE_ERROR_CODE, type SessionMetadata } from "@/domains/session/types";
 import { CONFIG_PROCESS_CWD } from "@/lib/config/cwd";
 import {
   defaultGitDependencies,
@@ -30,6 +29,7 @@ import {
   type OriginBranchProbeOutcome,
   probeOriginBranch,
 } from "@/lib/git/root";
+import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
 import { resolveSession } from "./show";
 
@@ -39,14 +39,14 @@ const ENTRY_DIRECTORY_ERROR_CODE = "EISDIR";
 /** JSON indentation for the emitted findings. */
 const RECONCILE_JSON_INDENT = 2;
 
-/** Injectable read boundaries for focused reconcile tests. */
+/** The read boundaries a session's recorded references are probed through. */
 export interface ReconcileDependencies {
-  readonly readFile: (path: string, encoding: BufferEncoding) => Promise<string>;
+  readonly readFile: SessionFileSystem["readFile"];
   readonly git: GitDependencies;
 }
 
 const RECONCILE_DEPS: ReconcileDependencies = {
-  readFile,
+  readFile: defaultSessionFileSystem.readFile,
   git: defaultGitDependencies,
 };
 
@@ -60,8 +60,10 @@ export interface ReconcileOptions {
   cwd?: string;
   /** Receives the non-git-repo diagnostic for the descriptor to surface. */
   onWarning?: SessionWarningHandler;
-  /** Injectable read boundaries for focused reconcile tests. */
+  /** The read boundaries the recorded references are probed through; the real ones when absent. */
   deps?: ReconcileDependencies;
+  /** The file system the sessions live in; the real one when absent. */
+  fs?: SessionFileSystem;
 }
 
 const GIT_REF_OUTCOME_BY_ORIGIN_PROBE: Readonly<Record<OriginBranchProbeOutcome, GitRefProbeOutcome>> = {
@@ -112,15 +114,21 @@ export async function reconcileCommand(options: ReconcileOptions): Promise<strin
   const cwd = options.cwd ?? CONFIG_PROCESS_CWD.read();
   const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, cwd);
 
-  const { content } = await resolveSession(options.sessionId, config);
-  const metadata = parseSessionMetadata(content);
+  const { content } = await resolveSession(options.sessionId, config, options.fs);
+  const findings = await resolveReferences(parseSessionMetadata(content), cwd, deps);
+  return JSON.stringify(findings, null, RECONCILE_JSON_INDENT);
+}
 
+/** Probes every reference a session records against the state `deps` reads, one finding per reference. */
+export async function resolveReferences(
+  metadata: SessionMetadata,
+  cwd: string,
+  deps: ReconcileDependencies,
+): Promise<ReconcileFinding[]> {
   const gitRef = metadata.git_ref === "" ? undefined : await probeGitRef(metadata.git_ref, cwd, deps.git);
   const specs = await probeEntries(metadata.specs, cwd, deps);
   const files = await probeEntries(metadata.files, cwd, deps);
-
-  const findings: ReconcileFinding[] = reconcileReferences(metadata, { gitRef, specs, files });
-  return JSON.stringify(findings, null, RECONCILE_JSON_INDENT);
+  return reconcileReferences(metadata, { gitRef, specs, files });
 }
 
 async function probeEntries(

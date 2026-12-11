@@ -1,32 +1,30 @@
 /**
  * Session test harness — reusable fixture factory for session tests.
  *
- * Provides temp directory creation, session file writing, and status directory
- * lookup. All values derive from SESSION_STATUSES and DEFAULT_CONFIG — no
- * hardcoded status strings.
+ * Writes session files and looks up status directories over any session file
+ * system, and keeps a session store in memory for level-1 tests. All values
+ * derive from SESSION_STATUSES and DEFAULT_CONFIG — no hardcoded status strings.
  *
  * @module session/testing/harness
  */
 
-import { execa } from "execa";
-import { access, mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
+import type { SessionFileSystem } from "@/commands/session/file-system";
 import { DEFAULT_CONFIG } from "@/config/defaults";
 import { buildSessionFrontMatterContent, stringifySessionFrontMatter } from "@/domains/session/create";
 import {
   DEFAULT_PRIORITY,
+  SESSION_FILE_ENCODING,
   SESSION_OUTPUT_MARKER,
   SESSION_STATUSES,
   type SessionPriority,
   type SessionStatus,
 } from "@/domains/session/types";
-import { sessionsScopeDir } from "@/lib/state-store";
 import type { HandoffHeaderFixture } from "@testing/generators/session/session";
-import { GIT_TEST_FLAGS, GIT_TEST_SUBCOMMANDS } from "@testing/harnesses/git-test-constants";
-import { withGitWorktreeEnv } from "@testing/harnesses/git-worktree/git-worktree";
+import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import { DEFAULT_GIT_DEPS_BRANCH } from "@testing/harnesses/session/git-deps";
-import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
+import { createInMemorySessionFileSystem } from "@testing/harnesses/session/in-memory-file-system";
 
 export {
   createSessionGitDeps,
@@ -41,43 +39,11 @@ export {
 
 const { statusDirs } = DEFAULT_CONFIG.sessions;
 
-/** Absolute path to the built CLI entry the l2 session tests invoke via `node`. */
-export const SESSION_CLI_ENTRY = join(process.cwd(), "bin/spx.js");
-
 /** Internal fields the JSON list output must not leak. */
 export const SESSION_FORBIDDEN_JSON_RECORD_FIELD = {
   PATH: "path",
   METADATA: "metadata",
 } as const;
-
-/** Captured streams and exit code of a built-executable CLI run. */
-export interface SessionCliResult {
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly exitCode: number;
-}
-
-/**
- * Runs the built `spx` executable through `node bin/spx.js` for l2 session
- * tests. execa pipes stdio, so the child sees no TTY unless a flag forces it.
- *
- * @param args - CLI arguments after the entry path.
- * @param input - Optional stdin content piped to the process.
- * @param cwd - Working directory for the run (defaults to the test process cwd).
- * @param env - Extra environment variables layered onto the child process.
- */
-export async function runSessionCli(
-  args: readonly string[],
-  input?: string,
-  cwd: string = process.cwd(),
-  env?: Record<string, string>,
-): Promise<SessionCliResult> {
-  const result = await execa("node", [SESSION_CLI_ENTRY, ...args], { cwd, input, reject: false, env });
-  return { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode ?? 1 };
-}
-
-/** Commit message for the seed commit a session git fixture writes — a fixture value, not a git token. */
-export const SESSION_FIXTURE_COMMIT_MESSAGE = "session cli fixture";
 
 /** The `<HANDOFF_ID>` tag `spx session handoff` emits on success, carrying the session id. */
 export const HANDOFF_ID_TAG_PATTERN = new RegExp(
@@ -87,24 +53,6 @@ export const HANDOFF_ID_TAG_PATTERN = new RegExp(
 
 /** A session id that resolves to no session file, exercising the per-id failure path. */
 export const ABSENT_SESSION_ID = "nonexistent";
-
-/**
- * Provisions a non-bare git worktree with a single seed commit and invokes
- * `callback` with its toplevel — the main checkout from which `spx session
- * handoff` is permitted. Composes `withGitWorktreeEnv`, removing the temp
- * directory on both the return and throw paths.
- */
-export async function withCommittedGitCwd(callback: (cwd: string) => Promise<void>): Promise<void> {
-  await withGitWorktreeEnv(async (gitEnv) => {
-    await gitEnv.runGit([
-      GIT_TEST_SUBCOMMANDS.COMMIT,
-      GIT_TEST_FLAGS.ALLOW_EMPTY,
-      GIT_TEST_FLAGS.COMMIT_MESSAGE,
-      SESSION_FIXTURE_COMMIT_MESSAGE,
-    ]);
-    await callback(gitEnv.productDir);
-  });
-}
 
 export function buildSessionMarkdownBody(title: string): string {
   return `# ${title}`;
@@ -143,42 +91,13 @@ export interface SessionMetadataOptions {
   extraYaml?: string[];
 }
 
-/**
- * Writes a session file with composed YAML front matter into
- * `join(baseDir, statusDirs[status])`. Shared by the explicit-`sessionsDir`
- * harness and the non-git fallback environment so both compose front matter the
- * same way.
- */
-async function writeSessionFileAt(
-  baseDir: string,
-  status: SessionStatus,
-  id: string,
-  opts: SessionMetadataOptions,
-): Promise<string> {
-  const frontMatter = stringifySessionFrontMatter({
-    priority: opts.priority ?? DEFAULT_PRIORITY,
-    git_ref: opts.git_ref ?? DEFAULT_GIT_DEPS_BRANCH,
-    goal: opts.goal ?? `Goal for ${id}`,
-    next_step: opts.next_step ?? `Next step for ${id}`,
-    specs: opts.specs,
-    files: opts.files,
-  });
-  const lines = [
-    ...frontMatter.split("\n"),
-    ...(opts.extraYaml ?? []),
-  ];
-  const content = buildSessionFrontMatterContent(lines, `# Session ${id}\n`);
-  const filePath = join(baseDir, statusDirs[status], `${id}.md`);
-  await writeFile(filePath, content);
-  return filePath;
-}
-
-/**
- * Session test harness interface.
- */
-export interface SessionHarness {
-  /** Absolute path to the temp sessions root directory. */
+/** A session store and the operations that arrange and observe it, over one session file system. */
+export interface SessionStore {
+  /** Absolute path to the sessions root directory. */
   readonly sessionsDir: string;
+
+  /** The file system the sessions live in, for the session commands to use. */
+  readonly fs: SessionFileSystem;
 
   /** Returns the absolute path to the directory for the given status. */
   statusDir(status: SessionStatus): string;
@@ -195,115 +114,87 @@ export interface SessionHarness {
    */
   writeRawSession(status: SessionStatus, id: string, content: string): Promise<string>;
 
+  /** The exact content of the session `id` in the given status directory. */
+  readSession(status: SessionStatus, id: string): Promise<string>;
+
   /** Whether the session `id` currently has a file in the given status directory. */
   isInStatus(status: SessionStatus, id: string): Promise<boolean>;
-
-  /** Removes the temp directory and all contents. */
-  cleanup(): Promise<void>;
 }
 
-/**
- * Creates a session test harness with a temp directory containing
- * one subdirectory per member of SESSION_STATUSES.
- *
- * @returns A harness with helpers for writing sessions and cleanup
- */
-export async function createSessionHarness(): Promise<SessionHarness> {
-  const sessionsDir = await createTempDir("spx-session-harness-");
+/** Creates the store at `sessionsDir` in `fs`, with one subdirectory per member of SESSION_STATUSES. */
+export async function createSessionStore(sessionsDir: string, fs: SessionFileSystem): Promise<SessionStore> {
+  const statusDir = (status: SessionStatus): string => join(sessionsDir, statusDirs[status]);
+  const sessionFile = (status: SessionStatus, id: string): string => join(statusDir(status), `${id}.md`);
 
-  // Create one subdirectory per status, derived from DEFAULT_CONFIG
-  for (const status of SESSION_STATUSES) {
-    await mkdir(join(sessionsDir, statusDirs[status]), { recursive: true });
-  }
+  for (const status of SESSION_STATUSES) await fs.mkdir(statusDir(status), { recursive: true });
+
+  const writeRawSession = async (status: SessionStatus, id: string, content: string): Promise<string> => {
+    const filePath = sessionFile(status, id);
+    await fs.writeFile(filePath, content, SESSION_FILE_ENCODING);
+    return filePath;
+  };
 
   return {
     sessionsDir,
+    fs,
+    statusDir,
+    writeRawSession,
 
-    statusDir(status: SessionStatus): string {
-      return join(sessionsDir, statusDirs[status]);
+    async writeSession(status, id, opts = {}) {
+      const frontMatter = stringifySessionFrontMatter({
+        priority: opts.priority ?? DEFAULT_PRIORITY,
+        git_ref: opts.git_ref ?? DEFAULT_GIT_DEPS_BRANCH,
+        goal: opts.goal ?? `Goal for ${id}`,
+        next_step: opts.next_step ?? `Next step for ${id}`,
+        specs: opts.specs,
+        files: opts.files,
+      });
+      const lines = [...frontMatter.split("\n"), ...(opts.extraYaml ?? [])];
+      return writeRawSession(status, id, buildSessionFrontMatterContent(lines, `# Session ${id}\n`));
     },
 
-    writeSession(
-      status: SessionStatus,
-      id: string,
-      opts: SessionMetadataOptions = {},
-    ): Promise<string> {
-      return writeSessionFileAt(sessionsDir, status, id, opts);
-    },
+    readSession: async (status, id) => fs.readFile(sessionFile(status, id), SESSION_FILE_ENCODING),
 
-    async writeRawSession(
-      status: SessionStatus,
-      id: string,
-      content: string,
-    ): Promise<string> {
-      const filePath = join(sessionsDir, statusDirs[status], `${id}.md`);
-      await writeFile(filePath, content);
-      return filePath;
-    },
-
-    async isInStatus(status: SessionStatus, id: string): Promise<boolean> {
+    async isInStatus(status, id) {
       try {
-        await access(join(sessionsDir, statusDirs[status], `${id}.md`));
-        return true;
+        return (await fs.stat(sessionFile(status, id))).isFile();
       } catch {
         return false;
       }
     },
-
-    cleanup(): Promise<void> {
-      return removeTempDir(sessionsDir);
-    },
   };
 }
 
-/**
- * Session environment rooted at a non-git temporary directory, laid out at the
- * `.spx/sessions/` fallback location `resolveSessionConfig` resolves to when the
- * working directory is outside a git repository.
- *
- * Invoke a session subcommand with `cwd` set to this directory and no
- * `--sessions-dir`, so config resolution falls back to the current directory and
- * emits its non-git diagnostic.
- */
-export interface NonGitSessionEnv {
-  /** Absolute path to the non-git working directory to invoke the CLI from. */
-  readonly cwd: string;
-  /** Returns the absolute path to a fallback status directory under `.spx/sessions/`. */
-  statusDir(status: SessionStatus): string;
-  /** Writes a session file with YAML front matter into the given fallback status directory. */
-  writeSession(status: SessionStatus, id: string, opts?: SessionMetadataOptions): Promise<string>;
-  /** Removes the temp directory and all contents. */
-  cleanup(): Promise<void>;
+const IN_MEMORY_DIRECTORY = {
+  SESSIONS: "sessions",
+  PRODUCT: "product",
+} as const;
+
+/** A session store held in memory, beside an empty working directory in the same file system. */
+export interface InMemorySessionHarness extends SessionStore {
+  /** Absolute path to the working directory, empty until a test writes to it. */
+  readonly productDir: string;
+
+  /** Writes a file at a path relative to the working directory, creating its parent directories. */
+  writeProductFile(relativePath: string, content: string): Promise<string>;
 }
 
-/**
- * Creates a non-git session environment: a temp directory holding the
- * `.spx/sessions/{claimable,doing,archive}` fallback layout, with no git repository.
- */
-export async function createNonGitSessionEnv(): Promise<NonGitSessionEnv> {
-  const cwd = await createTempDir("spx-session-nongit-");
-  const sessionsRoot = sessionsScopeDir(cwd);
-  for (const status of SESSION_STATUSES) {
-    await mkdir(join(sessionsRoot, statusDirs[status]), { recursive: true });
-  }
+/** Creates an empty session store in memory, with one subdirectory per member of SESSION_STATUSES. */
+export async function createInMemorySessionHarness(): Promise<InMemorySessionHarness> {
+  const fs = createInMemorySessionFileSystem();
+  const root = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
+  const productDir = join(root, IN_MEMORY_DIRECTORY.PRODUCT);
+  await fs.mkdir(productDir, { recursive: true });
 
   return {
-    cwd,
+    ...await createSessionStore(join(root, IN_MEMORY_DIRECTORY.SESSIONS), fs),
+    productDir,
 
-    statusDir(status: SessionStatus): string {
-      return join(sessionsRoot, statusDirs[status]);
-    },
-
-    writeSession(
-      status: SessionStatus,
-      id: string,
-      opts: SessionMetadataOptions = {},
-    ): Promise<string> {
-      return writeSessionFileAt(sessionsRoot, status, id, opts);
-    },
-
-    cleanup(): Promise<void> {
-      return removeTempDir(cwd);
+    async writeProductFile(relativePath, content) {
+      const filePath = join(productDir, relativePath);
+      await fs.mkdir(dirname(filePath), { recursive: true });
+      await fs.writeFile(filePath, content, SESSION_FILE_ENCODING);
+      return filePath;
     },
   };
 }

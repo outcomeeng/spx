@@ -4,13 +4,12 @@
  * @module commands/session/show
  */
 
-import { readFile, stat } from "node:fs/promises";
-
 import { BatchError, type BatchItemResult, processBatch } from "@/domains/session/batch";
 import { SessionNotFoundError } from "@/domains/session/errors";
 import { parseSessionMetadata, type SessionRecord, toSessionRecord } from "@/domains/session/list";
 import { formatShowOutput, resolveSessionPaths, SEARCH_ORDER, SessionDirectoryConfig } from "@/domains/session/show";
 import { SESSION_FILE_ENCODING, SessionStatus } from "@/domains/session/types";
+import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { SESSION_LIST_FORMAT, type SessionListFormat } from "./list";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
 
@@ -26,6 +25,8 @@ export interface ShowOptions {
   cwd?: string;
   /** Receives the non-git-repo diagnostic for the descriptor to surface. */
   onWarning?: SessionWarningHandler;
+  /** The file system the sessions live in; the real one when absent. */
+  fs?: SessionFileSystem;
   /** Output format: text (the default header + body) or the parsed-frontmatter JSON record. */
   format?: SessionListFormat;
 }
@@ -35,12 +36,12 @@ export interface ShowOptions {
  */
 async function findExistingPath(
   paths: string[],
-  _config: SessionDirectoryConfig,
+  fs: SessionFileSystem,
 ): Promise<{ path: string; status: SessionStatus } | null> {
   for (let i = 0; i < paths.length; i++) {
     const filePath = paths[i];
     try {
-      const stats = await stat(filePath);
+      const stats = await fs.stat(filePath);
       if (stats.isFile()) {
         return { path: filePath, status: SEARCH_ORDER[i] };
       }
@@ -60,15 +61,16 @@ async function findExistingPath(
 export async function resolveSession(
   sessionId: string,
   config: SessionDirectoryConfig,
+  fs: SessionFileSystem = defaultSessionFileSystem,
 ): Promise<{ status: SessionStatus; path: string; content: string }> {
   const paths = resolveSessionPaths(sessionId, config);
-  const found = await findExistingPath(paths, config);
+  const found = await findExistingPath(paths, fs);
 
   if (!found) {
     throw new SessionNotFoundError(sessionId);
   }
 
-  const content = await readFile(found.path, SESSION_FILE_ENCODING);
+  const content = await fs.readFile(found.path, SESSION_FILE_ENCODING);
   return { status: found.status, path: found.path, content };
 }
 
@@ -78,8 +80,9 @@ export async function resolveSession(
 async function showSingle(
   sessionId: string,
   config: SessionDirectoryConfig,
+  fs: SessionFileSystem,
 ): Promise<string> {
-  const { status, content } = await resolveSession(sessionId, config);
+  const { status, content } = await resolveSession(sessionId, config, fs);
   return formatShowOutput(content, { status });
 }
 
@@ -96,13 +99,14 @@ async function showSingle(
 async function showJson(
   sessionIds: readonly string[],
   config: SessionDirectoryConfig,
+  fs: SessionFileSystem,
 ): Promise<string> {
   const results: BatchItemResult[] = [];
   const records: SessionRecord[] = [];
 
   for (const id of sessionIds) {
     try {
-      const { status, path, content } = await resolveSession(id, config);
+      const { status, path, content } = await resolveSession(id, config, fs);
       records.push(toSessionRecord({ id, status, path, metadata: parseSessionMetadata(content) }));
       results.push({ id, ok: true, message: "" });
     } catch (error) {
@@ -136,9 +140,11 @@ async function showJson(
 export async function showCommand(options: ShowOptions): Promise<string> {
   const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, options.cwd);
 
+  const fs = options.fs ?? defaultSessionFileSystem;
+
   if (options.format === SESSION_LIST_FORMAT.JSON) {
-    return showJson(options.sessionIds, config);
+    return showJson(options.sessionIds, config, fs);
   }
 
-  return processBatch(options.sessionIds, (id) => showSingle(id, config));
+  return processBatch(options.sessionIds, (id) => showSingle(id, config, fs));
 }

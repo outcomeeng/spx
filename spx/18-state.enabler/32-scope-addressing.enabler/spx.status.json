@@ -114,7 +114,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
         "read": [
           "spx/18-state.enabler/32-scope-addressing.enabler/scope-addressing.md",
           "spx/18-state.enabler/32-scope-addressing.enabler/tests/branch-identity.property.l1.test.ts",
@@ -131,7 +131,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_03-45-59-894-aeda0c571730"
+        "run": "2026-12-11_06-01-08-989-1b22710f0da1"
       }
     }
   }

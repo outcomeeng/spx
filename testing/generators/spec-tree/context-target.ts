@@ -13,7 +13,7 @@ import {
 
 import { HOOK_SESSION_START_ENV } from "@/domains/hooks/session-start";
 import { TRACKED_PATH_DIRECTORY_SEPARATOR } from "@/lib/git/tracked-paths";
-import { METHODOLOGY_CODING_AGENT, METHODOLOGY_CODING_AGENTS, type MethodologyCodingAgent } from "@/lib/methodology";
+import { METHODOLOGY_CODING_AGENT, type MethodologyCodingAgent } from "@/lib/methodology";
 import {
   DECISION_KINDS,
   type DecisionKind,
@@ -1046,11 +1046,6 @@ export type SpecContextCodingAgentMarkerCase = {
   readonly title: string;
 };
 
-/** A marker subset that names one shipped coding agent, so its expectation is never absent. */
-export type SpecContextCodingAgentWitnessCase = SpecContextCodingAgentMarkerCase & {
-  readonly expected: MethodologyCodingAgent;
-};
-
 /**
  * The invocation marker keys that name each shipped coding agent, listed in the
  * precedence the harness-environment descriptor declares. The record is total
@@ -1090,19 +1085,24 @@ export function specContextCodingAgentMarkerCases(marker: string): readonly Spec
   });
 }
 
+/** One invocation of the packaged executable: the markers its environment holds and the agent its option names. */
+export type SpecContextPackagedAgentCase = {
+  readonly markers: Readonly<Record<string, string>>;
+  readonly codingAgent?: string;
+};
+
 /**
- * One marker subset per shipped coding agent, each naming that agent alone.
- * The subprocess boundary needs a witness for every agent the shipped line can
- * select; the complete subset domain above belongs to the pure derivation,
- * which reaches it without spawning a process.
+ * The invocations that witness at the process boundary how the executable selects a coding agent:
+ * each Claude marker alone, the Codex marker beside a Claude one, and an option against a marker
+ * that names another agent. The complete subset domain above belongs to the pure derivation, which
+ * reaches it without spawning a process.
  */
-export function specContextCodingAgentWitnessCases(marker: string): readonly SpecContextCodingAgentWitnessCase[] {
-  return METHODOLOGY_CODING_AGENTS.map((agent) => {
-    const key = CODING_AGENT_MARKER_KEYS[agent][0];
-    return {
-      markers: { [key]: marker },
-      expected: agent,
-      title: `maps markers {${key}} to ${agent}`,
-    };
-  });
+export function specContextPackagedAgentCases(marker: string): readonly SpecContextPackagedAgentCase[] {
+  const [codexKey] = CODING_AGENT_MARKER_KEYS[METHODOLOGY_CODING_AGENT.CODEX];
+  const claudeKeys = CODING_AGENT_MARKER_KEYS[METHODOLOGY_CODING_AGENT.CLAUDE];
+  return [
+    ...claudeKeys.map((key) => ({ markers: { [key]: marker } })),
+    { markers: { [codexKey]: marker, [claudeKeys[0]]: marker } },
+    { markers: { [codexKey]: marker }, codingAgent: METHODOLOGY_CODING_AGENT.CLAUDE },
+  ];
 }

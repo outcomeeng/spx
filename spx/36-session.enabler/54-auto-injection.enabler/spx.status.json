@@ -5,7 +5,7 @@
     "test": {
       "tests/auto-injection.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/54-auto-injection.enabler/auto-injection.md",
@@ -28,19 +28,17 @@
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
-          "testing/harnesses/git-test-constants.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/session/git-deps.ts",
           "testing/harnesses/session/harness.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/session/in-memory-file-system.ts",
+          "testing/harnesses/state/in-memory-file-system.ts"
         ]
       },
       "tests/auto-injection.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/54-auto-injection.enabler/auto-injection.md",
@@ -65,23 +63,22 @@
           "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts",
-          "testing/harnesses/git-test-constants.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/session/git-deps.ts",
           "testing/harnesses/session/harness.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/session/in-memory-file-system.ts",
+          "testing/harnesses/state/in-memory-file-system.ts"
         ]
       },
       "tests/auto-injection.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/54-auto-injection.enabler/auto-injection.md",
           "spx/36-session.enabler/54-auto-injection.enabler/tests/auto-injection.scenario.l1.test.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/pickup.ts",
           "src/commands/session/resolve-config.ts",
           "src/commands/validation/literal.ts",
@@ -180,21 +177,19 @@
           "testing/generators/literal/literal.ts",
           "testing/generators/literal/snippets.ts",
           "testing/generators/sample.ts",
-          "testing/harnesses/git-test-constants.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/session/git-deps.ts",
           "testing/harnesses/session/harness.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/session/in-memory-file-system.ts",
+          "testing/harnesses/state/in-memory-file-system.ts"
         ]
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
         "read": [
           "spx/36-session.enabler/54-auto-injection.enabler/auto-injection.md",
           "spx/36-session.enabler/54-auto-injection.enabler/tests/auto-injection.compliance.l1.test.ts",
@@ -209,7 +204,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_03-48-20-006-4f8ddcaacb85"
+        "run": "2026-12-11_06-01-08-986-9abe88768ee3"
       }
     }
   }

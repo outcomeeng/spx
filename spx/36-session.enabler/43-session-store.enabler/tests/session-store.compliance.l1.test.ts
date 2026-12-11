@@ -10,21 +10,20 @@ import {
 import { sampleSessionId } from "@testing/generators/session/session";
 import {
   buildHandoffStdin,
+  createInMemorySessionHarness,
   createSessionGitDeps,
-  createSessionHarness,
+  type InMemorySessionHarness,
   SESSION_FORBIDDEN_JSON_RECORD_FIELD,
-  SessionHarness,
 } from "@testing/harnesses/session/harness";
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import rule, {
   NO_HARDCODED_SESSION_FRONTMATTER_KEYS_RULE_NAME,
   USE_SESSION_FRONTMATTER_MESSAGE_ID,
 } from "@eslint-rules/no-hardcoded-session-frontmatter-keys";
 import { extractSessionFile, parseFrontMatter } from "@testing/harnesses/session/session-store";
-import { runValidationRuleTester } from "@testing/harnesses/validation/eslint";
+import { runValidationRuleTester } from "@testing/harnesses/validation/rule-tester";
 
 // ISO 8601 with timezone: YYYY-MM-DDTHH:mm:ss[.SSS](Z|±HH:MM)
 // Matches: 2026-01-13T10:00:00Z, 2026-01-13T10:00:00.000Z, 2026-01-13T10:00:00+00:00
@@ -34,14 +33,10 @@ const sessionCommandFixtureFile = join("src", "commands", "session", "frontmatte
 const sessionTypesFixtureFile = join("src", "domains", "session", "types.ts");
 
 describe("session-store compliance — timestamp format", () => {
-  let harness: SessionHarness;
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
-  });
-
-  afterEach(async () => {
-    await harness.cleanup();
+    harness = await createInMemorySessionHarness();
   });
 
   it("ALWAYS: created_at in YAML front matter is ISO 8601 with timezone offset", async () => {
@@ -59,9 +54,10 @@ describe("session-store compliance — timestamp format", () => {
     const { output } = await handoffCommand({
       content: stdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: complianceGitDeps,
     });
-    const frontMatter = parseFrontMatter(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const frontMatter = parseFrontMatter(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(frontMatter).toHaveProperty(SESSION_FRONT_MATTER.CREATED_AT);
     expect(frontMatter[SESSION_FRONT_MATTER.CREATED_AT]).toMatch(iso8601WithTimezoneOffset);
@@ -69,14 +65,10 @@ describe("session-store compliance — timestamp format", () => {
 });
 
 describe("session-store compliance — legacy YAML frontmatter input rejection", () => {
-  let harness: SessionHarness;
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
-  });
-
-  afterEach(async () => {
-    await harness.cleanup();
+    harness = await createInMemorySessionHarness();
   });
 
   it("NEVER: handoff parses caller-supplied stdin as YAML — input opening with `---` is rejected", async () => {
@@ -87,6 +79,7 @@ describe("session-store compliance — legacy YAML frontmatter input rejection",
       handoffCommand({
         content: legacyYamlStdin,
         sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
         deps: complianceGitDeps,
       }),
     ).rejects.toBeInstanceOf(SessionLegacyFrontmatterInputError);
@@ -94,14 +87,10 @@ describe("session-store compliance — legacy YAML frontmatter input rejection",
 });
 
 describe("session-store compliance — declared frontmatter shape", () => {
-  let harness: SessionHarness;
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
-  });
-
-  afterEach(async () => {
-    await harness.cleanup();
+    harness = await createInMemorySessionHarness();
   });
 
   it("NEVER: handoff writes a frontmatter key outside the declared shape", async () => {
@@ -119,9 +108,10 @@ describe("session-store compliance — declared frontmatter shape", () => {
     const { output } = await handoffCommand({
       content: stdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: complianceGitDeps,
     });
-    const frontMatter = parseFrontMatter(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const frontMatter = parseFrontMatter(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     const declaredKeys = new Set<string>(Object.values(SESSION_FRONT_MATTER));
     for (const key of Object.keys(frontMatter)) {
@@ -167,14 +157,10 @@ describe("session-store compliance — frontmatter key registry", () => {
 
 describe("session-store compliance — JSON list output excludes the absolute path", () => {
   const [TODO] = SESSION_STATUSES;
-  let harness: SessionHarness;
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
-  });
-
-  afterEach(async () => {
-    await harness.cleanup();
+    harness = await createInMemorySessionHarness();
   });
 
   it("NEVER: the JSON list output exposes the absolute filesystem path of a session", async () => {
@@ -185,6 +171,7 @@ describe("session-store compliance — JSON list output excludes the absolute pa
       status: TODO,
       format: SESSION_LIST_FORMAT.JSON,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
     });
     const records = (JSON.parse(output) as Record<string, Array<Record<string, unknown>>>)[TODO];
 

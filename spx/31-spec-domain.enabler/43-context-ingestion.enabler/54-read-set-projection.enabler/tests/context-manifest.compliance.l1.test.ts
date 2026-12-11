@@ -1,4 +1,3 @@
-import { symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -26,7 +25,6 @@ import {
 import { segmentOrderGovernanceCases } from "@testing/generators/spec-tree/segment-order-governance";
 import { sampleSpecTreeTestValue, SPEC_TREE_TEST_GENERATOR } from "@testing/generators/spec-tree/spec-tree";
 import { withSegmentOrderGovernanceEnv } from "@testing/harnesses/spec-tree/segment-order-governance";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import {
   allManifestPaths,
   contextListJson,
@@ -38,10 +36,8 @@ import {
   manifestPathsForReason,
   methodologyDeclaredConfig,
   parseContextManifest,
-  trackSpecTreeInGit,
-  withOutsideProductDir,
-  withRichContextEnv,
 } from "@testing/harnesses/spec/context";
+import { withInMemoryContextEnv, withInMemoryRichContextEnv } from "@testing/harnesses/spec/in-memory-context";
 
 /**
  * Orders the given tree paths by the index their entry name carries: segments compare
@@ -66,10 +62,12 @@ function orderPathsByIndexSegments(paths: readonly string[]): readonly string[] 
 
 describe("spec context manifest boundaries", () => {
   it("carries no entry for a document show does not select, the coordination plans on the path included", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       for (const targets of richContextBoundaryTargetSets(paths)) {
-        const manifestPaths = allManifestPaths(await contextListManifest({ targets, cwd: env.productDir }));
-        const shown = entryPaths(await contextShowEntries({ targets, cwd: env.productDir }));
+        const manifestPaths = allManifestPaths(
+          await contextListManifest({ ...env.collaborators, targets, cwd: env.productDir }),
+        );
+        const shown = entryPaths(await contextShowEntries({ ...env.collaborators, targets, cwd: env.productDir }));
         for (const path of manifestPaths) expect(shown, `${targets.join(" ")} ${path}`).toContain(path);
         for (const plan of [paths.rootPlanPath, paths.ancestorPlanPath]) {
           expect(manifestPaths, `${targets.join(" ")} ${plan}`).not.toContain(plan);
@@ -79,8 +77,12 @@ describe("spec context manifest boundaries", () => {
   });
 
   it("names every existing issue note on the target path as a path-only entry", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      const manifest = await contextListManifest({ targets: [paths.targetId], cwd: env.productDir });
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const manifest = await contextListManifest({
+        ...env.collaborators,
+        targets: [paths.targetId],
+        cwd: env.productDir,
+      });
       expect(manifestPathsForReason(manifest, SPEC_CONTEXT_SELECTION_REASON.ISSUE)).toEqual([
         paths.rootIssuesPath,
         paths.ancestorIssuesPath,
@@ -90,8 +92,8 @@ describe("spec context manifest boundaries", () => {
   });
 
   it("never carries an issue note's body, heading, excerpt, or count", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      const options = { targets: [paths.targetId], cwd: env.productDir };
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const options = { ...env.collaborators, targets: [paths.targetId], cwd: env.productDir };
       for (const output of [await contextListText(options), await contextListJson(options)]) {
         expect(output).toContain(paths.targetIssuesPath);
         expect(output).not.toContain(paths.targetIssuesHeading);
@@ -112,9 +114,11 @@ describe("spec context manifest boundaries", () => {
   });
 
   it("keeps evidence, harness guides, local overlays, and unselected file classes outside list", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       for (const targets of richContextBoundaryTargetSets(paths)) {
-        const manifestPaths = allManifestPaths(await contextListManifest({ targets, cwd: env.productDir }));
+        const manifestPaths = allManifestPaths(
+          await contextListManifest({ ...env.collaborators, targets, cwd: env.productDir }),
+        );
         for (
           const excluded of [
             paths.evidencePath,
@@ -135,40 +139,40 @@ describe("spec context manifest boundaries", () => {
   });
 
   it("keeps a harness guide whose symbolic link escapes the product directory outside list", async () => {
-    await withSpecTreeEnv(methodologyDeclaredConfig(), async (env) => {
+    await withInMemoryContextEnv(methodologyDeclaredConfig(), async (env) => {
       await env.materialize();
       const snapshot = await env.readFilesystemSnapshot();
       const target = snapshot.allNodes[0];
-      await withOutsideProductDir(async (outsideParent) => {
-        const outsideSecretPath = join(outsideParent, SPEC_CONTEXT_ESCAPE_TARGET_FILENAME);
-        // The marker carries no newline or JSON-escapable character, so it
-        // appears verbatim inside a JSON-encoded string — a leak is
-        // observable in the raw output regardless of JSON string escaping.
-        const secretMarker = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
-        await writeFile(outsideSecretPath, markdownFixtureBody(secretMarker));
-        const escapingGuidePath = SPEC_TREE_GRAMMAR.GUIDE_FILES[1];
-        await symlink(outsideSecretPath, join(env.productDir, escapingGuidePath));
+      const outsideSecretPath = join(env.outsideDir, SPEC_CONTEXT_ESCAPE_TARGET_FILENAME);
+      // The marker carries no newline or JSON-escapable character, so it
+      // appears verbatim inside a JSON-encoded string — a leak is
+      // observable in the raw output regardless of JSON string escaping.
+      const secretMarker = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
+      await env.files.writeText(outsideSecretPath, markdownFixtureBody(secretMarker));
+      const escapingGuidePath = SPEC_TREE_GRAMMAR.GUIDE_FILES[1];
+      env.symlink(outsideSecretPath, escapingGuidePath);
 
-        const manifestJson = await contextListJson({ targets: [target.id], cwd: env.productDir });
-        const manifest = parseContextManifest(manifestJson);
+      const manifestJson = await contextListJson({ ...env.collaborators, targets: [target.id], cwd: env.productDir });
+      const manifest = parseContextManifest(manifestJson);
 
-        expect(allManifestPaths(manifest)).not.toContain(escapingGuidePath);
-        expect(manifestJson).not.toContain(secretMarker);
-      });
+      expect(allManifestPaths(manifest)).not.toContain(escapingGuidePath);
+      expect(manifestJson).not.toContain(secretMarker);
     });
   });
 
   it("orders every entry by the declared depth-first walk from the product root", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       for (const targets of richContextBoundaryTargetSets(paths)) {
-        const manifestPaths = allManifestPaths(await contextListManifest({ targets, cwd: env.productDir }));
+        const manifestPaths = allManifestPaths(
+          await contextListManifest({ ...env.collaborators, targets, cwd: env.productDir }),
+        );
         expect(manifestPaths, targets.join(" ")).toEqual([...manifestPaths].sort(compareSpecContextWalkPositions));
       }
       // The nested target's subtree interleaves its own artifacts, a decision,
       // and a child node, and the peer's cited decisions share one index with
       // names whose code-unit order reverses their locale order.
       const nested = allManifestPaths(
-        await contextListManifest({ targets: [paths.targetId], cwd: env.productDir }),
+        await contextListManifest({ ...env.collaborators, targets: [paths.targetId], cwd: env.productDir }),
       );
       for (
         const path of [
@@ -186,7 +190,7 @@ describe("spec context manifest boundaries", () => {
   });
 
   it("orders equal-index siblings by code units where locale collation disagrees, tracked or not", async () => {
-    await withSpecTreeEnv(methodologyDeclaredConfig(), async (env) => {
+    await withInMemoryContextEnv(methodologyDeclaredConfig(), async (env) => {
       await env.materialize();
       const fixture = env.fixture;
       const opening = KIND_REGISTRY[fixture.root.kind].opening;
@@ -208,14 +212,16 @@ describe("spec context manifest boundaries", () => {
       }
 
       const pairOrderIn = async (): Promise<readonly string[]> =>
-        allManifestPaths(await contextListManifest({ targets: [targetDirectory], cwd: env.productDir }))
+        allManifestPaths(
+          await contextListManifest({ ...env.collaborators, targets: [targetDirectory], cwd: env.productDir }),
+        )
           .filter((path) => pairSpecPaths.includes(path));
 
       // Lower index first; at each index the code-unit order wins although
       // locale collation reverses the pair.
       expect(await pairOrderIn()).toStrictEqual(pairSpecPaths);
       // The tracked-paths branch is the one a real git worktree takes.
-      await trackSpecTreeInGit(env);
+      await env.trackSpecTree();
       expect(await pairOrderIn()).toStrictEqual(pairSpecPaths);
     });
   });
@@ -224,7 +230,11 @@ describe("spec context manifest boundaries", () => {
     it(`list manifest orders sibling nodes and decisions by numeric index segments, shorter prefix first, ${governance.title}`, async () => {
       await withSegmentOrderGovernanceEnv(governance, async (env) => {
         const delivered = allManifestPaths(
-          await contextListManifest({ targets: [SPEC_CONTEXT_PRODUCT_ROOT_TARGET], cwd: env.productDir }),
+          await contextListManifest({
+            ...env.collaborators,
+            targets: [SPEC_CONTEXT_PRODUCT_ROOT_TARGET],
+            cwd: env.productDir,
+          }),
         );
         const nodes = [governance.higherSpecPath, governance.lowerSpecPath];
         const decisions = [governance.higherDecisionPath, governance.lowerDecisionPath];

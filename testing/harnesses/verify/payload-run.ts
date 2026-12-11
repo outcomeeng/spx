@@ -30,7 +30,7 @@ import {
   type VerifyVerificationType,
 } from "@/domains/verify/verify";
 import type { GitDependencies } from "@/lib/git/root";
-import { STATE_STORE_PATH, type StateStoreFileSystem } from "@/lib/state-store";
+import { STATE_STORE_PATH, STATE_STORE_SCOPE_PATH, type StateStoreFileSystem } from "@/lib/state-store";
 import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import { type FindingWithKey, sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { createDelegatingStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
@@ -196,6 +196,93 @@ export interface PayloadRunLifecycle {
 export interface StagingPayloadRunLifecycle extends PayloadRunLifecycle {
   /** Write `content` as a generated file name in `run`'s payload directory, and return that run-relative name. */
   stageRunPayload(run: PayloadRun, content: string): Promise<string>;
+}
+
+/**
+ * The payload directories of one repository, in memory or real: the staging lifecycle over its checkout,
+ * with what a test stages beside a run's payloads and reads back from the file system.
+ */
+export interface PayloadDirectoryRepository extends StagingPayloadRunLifecycle {
+  readonly productDir: string;
+  readonly filePath: string;
+  /** Whether `path` names a directory that exists. */
+  isDirectory(path: string): Promise<boolean>;
+  /** Whether `path` names a file that exists. */
+  isFile(path: string): Promise<boolean>;
+  /** Every run payload directory the repository-shared store holds, under every branch scope and verification type. */
+  payloadDirectories(): Promise<readonly string[]>;
+  /** Create an empty payload directory named for a run no journal names, inside the payload root of `run`, and return its path. */
+  stageUnjournaledPayloadDirectory(run: PayloadRun): Promise<string>;
+  /**
+   * Stage `content` in a file of the product directory outside `run`'s payload directory, plus a symbolic
+   * link to it inside the payload directory, and return the outside file's path and the link's name.
+   */
+  stageEscapingPayload(
+    run: PayloadRun,
+    content: string,
+  ): Promise<{ readonly outsidePath: string; readonly linkName: string }>;
+}
+
+/** What a payload-directory repository needs of its world beyond the lifecycle's binding. */
+export interface PayloadDirectoryWorld extends PayloadRunBinding {
+  /** Make `path` a symbolic link to `target`. */
+  symlink(target: string, path: string): Promise<void>;
+}
+
+/** The payload-directory repository on `world`. */
+export function createPayloadDirectoryRepository(world: PayloadDirectoryWorld): PayloadDirectoryRepository {
+  const { fs, productDir } = world;
+  const kindAt = async (path: string): Promise<{ readonly directory: boolean; readonly file: boolean }> => {
+    try {
+      const stats = await fs.lstat(path);
+      return { directory: stats.isDirectory(), file: stats.isFile() };
+    } catch {
+      return { directory: false, file: false };
+    }
+  };
+  const directoryNames = async (path: string): Promise<readonly string[]> => {
+    if (!(await kindAt(path)).directory) return [];
+    return (await fs.readdir(path, { withFileTypes: true }))
+      .filter((entry) => !entry.isFile())
+      .map((entry) => entry.name);
+  };
+  return {
+    productDir,
+    filePath: world.filePath,
+    ...createStagingPayloadRunLifecycle(world),
+    isDirectory: async (path) => (await kindAt(path)).directory,
+    isFile: async (path) => (await kindAt(path)).file,
+    payloadDirectories: async () => {
+      const branchScopes = join(productDir, STATE_STORE_SCOPE_PATH.SPX_DIR, STATE_STORE_SCOPE_PATH.BRANCH_SCOPE);
+      const directories: string[] = [];
+      for (const branch of await directoryNames(branchScopes)) {
+        for (const type of await directoryNames(join(branchScopes, branch))) {
+          const root = join(branchScopes, branch, type, VERIFY_PAYLOAD_PATH.ROOT);
+          directories.push(
+            ...(await directoryNames(root))
+              .filter((name) => name.startsWith(VERIFY_PAYLOAD_PATH.RUN_DIRECTORY_PREFIX))
+              .map((name) => join(root, name)),
+          );
+        }
+      }
+      return directories;
+    },
+    stageUnjournaledPayloadDirectory: async (run) => {
+      const directory = join(
+        dirname(payloadDirectoryOf(run)),
+        `${VERIFY_PAYLOAD_PATH.RUN_DIRECTORY_PREFIX}${sampleDirectoryName()}`,
+      );
+      await fs.mkdir(directory);
+      return directory;
+    },
+    stageEscapingPayload: async (run, content) => {
+      const outsidePath = join(productDir, samplePayloadFileName());
+      await fs.writeFile(outsidePath, content);
+      const linkName = samplePayloadFileName();
+      await world.symlink(outsidePath, join(payloadDirectoryOf(run), linkName));
+      return { outsidePath, linkName };
+    },
+  };
 }
 
 /** The payload-directory lifecycle over `binding`, staging each payload file through the binding's file system. */

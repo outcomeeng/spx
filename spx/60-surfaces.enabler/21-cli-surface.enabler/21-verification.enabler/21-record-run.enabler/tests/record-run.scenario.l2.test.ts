@@ -66,7 +66,7 @@ import {
 import { isDirectory, withReadOnlyDirectory } from "@testing/harnesses/verify/payload-directory";
 import { samplePayloadFileName } from "@testing/harnesses/verify/payload-run";
 import { observeVerificationInvocation } from "@testing/harnesses/verify/rejected-invocation";
-import { REPOSITORY_STATE_ENTRY_KIND, type RepositoryStateEntry } from "@testing/harnesses/verify/repository";
+import { REPOSITORY_STATE_ENTRY_KIND, type RepositoryStateEntry } from "@testing/harnesses/verify/run-repositories";
 import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
 const pathsOf = (kind: string, state: readonly RepositoryStateEntry[]): string[] =>

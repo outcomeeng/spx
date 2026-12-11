@@ -24,15 +24,14 @@ import {
 import { specTreeFixtureNodeDirectoryName } from "@testing/generators/spec-tree/spec-tree";
 import { shippedMethodologyVersion } from "@testing/harnesses/methodology/shipped-tree";
 import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { runSpecCli } from "@testing/harnesses/spec/built-cli";
+import { methodologyDeclaredConfig, methodologyTreeConfig } from "@testing/harnesses/spec/context";
 import {
-  methodologyDeclaredConfig,
-  methodologyTreeConfig,
-  runSpecCli,
   trackSpecTreeInGit,
   withEmptyContextTreeEnv,
   withProductlessContextTreeEnv,
   withRichContextEnv,
-} from "@testing/harnesses/spec/context";
+} from "@testing/harnesses/spec/real-context";
 
 describe("spx spec context failures through the packaged executable", () => {
   it("reports a rejected target with its failure kind and operand, exiting non-zero with empty stdout", async () => {

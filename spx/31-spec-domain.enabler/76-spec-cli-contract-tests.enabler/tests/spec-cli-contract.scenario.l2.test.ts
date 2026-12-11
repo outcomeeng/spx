@@ -12,13 +12,8 @@ import {
 } from "@testing/generators/spec-tree/spec-cli";
 import { RETIRED_SPEC_APPLY_FIXTURE, specTreeFixtureNodeDirectoryName } from "@testing/generators/spec-tree/spec-tree";
 import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
-import {
-  contextListManifest,
-  methodologyDeclaredConfig,
-  parseContextManifest,
-  runSpecCli,
-  runSpecCliWithIsolation,
-} from "@testing/harnesses/spec/context";
+import { runSpecCli, runSpecCliWithIsolation } from "@testing/harnesses/spec/built-cli";
+import { contextListManifest, methodologyDeclaredConfig, parseContextManifest } from "@testing/harnesses/spec/context";
 
 describe("spx spec process contract", () => {
   it("routes status through the packaged executable", async () => {

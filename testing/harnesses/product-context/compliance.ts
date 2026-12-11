@@ -8,7 +8,7 @@ import { sessionsScopeDir } from "@/lib/state-store";
 import { TSCONFIG_FILES } from "@/validation/config/scope";
 import type { GeneratedProductContextCase } from "@testing/generators/config/product-context";
 import { GIT_TEST_FLAGS, GIT_TEST_SUBCOMMANDS, runGit } from "@testing/harnesses/git-test-constants";
-import { createSessionHarness } from "@testing/harnesses/session/harness";
+import { createSessionHarness } from "@testing/harnesses/session/temp-harness";
 import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
 
 const PRODUCT_CONTEXT_BOUNDARY_PREFIX = "spx-product-context-boundary-";

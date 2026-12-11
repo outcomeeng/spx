@@ -48,7 +48,7 @@ export function statusTargetOf(product: StatusProduct): StatusTarget {
 }
 
 /** A store in memory, through which a run also reads the product's own files. */
-function createProductStateFiles(env: SpecTreeEnv): StateStoreFileSystem {
+export function createProductStateFiles(env: ProductFiles): StateStoreFileSystem {
   const store = createInMemoryStateStoreFileSystem();
   const storePrefix = `${join(env.productDir, STATE_STORE_SCOPE_PATH.SPX_DIR)}${sep}`;
   return createDelegatingStateStoreFileSystem(store, {

@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveConfig } from "@/config/index";
 import { productionRegistry } from "@/config/registry";
-import { RESULT_VALUE_KEY } from "@/config/types";
+import { type Config, RESULT_VALUE_KEY } from "@/config/types";
 import {
   AGENT,
   DEFAULT_AGENT_INSTRUCTION_FILE_PATH,
@@ -19,16 +18,15 @@ import {
   sampleUnknownHarnessEnvironmentField,
   sampleUnknownHarnessEnvironmentValue,
 } from "@testing/harnesses/agent-environment/config";
-import type { Config } from "@testing/harnesses/spec-tree/spec-tree";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withInMemoryConfig } from "@testing/harnesses/config/in-memory-config";
 
 function runHarnessEnvironmentDescriptorComplianceTests(): void {
   describe("harness environment config descriptor", () => {
     it("registers the harness environment section in the default production config registry", async () => {
       const generated = sampleConfigTestValue(CONFIG_TEST_GENERATOR.harnessEnvironmentConfig());
 
-      await withTestEnv(generated.config, async ({ productDir }) => {
-        const result = await resolveConfig(productDir);
+      await withInMemoryConfig(generated.config, async ({ resolveConfig }) => {
+        const result = await resolveConfig();
         expect(result.ok).toBe(true);
         if (!result.ok) return;
         const harnessEnvironment = result.value[HARNESS_ENVIRONMENT_SECTION] as HarnessEnvironmentConfig;
@@ -38,8 +36,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
     });
 
     it("resolves descriptor defaults for omitted harness environment config", async () => {
-      await withTestEnv({}, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, productionRegistry);
+      await withInMemoryConfig({}, async ({ resolveConfig }) => {
+        const result = await resolveConfig(productionRegistry);
         expect(result.ok).toBe(true);
         if (!result.ok) return;
         expect(result.value[HARNESS_ENVIRONMENT_SECTION]).toEqual(
@@ -55,8 +53,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withTestEnv(productConfig, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
         expect(result.ok).toBe(true);
         if (!result.ok) return;
         const harnessEnvironment = result.value[HARNESS_ENVIRONMENT_SECTION] as HarnessEnvironmentConfig;
@@ -66,8 +64,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
     });
 
     it("resolves per-agent hook policy defaults", async () => {
-      await withTestEnv({}, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+      await withInMemoryConfig({}, async ({ resolveConfig }) => {
+        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
         expect(result.ok).toBe(true);
         if (!result.ok) return;
         const harnessEnvironment = result.value[HARNESS_ENVIRONMENT_SECTION] as HarnessEnvironmentConfig;
@@ -99,8 +97,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withTestEnv(productConfig, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
         expect(result.ok).toBe(true);
         if (!result.ok) return;
         const harnessEnvironment = result.value[HARNESS_ENVIRONMENT_SECTION] as HarnessEnvironmentConfig;
@@ -117,8 +115,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withTestEnv(productConfig, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
         expect(result.ok).toBe(true);
         if (!result.ok) return;
         const harnessEnvironment = result.value[HARNESS_ENVIRONMENT_SECTION] as HarnessEnvironmentConfig;
@@ -136,8 +134,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withTestEnv(productConfig, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
         expect(result.ok).toBe(true);
         if (!result.ok) return;
         const harnessEnvironment = result.value[HARNESS_ENVIRONMENT_SECTION] as HarnessEnvironmentConfig;
@@ -158,8 +156,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withTestEnv(productConfig, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
         expect(result.ok).toBe(false);
         if (!result.ok) {
@@ -200,8 +198,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
       ];
 
       for (const { productConfig, expectedErrorPath } of malformedSections) {
-        await withTestEnv(productConfig, async ({ productDir }) => {
-          const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
           expect(result.ok).toBe(false);
           if (!result.ok) {
@@ -288,8 +286,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
       ];
 
       for (const { productConfig, expectedErrorPath } of malformedSections) {
-        await withTestEnv(productConfig, async ({ productDir }) => {
-          const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
           expect(result.ok).toBe(false);
           if (!result.ok) {
@@ -314,8 +312,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withTestEnv(productConfig, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
         expect(result.ok).toBe(false);
         if (!result.ok) {
@@ -346,8 +344,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withTestEnv(productConfig, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
         expect(result.ok).toBe(false);
         if (!result.ok) {
@@ -430,8 +428,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
       ];
 
       for (const { productConfig, expectedErrorPath } of malformedSections) {
-        await withTestEnv(productConfig, async ({ productDir }) => {
-          const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
           expect(result.ok).toBe(false);
           if (!result.ok) {
@@ -461,8 +459,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withTestEnv(productConfig, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
         expect(result.ok).toBe(true);
         if (!result.ok) return;
         const harnessEnvironment = result.value[HARNESS_ENVIRONMENT_SECTION] as HarnessEnvironmentConfig;
@@ -535,8 +533,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
       ];
 
       for (const { productConfig, expectedErrorPath } of malformedSections) {
-        await withTestEnv(productConfig, async ({ productDir }) => {
-          const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
           expect(result.ok).toBe(false);
           if (!result.ok) {
@@ -569,8 +567,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withTestEnv(productConfig, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
         expect(result.ok).toBe(false);
         if (!result.ok) {
@@ -642,8 +640,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
       ];
 
       for (const { productConfig, expectedErrorPath } of duplicateSections) {
-        await withTestEnv(productConfig, async ({ productDir }) => {
-          const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
           expect(result.ok).toBe(false);
           if (!result.ok) {
@@ -741,8 +739,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
       ];
 
       for (const { productConfig, expectedErrorPath } of duplicateSections) {
-        await withTestEnv(productConfig, async ({ productDir }) => {
-          const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
           expect(result.ok).toBe(false);
           if (!result.ok) {
@@ -810,8 +808,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
       ];
 
       for (const { productConfig, expectedErrorPath } of malformedSections) {
-        await withTestEnv(productConfig, async ({ productDir }) => {
-          const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
           expect(result.ok).toBe(false);
           if (!result.ok) {
@@ -847,8 +845,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withTestEnv(productConfig, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
         expect(result.ok).toBe(true);
       });
@@ -889,8 +887,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withTestEnv(productConfig, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
         expect(result.ok).toBe(true);
       });
@@ -916,8 +914,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withTestEnv(productConfig, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
         expect(result.ok).toBe(true);
         if (!result.ok) return;
         const harnessEnvironment = result.value[HARNESS_ENVIRONMENT_SECTION] as HarnessEnvironmentConfig;
@@ -953,8 +951,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withTestEnv(productConfig, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
         expect(result.ok).toBe(false);
         if (!result.ok) {
@@ -979,8 +977,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withTestEnv(productConfig, async ({ productDir }) => {
-        const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
         expect(result.ok).toBe(false);
         if (!result.ok) {
@@ -1121,8 +1119,8 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
       ];
 
       for (const { productConfig, expectedErrorPath } of nestedSections) {
-        await withTestEnv(productConfig, async ({ productDir }) => {
-          const result = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
 
           expect(result.ok).toBe(false);
           if (!result.ok) {

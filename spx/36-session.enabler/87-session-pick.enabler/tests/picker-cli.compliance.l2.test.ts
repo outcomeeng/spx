@@ -7,7 +7,7 @@
  */
 import { sessionCliDefinition } from "@/interfaces/cli/session/definition";
 import { PICK_NON_TTY_MESSAGE } from "@/interfaces/cli/session/pick/run-picker";
-import { runSessionCli } from "@testing/harnesses/session/harness";
+import { runSessionCli } from "@testing/harnesses/session/temp-harness";
 import { describe, expect, it } from "vitest";
 const sessionDomain = sessionCliDefinition.domain.commandName;
 const sessionPickCommand = sessionCliDefinition.subcommands.pick.commandName;

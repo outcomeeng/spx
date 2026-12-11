@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -12,6 +11,7 @@ import {
   statusCommand,
 } from "@/commands/spec/status";
 import { DEFAULT_CONFIG_FILENAME } from "@/config/index";
+import { SPEC_DOMAIN_CLI } from "@/interfaces/cli/spec";
 import { GIT_ROOT_COMMAND, GIT_SHOW_TOPLEVEL_ARGS } from "@/lib/git/root";
 import {
   NODE_STATUS_CLAIM_DIFFERENCE,
@@ -31,8 +31,6 @@ import {
   SPEC_TREE_NODE_STATE,
 } from "@/lib/spec-tree";
 import { renderTerminalText } from "@/lib/terminal-text/terminal-text";
-import { testingRunsDir } from "@/test/run-state";
-import { MINIMAL_SPEC_TREE_CONFIG } from "@testing/generators/config/config";
 import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generators/config/descriptors";
 import { NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
@@ -50,33 +48,34 @@ import {
   readNodeStatusFiles,
   withClaimEntry,
   withClaimState,
+  withPinnedNodeRepository,
 } from "@testing/harnesses/node-status/node-status";
-import { withRealPinnedNodeRepository } from "@testing/harnesses/node-status/node-status-boundary";
+import { fixtureNodePath } from "@testing/harnesses/spec-tree/fixture-nodes";
 import {
   addNodeTestFile,
   commitNodeClaim,
-  commitPathsInGit,
   commitRegeneratedProjection,
   createRecordingGitRoot,
-  fixtureNodePath,
+  holdsTestingRuns,
   nodeEvidencePath,
   readRecordedStatusState,
   runStatusCheck,
-  trackPathsInGit,
   uniformOutcomeResolverFor,
+  withEmptyStatusTree,
+  withStatusTree,
   writePassingStatusClaim,
   writeVersionOneClaim,
 } from "@testing/harnesses/spec-tree/spec-cli-commands";
-import { withSpecTreeEnv, withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import { readStatusJsonNode } from "@testing/harnesses/spec-tree/status-json";
+import { runSpecDescriptor } from "@testing/harnesses/spec/context";
 
 describe("spx spec status", () => {
   it("reports current spec-tree nodes from the tracked spx directory", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
 
-      const output = await statusCommand({ cwd: env.productDir });
+      const output = await statusCommand(target);
 
       expect(output).toContain(KIND_REGISTRY[env.fixture.root.kind].label);
       expect(output).toContain(rootPath);
@@ -85,16 +84,16 @@ describe("spx spec status", () => {
   });
 
   it("surfaces an untracked node-shaped directory alongside a tracked node without --update", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       // Track the materialized tree, then add a node-shaped directory left
       // untracked, so the read path's visibility meets a genuine tracked boundary.
-      await trackPathsInGit(env.productDir, [SPEC_TREE_CONFIG.ROOT_DIRECTORY]);
+      await tree.track([SPEC_TREE_CONFIG.ROOT_DIRECTORY]);
       const untrackedNodeDirectory = distinctOrderedDirectoryName(KIND_REGISTRY.enabler.suffix, new Set([rootPath]));
       await addNodeTestFile(env, untrackedNodeDirectory);
 
-      const output = await statusCommand({ cwd: env.productDir });
+      const output = await statusCommand(target);
 
       expect(output).toContain(rootPath);
       expect(output).toContain(untrackedNodeDirectory);
@@ -102,31 +101,31 @@ describe("spx spec status", () => {
   });
 
   it("reports a node's committed spx.status.json state instead of re-deriving it, executing no verification", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       // Co-located evidence makes live derivation `specified`; a committed
       // claim recording a pass must override it.
       const evidencePath = await addNodeTestFile(env, rootPath);
       await writePassingStatusClaim(env, rootPath, evidencePath);
 
-      const output = await statusCommand({ cwd: env.productDir });
+      const output = await statusCommand(target);
 
       expect(output).toContain(`${rootPath} [${SPEC_TREE_NODE_STATE.PASSING}]`);
       expect(output).not.toContain(`${rootPath} [${SPEC_TREE_NODE_STATE.SPECIFIED}]`);
       // A run records evidence under the testing runs directory, so its
       // absence proves the read ran none.
-      expect(existsSync(testingRunsDir(env.productDir))).toBe(false);
+      expect(await holdsTestingRuns(tree)).toBe(false);
     });
   });
 
   it("reports a committed spx.status.json state when live evidence files are absent", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       await writePassingStatusClaim(env, rootPath, nodeEvidencePath(rootPath));
 
-      const output = await statusCommand({ cwd: env.productDir });
+      const output = await statusCommand(target);
 
       expect(output).toContain(`${rootPath} [${SPEC_TREE_NODE_STATE.PASSING}]`);
       expect(output).not.toContain(`${rootPath} [${SPEC_TREE_NODE_STATE.DECLARED}]`);
@@ -134,12 +133,12 @@ describe("spx spec status", () => {
   });
 
   it("reports co-located test evidence from the tracked spx directory", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       await addNodeTestFile(env, rootPath);
 
-      const output = await statusCommand({ cwd: env.productDir });
+      const output = await statusCommand(target);
 
       expect(output).toContain(rootPath);
       expect(output).toContain(SPEC_TREE_NODE_STATE.SPECIFIED);
@@ -147,14 +146,10 @@ describe("spx spec status", () => {
   });
 
   it("reports current spec-tree nodes from a nested git repository directory", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const scope = sampleConfigTestValue(CONFIG_TEST_GENERATOR.directoryScope());
-      await commitPathsInGit(
-        env.productDir,
-        [SPEC_TREE_CONFIG.ROOT_DIRECTORY, DEFAULT_CONFIG_FILENAME],
-        sampleConfigTestValue(CONFIG_TEST_GENERATOR.key()),
-      );
+      await tree.commit([SPEC_TREE_CONFIG.ROOT_DIRECTORY, DEFAULT_CONFIG_FILENAME]);
       await env.writeRaw(
         join(scope.nestedDirectory, scope.productDirectory, sampleConfigTestValue(CONFIG_TEST_GENERATOR.key())),
         "",
@@ -165,10 +160,15 @@ describe("spx spec status", () => {
       const nextWarnings: string[] = [];
 
       const statusOutput = await statusCommand({
+        ...target,
         cwd: nestedCwd,
         onWarning: (warning) => statusWarnings.push(warning),
       });
-      const nextOutput = await nextCommand({ cwd: nestedCwd, onWarning: (warning) => nextWarnings.push(warning) });
+      const nextOutput = await nextCommand({
+        ...target,
+        cwd: nestedCwd,
+        onWarning: (warning) => nextWarnings.push(warning),
+      });
 
       expect(statusOutput).toContain(rootPath);
       expect(nextOutput).toContain(rootPath);
@@ -178,8 +178,8 @@ describe("spx spec status", () => {
   });
 
   it("reports current spec-tree nodes through injected git root dependencies asked from the nested directory", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const scope = sampleConfigTestValue(CONFIG_TEST_GENERATOR.directoryScope());
       await env.writeRaw(
         join(scope.nestedDirectory, scope.productDirectory, sampleConfigTestValue(CONFIG_TEST_GENERATOR.key())),
@@ -189,8 +189,8 @@ describe("spx spec status", () => {
       const rootPath = fixtureNodePath(env.fixture.root);
       const gitRoot = createRecordingGitRoot(env.productDir);
 
-      const statusOutput = await statusCommand({ cwd: nestedCwd, gitDependencies: gitRoot.dependencies });
-      const nextOutput = await nextCommand({ cwd: nestedCwd, gitDependencies: gitRoot.dependencies });
+      const statusOutput = await statusCommand({ ...target, cwd: nestedCwd, gitDependencies: gitRoot.dependencies });
+      const nextOutput = await nextCommand({ ...target, cwd: nestedCwd, gitDependencies: gitRoot.dependencies });
 
       expect(statusOutput).toContain(rootPath);
       expect(nextOutput).toContain(rootPath);
@@ -202,16 +202,17 @@ describe("spx spec status", () => {
   });
 
   it("reports an empty current spec-tree from a git repository without warnings", async () => {
-    await withTestEnv(MINIMAL_SPEC_TREE_CONFIG, async ({ productDir }) => {
+    await withEmptyStatusTree(async (tree) => {
+      const { target } = tree;
       const statusWarnings: string[] = [];
       const nextWarnings: string[] = [];
-      await commitPathsInGit(productDir, [DEFAULT_CONFIG_FILENAME], sampleConfigTestValue(CONFIG_TEST_GENERATOR.key()));
+      await tree.commit([DEFAULT_CONFIG_FILENAME]);
 
       await expect(
-        statusCommand({ cwd: productDir, onWarning: (warning) => statusWarnings.push(warning) }),
+        statusCommand({ ...target, onWarning: (warning) => statusWarnings.push(warning) }),
       ).resolves.toBe(SPEC_STATUS_MESSAGE.EMPTY);
       await expect(
-        nextCommand({ cwd: productDir, onWarning: (warning) => nextWarnings.push(warning) }),
+        nextCommand({ ...target, onWarning: (warning) => nextWarnings.push(warning) }),
       ).resolves.toBe(SPEC_NEXT_MESSAGE.EMPTY);
       expect(statusWarnings).toEqual([]);
       expect(nextWarnings).toEqual([]);
@@ -234,15 +235,16 @@ describe("spx spec status", () => {
   });
 
   it("warns and reports an empty current spec-tree outside a git repository", async () => {
-    await withTestEnv(MINIMAL_SPEC_TREE_CONFIG, async ({ productDir }) => {
+    await withEmptyStatusTree(async (tree) => {
+      const { target } = tree;
       const statusWarnings: string[] = [];
       const nextWarnings: string[] = [];
 
       await expect(
-        statusCommand({ cwd: productDir, onWarning: (warning) => statusWarnings.push(warning) }),
+        statusCommand({ ...target, onWarning: (warning) => statusWarnings.push(warning) }),
       ).resolves.toBe(SPEC_STATUS_MESSAGE.EMPTY);
       await expect(
-        nextCommand({ cwd: productDir, onWarning: (warning) => nextWarnings.push(warning) }),
+        nextCommand({ ...target, onWarning: (warning) => nextWarnings.push(warning) }),
       ).resolves.toBe(SPEC_NEXT_MESSAGE.EMPTY);
 
       expect(statusWarnings).toEqual([SPEC_PRODUCT_DIR_WARNING.NOT_GIT_REPOSITORY]);
@@ -253,12 +255,12 @@ describe("spx spec status", () => {
 
 describe("spx spec next", () => {
   it("reports the first non-passing current spec-tree node", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       const childPath = [rootPath, fixtureNodePath(env.fixture.child)].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR);
 
-      const output = await nextCommand({ cwd: env.productDir });
+      const output = await nextCommand(target);
 
       expect(output).toContain(SPEC_NEXT_MESSAGE.HEADING);
       expect(output).toContain(rootPath);
@@ -287,8 +289,8 @@ describe("spx spec next", () => {
 
 describe("spx spec status --update command", () => {
   it("writes each node's classified state and reports the rollup spx spec status renders", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       await addNodeTestFile(env, rootPath);
 
@@ -296,11 +298,11 @@ describe("spx spec status --update command", () => {
       // behavior is exercised apart from the production resolver's evidence
       // logic, which the fold mapping covers.
       const updateOutput = await statusCommand({
-        cwd: env.productDir,
+        ...target,
         update: true,
         resolveOutcomeFor: uniformOutcomeResolverFor(NODE_STATUS_EVIDENCE_OUTCOME.PASSED),
       });
-      const plainOutput = await statusCommand({ cwd: env.productDir });
+      const plainOutput = await statusCommand(target);
 
       expect(updateOutput).toBe(plainOutput);
       expect(updateOutput).toContain(`${rootPath} [${SPEC_TREE_NODE_STATE.PASSING}]`);
@@ -313,7 +315,7 @@ describe("spx spec status --json", () => {
   it("reports a committed 4.0 claim's shape and state, and per result its verdict, pin, actor, run, and pin currency", async () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
     const recorded = sampleGeneratedValue(STATUS_REPORT_TEST_GENERATOR.recordedClaimFacts());
-    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
       const edited = repository.subjectPaths[fixture.editedSubject] ?? "";
       const untouched = repository.subjectPaths.find((_, index) => index !== fixture.editedSubject) ?? "";
       const auditKey = repository.auditRuleSlugs[0] ?? "";
@@ -338,7 +340,12 @@ describe("spx spec status --json", () => {
       // A change to one path in the audit result's read set leaves the test result's pin current.
       await repository.editSubject(fixture.editedSubject);
 
-      const node = await readStatusJsonNode(repository.env.productDir, repository.nodeId, repository.git);
+      const node = await readStatusJsonNode(
+        repository.env.productDir,
+        repository.nodeId,
+        repository.git,
+        repository.env.files,
+      );
 
       expect(node?.claim?.shape).toBe(NODE_STATUS_CLAIM_SHAPE.CURRENT);
       expect(node?.claim?.state).toBe(recorded.state);
@@ -361,12 +368,17 @@ describe("spx spec status --json", () => {
   it("reports a committed version-1 claim's shape and state, and each result's verdict as unpinned", async () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
     const verdict = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.recordedVerdict());
-    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
       const reference = repository.testPaths[0] ?? "";
       await writeVersionOneClaim(repository.env, repository.nodePath, reference, verdict);
       await repository.commitAll();
 
-      const node = await readStatusJsonNode(repository.env.productDir, repository.nodeId, repository.git);
+      const node = await readStatusJsonNode(
+        repository.env.productDir,
+        repository.nodeId,
+        repository.git,
+        repository.env.files,
+      );
 
       expect(node?.claim?.shape).toBe(NODE_STATUS_CLAIM_SHAPE.VERSION_1);
       expect(node?.claim?.state).toBe(node?.state);
@@ -386,7 +398,7 @@ describe("spx spec status --update --check command", () => {
   it("writes nothing, reports each node and entry that differs, and signals failure when committed claims differ from the projection", async () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
     const drift = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.committedClaimDrift());
-    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
       const projection = await commitRegeneratedProjection(repository);
       const [verdictKey = "", readKey = ""] = repository.testKeys;
       const states = Object.values(SPEC_TREE_NODE_STATE);
@@ -434,7 +446,7 @@ describe("spx spec status --update --check command", () => {
 
   it("writes nothing, reports nothing, and signals success when committed claims differ from the projection only in pin commits", async () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
-    await withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
       const projection = await commitRegeneratedProjection(repository);
       const projected = await readNodeStatusFiles(repository.env);
       const committed = nodeStatusClaimResults(projection.claim).reduce(
@@ -460,18 +472,42 @@ describe("spx spec status --update --check command", () => {
     });
   });
 
+  it("refuses --check without --update on the command line, naming both options and writing nothing", async () => {
+    await withStatusTree(async (tree) => {
+      const { env, stateFiles, target } = tree;
+      await writePassingStatusClaim(
+        env,
+        fixtureNodePath(env.fixture.root),
+        nodeEvidencePath(fixtureNodePath(env.fixture.root)),
+      );
+      const before = await readNodeStatusFiles(env);
+
+      const run = await runSpecDescriptor(
+        { productDir: env.productDir, statusCollaborators: { ...target, stateFiles } },
+        SPEC_DOMAIN_CLI.COMMAND,
+        SPEC_DOMAIN_CLI.STATUS_COMMAND,
+        SPEC_DOMAIN_CLI.CHECK_OPTION,
+      );
+
+      expect(run.exitCode).toBeGreaterThan(0);
+      expect(run.stderr).toContain(SPEC_DOMAIN_CLI.CHECK_OPTION);
+      expect(run.stderr).toContain(SPEC_DOMAIN_CLI.UPDATE_OPTION);
+      expect(await readNodeStatusFiles(env)).toEqual(before);
+    });
+  });
+
   it("rejects --check without --update at the type level and, at runtime, reports and writes nothing exactly as a plain status read", async () => {
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-      await env.materialize();
+    await withStatusTree(async (tree) => {
+      const { env, target } = tree;
       const rootPath = fixtureNodePath(env.fixture.root);
       await addNodeTestFile(env, rootPath);
       const before = await readNodeStatusFiles(env);
 
       // @ts-expect-error --check is valid only beside --update
-      const checked = await statusCommand({ cwd: env.productDir, check: true });
+      const checked = await statusCommand({ ...target, check: true });
 
       expect(checked).toContain(rootPath);
-      expect(checked).toBe(await statusCommand({ cwd: env.productDir }));
+      expect(checked).toBe(await statusCommand(target));
       expect(await readNodeStatusFiles(env)).toEqual(before);
     });
   });

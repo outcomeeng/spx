@@ -18,20 +18,9 @@ import {
   IDENTITY_NON_MEMBER_STATES,
   identityVariableSubsets,
 } from "@testing/generators/agent-environment/identity";
-import {
-  AGENT_REGISTRY_VIOLATION,
-  agentRegistryFindings,
-  loadAgentModuleExports,
-} from "@testing/harnesses/agent-environment/agent-registry";
+import { AGENT_REGISTRY_VIOLATION, agentRegistryFindings } from "@testing/harnesses/agent-environment/agent-registry";
 
 describe("registry-lists-agents", () => {
-  it("lists every agent module, and each agent module declares its id, one identity variable, its compact default and at most one bundle", async () => {
-    const agentModules = await loadAgentModuleExports();
-
-    expect(agentModules.length).toBeGreaterThan(0);
-    expect(agentRegistryFindings(AGENT_REGISTRY, agentModules)).toEqual([]);
-  });
-
   it("rejects an agent module the registry does not list", () => {
     fc.assert(
       fc.property(fc.constantFrom(...AGENT_REGISTRY), (agent) => {

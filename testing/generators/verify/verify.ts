@@ -937,6 +937,14 @@ export interface VerifyNameStatusPaths {
   readonly copiedPath: string;
 }
 
+/** The four paths of a changeset that adds one, renames one to another, and deletes one. */
+export interface VerifyMixedChangesetPaths {
+  readonly added: string;
+  readonly renamedFrom: string;
+  readonly renamedTo: string;
+  readonly deleted: string;
+}
+
 /** A name-status record of a rename or a copy: its status, then its base-side and head-side paths. */
 export interface VerifyNameStatusTwoPathRecord {
   readonly status: string;
@@ -1396,6 +1404,11 @@ export const VERIFY_TEST_GENERATOR = {
     fc.uniqueArray(arbitrarySourceFilePath(), { minLength: 3, maxLength: 3 }).map((
       [sourcePath, renamedPath, copiedPath],
     ) => ({ sourcePath, renamedPath, copiedPath })),
+  /** Four distinct product-relative paths of a changeset that adds one, renames one to another, and deletes one. */
+  mixedChangesetPaths: (): fc.Arbitrary<VerifyMixedChangesetPaths> =>
+    fc.uniqueArray(arbitrarySourceFilePath(), { minLength: 4, maxLength: 4 }).map((
+      [added, renamedFrom, renamedTo, deleted],
+    ) => ({ added, renamedFrom, renamedTo, deleted })),
   /**
    * The layout of a real repository for finish reconciliation: the head branch and three distinct
    * product-relative paths — the one the changeset changes, one both commits hold unchanged, and one

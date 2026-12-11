@@ -20,7 +20,6 @@ import {
 import { segmentOrderGovernanceCases } from "@testing/generators/spec-tree/segment-order-governance";
 import { sampleSpecTreeTestValue, SPEC_TREE_TEST_GENERATOR } from "@testing/generators/spec-tree/spec-tree";
 import { withSegmentOrderGovernanceEnv } from "@testing/harnesses/spec-tree/segment-order-governance";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import {
   contextShowEntries,
   contextShowJson,
@@ -31,10 +30,13 @@ import {
   methodologyDeclaredConfig,
   referencePaths,
   runSpecDescriptor,
-  withEmptyContextTreeEnv,
-  withProductlessContextTreeEnv,
-  withRichContextEnv,
 } from "@testing/harnesses/spec/context";
+import {
+  withInMemoryContextEnv,
+  withInMemoryEmptyContextTreeEnv,
+  withInMemoryProductlessContextTreeEnv,
+  withInMemoryRichContextEnv,
+} from "@testing/harnesses/spec/in-memory-context";
 
 /**
  * Orders the given tree paths by the index their entry name carries: segments compare
@@ -59,7 +61,7 @@ function orderPathsByIndexSegments(paths: readonly string[]): readonly string[] 
 
 describe("spec context read-set boundaries", () => {
   it("fails every targeted and targetless list and show over a product root with no recognized product spec, whatever else the root holds", async () => {
-    await withProductlessContextTreeEnv(methodologyDeclaredConfig(), async (env, paths) => {
+    await withInMemoryProductlessContextTreeEnv(methodologyDeclaredConfig(), async (env, paths) => {
       for (
         const argv of [
           SPEC_CONTEXT_COMMAND_PATH.SHOW,
@@ -68,20 +70,20 @@ describe("spec context read-set boundaries", () => {
           [...SPEC_CONTEXT_COMMAND_PATH.LIST, SPEC_CONTEXT_PRODUCT_ROOT_TARGET],
         ]
       ) {
-        const run = await runSpecDescriptor({ productDir: env.productDir }, ...argv);
+        const run = await runSpecDescriptor({ productDir: env.productDir, collaborators: env.collaborators }, ...argv);
         expect(run.stdout, argv.join(" ")).toHaveLength(0);
         expect(run.exitCode, argv.join(" ")).toBe(1);
         expect(run.stderr, argv.join(" ")).toContain(SPEC_CONTEXT_MISSING_PRODUCT_SPEC_ERROR);
       }
     });
-    await withEmptyContextTreeEnv(methodologyDeclaredConfig(), async (env) => {
+    await withInMemoryEmptyContextTreeEnv(methodologyDeclaredConfig(), async (env) => {
       for (
         const argv of [
           SPEC_CONTEXT_COMMAND_PATH.SHOW,
           [...SPEC_CONTEXT_COMMAND_PATH.LIST, SPEC_CONTEXT_PRODUCT_ROOT_TARGET],
         ]
       ) {
-        const run = await runSpecDescriptor({ productDir: env.productDir }, ...argv);
+        const run = await runSpecDescriptor({ productDir: env.productDir, collaborators: env.collaborators }, ...argv);
         expect(run.stdout, argv.join(" ")).toHaveLength(0);
         expect(run.exitCode, argv.join(" ")).toBe(1);
         expect(run.stderr, argv.join(" ")).toContain(SPEC_CONTEXT_MISSING_PRODUCT_SPEC_ERROR);
@@ -90,14 +92,22 @@ describe("spec context read-set boundaries", () => {
   });
 
   it("contributes an outcome record in Full and a knowledge index reference only for an explicitly targeted node", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      const explicit = await contextShowEntries({ targets: [paths.targetId], cwd: env.productDir });
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const explicit = await contextShowEntries({
+        ...env.collaborators,
+        targets: [paths.targetId],
+        cwd: env.productDir,
+      });
       expect(documentAt(explicit, paths.targetOutcomePath)?.content).toBe(paths.bodyText[paths.targetOutcomePath]);
       expect(referencePaths(explicit)).toContain(paths.targetKnowledgeIndexPath);
       // As an ancestor the product root contributes no knowledge index, and as
       // an immediate child the target contributes neither artifact.
       expect(entryPaths(explicit)).not.toContain(paths.rootKnowledgeIndexPath);
-      const implicit = await contextShowEntries({ targets: [paths.rootDirectory], cwd: env.productDir });
+      const implicit = await contextShowEntries({
+        ...env.collaborators,
+        targets: [paths.rootDirectory],
+        cwd: env.productDir,
+      });
       expect(entryPaths(implicit)).not.toContain(paths.targetOutcomePath);
       expect(entryPaths(implicit)).not.toContain(paths.targetKnowledgeIndexPath);
       // A sibling on the target path carries both artifacts and contributes
@@ -110,6 +120,7 @@ describe("spec context read-set boundaries", () => {
       // Targeted explicitly, the same sibling contributes both, so the absence
       // above is the implicit role's doing rather than an unselectable fixture.
       const sibling = await contextShowEntries({
+        ...env.collaborators,
         targets: [rootedSpecPath(paths.lowerSiblingDirectory)],
         cwd: env.productDir,
       });
@@ -121,11 +132,11 @@ describe("spec context read-set boundaries", () => {
   });
 
   it("references issue notes on the target path by path alone and never carries an issue body, heading, excerpt, or count", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       for (
         const output of [
-          await contextShowText({ targets: [paths.targetId], cwd: env.productDir }),
-          await contextShowJson({ targets: [paths.targetId], cwd: env.productDir }),
+          await contextShowText({ ...env.collaborators, targets: [paths.targetId], cwd: env.productDir }),
+          await contextShowJson({ ...env.collaborators, targets: [paths.targetId], cwd: env.productDir }),
         ]
       ) {
         expect(output).toContain(paths.targetIssuesPath);
@@ -133,21 +144,25 @@ describe("spec context read-set boundaries", () => {
         expect(output).toContain(paths.rootIssuesPath);
         expect(output).not.toContain(paths.targetIssuesHeading);
       }
-      const entries = await contextShowEntries({ targets: [paths.targetId], cwd: env.productDir });
+      const entries = await contextShowEntries({
+        ...env.collaborators,
+        targets: [paths.targetId],
+        cwd: env.productDir,
+      });
       expect(documentPaths(entries)).not.toContain(paths.targetIssuesPath);
       expect(documentPaths(entries)).not.toContain(paths.rootIssuesPath);
     });
   });
 
   it("keeps evidence, runtime guides, non-lifecycle overlays, and coordination plans outside show", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       // The fixture materializes an eval and a probe beside the tests under
       // the target, so the three evidence lanes the assertion names are all
       // present on disk.
       for (
         const target of [[], [paths.targetId], [paths.rootDirectory]]
       ) {
-        const entries = await contextShowEntries({ targets: target, cwd: env.productDir });
+        const entries = await contextShowEntries({ ...env.collaborators, targets: target, cwd: env.productDir });
         for (
           const excluded of [
             paths.evidencePath,
@@ -168,17 +183,19 @@ describe("spec context read-set boundaries", () => {
   });
 
   it("orders every selected entry by the declared depth-first walk from the product root", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       for (
         const targets of richContextWalkTargetSets(paths)
       ) {
-        const shown = entryPaths(await contextShowEntries({ targets, cwd: env.productDir }));
+        const shown = entryPaths(await contextShowEntries({ ...env.collaborators, targets, cwd: env.productDir }));
         expect(shown, targets.join(" ")).toEqual([...shown].sort(compareSpecContextWalkPositions));
       }
       // The nested target's subtree interleaves its own artifacts, a decision,
       // and a child node, and the peer's cited decisions share one index with
       // names whose code-unit order reverses their locale order.
-      const nested = entryPaths(await contextShowEntries({ targets: [paths.targetId], cwd: env.productDir }));
+      const nested = entryPaths(
+        await contextShowEntries({ ...env.collaborators, targets: [paths.targetId], cwd: env.productDir }),
+      );
       for (
         const path of [
           paths.targetIssuesPath,
@@ -196,7 +213,7 @@ describe("spec context read-set boundaries", () => {
   });
 
   it("orders selected tree entries depth-first by numeric index with the complete entry name as an ordinal tie-break", async () => {
-    await withSpecTreeEnv(methodologyDeclaredConfig(), async (env) => {
+    await withInMemoryContextEnv(methodologyDeclaredConfig(), async (env) => {
       await env.materialize();
       const fixture = env.fixture;
       const opening = KIND_REGISTRY[fixture.root.kind].opening;
@@ -215,7 +232,7 @@ describe("spec context read-set boundaries", () => {
       ) {
         await env.writeRaw(specFilePath(directory, slug), specFixtureBody(slug, opening));
       }
-      const entries = await contextShowEntries({ targets: [], cwd: env.productDir });
+      const entries = await contextShowEntries({ ...env.collaborators, targets: [], cwd: env.productDir });
       // Lower index first; at the shared index the code-unit order wins even
       // though locale collation reverses the pair; the later index last.
       const positions = [codeUnitFirstDirectory, localeFirstDirectory, laterDirectory].map((directory) =>
@@ -229,10 +246,12 @@ describe("spec context read-set boundaries", () => {
   });
 
   it("descends into a node's own subtree before its next sibling", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       // The target's descendant follows the target and precedes the target's
       // next sibling; a breadth-first walk would place it after both.
-      const paths_ = documentPaths(await contextShowEntries({ targets: [paths.targetId], cwd: env.productDir }));
+      const paths_ = documentPaths(
+        await contextShowEntries({ ...env.collaborators, targets: [paths.targetId], cwd: env.productDir }),
+      );
       const target = paths_.indexOf(paths.targetSpecPath);
       const descendant = paths_.indexOf(paths.deepDescendantSpecPath);
       const nextSibling = paths_.indexOf(paths.higherIndexSiblingSpecPath);
@@ -246,7 +265,11 @@ describe("spec context read-set boundaries", () => {
     it(`show entries order sibling nodes and decisions by numeric index segments, shorter prefix first, ${governance.title}`, async () => {
       await withSegmentOrderGovernanceEnv(governance, async (env) => {
         const delivered = documentPaths(
-          await contextShowEntries({ targets: [SPEC_CONTEXT_PRODUCT_ROOT_TARGET], cwd: env.productDir }),
+          await contextShowEntries({
+            ...env.collaborators,
+            targets: [SPEC_CONTEXT_PRODUCT_ROOT_TARGET],
+            cwd: env.productDir,
+          }),
         );
         const nodes = [governance.higherSpecPath, governance.lowerSpecPath];
         const decisions = [governance.higherDecisionPath, governance.lowerDecisionPath];

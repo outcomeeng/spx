@@ -4,13 +4,12 @@
  * @module commands/session/release
  */
 
-import { readdir, rename } from "node:fs/promises";
-
 import { processBatch } from "@/domains/session/batch";
 import { SessionNotClaimedError } from "@/domains/session/errors";
 import { buildReleasePaths, findCurrentSession } from "@/domains/session/release";
 import { SessionDirectoryConfig } from "@/domains/session/show";
 import { SESSION_FILE_ERROR_CODE } from "@/domains/session/types";
+import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
 
 export const SESSION_RELEASE_OUTPUT = {
@@ -30,14 +29,19 @@ export interface ReleaseOptions {
   cwd?: string;
   /** Receives the non-git-repo diagnostic for the descriptor to surface. */
   onWarning?: SessionWarningHandler;
+  /** The file system the sessions live in; the real one when absent. */
+  fs?: SessionFileSystem;
 }
 
 /**
  * Loads session refs from the doing directory.
  */
-async function loadDoingSessions(config: SessionDirectoryConfig): Promise<Array<{ id: string }>> {
+async function loadDoingSessions(
+  config: SessionDirectoryConfig,
+  fs: SessionFileSystem,
+): Promise<Array<{ id: string }>> {
   try {
-    const files = await readdir(config.doingDir);
+    const files = await fs.readdir(config.doingDir);
     return files
       .filter((file) => file.endsWith(".md"))
       .map((file) => ({ id: file.replace(".md", "") }));
@@ -52,11 +56,15 @@ async function loadDoingSessions(config: SessionDirectoryConfig): Promise<Array<
 /**
  * Releases a single claimed session by ID.
  */
-async function releaseSingle(sessionId: string, config: SessionDirectoryConfig): Promise<string> {
+async function releaseSingle(
+  sessionId: string,
+  config: SessionDirectoryConfig,
+  fs: SessionFileSystem,
+): Promise<string> {
   const paths = buildReleasePaths(sessionId, config);
 
   try {
-    await rename(paths.source, paths.target);
+    await fs.rename(paths.source, paths.target);
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === SESSION_FILE_ERROR_CODE.NOT_FOUND) {
       throw new SessionNotClaimedError(sessionId);
@@ -81,10 +89,12 @@ async function releaseSingle(sessionId: string, config: SessionDirectoryConfig):
 export async function releaseCommand(options: ReleaseOptions): Promise<string> {
   const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, options.cwd);
 
+  const fs = options.fs ?? defaultSessionFileSystem;
+
   let ids = options.sessionIds;
 
   if (ids.length === 0) {
-    const sessions = await loadDoingSessions(config);
+    const sessions = await loadDoingSessions(config, fs);
     const current = findCurrentSession(sessions);
 
     if (!current) {
@@ -94,5 +104,5 @@ export async function releaseCommand(options: ReleaseOptions): Promise<string> {
     ids = [current.id];
   }
 
-  return processBatch(ids, (id) => releaseSingle(id, config));
+  return processBatch(ids, (id) => releaseSingle(id, config, fs));
 }

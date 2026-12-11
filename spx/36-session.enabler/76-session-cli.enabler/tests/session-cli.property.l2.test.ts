@@ -1,7 +1,7 @@
 import { SESSION_STATUSES } from "@/domains/session/types";
 import { sessionCliDefinition } from "@/interfaces/cli/session/definition";
 import { sampleDistinctSessionIds } from "@testing/generators/session/session";
-import { createSessionHarness, runSessionCli } from "@testing/harnesses/session/harness";
+import { createSessionHarness, runSessionCli } from "@testing/harnesses/session/temp-harness";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 const [TODO] = SESSION_STATUSES;
