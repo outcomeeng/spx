@@ -1,7 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { defaultContextFileSystem } from "@/commands/spec/context-input";
 import { METHODOLOGY_SECTION } from "@/config/methodology";
 import {
   DECISION_KINDS,
@@ -97,7 +96,10 @@ describe("spec context Digest paragraphs", () => {
           ...env.collaborators,
           targets: [],
           cwd: env.productDir,
-          fileSystem: { ...defaultContextFileSystem, resolveKindRegistry: async () => ({ ok: true, value: registry }) },
+          fileSystem: {
+            ...env.collaborators.fileSystem,
+            resolveKindRegistry: async () => ({ ok: true, value: registry }),
+          },
         });
         expect(documentAt(entries, specPath)?.content).toBe(opening);
       });
