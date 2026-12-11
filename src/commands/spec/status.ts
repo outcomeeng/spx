@@ -1,8 +1,10 @@
 import { CONFIG_PROCESS_CWD } from "@/lib/config/cwd";
+import { type FileTree, nodeFileTree } from "@/lib/file-system/file-tree";
 import { defaultGitDependencies, type GitDependencies } from "@/lib/git/root";
 import {
   compareNodeStatusClaims,
   createNodeStatusProvider,
+  createNodeStatusTreeSource,
   NODE_STATUS_CLAIM_DIFFERENCE,
   type NodeAttributedResultResolver,
   type NodeOutcomeResolver,
@@ -14,7 +16,6 @@ import {
   updateNodeStatus,
 } from "@/lib/node-status";
 import {
-  createFilesystemSpecTreeSource,
   projectSpecTree,
   readSpecTree,
   type SpecTreeProjectedNode,
@@ -94,6 +95,8 @@ interface StatusBaseOptions {
   cwd?: string;
   format?: OutputFormat;
   gitDependencies?: GitDependencies;
+  /** The files of the product, read and written; the real file system when absent. */
+  files?: FileTree;
   onWarning?: SpecProductDirWarningHandler;
   source?: SpecTreeSource;
 }
@@ -148,6 +151,7 @@ export async function statusCommand(
   }
 
   const gitDependencies = options.gitDependencies ?? defaultGitDependencies;
+  const files = options.files ?? nodeFileTree;
   const productDir = await resolveSpecProductDir(
     options.cwd ?? CONFIG_PROCESS_CWD.read(),
     gitDependencies,
@@ -168,13 +172,13 @@ export async function statusCommand(
   // with no status file yields undefined, routing the spec-tree library back to live
   // derivation.
   const snapshot = await readSpecTree({
-    source: createFilesystemSpecTreeSource({ productDir }),
-    evidence: await createNodeStatusProvider(productDir, { gitDependencies }),
+    source: createNodeStatusTreeSource(productDir, files),
+    evidence: await createNodeStatusProvider(productDir, { gitDependencies, files }),
   });
   return renderSpecStatus(
     projectSpecTree(snapshot),
     options.format,
-    await readNodeStatusReports(productDir, { gitDependencies }),
+    await readNodeStatusReports(productDir, { gitDependencies, files }),
   );
 }
 
@@ -189,6 +193,7 @@ function buildNodeStatusUpdateInput(
     resolveOutcome: options.resolveOutcomeFor(productDir),
     gitDependencies,
     lockfileNames: options.lockfileNames ?? lockfileNamesOf(testingRegistry),
+    ...(options.files === undefined ? {} : { files: options.files }),
     ...(options.resolveReadPathsFor === undefined
       ? {}
       : { resolveReadPaths: options.resolveReadPathsFor(productDir) }),

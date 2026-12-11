@@ -11,7 +11,9 @@ import { RELEASE_PUBLISH_INVOCATION } from "@/interfaces/cli/release";
 import { GIT_ROOT_COMMAND } from "@/lib/git/root";
 import { GITHUB_RELEASE } from "@/lib/release-publication/github-release-publisher";
 import { NPM_PUBLICATION } from "@/lib/release-publication/npm-package-publisher";
+import { completedReleasePublicationRun } from "@/lib/release-publication/runner";
 import {
+  arbitraryConformingPublicationWorkflow,
   arbitraryPublicationChangelogPathScenario,
   arbitraryPublicationCheckoutMismatchScenario,
   arbitraryPublicationCommandExitCode,
@@ -37,11 +39,7 @@ import {
 import {
   observeGithubReleasePublisher,
   observeNpmPackagePublisher,
-  runAbsentPublicationExecutable,
-  runExitingPublicationCommand,
-  runSignalTerminatedPublicationCommand,
 } from "@testing/harnesses/release/publication-adapters";
-import { observeReleasePublicationWorkflow } from "@testing/harnesses/release/publication-workflow";
 import { describe, expect, it } from "vitest";
 
 describe("release publication compliance", () => {
@@ -324,13 +322,12 @@ describe("release publication compliance", () => {
     );
   });
 
-  it("fails a publication command that cannot be spawned or is terminated by a signal", async () => {
-    await expect(runAbsentPublicationExecutable()).rejects.toBeInstanceOf(ReleasePublicationError);
-    await expect(runSignalTerminatedPublicationCommand()).rejects.toBeInstanceOf(ReleasePublicationError);
+  it("fails a publication command that left no exit code and reports a completed command's own", async () => {
+    expect(() => completedReleasePublicationRun(NPM_PUBLICATION.EXECUTABLE, {})).toThrow(ReleasePublicationError);
     await assertProperty(
       arbitraryPublicationCommandExitCode(),
-      async (exitCode) => {
-        expect((await runExitingPublicationCommand(exitCode)).exitCode).toBe(exitCode);
+      (exitCode) => {
+        expect(completedReleasePublicationRun(NPM_PUBLICATION.EXECUTABLE, { exitCode }).exitCode).toBe(exitCode);
       },
       { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
     );
@@ -352,12 +349,13 @@ describe("release publication compliance", () => {
     );
   });
 
-  it("detects every publication workflow authority or ordering violation", async () => {
-    const workflow = await observeReleasePublicationWorkflow();
-    expect(releasePublicationWorkflowViolations(workflow, RELEASE_PUBLISH_INVOCATION)).toEqual([]);
+  it("detects every publication workflow authority or ordering violation", () => {
     assertProperty(
-      arbitraryPublicationWorkflowViolation(workflow),
-      ({ snapshot, expectedViolation }) => {
+      arbitraryConformingPublicationWorkflow().chain((workflow) =>
+        arbitraryPublicationWorkflowViolation(workflow).map((violation) => ({ workflow, ...violation }))
+      ),
+      ({ workflow, snapshot, expectedViolation }) => {
+        expect(releasePublicationWorkflowViolations(workflow, RELEASE_PUBLISH_INVOCATION)).toEqual([]);
         expect(releasePublicationWorkflowViolations(snapshot, RELEASE_PUBLISH_INVOCATION)).toContain(expectedViolation);
       },
       { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },

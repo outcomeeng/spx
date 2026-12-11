@@ -21,11 +21,8 @@ import { worktreeClaimName } from "@/domains/worktree/worktree-name";
 import type { TerminalText } from "@/lib/terminal-text/terminal-text";
 import { defaultOccupancyFileSystem } from "@/lib/worktree-occupancy-file-system";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
-import {
-  createProcessTable,
-  poolWorktreeGitDependencies,
-  type ProcessTableEntry,
-} from "@testing/harnesses/worktree/harness";
+import { poolWorktreeGitDependencies } from "@testing/harnesses/worktree/harness";
+import { createProcessTable, type ProcessTableEntry } from "@testing/harnesses/worktree/process-table";
 
 const STATUS_WORKTREES_PREFIX = "spx-worktree-output-worktrees-";
 const STATUS_COMMON_DIR_PREFIX = "spx-worktree-output-common-";

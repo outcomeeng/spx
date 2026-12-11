@@ -4,7 +4,13 @@
  *
  * @module testing/harnesses/node-status/sealed-audit-journal
  */
-import { appendJournalEvent, openJournalRun, sealJournalRun } from "@/commands/journal/runtime";
+import {
+  appendJournalEvent,
+  type JournalRunRef,
+  type JournalStreamSink,
+  openJournalRun,
+  sealJournalRun,
+} from "@/commands/journal/runtime";
 import { JOURNAL_RUN_STATE_STATUS, type JournalRunStateStatus } from "@/domains/journal/run-state";
 import { ASSERTION_AUDIT_UNIT } from "@/domains/verify/audit-claim-entry";
 import {
@@ -23,12 +29,49 @@ import {
   VERIFY_VERIFIER_KIND,
   type VerifyVerifier,
 } from "@/domains/verify/verify";
-import type { JsonValue } from "@/lib/agent-run-journal";
-import { resolveVerificationBranchSlug } from "@/lib/state-store";
+import type { JournalEventInput, JsonValue } from "@/lib/agent-run-journal";
+import type { GitDependencies } from "@/lib/git/root";
+import { resolveVerificationBranchSlug, type StateStoreFileSystem } from "@/lib/state-store";
 import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import { arbitraryAuditFinding, arbitraryAuditScopeUnit } from "@testing/generators/verify/audit";
 import { sampleVerifyTestValue } from "@testing/generators/verify/verify";
-import { RecordingJournalStreamSink } from "@testing/harnesses/journal/harness";
+
+/** Where a harness records its runs: the product, the git repository that names their branch, and the files they go to. */
+export interface JournalStore {
+  readonly productDir: string;
+  readonly git: GitDependencies;
+  readonly files: StateStoreFileSystem;
+}
+
+/** A streaming surface nothing watches. */
+const UNWATCHED_SINK: JournalStreamSink = { emit: async () => {} };
+
+/** Open an `audit` run in the store at `at`. */
+async function openAuditRun(store: JournalStore, at: Date): Promise<JournalRunRef> {
+  const { productDir, git, files } = store;
+  const branchSlug = await resolveVerificationBranchSlug({ cwd: productDir, isGitRepo: true, git });
+  const opened = await openJournalRun(
+    { productDir, branchSlug, type: VERIFY_VERIFICATION_TYPE.AUDIT },
+    { now: () => at, fs: files },
+  );
+  if (!opened.ok) throw new Error(opened.error);
+  return opened.value.ref;
+}
+
+/** Append the events to the run, then seal it. */
+async function sealRunOf(
+  store: JournalStore,
+  ref: JournalRunRef,
+  events: readonly JournalEventInput[],
+): Promise<void> {
+  const options = { fs: store.files };
+  for (const event of events) {
+    const appended = await appendJournalEvent(ref, event, UNWATCHED_SINK, options);
+    if (!appended.ok) throw new Error(appended.error);
+  }
+  const sealed = await sealJournalRun(ref, options);
+  if (!sealed.ok) throw new Error(sealed.error);
+}
 
 /** What a sealed `audit` run journal records: the commit it judged, one tests-audit unit over a subject, and the files it read. */
 export interface AuditJournalRecord {
@@ -57,18 +100,12 @@ function testsAuditUnitOver(subject: string): AuditScopeUnit {
   return { ...drawn, subject, auditKind: AUDIT_KIND.TESTS, coverageStatus: AUDIT_COVERAGE_STATUS.AUDITED };
 }
 
-/** Record `journal` as one approved, sealed `audit` run in the store of `productDir`. */
+/** Record `journal` as one approved, sealed `audit` run in the store. */
 export async function recordSealedAuditJournal(
-  productDir: string,
+  store: JournalStore,
   journal: AuditJournalRecord,
 ): Promise<RecordedAuditRun> {
-  const branchSlug = await resolveVerificationBranchSlug({ cwd: productDir, isGitRepo: true });
-  const opened = await openJournalRun(
-    { productDir, branchSlug, type: VERIFY_VERIFICATION_TYPE.AUDIT },
-    { now: () => journal.at },
-  );
-  if (!opened.ok) throw new Error(opened.error);
-  const { ref } = opened.value;
+  const ref = await openAuditRun(store, journal.at);
   const verifier = sampleAuditVerifier();
   const unit = testsAuditUnitOver(journal.subject);
   const payload = {
@@ -92,13 +129,7 @@ export async function recordSealedAuditJournal(
     }),
     buildTerminalEvent({ runToken: ref.runToken, terminalStatus, at: journal.at }),
   ];
-  const sink = new RecordingJournalStreamSink();
-  for (const event of events) {
-    const appended = await appendJournalEvent(ref, event, sink);
-    if (!appended.ok) throw new Error(appended.error);
-  }
-  const sealed = await sealJournalRun(ref);
-  if (!sealed.ok) throw new Error(sealed.error);
+  await sealRunOf(store, ref, events);
   return { run: ref.runToken, verifier };
 }
 
@@ -131,18 +162,12 @@ function assertionAuditUnitOver(slug: string, specPath: string): AuditScopeUnit 
   };
 }
 
-/** Record `journal` as one sealed Assertion audit run in the store of `productDir`, one scope event per unit. */
+/** Record `journal` as one sealed Assertion audit run in the store, one scope event per unit. */
 export async function recordSealedAssertionAuditJournal(
-  productDir: string,
+  store: JournalStore,
   journal: AssertionAuditJournalRecord,
 ): Promise<RecordedAuditRun> {
-  const branchSlug = await resolveVerificationBranchSlug({ cwd: productDir, isGitRepo: true });
-  const opened = await openJournalRun(
-    { productDir, branchSlug, type: VERIFY_VERIFICATION_TYPE.AUDIT },
-    { now: () => journal.at },
-  );
-  if (!opened.ok) throw new Error(opened.error);
-  const { ref } = opened.value;
+  const ref = await openAuditRun(store, journal.at);
   const verifier = sampleAuditVerifier();
   const events = [
     buildRunContextEvent({
@@ -182,12 +207,6 @@ export async function recordSealedAssertionAuditJournal(
     }
   }
   events.push(buildTerminalEvent({ runToken: ref.runToken, terminalStatus: journal.terminalStatus, at: journal.at }));
-  const sink = new RecordingJournalStreamSink();
-  for (const event of events) {
-    const appended = await appendJournalEvent(ref, event, sink);
-    if (!appended.ok) throw new Error(appended.error);
-  }
-  const sealed = await sealJournalRun(ref);
-  if (!sealed.ok) throw new Error(sealed.error);
+  await sealRunOf(store, ref, events);
   return { run: ref.runToken, verifier };
 }

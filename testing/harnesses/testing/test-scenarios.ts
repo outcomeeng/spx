@@ -45,7 +45,7 @@ import { relatedDeps, stagedSnapshotGit } from "@testing/harnesses/testing/chang
 import { runTestingCli, type TestingCliCall, testingCliDeps } from "@testing/harnesses/testing/cli";
 import { invokedArgs } from "@testing/harnesses/testing/command-support";
 import { withTestingTempProductDir, writeTestFileFixture } from "@testing/harnesses/testing/harness";
-import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-runner";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 const changedSetContent = CHANGED_SET_PLANNING_GENERATOR.content();
 const EMPTY_TESTING_CONFIG = `${TESTING_SECTION}: {}\n`;

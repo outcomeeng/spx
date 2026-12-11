@@ -1,5 +1,3 @@
-import { readdir } from "node:fs/promises";
-
 import { describe, expect, it } from "vitest";
 
 import { MINIMAL_SPEC_TREE_CONFIG } from "@testing/generators/config/config";
@@ -7,12 +5,14 @@ import {
   SPEC_TREE_FIXTURE_PATH_ROLES,
   SPEC_TREE_FIXTURES_TEST_GENERATOR,
 } from "@testing/generators/spec-tree/spec-tree-fixtures";
+import { listFilePaths } from "@testing/harnesses/file-tree-walk";
 import {
   assertProperty,
   PROPERTY_CLASSIFICATION,
   propertyTestEnvelopeTimeoutMs,
 } from "@testing/harnesses/property/property";
-import { SPEC_TREE_ENV_PATH_ESCAPE_MESSAGE, withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withInMemorySpecTreeEnv } from "@testing/harnesses/spec-tree/in-memory-spec-tree";
+import { SPEC_TREE_ENV_PATH_ESCAPE_MESSAGE } from "@testing/harnesses/spec-tree/spec-tree-env";
 
 describe("withSpecTreeEnv safety", () => {
   it.each(SPEC_TREE_FIXTURE_PATH_ROLES)(
@@ -24,7 +24,7 @@ describe("withSpecTreeEnv safety", () => {
           SPEC_TREE_FIXTURES_TEST_GENERATOR.escapingFixtureSlug(),
         ),
         async ({ fixture }) => {
-          await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
+          await withInMemorySpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
             await expect(env.materialize(fixture)).rejects.toThrow(SPEC_TREE_ENV_PATH_ESCAPE_MESSAGE);
           });
         },
@@ -43,10 +43,10 @@ describe("withSpecTreeEnv safety", () => {
           SPEC_TREE_FIXTURES_TEST_GENERATOR.containedFixtureSlug(),
         ),
         async ({ fixture, finalSegment }) => {
-          await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
+          await withInMemorySpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
             await expect(env.materialize(fixture)).resolves.toBeUndefined();
 
-            const written = await readdir(env.productDir, { recursive: true });
+            const written = await listFilePaths(env.files, env.productDir);
             expect(written.some((path) => path.includes(finalSegment))).toBe(true);
           });
         },

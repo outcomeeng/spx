@@ -5,7 +5,7 @@
     "test": {
       "tests/nested-product-layout-git-observation.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/15-state-test-harness.enabler/state-test-harness.md",
@@ -72,7 +72,9 @@
           "src/validation/config/descriptor.ts",
           "src/validation/literal/config.ts",
           "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/state/nested-product-layout.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
@@ -93,7 +95,7 @@
       },
       "tests/nested-product-layout.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/15-state-test-harness.enabler/state-test-harness.md",
@@ -163,13 +165,15 @@
           "testing/generators/sample.ts",
           "testing/generators/state/nested-product-layout.ts",
           "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/state/nested-product-layout.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/state-test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/15-state-test-harness.enabler/state-test-harness.md",
@@ -188,9 +192,12 @@
           "testing/generators/main-checkout/main-checkout.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/git-worktree/git-worktree.ts",
+          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/state/git-deps.ts",
           "testing/harnesses/state/product-root-probe.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]

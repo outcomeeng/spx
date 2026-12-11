@@ -1,3 +1,5 @@
+import { posix } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -9,7 +11,7 @@ import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/prop
 import { createInMemoryFileTree, FILE_TREE_ERROR_CODE } from "@testing/harnesses/test-environment/in-memory-file-tree";
 
 describe("in-memory file tree", () => {
-  it("reads back the last write, lists exactly the entries below each directory, and fails a never-written read", async () => {
+  it("reads back the last write, lists exactly the entries below each directory, and fails a never-written or removed read", async () => {
     await assertProperty(
       arbitraryFileTreeWriteScenario(),
       async (scenario) => {
@@ -37,6 +39,13 @@ describe("in-memory file tree", () => {
         await expect(tree.readDirectory(scenario.neverWritten)).rejects.toMatchObject({
           code: FILE_TREE_ERROR_CODE.NOT_FOUND,
         });
+
+        for (const path of scenario.files.keys()) {
+          await tree.removeFile(path);
+          await expect(tree.readText(path)).rejects.toMatchObject({ code: FILE_TREE_ERROR_CODE.NOT_FOUND });
+          const remaining = await tree.readDirectory(posix.dirname(path));
+          expect(remaining.map(({ name }) => name)).not.toContain(posix.basename(path));
+        }
       },
       PROPERTY_CLASSIFICATION.SMALL_L1,
     );

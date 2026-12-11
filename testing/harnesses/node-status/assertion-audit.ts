@@ -4,20 +4,17 @@
  *
  * @module testing/harnesses/node-status/assertion-audit
  */
-import { appendFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import { createNodeStatusResolvers } from "@/commands/spec/node-status-resolvers";
 import { statusCommand } from "@/commands/spec/status";
 import type { JournalRunStateStatus } from "@/domains/journal/run-state";
-import { GIT_ROOT_COMMAND } from "@/lib/git/root";
+import { getHeadSha } from "@/lib/git/root";
 import { NODE_STATUS_CLAIM_SECTION } from "@/lib/node-status";
 import { testingRegistry } from "@/test/registry";
 import type { PinnedNodeFixture } from "@testing/generators/node-status/node-status";
 import {
   currentMethodologyConfig,
   type PinnedNodeRepository,
-  runFixtureGit,
+  type PinnedSpecFixture,
   withPinnedNodeRepository,
 } from "@testing/harnesses/node-status/node-status";
 import {
@@ -25,7 +22,7 @@ import {
   type RecordedAuditRun,
   recordSealedAssertionAuditJournal,
 } from "@testing/harnesses/node-status/sealed-audit-journal";
-import { readStatusJsonNode, type ReportedStatusResult } from "@testing/harnesses/spec-tree/spec-cli-commands";
+import { readStatusJsonNode, type ReportedStatusResult } from "@testing/harnesses/spec-tree/status-json";
 
 const FIRST_RUN_INSTANT = Date.UTC(2026, 0, 1);
 const RUN_SPACING_MS = 60_000;
@@ -54,20 +51,32 @@ export interface AssertionAuditRepository {
   headCommit(): Promise<string>;
 }
 
-/** Commit the node `fixture` with the spec `specFixturePath` and hand it to `callback`. */
+/** Commit the node `fixture` with the spec `specFixture` and hand it to `callback`. */
 export function withAssertionAuditRepository(
   fixture: PinnedNodeFixture,
-  specFixturePath: string,
+  specFixture: PinnedSpecFixture,
   callback: (repository: AssertionAuditRepository) => Promise<void>,
 ): Promise<void> {
   return withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
     let runs = 0;
-    const productDir = repository.env.productDir;
-    const headCommit = (): Promise<string> =>
-      runFixtureGit(productDir, [GIT_ROOT_COMMAND.REV_PARSE, GIT_ROOT_COMMAND.HEAD]);
-    const resolvers = createNodeStatusResolvers({ productDir, registry: testingRegistry, git: repository.git });
+    const { env, git, stateFiles, target } = repository;
+    const { productDir } = env;
+    const headCommit = async (): Promise<string> => {
+      const head = await getHeadSha(productDir, git);
+      if (head === null) throw new Error("The repository has no commit");
+      return head;
+    };
+    const resolvers = createNodeStatusResolvers({
+      productDir,
+      registry: testingRegistry,
+      git,
+      files: env.files,
+      fs: stateFiles,
+      journalFs: stateFiles,
+      processEnv: {},
+    });
     const reported = async (): Promise<readonly ReportedStatusResult[]> => {
-      const node = await readStatusJsonNode(productDir, repository.nodeId, repository.git);
+      const node = await readStatusJsonNode(productDir, repository.nodeId, git, env.files);
       return node?.claim?.results.filter((result) => result.section === NODE_STATUS_CLAIM_SECTION.AUDIT) ?? [];
     };
     await callback({
@@ -76,7 +85,7 @@ export function withAssertionAuditRepository(
       recordRun: async (terminalStatus, units) => {
         const at = new Date(FIRST_RUN_INSTANT + runs * RUN_SPACING_MS);
         runs += 1;
-        return recordSealedAssertionAuditJournal(productDir, {
+        return recordSealedAssertionAuditJournal({ productDir, git, files: stateFiles }, {
           headCommit: await headCommit(),
           terminalStatus,
           units: units.map((unit) => ({ ...unit, specPath: repository.specPath })),
@@ -84,13 +93,13 @@ export function withAssertionAuditRepository(
         });
       },
       commitSubjectChange: async (path) => {
-        await appendFile(join(productDir, path), EDIT_APPENDIX);
+        await env.writeRaw(path, `${await env.readFile(path)}${EDIT_APPENDIX}`);
         await repository.commitAll();
       },
       projectAndCommit: async () => {
         await statusCommand({
           cwd: productDir,
-          gitDependencies: repository.git,
+          ...target,
           update: true,
           resolveOutcomeFor: () => repository.passingOutcomes,
           resolveReadPathsFor: () => resolvers.resolveReadPaths,
@@ -101,5 +110,5 @@ export function withAssertionAuditRepository(
       auditEntry: async (slug) => (await reported()).find((result) => result.key === slug),
       auditEntries: reported,
     });
-  }, specFixturePath);
+  }, specFixture);
 }

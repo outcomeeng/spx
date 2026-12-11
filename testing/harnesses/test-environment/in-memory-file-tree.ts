@@ -82,5 +82,11 @@ export function createInMemoryFileTree(): InMemoryFileTree {
       addParents(normalized);
       directories.add(normalized);
     },
+    async removeFile(path) {
+      const normalized = posix.normalize(path);
+      if (files.delete(normalized)) return;
+      if (directories.has(normalized)) throw fileTreeError(FILE_TREE_ERROR_CODE.IS_A_DIRECTORY, "unlink", path);
+      throw fileTreeError(FILE_TREE_ERROR_CODE.NOT_FOUND, "unlink", path);
+    },
   };
 }

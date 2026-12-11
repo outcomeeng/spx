@@ -1,5 +1,4 @@
 import fc from "fast-check";
-import { constants as fsConstants } from "node:fs";
 import { dirname, isAbsolute, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -18,11 +17,12 @@ import {
   arbitraryKindBatch,
   arbitraryNonV7Uuid,
   arbitraryUnsafeDraftDirectory,
+  POSIX_PERMISSION,
 } from "@testing/generators/change-drafts";
 import {
   collidingDraftDependencies,
   failingDraftCloseDependencies,
-  withChangeDraftEnv,
+  withInMemoryChangeDraftEnv,
 } from "@testing/harnesses/change-drafts";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
 
@@ -33,16 +33,16 @@ function kindAndContent() {
 describe("draft storage safety", () => {
   it("owner-only-access: draft files and kind directories are owner-only, and Git-visible storage is refused", async () => {
     await assertProperty(arbitraryDraftKind(), async (kind) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const draft = await env.store.create(kind);
         const fileMode = (await env.inspect(draft.path)).mode;
         const directoryMode = (await env.inspect(env.kindDir(kind))).mode;
-        expect(fileMode & (fsConstants.S_IRWXG | fsConstants.S_IRWXO)).toBe(0);
-        expect(directoryMode & (fsConstants.S_IRWXG | fsConstants.S_IRWXO)).toBe(0);
-        expect(fileMode & (fsConstants.S_IRUSR | fsConstants.S_IWUSR)).toBe(fsConstants.S_IRUSR | fsConstants.S_IWUSR);
-        expect(directoryMode & fsConstants.S_IRWXU).toBe(fsConstants.S_IRWXU);
+        expect(fileMode & POSIX_PERMISSION.GROUP_AND_OTHER).toBe(0);
+        expect(directoryMode & POSIX_PERMISSION.GROUP_AND_OTHER).toBe(0);
+        expect(fileMode & POSIX_PERMISSION.OWNER_READ_WRITE).toBe(POSIX_PERMISSION.OWNER_READ_WRITE);
+        expect(directoryMode & POSIX_PERMISSION.OWNER_ALL).toBe(POSIX_PERMISSION.OWNER_ALL);
       });
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         await env.makeVisibleToGit();
         await expect(env.store.create(kind)).rejects.toMatchObject({ code: CHANGE_DRAFT_ERROR.visibleToGit });
       });
@@ -54,7 +54,7 @@ describe("draft storage safety", () => {
       [[kind, content], otherKind, invalidId],
     ) => {
       fc.pre(otherKind !== kind);
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const retained = await env.store.create(kind);
         await env.write(retained, content);
         const colliding = await env.storeWith(collidingDraftDependencies(env, retained.draftId));
@@ -68,7 +68,7 @@ describe("draft storage safety", () => {
 
   it("exclusive-create: a failed creation removes only the file it created", async () => {
     await assertProperty(kindAndContent(), async ([kind, content]) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const retained = await env.store.create(kind);
         await env.write(retained, content);
         const failing = await env.storeWith(failingDraftCloseDependencies(env));
@@ -83,17 +83,17 @@ describe("draft storage safety", () => {
     await assertProperty(fc.tuple(arbitraryUnsafeDraftDirectory(), arbitraryDraftId()), async (
       [{ kind, mode }, draftId],
     ) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         await env.setKindDirectoryMode(kind, mode);
         await expect(env.store.create(kind)).rejects.toMatchObject({ code: CHANGE_DRAFT_ERROR.unsafeStorage });
         expect(await env.listPath(env.kindDir(kind))).toEqual([]);
       });
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         await env.makeVisibleToGit();
         await expect(env.store.create(kind)).rejects.toMatchObject({ code: CHANGE_DRAFT_ERROR.visibleToGit });
         await expect(env.inspect(env.draftsDir)).rejects.toThrow();
       });
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const target = await env.symlinkStorage();
         await expect(env.store.create(kind)).rejects.toMatchObject({ code: CHANGE_DRAFT_ERROR.unsafeStorage });
         await expect(env.store.list()).rejects.toMatchObject({ code: CHANGE_DRAFT_ERROR.unsafeStorage });
@@ -102,7 +102,7 @@ describe("draft storage safety", () => {
         });
         expect(await env.listPath(target)).toEqual([]);
       });
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const linked = await env.symlinkDraft(kind, draftId, kind);
         await expect(env.store.list(kind)).rejects.toMatchObject({ code: CHANGE_DRAFT_ERROR.unsafeStorage });
         await expect(env.store.delete(kind, draftId)).rejects.toMatchObject({
@@ -119,7 +119,7 @@ describe("draft storage safety", () => {
       async (
         [kind, invalidId],
       ) => {
-        await withChangeDraftEnv(async (env) => {
+        await withInMemoryChangeDraftEnv(async (env) => {
           const retained = await env.store.create(kind);
           await expect(env.store.delete(kind, invalidId)).rejects.toMatchObject({ code: CHANGE_DRAFT_ERROR.invalidId });
           expect(await env.store.list()).toEqual([retained]);
@@ -133,7 +133,7 @@ describe("draft storage safety", () => {
 describe("draft results", () => {
   it("descriptor-fields: every descriptor carries kind, draftId, and a path inside its own kind directory", async () => {
     await assertProperty(arbitraryKindBatch(), async (kinds) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const created = [];
         for (const kind of kinds) created.push(await env.store.create(kind));
         for (const draft of [...created, ...await env.store.list()]) {
@@ -151,7 +151,7 @@ describe("draft results", () => {
 
   it("list-order: listing reads no draft, orders newest first, and yields nothing for absent storage", async () => {
     await assertProperty(fc.tuple(arbitraryKindBatch(), arbitraryDraftContent()), async ([kinds, content]) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         expect(await env.store.list()).toEqual([]);
         expect(await env.store.list(kinds[0])).toEqual([]);
         await expect(env.inspect(env.draftsDir)).rejects.toThrow();
@@ -164,7 +164,7 @@ describe("draft results", () => {
 
   it("delete-one-file: deletion removes exactly one regular file and reports removed or absent", async () => {
     await assertProperty(fc.tuple(arbitraryDraftKind(), arbitraryDraftId()), async ([kind, absentId]) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const first = await env.store.create(kind);
         const second = await env.store.create(kind);
         expect(await env.store.delete(kind, first.draftId)).toEqual({ kind, draftId: first.draftId, removed: true });
@@ -178,7 +178,7 @@ describe("draft results", () => {
 
   it("error-context: a failed file operation names the operation and the path", async () => {
     await assertProperty(arbitraryDraftKind(), async (kind) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const obstruction = await env.obstructStorage(kind);
         const error = await env.store.create(kind).catch((caught: unknown) => caught);
         expect(error).toMatchObject({ operation: CHANGE_DRAFT_OPERATION.create });
@@ -191,7 +191,7 @@ describe("draft results", () => {
 describe("draft isolation", () => {
   it("content-untouched: no operation reads or changes what a caller wrote", async () => {
     await assertProperty(kindAndContent(), async ([kind, content]) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const draft = await env.store.create(kind);
         await env.write(draft, content);
         await env.store.list();
@@ -204,7 +204,7 @@ describe("draft isolation", () => {
 
   it("no-migration: no operation reads, moves, or deletes a retired per-worktree draft", async () => {
     await assertProperty(kindAndContent(), async ([kind, content]) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const retired = await env.addRetiredDraft(content);
         const draft = await env.store.create(kind);
         await env.store.list();
@@ -216,7 +216,7 @@ describe("draft isolation", () => {
 
   it("exact-delete: deletion removes only the identified draft, whichever worktree created the others", async () => {
     await assertProperty(fc.tuple(arbitraryDraftKind(), arbitraryDraftKind()), async ([kind, otherKind]) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const linked = await env.linkedWorktree();
         const target = await env.store.create(kind);
         const sameKind = await linked.store.create(kind);
@@ -232,7 +232,7 @@ describe("draft isolation", () => {
 
   it("delete-absent-fails: deleting a UUIDv7 that names no draft changes nothing and reports the absence", async () => {
     await assertProperty(fc.tuple(arbitraryDraftKind(), arbitraryDraftId()), async ([kind, absentId]) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const retained = await env.store.create(kind);
         fc.pre(absentId !== retained.draftId);
         expect(await env.store.delete(kind, absentId)).toEqual({ kind, draftId: absentId, removed: false });
@@ -243,7 +243,7 @@ describe("draft isolation", () => {
 
   it("no-foreign-state: no operation changes shared Change or verification records or the working directory", async () => {
     await assertProperty(kindAndContent(), async ([kind, content]) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftEnv(async (env) => {
         const records = await env.addSharedRecords(content);
         const cwd = process.cwd();
         const draft = await env.store.create(kind);

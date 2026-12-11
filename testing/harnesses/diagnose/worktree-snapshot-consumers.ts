@@ -43,7 +43,7 @@ import {
 } from "@testing/harnesses/git-test-constants";
 import { withGitWorktreeEnv } from "@testing/harnesses/git-worktree/git-worktree";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
-import { createProcessTable } from "@testing/harnesses/worktree/harness";
+import { createProcessTable } from "@testing/harnesses/worktree/process-table";
 
 const MAIN_CHECKOUT_PROBE_CWD_ENV = "SPX_DIAGNOSE_MAIN_CHECKOUT_PROBE_CWD";
 const MAIN_CHECKOUT_PROBE_BRANCH_ENV = "SPX_DIAGNOSE_MAIN_CHECKOUT_PROBE_BRANCH";

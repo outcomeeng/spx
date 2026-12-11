@@ -76,3 +76,10 @@ For a language whose dependencies a lockfile resolves, `spx spec status --update
 - ALWAYS: the git-tracked boundary is the node directory — `spx spec status --update` records a git-tracked node directory's evidence in full, including an evidence file under it that is not yet individually tracked ([test](tests/node-status.compliance.l1.test.ts))
 - NEVER: `spx.status.json` is hand-authored or offered as `spx.status.yaml`/`spx.status.toml` — it is a machine-written JSON artifact ([audit])
 - NEVER: the status path composes a language-specific test runner — outcomes arrive through the injected resolver over recorded verification evidence ([audit])
+
+### Test.Scenario: real boundary
+
+- [agrees-with-real-repository](tests/node-status.scenario.l2.test.ts):
+  - Given a product with one tracked Node whose committed claim differs from its recorded evidence and one untracked node-shaped directory, once in the in-memory file tree with scripted git answers and once as a temporary git repository
+  - When `spx spec status --update` runs over each
+  - Then both write the same claim for the tracked Node and none for the untracked directory

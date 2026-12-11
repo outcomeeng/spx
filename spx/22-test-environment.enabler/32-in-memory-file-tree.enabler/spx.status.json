@@ -5,7 +5,7 @@
     "test": {
       "tests/in-memory-file-tree.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/in-memory-file-tree.md",
@@ -45,7 +45,7 @@
       },
       "tests/in-memory-file-tree.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/in-memory-file-tree.md",
@@ -81,6 +81,7 @@
           "testing/generators/sample.ts",
           "testing/generators/test-environment/in-memory-file-tree.ts",
           "testing/generators/test-environment/test-environment.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/test-environment/file-tree-boundary.ts",
           "testing/harnesses/test-environment/in-memory-file-tree.ts",
           "testing/harnesses/with-temp-dir.ts"
@@ -90,17 +91,18 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/in-memory-file-tree.md",
           "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/tests/in-memory-file-tree.property.l1.test.ts",
-          "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/tests/in-memory-file-tree.scenario.l2.test.ts"
+          "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/tests/in-memory-file-tree.scenario.l2.test.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-29_20-21-08-671-f75c7942e5c7"
+        "run": "2026-12-10_05-05-10-319-9215fc303362"
       }
     }
   }

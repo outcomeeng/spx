@@ -5,7 +5,7 @@
     "test": {
       "tests/pi-resume.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -35,6 +35,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -305,6 +306,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -398,12 +400,13 @@
           "testing/harnesses/agent/pi-resume.ts",
           "testing/harnesses/agent/resume.ts",
           "testing/harnesses/session/launch-runner.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/pi-resume.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -433,6 +436,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -703,6 +707,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -798,7 +803,7 @@
       },
       "tests/pi-resume.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -828,6 +833,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -1098,6 +1104,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -1193,7 +1200,7 @@
       },
       "tests/record-scope.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -1223,6 +1230,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -1493,6 +1501,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -1587,7 +1596,7 @@
       },
       "tests/record-scope.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -1617,6 +1626,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -1887,6 +1897,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -1982,7 +1993,7 @@
       },
       "tests/record-scope.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -2012,6 +2023,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -2282,6 +2294,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -2376,7 +2389,7 @@
       },
       "tests/resume-cli.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -2406,6 +2419,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -2676,6 +2690,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -2770,7 +2785,7 @@
       },
       "tests/resume.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -2800,6 +2815,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -3070,6 +3086,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -3163,7 +3180,7 @@
       },
       "tests/resume.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -3193,6 +3210,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -3463,6 +3481,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -3557,7 +3576,7 @@
       },
       "tests/resume.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -3587,6 +3606,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -3857,6 +3877,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",

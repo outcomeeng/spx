@@ -1,6 +1,7 @@
-import { COMMIT_FIELD_SEPARATOR, GIT_RELEASE_SUBCOMMAND, type GitCommit, LINE_SEPARATOR } from "@/lib/git/release";
+import { GIT_RELEASE_SUBCOMMAND, LINE_SEPARATOR } from "@/lib/git/release";
 import { GIT_ROOT_COMMAND, type GitDependencies } from "@/lib/git/root";
 import type { ReleaseDataDeterminismScenario } from "@testing/generators/release/release";
+import { serializeCommits } from "@testing/harnesses/release/release-history";
 
 interface ControlledGitStep {
   readonly subcommand: string;
@@ -33,9 +34,4 @@ export function releaseDataGitDependencies(scenario: ReleaseDataDeterminismScena
       return { exitCode: 0, stdout: step.stdout, stderr: "" };
     },
   };
-}
-
-function serializeCommits(commits: readonly GitCommit[]): string {
-  const fields = commits.flatMap((commit) => [commit.sha, commit.subject, commit.body]);
-  return `${fields.join(COMMIT_FIELD_SEPARATOR)}${COMMIT_FIELD_SEPARATOR}`;
 }

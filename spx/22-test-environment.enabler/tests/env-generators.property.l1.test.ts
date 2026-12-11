@@ -4,14 +4,15 @@ import { KIND_REGISTRY } from "@/lib/spec-tree";
 import { MINIMAL_SPEC_TREE_CONFIG } from "@testing/generators/config/config";
 import { arbitraryNodeEntry, arbitrarySpecTree } from "@testing/generators/test-environment/test-environment";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
-import { readMaterializedSpecTree, withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withInMemoryTestEnv } from "@testing/harnesses/spec-tree/in-memory-spec-tree";
+import { readMaterializedSpecTree } from "@testing/harnesses/spec-tree/spec-tree-env";
 
-describe("generated fixtures materialize into a readable temp product state", () => {
+describe("generated fixtures materialize into a readable in-memory product state", () => {
   it("materializes every generated node where the spec-tree read operation resolves its spec file", async () => {
     await assertProperty(
       arbitraryNodeEntry(KIND_REGISTRY),
       async ({ contents, fixturePath, path }) => {
-        await withTestEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
+        await withInMemoryTestEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
           const snapshot = await readMaterializedSpecTree(env, [{ fixturePath, contents }]);
 
           expect(await env.readFile(fixturePath)).toBe(contents);
@@ -31,7 +32,7 @@ describe("generated fixtures materialize into a readable temp product state", ()
     await assertProperty(
       arbitrarySpecTree(KIND_REGISTRY),
       async (fixture) => {
-        await withTestEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
+        await withInMemoryTestEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
           const snapshot = await readMaterializedSpecTree(env, fixture.entries);
           const recognized = new Set(snapshot.entries.map((sourceEntry) => sourceEntry.id));
 

@@ -28,7 +28,7 @@ import { SIMULATED_REPORT } from "@testing/harnesses/testing/simulated-report";
 import {
   createRecordingCommandRunner,
   type RecordingCommandRunner,
-} from "@testing/harnesses/testing/typescript-runner";
+} from "@testing/harnesses/testing/typescript-recording-runner";
 import { realVerifyGitDependencies } from "@testing/harnesses/verify/repository";
 
 const STATE_DIRECTORY_IGNORE_ENTRY = `${STATE_STORE_SCOPE_PATH.SPX_DIR}/\n`;

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   checkProviderMatch,
-  defaultMethodologyTreeFileSystem,
   FETCH_ARGUMENT_FLAGS,
   formatMethodologyVersionName,
   METHODOLOGY_CODING_AGENT,
@@ -23,8 +22,8 @@ import {
   arbitraryMethodologyVersionsOnDistinctLines,
 } from "@testing/generators/methodology/tree";
 import { sampleGeneratedValue } from "@testing/generators/sample";
-import { withPluginsRepository } from "@testing/harnesses/methodology/plugins-repository";
-import { withShippedTreeRoot } from "@testing/harnesses/methodology/tree-root";
+import { withInMemoryPluginsRepository } from "@testing/harnesses/methodology/in-memory-plugins-repository";
+import { withInMemoryShippedTreeRoot } from "@testing/harnesses/methodology/in-memory-tree-root";
 
 // Every case declares patched versions, so a diagnostic that echoes a declared
 // version verbatim or speaks of a "line" fails on checks no production formatter
@@ -34,12 +33,12 @@ describe("shipped-methodology diagnostics name versions as methodology <MAJOR.MI
   it("a read for a version spx does not ship names it and every shipped version that way", async () => {
     const [declared, shipped] = sampleGeneratedValue(arbitraryMethodologyVersionsOnDistinctLines());
     const [codingAgent] = sampleGeneratedValue(arbitraryDistinctCodingAgentNames());
-    await withShippedTreeRoot({ [shipped.line]: { codingAgents: [codingAgent] } }, async (treeRoot) => {
+    await withInMemoryShippedTreeRoot({ [shipped.line]: { codingAgents: [codingAgent] } }, async (treeRoot, fs) => {
       const read = await resolveMethodologyTree({
         treeRoot,
         version: declared.text,
         codingAgent,
-        fs: defaultMethodologyTreeFileSystem,
+        fs,
       });
 
       expect(read.ok).toBe(false);
@@ -54,12 +53,12 @@ describe("shipped-methodology diagnostics name versions as methodology <MAJOR.MI
   it("a read for a coding agent the version ships no tree for names the version and the shipped coding agents", async () => {
     const [declared] = sampleGeneratedValue(arbitraryMethodologyVersionsOnDistinctLines());
     const [shippedAgent, requestedAgent] = sampleGeneratedValue(arbitraryDistinctCodingAgentNames());
-    await withShippedTreeRoot({ [declared.line]: { codingAgents: [shippedAgent] } }, async (treeRoot) => {
+    await withInMemoryShippedTreeRoot({ [declared.line]: { codingAgents: [shippedAgent] } }, async (treeRoot, fs) => {
       const read = await resolveMethodologyTree({
         treeRoot,
         version: declared.text,
         codingAgent: requestedAgent,
-        fs: defaultMethodologyTreeFileSystem,
+        fs,
       });
 
       expect(read.ok).toBe(false);
@@ -75,12 +74,12 @@ describe("shipped-methodology diagnostics name versions as methodology <MAJOR.MI
   it("a read naming no coding agent where the version ships several names the version and its coding agents", async () => {
     const [declared] = sampleGeneratedValue(arbitraryMethodologyVersionsOnDistinctLines());
     const codingAgents = sampleGeneratedValue(arbitraryDistinctCodingAgentNames());
-    await withShippedTreeRoot({ [declared.line]: { codingAgents } }, async (treeRoot) => {
+    await withInMemoryShippedTreeRoot({ [declared.line]: { codingAgents } }, async (treeRoot, fs) => {
       const read = await resolveMethodologyTree({
         treeRoot,
         version: declared.text,
         codingAgent: undefined,
-        fs: defaultMethodologyTreeFileSystem,
+        fs,
       });
 
       expect(read.ok).toBe(false);
@@ -165,7 +164,7 @@ describe("shipped-methodology diagnostics name versions as methodology <MAJOR.MI
 
   it("a fetch whose plugin manifests disagree names each provided version that way", async () => {
     const content = sampleGeneratedValue(arbitraryDisagreeingPluginsContent());
-    await withPluginsRepository(content, async (repository) => {
+    await withInMemoryPluginsRepository(content, async (repository) => {
       const outcome = await runMethodologyFetch({
         repository: PLUGINS_REPOSITORY,
         repositoryUrl: repository.repositoryDir,
@@ -186,26 +185,29 @@ describe("shipped-methodology diagnostics name versions as methodology <MAJOR.MI
 
   it("a fetch naming a version other than the one the manifests provide names both versions that way", async () => {
     const [provided, named] = sampleGeneratedValue(arbitraryMethodologyVersionsOnDistinctLines());
-    await withPluginsRepository(sampleGeneratedValue(arbitraryPluginsContent(provided.text)), async (repository) => {
-      const outcome = await runMethodologyFetch({
-        repository: PLUGINS_REPOSITORY,
-        repositoryUrl: repository.repositoryDir,
-        revision: repository.revision,
-        line: named.line,
-        packageRoot: repository.packageRoot,
-        dependencies: repository.dependencies,
-      });
+    await withInMemoryPluginsRepository(
+      sampleGeneratedValue(arbitraryPluginsContent(provided.text)),
+      async (repository) => {
+        const outcome = await runMethodologyFetch({
+          repository: PLUGINS_REPOSITORY,
+          repositoryUrl: repository.repositoryDir,
+          revision: repository.revision,
+          line: named.line,
+          packageRoot: repository.packageRoot,
+          dependencies: repository.dependencies,
+        });
 
-      expect(outcome.ok).toBe(false);
-      const diagnostic = outcome.ok ? "" : outcome.error;
-      expect(diagnostic).toContain(formatMethodologyVersionName(named.line));
-      expect(diagnostic).toContain(formatMethodologyVersionName(provided.line));
-      expect(diagnostic).not.toContain(provided.text);
-      expect(diagnostic).not.toMatch(/\blines?\b/i);
-    });
+        expect(outcome.ok).toBe(false);
+        const diagnostic = outcome.ok ? "" : outcome.error;
+        expect(diagnostic).toContain(formatMethodologyVersionName(named.line));
+        expect(diagnostic).toContain(formatMethodologyVersionName(provided.line));
+        expect(diagnostic).not.toContain(provided.text);
+        expect(diagnostic).not.toMatch(/\blines?\b/i);
+      },
+    );
   });
   it("a fetch with no provided version and no named version asks for the methodology version, keeping only the argument's own flag", async () => {
-    await withPluginsRepository(sampleGeneratedValue(arbitraryPluginsContent()), async (repository) => {
+    await withInMemoryPluginsRepository(sampleGeneratedValue(arbitraryPluginsContent()), async (repository) => {
       const outcome = await runMethodologyFetch({
         repository: PLUGINS_REPOSITORY,
         repositoryUrl: repository.repositoryDir,

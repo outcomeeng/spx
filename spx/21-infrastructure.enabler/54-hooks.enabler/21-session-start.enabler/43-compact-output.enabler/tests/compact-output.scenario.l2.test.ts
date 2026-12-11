@@ -11,14 +11,16 @@ import { FOUNDATION_MANIFEST_FIELDS, METHODOLOGY_CODING_AGENT, METHODOLOGY_CODIN
 import { sampleWorktreeTestValue, WORKTREE_TEST_GENERATOR } from "@testing/generators/worktree/worktree";
 import {
   runCompactSessionStartCli,
-  shippedCompactRecoveryText,
-  shippedMethodologyVersion,
-  shippedTreeRelativeDir,
   withCompactSessionStartCliEnv,
   writeCodexCompactStdoutConfig,
   writeMalformedMethodologyConfig,
   writeMethodologyOnlyConfig,
-} from "@testing/harnesses/hooks/compact-recovery";
+} from "@testing/harnesses/hooks/compact-output-cli";
+import {
+  shippedCompactRecoveryText,
+  shippedMethodologyVersion,
+  shippedTreeRelativeDir,
+} from "@testing/harnesses/methodology/shipped-tree";
 
 describe("hook CLI compact stdout boundary", () => {
   it("keeps process stdout empty for Codex compact source under the default agent policy", async () => {

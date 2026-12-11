@@ -1,6 +1,6 @@
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { type FileTree, nodeFileTree } from "@/lib/file-system/file-tree";
 import { changedPathsForWorktreeComparison } from "@/lib/git/changed-paths";
 import { committedFileContent } from "@/lib/git/release";
 import type { GitDependencies } from "@/lib/git/root";
@@ -39,10 +39,13 @@ export interface PinChangeReader {
 export interface PinChangeReaderOptions {
   readonly productDir: string;
   readonly git: GitDependencies;
+  /** The files of the checkout; the real file system when absent. */
+  readonly files?: FileTree;
 }
 
 /** A pin-change reader over git that compares each distinct commit with the checkout once. */
 export function createPinChangeReader(options: PinChangeReaderOptions): PinChangeReader {
+  const files = options.files ?? nodeFileTree;
   const changedByCommit = new Map<string, Promise<ReadonlySet<string> | undefined>>();
   return {
     changedPaths(commit) {
@@ -64,7 +67,7 @@ export function createPinChangeReader(options: PinChangeReaderOptions): PinChang
       if (before === null) return false;
       let after: string;
       try {
-        after = await readFile(join(options.productDir, specPath), "utf8");
+        after = await files.readText(join(options.productDir, specPath));
       } catch {
         return false;
       }

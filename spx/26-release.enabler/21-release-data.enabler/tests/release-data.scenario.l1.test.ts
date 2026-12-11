@@ -1,266 +1,221 @@
 import { describe, expect, it } from "vitest";
 
 import { computeReleaseData } from "@/domains/release/release-data";
-import { GIT_ROOT_COMMAND } from "@/lib/git/root";
 import { sampleReleaseContextScenario } from "@testing/generators/release/product-context";
 import { RELEASE_TEST_GENERATOR, sampleReleaseTestValue } from "@testing/generators/release/release";
-import { GIT_TEST_FLAGS, GIT_TEST_SUBCOMMANDS } from "@testing/harnesses/git-test-constants";
-import { withGitWorktreeEnv } from "@testing/harnesses/git-worktree/git-worktree";
+import { createReleaseHistory } from "@testing/harnesses/release/release-history";
 
 it("retains a decision commit's multiline explanation", async () => {
-  await withGitWorktreeEnv(async (env) => {
-    const { product, subject, body } = sampleReleaseContextScenario();
-    await env.writeTracked(product.path, product.content);
-    await env.commit(`${subject}\n\n${body}`);
-    const data = await computeReleaseData({
-      productDir: env.productDir,
-      packageVersion: sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver()),
-    });
-    expect(data.commits).toHaveLength(1);
-    expect(data.commits[0]).toMatchObject({ subject, body });
+  const history = createReleaseHistory();
+  const { product, subject, body } = sampleReleaseContextScenario();
+  history.commit({ subject, body, paths: [product.path] });
+  const data = await computeReleaseData({
+    productDir: history.productDir,
+    packageVersion: sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver()),
+    deps: history.git(),
   });
+  expect(data.commits).toHaveLength(1);
+  expect(data.commits[0]).toMatchObject({ subject, body });
 });
 
 describe("computeReleaseData — release contents derive from git history", () => {
   it("carries the full commit identity of the release endpoint", async () => {
-    await withGitWorktreeEnv(async (env) => {
-      const [commit] = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.commitSequence(1));
-      const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
-      await env.writeTracked(commit.path, commit.content);
-      await env.commit(commit.subject);
+    const history = createReleaseHistory();
+    const [commit] = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.commitSequence(1));
+    const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
+    const expected = history.commit({ subject: commit.subject, paths: [commit.path] });
 
-      const expected = await env.runGit([GIT_TEST_SUBCOMMANDS.REV_PARSE, GIT_ROOT_COMMAND.HEAD]);
-      const data = await computeReleaseData({ productDir: env.productDir, packageVersion });
+    const data = await computeReleaseData({ productDir: history.productDir, packageVersion, deps: history.git() });
 
-      expect(data.releaseRef).toBe(expected);
-    });
+    expect(data.releaseRef).toBe(expected);
   });
 
   it("carries the package version it was computed with, so downstream children read one version", async () => {
-    await withGitWorktreeEnv(async (env) => {
-      const commits = sampleReleaseTestValue(
-        RELEASE_TEST_GENERATOR.commitSequence(RELEASE_TEST_GENERATOR.counts.fullHistoryCommits),
-      );
-      const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
+    const history = createReleaseHistory();
+    const commits = sampleReleaseTestValue(
+      RELEASE_TEST_GENERATOR.commitSequence(RELEASE_TEST_GENERATOR.counts.fullHistoryCommits),
+    );
+    const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
 
-      for (const commit of commits) {
-        await env.writeTracked(commit.path, commit.content);
-        await env.commit(commit.subject);
-      }
+    for (const commit of commits) {
+      history.commit({ subject: commit.subject, paths: [commit.path] });
+    }
 
-      const data = await computeReleaseData({ productDir: env.productDir, packageVersion });
+    const data = await computeReleaseData({ productDir: history.productDir, packageVersion, deps: history.git() });
 
-      expect(data.version).toBe(packageVersion);
-    });
+    expect(data.version).toBe(packageVersion);
   });
 
   it("lists the commits between the most recent release tag preceding the release and HEAD", async () => {
-    await withGitWorktreeEnv(async (env) => {
-      const [oldest, recent, ...rest] = sampleReleaseTestValue(
-        RELEASE_TEST_GENERATOR.commitSequence(RELEASE_TEST_GENERATOR.counts.commitsAfterTag + 2),
-      );
-      const { earlier: oldestTag, later: recentTag } = sampleReleaseTestValue(
-        RELEASE_TEST_GENERATOR.releaseTagPair(),
-      );
-      const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
+    const history = createReleaseHistory();
+    const [oldest, recent, ...rest] = sampleReleaseTestValue(
+      RELEASE_TEST_GENERATOR.commitSequence(RELEASE_TEST_GENERATOR.counts.commitsAfterTag + 2),
+    );
+    const { earlier: oldestTag, later: recentTag } = sampleReleaseTestValue(
+      RELEASE_TEST_GENERATOR.releaseTagPair(),
+    );
+    const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
 
-      await env.writeTracked(oldest.path, oldest.content);
-      await env.commit(oldest.subject);
-      await env.runGit([GIT_TEST_SUBCOMMANDS.TAG, oldestTag]);
-      await env.writeTracked(recent.path, recent.content);
-      await env.commit(recent.subject);
-      await env.runGit([GIT_TEST_SUBCOMMANDS.TAG, recentTag]);
-      for (const commit of rest) {
-        await env.writeTracked(commit.path, commit.content);
-        await env.commit(commit.subject);
-      }
+    history.commit({ subject: oldest.subject, paths: [oldest.path] });
+    history.tag(oldestTag);
+    history.commit({ subject: recent.subject, paths: [recent.path] });
+    history.tag(recentTag);
+    for (const commit of rest) {
+      history.commit({ subject: commit.subject, paths: [commit.path] });
+    }
 
-      const data = await computeReleaseData({ productDir: env.productDir, packageVersion });
+    const data = await computeReleaseData({ productDir: history.productDir, packageVersion, deps: history.git() });
 
-      const subjects = data.commits.map((commit) => commit.subject);
-      expect(data.previousTag).toBe(recentTag);
-      expect(subjects).toEqual(expect.arrayContaining(rest.map((commit) => commit.subject)));
-      expect(subjects).not.toContain(oldest.subject);
-      expect(subjects).not.toContain(recent.subject);
-      expect(data.commits).toHaveLength(rest.length);
-    });
+    const subjects = data.commits.map((commit) => commit.subject);
+    expect(data.previousTag).toBe(recentTag);
+    expect(subjects).toEqual(expect.arrayContaining(rest.map((commit) => commit.subject)));
+    expect(subjects).not.toContain(oldest.subject);
+    expect(subjects).not.toContain(recent.subject);
+    expect(data.commits).toHaveLength(rest.length);
   });
 
   it("anchors on the prior release tag when the release commit is itself tagged, so the release is not empty", async () => {
-    await withGitWorktreeEnv(async (env) => {
-      const [base, head] = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.commitSequence(2));
-      const { earlier, later } = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.releaseTagPair());
-      const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
+    const history = createReleaseHistory();
+    const [base, head] = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.commitSequence(2));
+    const { earlier, later } = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.releaseTagPair());
+    const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
 
-      await env.writeTracked(base.path, base.content);
-      await env.commit(base.subject);
-      await env.runGit([GIT_TEST_SUBCOMMANDS.TAG, earlier]);
-      await env.writeTracked(head.path, head.content);
-      await env.commit(head.subject);
-      await env.runGit([GIT_TEST_SUBCOMMANDS.TAG, later]);
+    history.commit({ subject: base.subject, paths: [base.path] });
+    history.tag(earlier);
+    history.commit({ subject: head.subject, paths: [head.path] });
+    history.tag(later);
 
-      const data = await computeReleaseData({ productDir: env.productDir, packageVersion });
+    const data = await computeReleaseData({ productDir: history.productDir, packageVersion, deps: history.git() });
 
-      expect(data.previousTag).toBe(earlier);
-      expect(data.commits.map((commit) => commit.subject)).toEqual([head.subject]);
-    });
+    expect(data.previousTag).toBe(earlier);
+    expect(data.commits.map((commit) => commit.subject)).toEqual([head.subject]);
   });
 
   it("anchors on the prior release tag when the release commit carries multiple release tags", async () => {
-    await withGitWorktreeEnv(async (env) => {
-      const [base, head] = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.commitSequence(2));
-      const [prior, headTagA, headTagB] = sampleReleaseTestValue(
-        RELEASE_TEST_GENERATOR.distinctReleaseTags(3),
-      );
-      const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
+    const history = createReleaseHistory();
+    const [base, head] = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.commitSequence(2));
+    const [prior, headTagA, headTagB] = sampleReleaseTestValue(
+      RELEASE_TEST_GENERATOR.distinctReleaseTags(3),
+    );
+    const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
 
-      await env.writeTracked(base.path, base.content);
-      await env.commit(base.subject);
-      await env.runGit([GIT_TEST_SUBCOMMANDS.TAG, prior]);
-      await env.writeTracked(head.path, head.content);
-      await env.commit(head.subject);
-      await env.runGit([GIT_TEST_SUBCOMMANDS.TAG, headTagA]);
-      await env.runGit([GIT_TEST_SUBCOMMANDS.TAG, headTagB]);
+    history.commit({ subject: base.subject, paths: [base.path] });
+    history.tag(prior);
+    history.commit({ subject: head.subject, paths: [head.path] });
+    history.tag(headTagA);
+    history.tag(headTagB);
 
-      const data = await computeReleaseData({ productDir: env.productDir, packageVersion });
+    const data = await computeReleaseData({ productDir: history.productDir, packageVersion, deps: history.git() });
 
-      expect(data.previousTag).toBe(prior);
-      expect(data.commits.map((commit) => commit.subject)).toEqual([head.subject]);
-    });
+    expect(data.previousTag).toBe(prior);
+    expect(data.commits.map((commit) => commit.subject)).toEqual([head.subject]);
   });
 
   it("ends release contents at an explicit tagged release ref", async () => {
-    await withGitWorktreeEnv(async (env) => {
-      const [base, release, later] = sampleReleaseTestValue(
-        RELEASE_TEST_GENERATOR.commitSequence(RELEASE_TEST_GENERATOR.counts.releaseNotesCommits),
-      );
-      const { earlier, later: releaseTag } = sampleReleaseTestValue(
-        RELEASE_TEST_GENERATOR.releaseTagPair(),
-      );
-      const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
+    const history = createReleaseHistory();
+    const [base, release, later] = sampleReleaseTestValue(
+      RELEASE_TEST_GENERATOR.commitSequence(RELEASE_TEST_GENERATOR.counts.releaseNotesCommits),
+    );
+    const { earlier, later: releaseTag } = sampleReleaseTestValue(
+      RELEASE_TEST_GENERATOR.releaseTagPair(),
+    );
+    const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
 
-      await env.writeTracked(base.path, base.content);
-      await env.commit(base.subject);
-      await env.runGit([GIT_TEST_SUBCOMMANDS.TAG, earlier]);
-      await env.writeTracked(release.path, release.content);
-      await env.commit(release.subject);
-      await env.runGit([GIT_TEST_SUBCOMMANDS.TAG, releaseTag]);
-      const releaseSha = await env.runGit([GIT_TEST_SUBCOMMANDS.REV_PARSE, releaseTag]);
-      await env.writeTracked(later.path, later.content);
-      await env.commit(later.subject);
+    history.commit({ subject: base.subject, paths: [base.path] });
+    history.tag(earlier);
+    const releaseSha = history.commit({ subject: release.subject, paths: [release.path] });
+    history.tag(releaseTag);
+    history.commit({ subject: later.subject, paths: [later.path] });
 
-      const data = await computeReleaseData({
-        productDir: env.productDir,
-        packageVersion,
-        releaseRef: releaseTag,
-      });
-
-      expect(data.previousTag).toBe(earlier);
-      expect(data.releaseRef).toBe(releaseSha);
-      expect(data.commits.map((commit) => commit.subject)).toEqual([release.subject]);
-      expect(data.changedPaths).toEqual([release.path]);
+    const data = await computeReleaseData({
+      productDir: history.productDir,
+      packageVersion,
+      releaseRef: releaseTag,
+      deps: history.git(),
     });
+
+    expect(data.previousTag).toBe(earlier);
+    expect(data.releaseRef).toBe(releaseSha);
+    expect(data.commits.map((commit) => commit.subject)).toEqual([release.subject]);
+    expect(data.changedPaths).toEqual([release.path]);
   });
 
   it("reports the full commit history as the release contents when no previous release tag exists", async () => {
-    await withGitWorktreeEnv(async (env) => {
-      const commits = sampleReleaseTestValue(
-        RELEASE_TEST_GENERATOR.commitSequence(RELEASE_TEST_GENERATOR.counts.fullHistoryCommits),
-      );
-      const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
+    const history = createReleaseHistory();
+    const commits = sampleReleaseTestValue(
+      RELEASE_TEST_GENERATOR.commitSequence(RELEASE_TEST_GENERATOR.counts.fullHistoryCommits),
+    );
+    const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
 
-      for (const commit of commits) {
-        await env.writeTracked(commit.path, commit.content);
-        await env.commit(commit.subject);
-      }
+    for (const commit of commits) {
+      history.commit({ subject: commit.subject, paths: [commit.path] });
+    }
 
-      const data = await computeReleaseData({ productDir: env.productDir, packageVersion });
+    const data = await computeReleaseData({ productDir: history.productDir, packageVersion, deps: history.git() });
 
-      expect(data.previousTag).toBeNull();
-      expect(data.commits.map((commit) => commit.subject)).toEqual(
-        expect.arrayContaining(commits.map((commit) => commit.subject)),
-      );
-      expect(data.commits).toHaveLength(commits.length);
-      expect(data.changedPaths).toEqual(expect.arrayContaining(commits.map((commit) => commit.path)));
-      expect(data.changedPaths).toHaveLength(commits.length);
-    });
+    expect(data.previousTag).toBeNull();
+    expect(data.commits.map((commit) => commit.subject)).toEqual(
+      expect.arrayContaining(commits.map((commit) => commit.subject)),
+    );
+    expect(data.commits).toHaveLength(commits.length);
+    expect(data.changedPaths).toEqual(expect.arrayContaining(commits.map((commit) => commit.path)));
+    expect(data.changedPaths).toHaveLength(commits.length);
   });
 
   it("lists exactly the paths the commits since the previous release tag touch", async () => {
-    await withGitWorktreeEnv(async (env) => {
-      const [base, ...rest] = sampleReleaseTestValue(
-        RELEASE_TEST_GENERATOR.commitSequence(RELEASE_TEST_GENERATOR.counts.commitsAfterTag + 1),
-      );
-      const tag = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.releaseTag());
-      const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
+    const history = createReleaseHistory();
+    const [base, ...rest] = sampleReleaseTestValue(
+      RELEASE_TEST_GENERATOR.commitSequence(RELEASE_TEST_GENERATOR.counts.commitsAfterTag + 1),
+    );
+    const tag = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.releaseTag());
+    const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
 
-      await env.writeTracked(base.path, base.content);
-      await env.commit(base.subject);
-      await env.runGit([GIT_TEST_SUBCOMMANDS.TAG, tag]);
-      for (const commit of rest) {
-        await env.writeTracked(commit.path, commit.content);
-        await env.commit(commit.subject);
-      }
+    history.commit({ subject: base.subject, paths: [base.path] });
+    history.tag(tag);
+    for (const commit of rest) {
+      history.commit({ subject: commit.subject, paths: [commit.path] });
+    }
 
-      const data = await computeReleaseData({ productDir: env.productDir, packageVersion });
+    const data = await computeReleaseData({ productDir: history.productDir, packageVersion, deps: history.git() });
 
-      expect(data.changedPaths).toEqual(expect.arrayContaining(rest.map((commit) => commit.path)));
-      expect(data.changedPaths).not.toContain(base.path);
-      expect(data.changedPaths).toHaveLength(rest.length);
-    });
+    expect(data.changedPaths).toEqual(expect.arrayContaining(rest.map((commit) => commit.path)));
+    expect(data.changedPaths).not.toContain(base.path);
+    expect(data.changedPaths).toHaveLength(rest.length);
   });
 
   it("includes a path introduced by a merge commit beyond either parent", async () => {
-    await withGitWorktreeEnv(async (env) => {
-      const [base, branch, mergeOnly] = sampleReleaseTestValue(
-        RELEASE_TEST_GENERATOR.commitSequence(RELEASE_TEST_GENERATOR.counts.releaseNotesCommits),
-      );
-      const tag = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.releaseTag());
-      const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
-      const branchName = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.branchName());
+    const history = createReleaseHistory();
+    const [base, branch, mergeOnly] = sampleReleaseTestValue(
+      RELEASE_TEST_GENERATOR.commitSequence(RELEASE_TEST_GENERATOR.counts.releaseNotesCommits),
+    );
+    const tag = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.releaseTag());
+    const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
 
-      await env.writeTracked(base.path, base.content);
-      await env.commit(base.subject);
-      await env.runGit([GIT_TEST_SUBCOMMANDS.TAG, tag]);
-      const baseBranch = await env.runGit([GIT_TEST_SUBCOMMANDS.BRANCH, GIT_TEST_FLAGS.SHOW_CURRENT]);
-      await env.runGit([GIT_TEST_SUBCOMMANDS.CHECKOUT, GIT_TEST_FLAGS.NEW_BRANCH, branchName]);
-      await env.writeTracked(branch.path, branch.content);
-      await env.commit(branch.subject);
-      await env.runGit([GIT_TEST_SUBCOMMANDS.CHECKOUT, baseBranch]);
-      await env.runGit([
-        GIT_TEST_SUBCOMMANDS.MERGE,
-        GIT_TEST_FLAGS.NO_FAST_FORWARD,
-        GIT_TEST_FLAGS.NO_COMMIT,
-        branchName,
-      ]);
-      await env.writeTracked(mergeOnly.path, mergeOnly.content);
-      await env.commit(mergeOnly.subject);
+    history.commit({ subject: base.subject, paths: [base.path] });
+    history.tag(tag);
+    history.commit({ subject: branch.subject, paths: [branch.path] });
+    history.commit({ subject: mergeOnly.subject, paths: [branch.path, mergeOnly.path] });
 
-      const data = await computeReleaseData({ productDir: env.productDir, packageVersion });
+    const data = await computeReleaseData({ productDir: history.productDir, packageVersion, deps: history.git() });
 
-      expect(data.changedPaths).toContain(mergeOnly.path);
-    });
+    expect(data.changedPaths).toContain(mergeOnly.path);
   });
 
   it("reports a path changed by more than one commit since the tag only once", async () => {
-    await withGitWorktreeEnv(async (env) => {
-      const [base, second, third] = sampleReleaseTestValue(
-        RELEASE_TEST_GENERATOR.commitSequence(RELEASE_TEST_GENERATOR.counts.commitsAfterTag + 1),
-      );
-      const tag = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.releaseTag());
-      const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
+    const history = createReleaseHistory();
+    const [base, second, third] = sampleReleaseTestValue(
+      RELEASE_TEST_GENERATOR.commitSequence(RELEASE_TEST_GENERATOR.counts.commitsAfterTag + 1),
+    );
+    const tag = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.releaseTag());
+    const packageVersion = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.semver());
 
-      await env.writeTracked(base.path, base.content);
-      await env.commit(base.subject);
-      await env.runGit([GIT_TEST_SUBCOMMANDS.TAG, tag]);
-      await env.writeTracked(base.path, second.content);
-      await env.commit(second.subject);
-      await env.writeTracked(base.path, third.content);
-      await env.commit(third.subject);
+    history.commit({ subject: base.subject, paths: [base.path] });
+    history.tag(tag);
+    history.commit({ subject: second.subject, paths: [base.path] });
+    history.commit({ subject: third.subject, paths: [base.path] });
 
-      const data = await computeReleaseData({ productDir: env.productDir, packageVersion });
+    const data = await computeReleaseData({ productDir: history.productDir, packageVersion, deps: history.git() });
 
-      expect(data.changedPaths).toEqual([base.path]);
-    });
+    expect(data.changedPaths).toEqual([base.path]);
   });
 });

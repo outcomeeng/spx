@@ -32,8 +32,11 @@ Ordering follows cost and ownership: the compact stdout policy resolves first, a
 - NEVER: spx source, configuration defaults, or generated output embed compact-recovery directive text as a literal, default, or fallback ([audit])
 - ALWAYS: the optional `compact_recovery` manifest entry parses in the shared methodology library under the same plugin-relative path validation as every other entry, and an absent entry leaves a schema-1 manifest valid ([audit])
 - ALWAYS: the directive resource path resolves through the tree containment boundary — through any symbolic link — before its bytes are read ([audit])
-- ALWAYS: shipped-tree manifest and resource reads enter the hook adapter through the injected reader boundary rooted at an injected tree root, so directive resolution verifies over temp-directory fixtures shaped like the shipped layout ([audit])
 - ALWAYS: manifest-named resource reading with containment is exposed once behind the methodology library's public surface and consumed there by the spec-context command and the hook adapter ([audit])
 - NEVER: an unresolved directive substitutes alternative stdout content for the compact source ([audit])
 - ALWAYS: the domain mapping from compact stdout policy and resolved directive to emitted stdout is a pure function over supplied values ([audit])
 - NEVER: `vi.mock()`, `jest.mock()`, or filesystem module replacement substitutes for the injected reader boundary in tests ([audit])
+
+### Audit: injected reader
+
+- injected-tree-reader: ALWAYS: shipped-tree manifest and resource reads enter the hook adapter through the injected reader boundary rooted at an injected tree root, so directive resolution verifies at level 1 over an in-memory tree shaped like the shipped layout

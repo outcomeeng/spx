@@ -4,7 +4,7 @@ import { DRAFT_COMMAND } from "@/commands/draft/contract";
 import { changeDraftDeletionSchema, changeDraftDescriptorSchema } from "@/lib/change-drafts/contract";
 import { arbitraryDraftKind } from "@testing/generators/change-drafts";
 import { sampleGeneratedValue } from "@testing/generators/sample";
-import { withChangeDraftEnv } from "@testing/harnesses/change-drafts";
+import { withChangeDraftEnv } from "@testing/harnesses/change-drafts-cli";
 import {
   PROPERTY_LEVEL,
   PROPERTY_TEST_ENVELOPE_MARGIN_MS,

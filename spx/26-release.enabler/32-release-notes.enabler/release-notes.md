@@ -35,3 +35,14 @@ CAN carry human-readable notes that describe and group the release's changes
 - ALWAYS: absence of a spec tree permits generation from release data, while failure to read selected context fails before agent invocation ([test](tests/release-notes.compliance.l1.test.ts))
 - ALWAYS: the resolved changelog path is lexically and canonically contained within the product working tree, staged and promoted read-back use checked canonical artifact paths through a no-follow artifact reader, promotion revalidates the checked final target binding before atomically replacing it from a fully written temporary sibling, final-path symlink swaps fail before promoted notes are accepted, ancestor-directory swaps fail before promotion is accepted, and a configured changelog path that escapes through traversal, symlink resolution, a final output-path symlink, an existing directory target, or an existing file ancestor is rejected ([test](tests/release-notes.compliance.l1.test.ts))
 - ALWAYS: generation and auditing first interpret each change in the product's scope, audiences, and capabilities, applying the truth hierarchy from product specification through decisions, specifications, evidence, and implementation; notes group supported user-visible effects, omit changes with no such effect, and distinguish a changed declaration from implemented behavior ([audit])
+
+### Test.Scenario: real boundary
+
+- [agrees-with-real-file-system](tests/release-notes.scenario.l2.test.ts):
+  - Given one release whose staged notes follow the Keep a Changelog structure, once in memory and once in a temporary product directory
+  - When release-notes generation runs over each with one controlled agent
+  - Then both hold the same changelog
+- [real-symlink-unpromoted](tests/release-notes.scenario.l2.test.ts):
+  - Given a temporary product directory whose changelog path is a symbolic link to a file outside that directory
+  - When release-notes generation runs
+  - Then it fails, and the linked file does not change

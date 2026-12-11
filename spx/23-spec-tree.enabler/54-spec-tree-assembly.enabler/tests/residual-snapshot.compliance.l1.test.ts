@@ -8,7 +8,8 @@ import {
   SPEC_TREE_TEST_GENERATOR,
   specTreeFixtureNodeDirectoryName,
 } from "@testing/generators/spec-tree/spec-tree";
-import { withSpecTreeEnv, writeOrderedDirectory } from "@testing/harnesses/spec-tree/spec-tree";
+import { withInMemorySpecTreeEnv } from "@testing/harnesses/spec-tree/in-memory-spec-tree";
+import { writeOrderedDirectory } from "@testing/harnesses/spec-tree/spec-tree-env";
 
 describe("residual snapshot", () => {
   it("carries superseded entries and the invalid residual distinct from the assembled valid tree", async () => {
@@ -19,7 +20,7 @@ describe("residual snapshot", () => {
       sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.unregisteredNodeSuffix(KIND_REGISTRY)),
     );
 
-    await withSpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
+    await withInMemorySpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
       await env.materialize();
       await writeOrderedDirectory(env, supersededDirectory);
       await writeOrderedDirectory(env, invalidDirectory);

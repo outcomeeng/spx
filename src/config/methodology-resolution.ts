@@ -1,3 +1,4 @@
+import type { FileTree } from "../lib/file-system/file-tree";
 import { HARNESS_ENVIRONMENT_SECTION } from "../lib/harness-environment-section";
 
 import { formatUnrecognizedConfigFieldError } from "./field-errors";
@@ -47,8 +48,11 @@ export function resolveMethodologyConfigFromReadResult(detected: ConfigFileReadR
   return { ok: true, value: loaded.value[methodologyConfigDescriptor.section] as MethodologyConfig };
 }
 
-export async function resolveMethodologyConfig(productDir: string): Promise<Result<MethodologyConfig>> {
-  const detected = await readProductConfigFile(productDir);
+export async function resolveMethodologyConfig(
+  productDir: string,
+  files?: FileTree,
+): Promise<Result<MethodologyConfig>> {
+  const detected = await readProductConfigFile(productDir, files);
   if (!detected.ok) return detected;
   return resolveMethodologyConfigFromReadResult(detected.value);
 }

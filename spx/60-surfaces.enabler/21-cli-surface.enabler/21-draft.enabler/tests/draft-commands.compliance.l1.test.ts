@@ -10,7 +10,7 @@ import {
   arbitraryDraftKind,
   arbitraryInvalidDraftCommand,
 } from "@testing/generators/change-drafts";
-import { withChangeDraftEnv } from "@testing/harnesses/change-drafts";
+import { withChangeDraftEnv } from "@testing/harnesses/change-drafts-cli";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
 
 const { name, operations, kindOption } = DRAFT_COMMAND;

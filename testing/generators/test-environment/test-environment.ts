@@ -5,19 +5,10 @@ import { SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR, type SpecTreeKindCategory } from "
 const MIN_SPEC_ORDER_INDEX = 10;
 const MAX_SPEC_ORDER_INDEX = 99;
 const MAX_FIXTURE_ENTRIES = 5;
-const MAX_PARALLEL_ENVIRONMENTS = 8;
-const MAX_CALLBACK_AWAITS = 3;
 const MAX_GENERATED_SEGMENT_LENGTH = 20;
-const MIN_PARALLEL_ENVIRONMENTS = 2;
 const GENERATED_SEGMENT_CHARACTERS = [..."abcdefghijklmnopqrstuvwxyz"] as const;
-const MAX_MARKER_LENGTH = 12;
 const RAW_FIXTURE_EXTENSION = ".txt";
 const PRIOR_SPEC_FILE_SUFFIX = SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX;
-
-export const TEST_ENVIRONMENT_CALLBACK_OUTCOME = {
-  RETURN: "return",
-  THROW: "throw",
-} as const;
 
 export type SpecTreeFixtureEntry = {
   readonly contents: string;
@@ -28,20 +19,6 @@ export type SpecTreeFixtureEntry = {
 
 export type SpecTreeFixture = {
   readonly entries: readonly SpecTreeFixtureEntry[];
-};
-
-export type GeneratedTestEnvironmentIsolationCase = {
-  readonly environments: readonly {
-    readonly marker: string;
-  }[];
-  /** One path every parallel environment writes, so a leak across environments is observable. */
-  readonly relativePath: string;
-};
-
-export type GeneratedTestEnvironmentLifecycleCase = {
-  readonly awaits: number;
-  readonly callbackError: Error;
-  readonly outcome: (typeof TEST_ENVIRONMENT_CALLBACK_OUTCOME)[keyof typeof TEST_ENVIRONMENT_CALLBACK_OUTCOME];
 };
 
 export type GeneratedNonErrorRejection = {
@@ -151,6 +128,12 @@ export function arbitraryNodeEntry(registry: TestEnvironmentKindRegistry): fc.Ar
   return arbitraryEntryFromKinds(entries);
 }
 
+/** A tree that holds one node of every kind the node generators draw. */
+function specTreeOfEveryKind(registry: TestEnvironmentKindRegistry): fc.Arbitrary<SpecTreeFixture> {
+  const kinds = readKinds(registry, SPEC_TREE_CONFIG.CATEGORY.NODE);
+  return fc.tuple(...kinds.map((kind) => arbitraryEntryFromKinds([kind]))).map((entries) => ({ entries }));
+}
+
 function helperCases(registry: TestEnvironmentKindRegistry): fc.Arbitrary<GeneratedTestEnvironmentHelperCases> {
   return fc
     .tuple(
@@ -169,22 +152,12 @@ function helperCases(registry: TestEnvironmentKindRegistry): fc.Arbitrary<Genera
     }));
 }
 
-function isolationCase(): fc.Arbitrary<GeneratedTestEnvironmentIsolationCase> {
+/** The names of two files, no two alike, that two environments running in parallel write. */
+function parallelFileNames(): fc.Arbitrary<readonly [string, string]> {
   return fc
-    .tuple(
-      generatedSegment(),
-      fc.uniqueArray(
-        fc.string({ minLength: 1, maxLength: MAX_MARKER_LENGTH }),
-        {
-          minLength: MIN_PARALLEL_ENVIRONMENTS,
-          maxLength: MAX_PARALLEL_ENVIRONMENTS,
-        },
-      ),
-    )
-    .map(([sharedName, markers]) => ({
-      environments: markers.map((marker) => ({ marker })),
-      relativePath: `${sharedName}${RAW_FIXTURE_EXTENSION}`,
-    }));
+    .tuple(generatedSegment(), generatedSegment())
+    .filter(([first, second]) => first !== second)
+    .map(([first, second]) => [`${first}${RAW_FIXTURE_EXTENSION}`, `${second}${RAW_FIXTURE_EXTENSION}`]);
 }
 
 /** A rejection value that is not an Error, for the path where the callback rejects with a plain value. */
@@ -195,23 +168,14 @@ function nonErrorRejection(): fc.Arbitrary<GeneratedNonErrorRejection> {
   });
 }
 
-function lifecycleCase(): fc.Arbitrary<GeneratedTestEnvironmentLifecycleCase> {
-  return fc
-    .record({
-      awaits: fc.integer({ min: 0, max: MAX_CALLBACK_AWAITS }),
-      errorMessage: generatedSegment(),
-      outcome: fc.constantFrom(...Object.values(TEST_ENVIRONMENT_CALLBACK_OUTCOME)),
-    })
-    .map(({ awaits, errorMessage, outcome }) => ({
-      awaits,
-      callbackError: new Error(errorMessage),
-      outcome,
-    }));
+function callbackError(): fc.Arbitrary<Error> {
+  return generatedSegment().map((message) => new Error(message));
 }
 
 export const TEST_ENVIRONMENT_GENERATOR = {
   helperCases,
-  isolationCase,
-  lifecycleCase,
+  callbackError,
   nonErrorRejection,
+  parallelFileNames,
+  specTreeOfEveryKind,
 } as const;

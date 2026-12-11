@@ -82,6 +82,7 @@ export {
   type ReadNodeStatusReportsOptions,
 } from "./report";
 export { type NodeSpecDeclaration, readNodeSpecDeclaration } from "./spec-declaration";
+export { createNodeStatusTreeSource } from "./tree-source";
 export {
   type NodeOutcomeResolver,
   type NodeStatusClaimRegeneration,

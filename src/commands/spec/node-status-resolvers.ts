@@ -29,9 +29,11 @@ import {
   type VerifyVerificationType,
 } from "@/domains/verify/verify";
 import { JOURNAL_SEQ_BASE, type JournalEvent, type JsonValue } from "@/lib/agent-run-journal";
+import { nodeFileTree } from "@/lib/file-system/file-tree";
 import { defaultGitDependencies, detectGitCommonDirProductRoot, type GitDependencies } from "@/lib/git/root";
 import { createTrackedPathInclusion, listTrackedPaths } from "@/lib/git/tracked-paths";
 import {
+  createNodeStatusTreeSource,
   createPinChangeReader,
   NODE_STATUS_EVIDENCE_OUTCOME,
   NODE_STATUS_MALLEABILITY,
@@ -46,7 +48,7 @@ import {
   readNodeSpecDeclaration,
   withoutLockfile,
 } from "@/lib/node-status";
-import { createFilesystemSpecTreeSource, readSpecTree, SPEC_TREE_CONFIG } from "@/lib/spec-tree";
+import { readSpecTree, SPEC_TREE_CONFIG } from "@/lib/spec-tree";
 import { resolveVerificationBranchSlug, type StateStoreFileSystem } from "@/lib/state-store";
 import { SPX_VERIFY_ENV } from "@/lib/verification-env";
 import { type TestingLanguageDescriptor } from "@/test/languages/types";
@@ -108,6 +110,7 @@ function isJsonRecord(value: JsonValue | undefined): value is { readonly [key: s
  */
 export function createNodeStatusResolvers(deps: NodeStatusResolverDependencies): NodeStatusResolvers {
   const git = deps.git ?? defaultGitDependencies;
+  const files = deps.files ?? nodeFileTree;
   const runsByType = new Map<VerifyVerificationType, Promise<readonly SealedRun[]>>();
   const sealedRuns = (type: VerifyVerificationType): Promise<readonly SealedRun[]> => {
     const cached = runsByType.get(type);
@@ -116,7 +119,7 @@ export function createNodeStatusResolvers(deps: NodeStatusResolverDependencies):
     runsByType.set(type, read);
     return read;
   };
-  const pinChanges = createPinChangeReader({ productDir: deps.productDir, git });
+  const pinChanges = createPinChangeReader({ productDir: deps.productDir, git, files });
   let journaledModules: Promise<readonly JournaledModule[]> | undefined;
   const modules = (): Promise<
     readonly JournaledModule[]
@@ -131,7 +134,7 @@ export function createNodeStatusResolvers(deps: NodeStatusResolverDependencies):
   let treeNodeIds: Promise<readonly string[]> | undefined;
   const nodeIds = (): Promise<
     readonly string[]
-  > => (treeNodeIds ??= readSpecTree({ source: createFilesystemSpecTreeSource({ productDir: deps.productDir }) }).then(
+  > => (treeNodeIds ??= readSpecTree({ source: createNodeStatusTreeSource(deps.productDir, files) }).then(
     (snapshot) => snapshot.allNodes.map((node) => node.id),
   ));
   const lastRunOutcomes = createNodeOutcomeResolver(deps);
@@ -145,7 +148,7 @@ export function createNodeStatusResolvers(deps: NodeStatusResolverDependencies):
       ? {}
       : { ...await lastRunOutcomes(nodeId, lastRunPaths) };
     if (journaled.length === 0) return outcomes;
-    const { specPath } = await readNodeSpecDeclaration(deps.productDir, nodeId);
+    const { specPath } = await readNodeSpecDeclaration(deps.productDir, nodeId, files);
     for (const evidencePath of journaled) {
       const module = await moduleOf(evidencePath);
       // A path no journal covers, or a journal that records no head commit, supplies no evidence.

@@ -1,9 +1,4 @@
 import { randomBytes } from "node:crypto";
-import { constants as fsConstants } from "node:fs";
-import type { Stats } from "node:fs";
-import type { FileHandle } from "node:fs/promises";
-import { lstat, mkdir, mkdtemp, open, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 
 import {
@@ -18,27 +13,21 @@ import {
 } from "@/domains/release/release-notes";
 import { type AtomicWriteFileSystem, type RandomBytes, writeFileAtomic } from "@/lib/atomic-file-write";
 
+import {
+  PRODUCT_RELEASE_FILES,
+  releaseAtomicWriteFileSystem,
+  type ReleaseFileHandle,
+  type ReleaseFiles,
+  type ReleaseFileStats,
+} from "./release-files";
+
 const FILE_NOT_FOUND_ERROR_CODE = "ENOENT";
 const NOT_DIRECTORY_ERROR_CODE = "ENOTDIR";
-const ARTIFACT_TEXT_ENCODING = "utf8";
-const ARTIFACT_READ_FLAGS = fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW;
-const ARTIFACT_EXISTING_WRITE_FLAGS = fsConstants.O_WRONLY | fsConstants.O_NOFOLLOW;
-const ARTIFACT_CREATE_WRITE_FLAGS = ARTIFACT_EXISTING_WRITE_FLAGS | fsConstants.O_CREAT | fsConstants.O_EXCL;
-const DIRECTORY_READ_FLAGS = fsConstants.O_RDONLY | fsConstants.O_DIRECTORY | fsConstants.O_NOFOLLOW;
 const RETARGETED_ARTIFACT_ERROR = "Opened changelog path changed before read-back validation completed";
 const RETARGETED_PROMOTION_ERROR = "Changelog promotion target changed before final write";
 const STAGING_DIRECTORY_PREFIX = "spx-release-notes-stage-";
 const STAGING_FILE_NAME = "CHANGELOG.md";
 const FILE_ALREADY_EXISTS_ERROR_CODE = "EEXIST";
-const RELEASE_NOTES_ATOMIC_WRITE_FILE_SYSTEM: AtomicWriteFileSystem = {
-  writeFile: async (path, data) => {
-    await writeFile(path, data, { encoding: ARTIFACT_TEXT_ENCODING });
-  },
-  rename,
-  rm: async (path, options) => {
-    await rm(path, options);
-  },
-};
 
 export interface ReleaseNotesFilesystem {
   readonly readArtifact: ArtifactReader;
@@ -50,6 +39,7 @@ export interface ReleaseNotesFilesystem {
 }
 
 export interface ReleaseNotesFilesystemOptions {
+  readonly files?: ReleaseFiles;
   readonly atomicWriteFileSystem?: AtomicWriteFileSystem;
   readonly atomicWriteRandomBytes?: RandomBytes;
   readonly beforeArtifactRead?: (path: string) => Promise<void>;
@@ -61,35 +51,30 @@ export interface ReleaseNotesFilesystemOptions {
 }
 
 export function createReleaseNotesFilesystem(options: ReleaseNotesFilesystemOptions = {}): ReleaseNotesFilesystem {
+  const files = options.files ?? PRODUCT_RELEASE_FILES;
   return {
     readArtifact: (path, expectedCanonicalPath) =>
       readCanonicalArtifactWithoutFollowingFinalSymlink(
+        files,
         path,
         expectedCanonicalPath,
         options.beforeArtifactRead,
         path === expectedCanonicalPath ? options.beforeStageArtifactRead : undefined,
       ),
     createArtifactStage: async (_targetCanonicalPath, existingContent) => {
-      return await createReleaseNotesArtifactStage(existingContent);
+      return await createReleaseNotesArtifactStage(files, existingContent);
     },
     promoteArtifact: (stagedCanonicalPath, targetCanonicalPath, content) =>
-      promoteReleaseNotesArtifact(
-        stagedCanonicalPath,
-        targetCanonicalPath,
-        content,
-        options,
-      ),
-    canonicalizePath: canonicalizeExistingPath,
-    isSymbolicLink: detectSymbolicLink,
-    isFile: detectFile,
+      promoteReleaseNotesArtifact(files, stagedCanonicalPath, targetCanonicalPath, content, options),
+    canonicalizePath: (path) => canonicalizeExistingPath(path, files),
+    isSymbolicLink: (path) => detectSymbolicLink(files, path),
+    isFile: (path) => detectFile(files, path),
   };
 }
 
-async function createReleaseNotesArtifactStage(
-  existingContent?: string,
-): Promise<ArtifactStage> {
-  const stageWorkingDirectory = await mkdtemp(join(tmpdir(), STAGING_DIRECTORY_PREFIX));
-  const canonicalStageDirectory = await canonicalizeExistingPath(stageWorkingDirectory);
+async function createReleaseNotesArtifactStage(files: ReleaseFiles, existingContent?: string): Promise<ArtifactStage> {
+  const stageWorkingDirectory = await files.makeStageDirectory(STAGING_DIRECTORY_PREFIX);
+  const canonicalStageDirectory = await canonicalizeExistingPath(stageWorkingDirectory, files);
   if (canonicalStageDirectory === undefined) {
     throw new ReleaseNotesError(
       `Release-notes staging directory cannot be canonicalized: ${stageWorkingDirectory}`,
@@ -98,6 +83,7 @@ async function createReleaseNotesArtifactStage(
   const stagePath = join(canonicalStageDirectory, STAGING_FILE_NAME);
   if (existingContent !== undefined) {
     await writeArtifactInVerifiedDirectory(
+      files,
       canonicalStageDirectory,
       STAGING_FILE_NAME,
       existingContent,
@@ -108,46 +94,45 @@ async function createReleaseNotesArtifactStage(
     workingDirectory: canonicalStageDirectory,
     path: stagePath,
     cleanup: async () => {
-      await rm(canonicalStageDirectory, { force: true, recursive: true });
+      await files.removeTree(canonicalStageDirectory);
     },
   };
 }
 
 async function promoteReleaseNotesArtifact(
+  files: ReleaseFiles,
   _stagedCanonicalPath: string,
   targetCanonicalPath: string,
   _content: string,
   options: ReleaseNotesFilesystemOptions,
 ): Promise<void> {
   const targetDirectory = dirname(targetCanonicalPath);
-  await ensureCanonicalDirectory(targetDirectory, options);
-  await promoteIntoVerifiedDirectory(
-    targetCanonicalPath,
-    _content,
-    options,
-  );
-  const promotedCanonicalPath = await canonicalizeExistingPath(targetCanonicalPath);
+  await ensureCanonicalDirectory(files, targetDirectory, options);
+  await promoteIntoVerifiedDirectory(files, targetCanonicalPath, _content, options);
+  const promotedCanonicalPath = await canonicalizeExistingPath(targetCanonicalPath, files);
   if (promotedCanonicalPath !== targetCanonicalPath) {
     throw new ReleaseNotesError(`${RETARGETED_PROMOTION_ERROR}: ${targetCanonicalPath}`);
   }
 }
 
 async function ensureCanonicalDirectory(
+  files: ReleaseFiles,
   targetDirectory: string,
   options: ReleaseNotesFilesystemOptions,
 ): Promise<void> {
-  const canonicalTargetDirectory = await canonicalizeExistingPath(targetDirectory);
+  const canonicalTargetDirectory = await canonicalizeExistingPath(targetDirectory, files);
   if (canonicalTargetDirectory !== undefined) {
     if (canonicalTargetDirectory !== targetDirectory) {
       throw new ReleaseNotesError(`${RETARGETED_PROMOTION_ERROR}: ${targetDirectory}`);
     }
     return;
   }
-  const nearestDirectory = await nearestExistingVerifiedDirectoryPath(targetDirectory);
-  await createVerifiedDirectoryDescendants(nearestDirectory, targetDirectory, options);
+  const nearestDirectory = await nearestExistingVerifiedDirectoryPath(files, targetDirectory);
+  await createVerifiedDirectoryDescendants(files, nearestDirectory, targetDirectory, options);
 }
 
 async function createVerifiedDirectoryDescendants(
+  files: ReleaseFiles,
   parentCanonicalPath: string,
   targetDirectory: string,
   options: ReleaseNotesFilesystemOptions,
@@ -158,60 +143,63 @@ async function createVerifiedDirectoryDescendants(
     throw new ReleaseNotesError(`${RETARGETED_PROMOTION_ERROR}: ${targetDirectory}`);
   }
   const childCanonicalPath = join(parentCanonicalPath, nextSegment);
-  await createVerifiedDirectoryChild(parentCanonicalPath, childCanonicalPath, options);
-  await createVerifiedDirectoryDescendants(childCanonicalPath, targetDirectory, options);
+  await createVerifiedDirectoryChild(files, parentCanonicalPath, childCanonicalPath, options);
+  await createVerifiedDirectoryDescendants(files, childCanonicalPath, targetDirectory, options);
 }
 
 async function createVerifiedDirectoryChild(
+  files: ReleaseFiles,
   parentCanonicalPath: string,
   childCanonicalPath: string,
   options: ReleaseNotesFilesystemOptions,
 ): Promise<void> {
-  const parentHandle = await openVerifiedDirectory(parentCanonicalPath, RETARGETED_PROMOTION_ERROR);
+  const parentHandle = await openVerifiedDirectory(files, parentCanonicalPath, RETARGETED_PROMOTION_ERROR);
   try {
     await options.beforeDirectoryCreate?.(childCanonicalPath);
-    await assertDirectoryStillMatches(parentCanonicalPath, parentHandle.stats, RETARGETED_PROMOTION_ERROR);
+    await assertDirectoryStillMatches(files, parentCanonicalPath, parentHandle.stats, RETARGETED_PROMOTION_ERROR);
     try {
-      await mkdir(childCanonicalPath);
+      await files.makeDirectory(childCanonicalPath);
     } catch (error) {
       if (!isFileAlreadyExistsError(error)) {
         throw new ReleaseNotesError(`${RETARGETED_PROMOTION_ERROR}: ${childCanonicalPath}`);
       }
     }
-    await assertDirectoryStillMatches(parentCanonicalPath, parentHandle.stats, RETARGETED_PROMOTION_ERROR);
+    await assertDirectoryStillMatches(files, parentCanonicalPath, parentHandle.stats, RETARGETED_PROMOTION_ERROR);
   } finally {
     await parentHandle.handle.close();
   }
 
-  const childHandle = await openVerifiedDirectory(childCanonicalPath, RETARGETED_PROMOTION_ERROR);
+  const childHandle = await openVerifiedDirectory(files, childCanonicalPath, RETARGETED_PROMOTION_ERROR);
   try {
-    await assertDirectoryStillMatches(childCanonicalPath, childHandle.stats, RETARGETED_PROMOTION_ERROR);
+    await assertDirectoryStillMatches(files, childCanonicalPath, childHandle.stats, RETARGETED_PROMOTION_ERROR);
   } finally {
     await childHandle.handle.close();
   }
 }
 
 async function promoteIntoVerifiedDirectory(
+  files: ReleaseFiles,
   targetCanonicalPath: string,
   content: string,
   options: ReleaseNotesFilesystemOptions,
 ): Promise<void> {
   const targetDirectory = dirname(targetCanonicalPath);
-  const directoryHandle = await openVerifiedDirectory(targetDirectory, RETARGETED_PROMOTION_ERROR);
+  const directoryHandle = await openVerifiedDirectory(files, targetDirectory, RETARGETED_PROMOTION_ERROR);
   try {
-    await assertDirectoryStillMatches(targetDirectory, directoryHandle.stats, RETARGETED_PROMOTION_ERROR);
-    await assertPromotionTargetStillMatches(targetCanonicalPath);
+    await assertDirectoryStillMatches(files, targetDirectory, directoryHandle.stats, RETARGETED_PROMOTION_ERROR);
+    await assertPromotionTargetStillMatches(files, targetCanonicalPath);
     await options.beforeArtifactPromotionOpen?.(targetCanonicalPath);
-    await assertDirectoryStillMatches(targetDirectory, directoryHandle.stats, RETARGETED_PROMOTION_ERROR);
-    await assertPromotionTargetStillMatches(targetCanonicalPath);
+    await assertDirectoryStillMatches(files, targetDirectory, directoryHandle.stats, RETARGETED_PROMOTION_ERROR);
+    await assertPromotionTargetStillMatches(files, targetCanonicalPath);
     await options.beforeFinalArtifactWrite?.(targetCanonicalPath);
-    await assertDirectoryStillMatches(targetDirectory, directoryHandle.stats, RETARGETED_PROMOTION_ERROR);
-    await assertPromotionTargetStillMatches(targetCanonicalPath);
+    await assertDirectoryStillMatches(files, targetDirectory, directoryHandle.stats, RETARGETED_PROMOTION_ERROR);
+    await assertPromotionTargetStillMatches(files, targetCanonicalPath);
     await writeFileAtomic(
       targetCanonicalPath,
       content,
       {
         fs: verifiedPromotionAtomicFileSystem(
+          files,
           targetDirectory,
           targetCanonicalPath,
           directoryHandle.stats,
@@ -220,8 +208,8 @@ async function promoteIntoVerifiedDirectory(
         randomBytes: options.atomicWriteRandomBytes ?? randomBytes,
       },
     );
-    await assertDirectoryStillMatches(targetDirectory, directoryHandle.stats, RETARGETED_PROMOTION_ERROR);
-    const promotedCanonicalPath = await canonicalizeExistingPath(targetCanonicalPath);
+    await assertDirectoryStillMatches(files, targetDirectory, directoryHandle.stats, RETARGETED_PROMOTION_ERROR);
+    const promotedCanonicalPath = await canonicalizeExistingPath(targetCanonicalPath, files);
     if (promotedCanonicalPath !== targetCanonicalPath) {
       throw new ReleaseNotesError(`${RETARGETED_PROMOTION_ERROR}: ${targetCanonicalPath}`);
     }
@@ -234,26 +222,27 @@ async function promoteIntoVerifiedDirectory(
 }
 
 function verifiedPromotionAtomicFileSystem(
+  files: ReleaseFiles,
   targetDirectory: string,
   targetCanonicalPath: string,
-  openedDirectory: Stats,
+  openedDirectory: ReleaseFileStats,
   options: ReleaseNotesFilesystemOptions,
 ): AtomicWriteFileSystem {
-  const fs = options.atomicWriteFileSystem ?? RELEASE_NOTES_ATOMIC_WRITE_FILE_SYSTEM;
+  const fs = options.atomicWriteFileSystem ?? releaseAtomicWriteFileSystem(files);
   return {
     writeFile: async (path, data) => {
-      await assertDirectoryStillMatches(targetDirectory, openedDirectory, RETARGETED_PROMOTION_ERROR);
+      await assertDirectoryStillMatches(files, targetDirectory, openedDirectory, RETARGETED_PROMOTION_ERROR);
       await fs.writeFile(path, data);
-      await assertDirectoryStillMatches(targetDirectory, openedDirectory, RETARGETED_PROMOTION_ERROR);
-      const temporaryCanonicalPath = await canonicalizeExistingPath(path);
+      await assertDirectoryStillMatches(files, targetDirectory, openedDirectory, RETARGETED_PROMOTION_ERROR);
+      const temporaryCanonicalPath = await canonicalizeExistingPath(path, files);
       if (temporaryCanonicalPath !== path) {
         throw new ReleaseNotesError(`${RETARGETED_PROMOTION_ERROR}: ${path}`);
       }
     },
     rename: async (from, to) => {
       await options.beforeArtifactPromotion?.(targetCanonicalPath);
-      await assertDirectoryStillMatches(targetDirectory, openedDirectory, RETARGETED_PROMOTION_ERROR);
-      await assertPromotionTargetStillMatches(targetCanonicalPath);
+      await assertDirectoryStillMatches(files, targetDirectory, openedDirectory, RETARGETED_PROMOTION_ERROR);
+      await assertPromotionTargetStillMatches(files, targetCanonicalPath);
       await fs.rename(from, to);
     },
     rm: (path, removeOptions) => fs.rm(path, removeOptions),
@@ -261,41 +250,42 @@ function verifiedPromotionAtomicFileSystem(
 }
 
 async function writeArtifactInVerifiedDirectory(
+  files: ReleaseFiles,
   directoryCanonicalPath: string,
   fileName: string,
   content: string,
   errorMessage: string,
 ): Promise<void> {
-  const directoryHandle = await openVerifiedDirectory(directoryCanonicalPath, errorMessage);
+  const directoryHandle = await openVerifiedDirectory(files, directoryCanonicalPath, errorMessage);
   try {
-    await assertDirectoryStillMatches(directoryCanonicalPath, directoryHandle.stats, errorMessage);
+    await assertDirectoryStillMatches(files, directoryCanonicalPath, directoryHandle.stats, errorMessage);
     const targetCanonicalPath = join(directoryCanonicalPath, fileName);
-    const handle = await openWritableArtifact(targetCanonicalPath, errorMessage);
+    const handle = await openWritableArtifact(files, targetCanonicalPath, errorMessage);
     try {
       const openedArtifact = await handle.stat();
-      await assertOpenedTargetStillMatches(targetCanonicalPath, openedArtifact, errorMessage);
-      await handle.truncate(0);
-      await handle.writeFile(content, { encoding: ARTIFACT_TEXT_ENCODING });
+      await assertOpenedTargetStillMatches(files, targetCanonicalPath, openedArtifact, errorMessage);
+      await handle.replaceText(content);
     } finally {
       await handle.close();
     }
-    await assertDirectoryStillMatches(directoryCanonicalPath, directoryHandle.stats, errorMessage);
+    await assertDirectoryStillMatches(files, directoryCanonicalPath, directoryHandle.stats, errorMessage);
   } finally {
     await directoryHandle.handle.close();
   }
 }
 
 interface VerifiedDirectoryHandle {
-  readonly handle: FileHandle;
-  readonly stats: Stats;
+  readonly handle: ReleaseFileHandle;
+  readonly stats: ReleaseFileStats;
 }
 
 async function openVerifiedDirectory(
+  files: ReleaseFiles,
   directoryCanonicalPath: string,
   errorMessage: string,
 ): Promise<VerifiedDirectoryHandle> {
   try {
-    const handle = await open(directoryCanonicalPath, DIRECTORY_READ_FLAGS);
+    const handle = await files.openDirectory(directoryCanonicalPath);
     return {
       handle,
       stats: await handle.stat(),
@@ -305,23 +295,23 @@ async function openVerifiedDirectory(
   }
 }
 
-async function nearestExistingVerifiedDirectoryPath(targetDirectory: string): Promise<string> {
-  const existingDirectoryPath = await nearestExistingDirectoryPath(targetDirectory);
-  const canonicalPath = await canonicalizeExistingPath(existingDirectoryPath);
+async function nearestExistingVerifiedDirectoryPath(files: ReleaseFiles, targetDirectory: string): Promise<string> {
+  const existingDirectoryPath = await nearestExistingDirectoryPath(files, targetDirectory);
+  const canonicalPath = await canonicalizeExistingPath(existingDirectoryPath, files);
   if (canonicalPath !== existingDirectoryPath) {
     throw new ReleaseNotesError(`${RETARGETED_PROMOTION_ERROR}: ${targetDirectory}`);
   }
-  const directoryHandle = await openVerifiedDirectory(existingDirectoryPath, RETARGETED_PROMOTION_ERROR);
+  const directoryHandle = await openVerifiedDirectory(files, existingDirectoryPath, RETARGETED_PROMOTION_ERROR);
   try {
-    await assertDirectoryStillMatches(existingDirectoryPath, directoryHandle.stats, RETARGETED_PROMOTION_ERROR);
+    await assertDirectoryStillMatches(files, existingDirectoryPath, directoryHandle.stats, RETARGETED_PROMOTION_ERROR);
   } finally {
     await directoryHandle.handle.close();
   }
   return existingDirectoryPath;
 }
 
-async function nearestExistingDirectoryPath(path: string): Promise<string> {
-  const canonicalPath = await canonicalizeExistingPath(path);
+async function nearestExistingDirectoryPath(files: ReleaseFiles, path: string): Promise<string> {
+  const canonicalPath = await canonicalizeExistingPath(path, files);
   if (canonicalPath !== undefined) {
     return path;
   }
@@ -329,96 +319,100 @@ async function nearestExistingDirectoryPath(path: string): Promise<string> {
   if (parentPath === path) {
     throw new ReleaseNotesError(`${RETARGETED_PROMOTION_ERROR}: ${path}`);
   }
-  return await nearestExistingDirectoryPath(parentPath);
+  return await nearestExistingDirectoryPath(files, parentPath);
 }
 
 async function openWritableArtifact(
+  files: ReleaseFiles,
   targetCanonicalPath: string,
   errorMessage: string,
-): Promise<FileHandle> {
+): Promise<ReleaseFileHandle> {
   try {
-    return await open(targetCanonicalPath, ARTIFACT_EXISTING_WRITE_FLAGS);
+    return await files.openForWriting(targetCanonicalPath);
   } catch (error) {
     if (!isMissingPathError(error)) {
       throw new ReleaseNotesError(`${errorMessage}: ${targetCanonicalPath}`);
     }
   }
   try {
-    return await open(targetCanonicalPath, ARTIFACT_CREATE_WRITE_FLAGS);
+    return await files.createForWriting(targetCanonicalPath);
   } catch (error) {
     if (isFileAlreadyExistsError(error)) {
-      return await openWritableArtifact(targetCanonicalPath, errorMessage);
+      return await openWritableArtifact(files, targetCanonicalPath, errorMessage);
     }
     throw new ReleaseNotesError(`${errorMessage}: ${targetCanonicalPath}`);
   }
 }
 
 async function assertDirectoryStillMatches(
+  files: ReleaseFiles,
   directoryCanonicalPath: string,
-  openedDirectory: Stats,
+  openedDirectory: ReleaseFileStats,
   errorMessage: string,
 ): Promise<void> {
-  const currentCanonicalPath = await canonicalizeExistingPath(directoryCanonicalPath);
+  const currentCanonicalPath = await canonicalizeExistingPath(directoryCanonicalPath, files);
   if (currentCanonicalPath !== directoryCanonicalPath) {
     throw new ReleaseNotesError(`${errorMessage}: ${directoryCanonicalPath}`);
   }
-  const currentDirectory = await stat(directoryCanonicalPath);
+  const currentDirectory = await files.stat(directoryCanonicalPath);
   if (!isSameArtifactIdentity(openedDirectory, currentDirectory)) {
     throw new ReleaseNotesError(`${errorMessage}: ${directoryCanonicalPath}`);
   }
 }
 
 async function assertOpenedTargetStillMatches(
+  files: ReleaseFiles,
   targetCanonicalPath: string,
-  openedArtifact: Stats,
+  openedArtifact: ReleaseFileStats,
   errorMessage: string,
 ): Promise<void> {
-  const currentCanonicalPath = await canonicalizeExistingPath(targetCanonicalPath);
+  const currentCanonicalPath = await canonicalizeExistingPath(targetCanonicalPath, files);
   if (currentCanonicalPath !== targetCanonicalPath) {
     throw new ReleaseNotesError(`${errorMessage}: ${targetCanonicalPath}`);
   }
-  const currentArtifact = await stat(targetCanonicalPath);
+  const currentArtifact = await files.stat(targetCanonicalPath);
   if (!isSameArtifactIdentity(openedArtifact, currentArtifact)) {
     throw new ReleaseNotesError(`${errorMessage}: ${targetCanonicalPath}`);
   }
 }
 
-async function assertPromotionTargetStillMatches(targetCanonicalPath: string): Promise<void> {
-  const currentCanonicalPath = await canonicalizeExistingPath(targetCanonicalPath);
+async function assertPromotionTargetStillMatches(files: ReleaseFiles, targetCanonicalPath: string): Promise<void> {
+  const currentCanonicalPath = await canonicalizeExistingPath(targetCanonicalPath, files);
   if (currentCanonicalPath !== undefined && currentCanonicalPath !== targetCanonicalPath) {
     throw new ReleaseNotesError(`${RETARGETED_PROMOTION_ERROR}: ${targetCanonicalPath}`);
   }
 }
 
 async function readCanonicalArtifactWithoutFollowingFinalSymlink(
+  files: ReleaseFiles,
   path: string,
   expectedCanonicalPath?: string,
   beforeArtifactRead?: (path: string) => Promise<void>,
   beforeArtifactOpen?: (path: string) => Promise<void>,
 ): Promise<string> {
-  const canonicalPath = expectedCanonicalPath ?? await canonicalizeExistingPath(path);
+  const canonicalPath = expectedCanonicalPath ?? await canonicalizeExistingPath(path, files);
   if (canonicalPath === undefined) {
     throw new ReleaseNotesError(`${RETARGETED_ARTIFACT_ERROR}: ${path}`);
   }
   await beforeArtifactOpen?.(canonicalPath);
-  const handle = await openReadableArtifact(canonicalPath, RETARGETED_ARTIFACT_ERROR);
+  const handle = await openReadableArtifact(files, canonicalPath, RETARGETED_ARTIFACT_ERROR);
   try {
     const openedArtifact = await handle.stat();
-    const currentCanonicalPath = await canonicalizeExistingPath(path);
+    const currentCanonicalPath = await canonicalizeExistingPath(path, files);
     if (currentCanonicalPath !== canonicalPath) {
       throw new ReleaseNotesError(`${RETARGETED_ARTIFACT_ERROR}: ${path}`);
     }
-    const currentArtifact = await stat(canonicalPath);
+    const currentArtifact = await files.stat(canonicalPath);
     if (!isSameArtifact(openedArtifact, currentArtifact)) {
       throw new ReleaseNotesError(`${RETARGETED_ARTIFACT_ERROR}: ${path}`);
     }
     await beforeArtifactRead?.(canonicalPath);
-    const content = await handle.readFile({ encoding: ARTIFACT_TEXT_ENCODING });
-    const postReadCanonicalPath = await canonicalizeExistingPath(path);
+    const content = await handle.readText();
+    const postReadCanonicalPath = await canonicalizeExistingPath(path, files);
     if (postReadCanonicalPath !== canonicalPath) {
       throw new ReleaseNotesError(`${RETARGETED_ARTIFACT_ERROR}: ${path}`);
     }
-    const postReadArtifact = await stat(canonicalPath);
+    const postReadArtifact = await files.stat(canonicalPath);
     if (!isSameArtifact(openedArtifact, postReadArtifact)) {
       throw new ReleaseNotesError(`${RETARGETED_ARTIFACT_ERROR}: ${path}`);
     }
@@ -429,31 +423,32 @@ async function readCanonicalArtifactWithoutFollowingFinalSymlink(
 }
 
 async function openReadableArtifact(
+  files: ReleaseFiles,
   targetCanonicalPath: string,
   errorMessage: string,
-): Promise<FileHandle> {
+): Promise<ReleaseFileHandle> {
   try {
-    return await open(targetCanonicalPath, ARTIFACT_READ_FLAGS);
+    return await files.openForReading(targetCanonicalPath);
   } catch {
     throw new ReleaseNotesError(`${errorMessage}: ${targetCanonicalPath}`);
   }
 }
 
-function isSameArtifact(openedArtifact: Stats, currentArtifact: Stats): boolean {
+function isSameArtifact(openedArtifact: ReleaseFileStats, currentArtifact: ReleaseFileStats): boolean {
   return isSameArtifactIdentity(openedArtifact, currentArtifact)
     && openedArtifact.size === currentArtifact.size
     && openedArtifact.mtimeMs === currentArtifact.mtimeMs
     && openedArtifact.ctimeMs === currentArtifact.ctimeMs;
 }
 
-function isSameArtifactIdentity(openedArtifact: Stats, currentArtifact: Stats): boolean {
+function isSameArtifactIdentity(openedArtifact: ReleaseFileStats, currentArtifact: ReleaseFileStats): boolean {
   return openedArtifact.dev === currentArtifact.dev
     && openedArtifact.ino === currentArtifact.ino;
 }
 
-export async function canonicalizeExistingPath(path: string): Promise<string | undefined> {
+export async function canonicalizeExistingPath(path: string, files: ReleaseFiles): Promise<string | undefined> {
   try {
-    return await realpath(path);
+    return await files.realpath(path);
   } catch (error) {
     if (isMissingPathError(error)) {
       return undefined;
@@ -462,9 +457,9 @@ export async function canonicalizeExistingPath(path: string): Promise<string | u
   }
 }
 
-async function detectSymbolicLink(path: string): Promise<boolean> {
+async function detectSymbolicLink(files: ReleaseFiles, path: string): Promise<boolean> {
   try {
-    return (await lstat(path)).isSymbolicLink();
+    return (await files.lstat(path)).isSymbolicLink();
   } catch (error) {
     if (isMissingPathError(error)) {
       return false;
@@ -473,9 +468,9 @@ async function detectSymbolicLink(path: string): Promise<boolean> {
   }
 }
 
-async function detectFile(path: string): Promise<boolean> {
+async function detectFile(files: ReleaseFiles, path: string): Promise<boolean> {
   try {
-    return (await lstat(path)).isFile();
+    return (await files.lstat(path)).isFile();
   } catch (error) {
     if (isMissingPathError(error)) {
       return false;

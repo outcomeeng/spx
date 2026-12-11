@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  createFilesystemSpecTreeSource,
   readSpecTree,
   SPEC_TREE_ENTRY_TYPE,
   SPEC_TREE_EVIDENCE_FILE,
@@ -13,7 +12,7 @@ import {
   specTreeConfigForLine,
   specTreeSourceMappingCases,
 } from "@testing/generators/spec-tree/spec-tree";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withInMemorySpecTreeEnv } from "@testing/harnesses/spec-tree/in-memory-spec-tree";
 import {
   ambiguousEvidenceFileName,
   evidenceFileName,
@@ -26,7 +25,7 @@ import {
 
 describe("SpecTreeSource mappings", () => {
   it.each(specTreeSourceMappingCases())(SPEC_TREE_CASE_TITLE, async (testCase) => {
-    await withSpecTreeEnv(specTreeConfigForLine(testCase.form.line), async (env) => {
+    await withInMemorySpecTreeEnv(specTreeConfigForLine(testCase.form.line), async (env) => {
       const tree = await writeSourceFormTree(env, testCase.form);
       const { product, root, child, decision } = env.fixture;
       const productPath = productRelativePath(tree.productFile);
@@ -37,8 +36,7 @@ describe("SpecTreeSource mappings", () => {
         case SPEC_TREE_SOURCE_MAPPING_CASE_KIND.PRODUCT_RELATIVE_REFS: {
           const excludedDirectories = [tree.peerDirectory, childId];
           const includedText = await env.readFile(rootSpecPath);
-          const source = createFilesystemSpecTreeSource({
-            productDir: env.productDir,
+          const source = env.treeSource({
             includePath: (path) => excludedDirectories.every((directory) => !path.includes(directory)),
           });
           const snapshot = await readSpecTree({ source });

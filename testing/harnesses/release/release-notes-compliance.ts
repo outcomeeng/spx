@@ -1,4 +1,3 @@
-import { mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve, sep } from "node:path";
 
 import type { AgentAuditor, AgentAuditRequest, AgentRunner, AgentRunRequest } from "@/agent/agent-runner";
@@ -23,6 +22,9 @@ import {
   resolveReleaseNotesPath,
 } from "@/domains/release/release-notes";
 import { PATH_CONTAINMENT_PARENT_DIRECTORY } from "@/lib/file-system/pathContainment";
+import commitScopeFixture from "@testing/fixtures/release/release-notes/commit-scope.json";
+import escapingPathFixture from "@testing/fixtures/release/release-notes/escaping-path.json";
+import partialWriteFixture from "@testing/fixtures/release/release-notes/partial-write.json";
 import type { ReleaseContextScenario } from "@testing/generators/release/product-context";
 import {
   type AbsoluteReleaseNotesPathInput,
@@ -46,6 +48,7 @@ import {
   type ReleaseContextTransportObservation,
   releaseSourceFromPrompt,
 } from "@testing/harnesses/release/agent-runner";
+import { releaseFiles } from "@testing/harnesses/release/in-memory-files";
 import {
   approvingReleaseNotesFaithfulnessAuditor,
   canonicalRelativeChangelogPath,
@@ -54,27 +57,13 @@ import {
 } from "@testing/harnesses/release/release-notes";
 import {
   partialWriteFailureAtomicFileSystem,
-  RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE,
-  RELEASE_NOTES_FILE_SYMLINK_TYPE,
   RELEASE_NOTES_OUTSIDE_TEMP_DIR_PREFIX,
   type ReleaseNotesEnv,
   withReleaseNotesEnv,
 } from "@testing/harnesses/release/release-notes-env";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
 
-const RELEASE_NOTES_COMPLIANCE_FIXTURE_ROOT = resolve(
-  __dirname,
-  "../../fixtures/release/release-notes",
-);
-const FIXTURE_TEXT_ENCODING = "utf8";
 /** The product root the in-memory release-notes boundaries address; nothing is read from disk there. */
 const IN_MEMORY_PRODUCT_DIRECTORY = resolve("/release-product");
-
-export const RELEASE_NOTES_COMPLIANCE_FIXTURE_PATH = {
-  COMMIT_SCOPE: join(RELEASE_NOTES_COMPLIANCE_FIXTURE_ROOT, "commit-scope.json"),
-  PARTIAL_WRITE: join(RELEASE_NOTES_COMPLIANCE_FIXTURE_ROOT, "partial-write.json"),
-  ESCAPING_PATH: join(RELEASE_NOTES_COMPLIANCE_FIXTURE_ROOT, "escaping-path.json"),
-} as const;
 
 interface ReleaseNotesCommitScopeFixture {
   readonly releaseData: ReleaseData;
@@ -84,8 +73,14 @@ interface ReleaseNotesCommitScopeFixture {
   readonly auditSection: string;
 }
 
-export async function observeReleaseNotesCommitScopeFixture(path: string) {
-  const fixture = await readJsonFixture<ReleaseNotesCommitScopeFixture>(path);
+/** The whole payloads the fixture files hold, each as the input its case observes. */
+export const RELEASE_NOTES_COMPLIANCE_FIXTURE = {
+  COMMIT_SCOPE: commitScopeFixture as ReleaseNotesCommitScopeFixture,
+  PARTIAL_WRITE: partialWriteFixture as PartialWriteReleaseNotesInput,
+  ESCAPING_PATH: escapingPathFixture as unknown as ReleaseNotesPathInput,
+} as const;
+
+export async function observeReleaseNotesCommitScopeFixture(fixture: ReleaseNotesCommitScopeFixture) {
   const audit = await observeReleaseNotesFaithfulness({
     kind: RELEASE_NOTES_FAITHFULNESS_CASE.PRODUCTION_AUDITOR,
     fixture: {
@@ -103,26 +98,6 @@ export async function observeReleaseNotesCommitScopeFixture(path: string) {
     composition: await observeReleaseNotesMaintenanceComposition(fixture),
     audit,
   };
-}
-
-export async function observeReleaseNotesPartialWriteFixture(path: string) {
-  const fixture = await readJsonFixture<PartialWriteReleaseNotesInput>(path);
-  return {
-    fixture,
-    observation: await observeReleaseNotesPartialWriteFailure(fixture),
-  };
-}
-
-export async function observeReleaseNotesEscapingPathFixture(path: string) {
-  const fixture = await readJsonFixture<ReleaseNotesPathInput>(path);
-  return {
-    fixture,
-    observation: await observeReleaseNotesPath(fixture),
-  };
-}
-
-async function readJsonFixture<T>(path: string): Promise<T> {
-  return JSON.parse(await readFile(path, FIXTURE_TEXT_ENCODING)) as T;
 }
 
 export async function observeReleaseNotesContextTransport(
@@ -518,12 +493,8 @@ async function observeCanonicalParentTraversalPrompt(
       canonicalArtifactPath,
       conformant,
     );
-    await mkdir(actualChildDirectory, { recursive: true });
-    await symlink(
-      actualChildDirectory,
-      symlinkPath,
-      RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE,
-    );
+    await releaseFiles.makeDirectories(actualChildDirectory);
+    await releaseFiles.symlink(actualChildDirectory, symlinkPath);
     await composeReleaseNotes({
       releaseData,
       config,
@@ -605,7 +576,7 @@ export interface ReleaseNotesMaintenanceObservation {
 
 /**
  * Composes release notes for a release whose commits all carry maintenance labels,
- * against the real filesystem boundaries and a recording agent runner, and
+ * against the in-memory file boundaries and a recording agent runner, and
  * reports what the composition did. The linked test decides what it means.
  */
 export async function observeReleaseNotesMaintenanceComposition(
@@ -726,7 +697,7 @@ export async function observeReleaseNotesPath(
     || input.kind === RELEASE_NOTES_PATH_CASE.ABOVE_SYMLINK_TARGET;
   let observation: ReleaseNotesPathObservation | undefined;
   if (needsOutsideDirectory) {
-    await withTempDir(
+    await releaseFiles.withDirectory(
       RELEASE_NOTES_OUTSIDE_TEMP_DIR_PREFIX,
       async (outsideDirectory) => {
         await withReleaseNotesEnv(async (env) => {
@@ -808,7 +779,7 @@ async function observeReleaseNotesPathInEnv(
       resolvedPath,
       conformant,
     );
-    await mkdir(resolvedPath);
+    await releaseFiles.makeDirectory(resolvedPath);
     const error = await captureReleaseNotesError(
       composeReleaseNotesInEnv(env, { releaseData, config: {}, agentRunner }),
     );
@@ -830,7 +801,7 @@ async function observeReleaseNotesPathInEnv(
       resolvedPath,
       conformant,
     );
-    await writeFile(join(env.workingDirectory, parentFileSegment), conformant);
+    await releaseFiles.writeText(join(env.workingDirectory, parentFileSegment), conformant);
     const error = await captureReleaseNotesError(
       composeReleaseNotesInEnv(env, {
         releaseData,
@@ -858,8 +829,8 @@ async function observeReleaseNotesPathInEnv(
       resolvedPath,
       conformant,
     );
-    await writeFile(actualFilePath, conformant);
-    await symlink(actualFilePath, symlinkPath, RELEASE_NOTES_FILE_SYMLINK_TYPE);
+    await releaseFiles.writeText(actualFilePath, conformant);
+    await releaseFiles.symlink(actualFilePath, symlinkPath);
     const error = await captureReleaseNotesError(
       composeReleaseNotesInEnv(env, {
         releaseData,
@@ -888,12 +859,8 @@ async function observeReleaseNotesPathInEnv(
       conformant,
     );
     let readBackPath: string | undefined;
-    await mkdir(actualDirectory);
-    await symlink(
-      actualDirectory,
-      symlinkPath,
-      RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE,
-    );
+    await releaseFiles.makeDirectory(actualDirectory);
+    await releaseFiles.symlink(actualDirectory, symlinkPath);
     await composeReleaseNotesInEnv(env, {
       releaseData,
       config: { changelogPath },
@@ -986,11 +953,7 @@ async function observeReleaseNotesPathInEnv(
       resolvedPath,
       conformant,
     );
-    await symlink(
-      requiredOutsideDirectory(outsideDirectory),
-      symlinkPath,
-      RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE,
-    );
+    await releaseFiles.symlink(requiredOutsideDirectory(outsideDirectory), symlinkPath);
     const error = await captureReleaseNotesError(
       composeReleaseNotesInEnv(env, {
         releaseData,
@@ -1012,11 +975,7 @@ async function observeReleaseNotesPathInEnv(
       resolvedPath,
       conformant,
     );
-    await symlink(
-      join(requiredOutsideDirectory(outsideDirectory), DEFAULT_CHANGELOG_PATH),
-      resolvedPath,
-      RELEASE_NOTES_FILE_SYMLINK_TYPE,
-    );
+    await releaseFiles.symlink(join(requiredOutsideDirectory(outsideDirectory), DEFAULT_CHANGELOG_PATH), resolvedPath);
     const error = await captureReleaseNotesError(
       composeReleaseNotesInEnv(env, { releaseData, config: {}, agentRunner }),
     );
@@ -1040,11 +999,7 @@ async function observeReleaseNotesPathInEnv(
     resolvedPath,
     conformant,
   );
-  await symlink(
-    requiredOutsideDirectory(outsideDirectory),
-    symlinkPath,
-    RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE,
-  );
+  await releaseFiles.symlink(requiredOutsideDirectory(outsideDirectory), symlinkPath);
   const error = await captureReleaseNotesError(
     composeReleaseNotesInEnv(env, {
       releaseData,
@@ -1087,22 +1042,14 @@ async function observeReleaseNotesRetargetPath(
   const agentRunner = {
     async run(request: AgentRunRequest): Promise<void> {
       await writingAgentRunner.run(request);
-      await rm(symlinkPath);
-      await symlink(
-        replacementDirectory,
-        symlinkPath,
-        RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE,
-      );
+      await releaseFiles.remove(symlinkPath);
+      await releaseFiles.symlink(replacementDirectory, symlinkPath);
     },
   };
-  await mkdir(actualDirectory);
-  await mkdir(replacementDirectory);
-  await symlink(
-    actualDirectory,
-    symlinkPath,
-    RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE,
-  );
-  await writeFile(replacementArtifactPath, replacementContent);
+  await releaseFiles.makeDirectory(actualDirectory);
+  await releaseFiles.makeDirectory(replacementDirectory);
+  await releaseFiles.symlink(actualDirectory, symlinkPath);
+  await releaseFiles.writeText(replacementArtifactPath, replacementContent);
   const error = await captureReleaseNotesError(
     composeReleaseNotesInEnv(env, {
       releaseData,
@@ -1144,12 +1091,8 @@ async function observeReleaseNotesPreAgentSwapPath(
     conformant,
   );
   let symlinkParentCanonicalizations = 0;
-  await mkdir(actualDirectory);
-  await symlink(
-    actualDirectory,
-    symlinkPath,
-    RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE,
-  );
+  await releaseFiles.makeDirectory(actualDirectory);
+  await releaseFiles.symlink(actualDirectory, symlinkPath);
   const error = await captureReleaseNotesError(
     composeReleaseNotesInEnv(env, {
       releaseData,
@@ -1159,12 +1102,8 @@ async function observeReleaseNotesPreAgentSwapPath(
         if (path === symlinkPath) {
           symlinkParentCanonicalizations += 1;
           if (symlinkParentCanonicalizations === 1) {
-            await rm(symlinkPath);
-            await symlink(
-              outsideDirectory,
-              symlinkPath,
-              RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE,
-            );
+            await releaseFiles.remove(symlinkPath);
+            await releaseFiles.symlink(outsideDirectory, symlinkPath);
           }
         }
         return await env.canonicalizePath(path);
@@ -1241,7 +1180,7 @@ export async function observeAbsoluteInTreeReleaseNotesPath(
   await withReleaseNotesEnv(async (env) => {
     const { releaseData, conformant } = fixture;
     const changelogPath = resolve(env.workingDirectory, relativeChangelogPath);
-    await mkdir(dirname(changelogPath), { recursive: true });
+    await releaseFiles.makeDirectories(dirname(changelogPath));
     const canonicalOutputPath = await canonicalExistingDirectoryPath(
       changelogPath,
       env,
@@ -1287,7 +1226,7 @@ export async function observeReleaseNotesPartialWriteFailure(
   await withReleaseNotesEnv(
     async (env) => {
       const targetPath = join(env.workingDirectory, DEFAULT_CHANGELOG_PATH);
-      await writeFile(targetPath, existingContent);
+      await releaseFiles.writeText(targetPath, existingContent);
       const targetCanonicalPath = await env.canonicalizePath(targetPath);
       if (targetCanonicalPath === undefined) {
         throw new Error("Atomic promotion target cannot be canonicalized");
@@ -1305,7 +1244,7 @@ export async function observeReleaseNotesPartialWriteFailure(
       observation = {
         error,
         finalContent: await env.readArtifact(targetPath, targetCanonicalPath),
-        directoryEntries: await readdir(env.workingDirectory),
+        directoryEntries: await releaseFiles.list(env.workingDirectory),
       };
     },
     { atomicWriteFileSystem: partialWriteFailureAtomicFileSystem() },
@@ -1341,7 +1280,7 @@ export async function observeReleaseNotesFaithfulness(
     let actualReleaseData: ReleaseData | undefined;
     let auditedSection: string | undefined;
     if (input.kind === RELEASE_NOTES_FAITHFULNESS_CASE.CURRENT_SECTION) {
-      await writeFile(resolvedPath, existingNotes);
+      await releaseFiles.writeText(resolvedPath, existingNotes);
     }
     const agentRunner = recordingReleaseNotesAgent(
       env.workingDirectory,
@@ -1501,7 +1440,7 @@ export async function observeReleaseNotesMutation(
   let observation: ReleaseNotesMutationObservation | undefined;
   await withReleaseNotesEnv(
     async (env) => {
-      await withTempDir(
+      await releaseFiles.withDirectory(
         RELEASE_NOTES_OUTSIDE_TEMP_DIR_PREFIX,
         async (outsideDirectory) => {
           const fixture = await createSymlinkedReleaseNotesFixture(
@@ -1537,21 +1476,11 @@ export async function observeReleaseNotesMutation(
                       input.kind
                         === RELEASE_NOTES_MUTATION_CASE.FINAL_SYMLINK
                     ) {
-                      await rm(path);
-                      await symlink(
-                        fixture.outsideArtifactPath,
-                        path,
-                        RELEASE_NOTES_FILE_SYMLINK_TYPE,
-                      );
+                      await releaseFiles.remove(path);
+                      await releaseFiles.symlink(fixture.outsideArtifactPath, path);
                     } else {
-                      await rm(fixture.actualDirectory, {
-                        recursive: true,
-                      });
-                      await symlink(
-                        outsideDirectory,
-                        fixture.actualDirectory,
-                        RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE,
-                      );
+                      await releaseFiles.removeTree(fixture.actualDirectory);
+                      await releaseFiles.symlink(outsideDirectory, fixture.actualDirectory);
                     }
                   }
                   return await env.readArtifact(
@@ -1629,11 +1558,7 @@ export async function observeReleaseNotesSymlinkToRootPath(
       resolvedPath,
       conformant,
     );
-    await symlink(
-      env.workingDirectory,
-      symlinkPath,
-      RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE,
-    );
+    await releaseFiles.symlink(env.workingDirectory, symlinkPath);
     observation = {
       result: await composeReleaseNotesInEnv(env, {
         releaseData,
@@ -1674,13 +1599,9 @@ async function createSymlinkedReleaseNotesFixture(
   const resolvedPath = resolveReleaseNotesPath(env.workingDirectory, config);
   const canonicalArtifactPath = join(actualDirectory, DEFAULT_CHANGELOG_PATH);
   const outsideArtifactPath = join(outsideDirectory, DEFAULT_CHANGELOG_PATH);
-  await mkdir(actualDirectory);
-  await symlink(
-    actualDirectory,
-    symlinkPath,
-    RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE,
-  );
-  await writeFile(outsideArtifactPath, input.replacementContent);
+  await releaseFiles.makeDirectory(actualDirectory);
+  await releaseFiles.symlink(actualDirectory, symlinkPath);
+  await releaseFiles.writeText(outsideArtifactPath, input.replacementContent);
   return {
     releaseData,
     config,
@@ -1702,12 +1623,8 @@ async function swapReleaseNotesAncestor(
   if (actualDirectory === undefined || outsideDirectory === undefined) {
     throw new Error("Release-notes ancestor swap fixture is incomplete");
   }
-  await rm(actualDirectory, { recursive: true });
-  await symlink(
-    outsideDirectory,
-    actualDirectory,
-    RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE,
-  );
+  await releaseFiles.removeTree(actualDirectory);
+  await releaseFiles.symlink(outsideDirectory, actualDirectory);
 }
 
 async function observeReleaseNotesDirectoryCreateMutation(
@@ -1720,7 +1637,7 @@ async function observeReleaseNotesDirectoryCreateMutation(
   let outsideDirectoryToSwap: string | undefined;
   let mutationAttempted = false;
   let observation: ReleaseNotesMutationObservation | undefined;
-  await withTempDir(
+  await releaseFiles.withDirectory(
     RELEASE_NOTES_OUTSIDE_TEMP_DIR_PREFIX,
     async (outsideDirectory) => {
       await withReleaseNotesEnv(
@@ -1735,12 +1652,8 @@ async function observeReleaseNotesDirectoryCreateMutation(
           const resolvedPath = resolveReleaseNotesPath(env.workingDirectory, {
             changelogPath,
           });
-          await mkdir(actualDirectory);
-          await symlink(
-            actualDirectory,
-            symlinkPath,
-            RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE,
-          );
+          await releaseFiles.makeDirectory(actualDirectory);
+          await releaseFiles.symlink(actualDirectory, symlinkPath);
           targetDirectoryToSwap = join(actualDirectory, childSegment);
           actualDirectoryToSwap = actualDirectory;
           outsideDirectoryToSwap = outsideDirectory;
@@ -1829,7 +1742,7 @@ async function observeReleaseNotesRewriteMutation(
     {
       beforeArtifactRead: async (path) => {
         mutationAttempted = true;
-        await writeFile(path, `${conformant}${conformant}`);
+        await releaseFiles.writeText(path, `${conformant}${conformant}`);
       },
     },
   );
@@ -1866,7 +1779,7 @@ async function observeStagedArtifactSymlinkMutation(
             dirname(stagedPath),
             replacementSegment,
           );
-          await writeFile(
+          await releaseFiles.writeText(
             replacementArtifactPath,
             input.replacementContent,
           );
@@ -1902,12 +1815,8 @@ async function observeStagedArtifactSymlinkMutation(
               "Release-notes staged symlink replacement path is incomplete",
             );
           }
-          await rm(path);
-          await symlink(
-            replacementArtifactPath,
-            path,
-            RELEASE_NOTES_FILE_SYMLINK_TYPE,
-          );
+          await releaseFiles.remove(path);
+          await releaseFiles.symlink(replacementArtifactPath, path);
         }
       },
     },
@@ -1945,7 +1854,7 @@ async function observeExistingReleaseNotesSectionInEnv(
     generatedNotes,
   } = input;
   const resolvedPath = resolveReleaseNotesPath(workingDirectory, {});
-  if (existingNotes.length > 0) await writeFile(resolvedPath, existingNotes);
+  if (existingNotes.length > 0) await releaseFiles.writeText(resolvedPath, existingNotes);
   const writingAgent = new RecordingWritingAgentRunner(
     workingDirectory,
     resolvedPath,

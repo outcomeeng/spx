@@ -13,6 +13,7 @@ import {
 import { applyPathFilter, type PathFilterConfig } from "@/config/primitives/path-filter";
 import type { Config, Result } from "@/config/types";
 import { SUCCESS_EXIT_CODE } from "@/domains/test";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import {
   defaultGitDependencies,
   getCurrentBranch,
@@ -93,6 +94,8 @@ export interface TestCommandDependencies {
   readonly git?: GitDependencies;
   /** State filesystem for recording and discovered-content reads; defaults to real fs. */
   readonly fs?: TestRunStateFileSystem;
+  /** The files test discovery and the testing config read; defaults to the real file system. */
+  readonly files?: FileTree;
   /** Clock for run timestamps; defaults to the system clock. */
   readonly now?: () => Date;
 }
@@ -148,6 +151,7 @@ interface RecordingDependencies {
   readonly fs: TestRunStateFileSystem;
   readonly now: () => Date;
   readonly git?: GitDependencies;
+  readonly files?: FileTree;
 }
 
 type FileReadResult =
@@ -161,6 +165,7 @@ function resolveRecordingDependencies(deps: TestCommandDependencies): RecordingD
     fs: deps.fs ?? defaultTestRunStateFileSystem,
     now: deps.now ?? (() => new Date()),
     git: deps.git,
+    files: deps.files,
   };
 }
 
@@ -178,8 +183,11 @@ function mergeTargetSelections(
 
 // Resolves the testing config and its canonical digest, the staleness input that
 // detects testing-policy changes. Throws with context on a malformed config.
-async function resolveTestingConfig(productDir: string): Promise<{ config: TestingConfig; digest: string }> {
-  const loaded = await resolveConfig(productDir, [testingConfigDescriptor]);
+async function resolveTestingConfig(
+  productDir: string,
+  files?: FileTree,
+): Promise<{ config: TestingConfig; digest: string }> {
+  const loaded = await resolveConfig(productDir, [testingConfigDescriptor], files);
   return resolvedTestingConfig(loaded);
 }
 
@@ -449,6 +457,7 @@ export async function currentStalenessInputs(
   coveredPaths: readonly string[],
   deps: {
     readonly fs?: TestRunStateFileSystem;
+    readonly files?: FileTree;
     readonly registry: TestingRegistry;
     readonly testingConfigDigest?: string;
     readonly snapshotFileReader?: SnapshotFileReader;
@@ -459,7 +468,7 @@ export async function currentStalenessInputs(
   // A caller that already resolved the testing config (e.g. runTestsCommand reading
   // passingScope) passes its digest so the config is read once per command; callers
   // holding no config (the per-node run, the status resolver) resolve it here.
-  const testingConfigDigest = deps.testingConfigDigest ?? (await resolveTestingConfig(productDir)).digest;
+  const testingConfigDigest = deps.testingConfigDigest ?? (await resolveTestingConfig(productDir, deps.files)).digest;
   const contents = await readCoveredContents(coveredPaths, snapshotFileReader);
   return {
     testingConfigDigest,
@@ -495,6 +504,7 @@ async function recordRun(
 ): Promise<TestRunState> {
   const staleness = await currentStalenessInputs(productDir, coveredTestPaths(dispatch), {
     fs: recording.fs,
+    files: recording.files,
     registry,
     testingConfigDigest,
     snapshotFileReader,
@@ -584,7 +594,7 @@ export async function planTestsRun(
   let selectedTargets = mergeTargetSelections(options.targets, changedSelection?.targets);
   const { config, digest } = stagedChangedRun
     ? await resolveStagedTestingConfig(options.productDir, changedGit)
-    : await resolveTestingConfig(options.productDir);
+    : await resolveTestingConfig(options.productDir, deps.files);
   const passingScope = options.passing ? config.passingScope : undefined;
   if (stagedChangedRun) {
     if (changedSelection === undefined) {
@@ -604,7 +614,12 @@ export async function planTestsRun(
   const snapshotFileReader = stagedChangedRun
     ? stagedSnapshotFileReader(options.productDir, changedGit)
     : undefined;
-  const selection = await selectTestFiles({ productDir: options.productDir, passingScope, targets: selectedTargets });
+  const selection = await selectTestFiles({
+    productDir: options.productDir,
+    passingScope,
+    targets: selectedTargets,
+    files: deps.files,
+  });
   return {
     options,
     selectedTargets,
@@ -667,7 +682,12 @@ export async function runNodeCommand(
   const recording = resolveRecordingDependencies(deps);
   const runFile = await reserveRunFile(options.productDir, recording);
   const dispatch = await runTests(
-    { productDir: options.productDir, registry: deps.registry, passingScope: { include: [options.nodePath] } },
+    {
+      productDir: options.productDir,
+      registry: deps.registry,
+      passingScope: { include: [options.nodePath] },
+      files: deps.files,
+    },
     { runnerDepsFor: deps.runnerDepsFor },
   );
   const recorded = await recordRun(runFile, options.productDir, dispatch, recording, deps.registry);

@@ -30,7 +30,7 @@ import {
   SPEC_TREE_TEST_GENERATOR,
   type SpecTreeSourceForm,
 } from "@testing/generators/spec-tree/spec-tree";
-import type { CurrentSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import type { CurrentSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree-env";
 
 export type NodeSignature = {
   readonly kind: string;

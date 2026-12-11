@@ -4,18 +4,23 @@ import { releaseNotesCommand } from "@/commands/release/release-notes";
 import type { ReleaseNotesFilesystem } from "@/commands/release/release-notes-filesystem";
 import type { ReleaseProductContext } from "@/domains/release/product-context";
 import type { ReleaseData } from "@/domains/release/release-data";
-import { GIT_ROOT_COMMAND } from "@/lib/git/root";
+import { GIT_RELEASE_FLAG, GIT_RELEASE_SUBCOMMAND } from "@/lib/git/release";
+import type { GitDependencies } from "@/lib/git/root";
+import { compareAsciiStrings } from "@/lib/state-store";
 import {
   RELEASE_ENDPOINT_OWNERSHIP_CASE,
-  type ReleaseEndpointFile,
   type ReleaseEndpointSource,
   type ReleaseEndpointSourceScenario,
 } from "@testing/generators/release/product-context";
-import { GIT_TEST_SUBCOMMANDS } from "@testing/harnesses/git-test-constants";
-import { withGitWorktreeEnv } from "@testing/harnesses/git-worktree/git-worktree";
+import {
+  createRecordingGitRunner,
+  type ScriptedGitCommand,
+} from "@testing/harnesses/test-environment/recording-git-runner";
 
 const IN_MEMORY_PRODUCT_DIRECTORY = "/release-product";
-const RELEASE_ENDPOINT_COMMIT_MESSAGE = "release endpoint";
+const GIT_EXIT_CODE = { SUCCESS: 0, FAILURE: 128 } as const;
+const GIT_BLOB = "blob";
+const TREE_PATH_SEPARATOR = "\0";
 
 /** The release command whose pre-agent failure the unresolved-path case observes. */
 export const RELEASE_ENDPOINT_COMMAND = {
@@ -88,57 +93,45 @@ export async function observeReleaseEndpointSources(
   return { context, error, producerInvocations, auditorInvocations };
 }
 
-/** The context the production assembly reads across a release range whose endpoints are supplied in memory. */
+/** The context the production assembly reads, through git, across a release range whose endpoints are committed in memory. */
 export async function readReleaseRangeContext(
   scenario: { readonly endpoints: readonly ReleaseEndpointSource[]; readonly releaseData: ReleaseData },
 ): Promise<ReleaseProductContext> {
-  const endpointReader = createInMemoryReleaseEndpointReader(scenario.endpoints);
-  return await readReleaseProductContext(IN_MEMORY_PRODUCT_DIRECTORY, scenario.releaseData, { endpointReader });
-}
-
-/**
- * One release endpoint committed to a git repository, the release data whose product context it
- * supplies, and the uncommitted content the working tree carries once the endpoint is committed.
- */
-export interface ReleaseEndpointContextInput {
-  readonly endpoints: readonly ReleaseEndpointSource[];
-  readonly releaseData: ReleaseData;
-  readonly workingTreeFiles: readonly ReleaseEndpointFile[];
-}
-
-/**
- * Commits the release endpoint to a temporary git repository, writes the working-tree content
- * without committing it, and reads the release product context at the committed endpoint through
- * the production assembly and its default git endpoint reader. The context is an observation; the
- * linked test decides what it means.
- */
-export async function readReleaseEndpointContext(
-  scenario: ReleaseEndpointContextInput,
-): Promise<ReleaseProductContext> {
-  const endpoint = singleReleaseEndpoint(scenario);
-  const observations: ReleaseProductContext[] = [];
-  await withGitWorktreeEnv(async (env) => {
-    for (const file of endpoint.files) await env.writeTracked(file.path, file.content);
-    await env.commit(RELEASE_ENDPOINT_COMMIT_MESSAGE);
-    const releaseRef = await env.runGit([GIT_TEST_SUBCOMMANDS.REV_PARSE, GIT_ROOT_COMMAND.HEAD]);
-    for (const file of scenario.workingTreeFiles) await env.writeUntracked(file.path, file.content);
-    observations.push(await readReleaseProductContext(env.productDir, { ...scenario.releaseData, releaseRef }));
+  return await readReleaseProductContext(IN_MEMORY_PRODUCT_DIRECTORY, scenario.releaseData, {
+    git: scriptReleaseEndpoints(scenario.endpoints),
   });
-  const context = observations.at(0);
-  if (context === undefined) throw new Error("Release endpoint context read produced no observation");
-  return context;
 }
 
-/** The one endpoint a committed-context read materializes: the release ref, with no previous tag. */
-function singleReleaseEndpoint(scenario: ReleaseEndpointContextInput): ReleaseEndpointSource {
-  const endpoint = scenario.endpoints.at(0);
-  if (
-    endpoint === undefined || scenario.endpoints.length > 1 || scenario.releaseData.previousTag !== null
-    || endpoint.ref !== scenario.releaseData.releaseRef
-  ) {
-    throw new Error("A committed release endpoint context reads exactly the release ref with no previous tag");
-  }
-  return endpoint;
+/** Git that answers the committed paths of each endpoint and the content committed at each path. */
+function scriptReleaseEndpoints(endpoints: readonly ReleaseEndpointSource[]): GitDependencies {
+  const committed = endpoints.flatMap(({ ref, files }): readonly ScriptedGitCommand[] => [
+    {
+      args: [
+        GIT_RELEASE_SUBCOMMAND.LS_TREE,
+        GIT_RELEASE_FLAG.RECURSIVE,
+        GIT_RELEASE_FLAG.NAME_ONLY,
+        GIT_RELEASE_FLAG.NULL_TERMINATED,
+        ref,
+      ],
+      exitCode: GIT_EXIT_CODE.SUCCESS,
+      stdout: files.map(({ path }) => path).sort(compareAsciiStrings).join(TREE_PATH_SEPARATOR),
+      stderr: "",
+    },
+    ...files.map(({ path, content }) => ({
+      args: [GIT_RELEASE_SUBCOMMAND.CAT_FILE, GIT_BLOB, `${ref}:./${path}`],
+      exitCode: GIT_EXIT_CODE.SUCCESS,
+      stdout: content,
+      stderr: "",
+    })),
+  ]);
+  return {
+    execa: (command, args, options) => {
+      const uncommitted = args.at(0) === GIT_RELEASE_SUBCOMMAND.CAT_FILE
+        ? [{ args, exitCode: GIT_EXIT_CODE.FAILURE, stdout: "", stderr: "" }]
+        : [];
+      return createRecordingGitRunner({ commands: [...uncommitted, ...committed] }).execa(command, args, options);
+    },
+  };
 }
 
 /** A filesystem boundary the unresolved-path case must fail before reaching. */

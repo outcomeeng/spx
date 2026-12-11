@@ -24,7 +24,8 @@ import { sampleWorktreeTestValue, WORKTREE_TEST_GENERATOR } from "@testing/gener
 import { gitArgsEqual } from "@testing/harnesses/git-test-constants";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
 import { withWorktreeLayoutEnv } from "@testing/harnesses/worktree-layout/worktree-layout";
-import { createProcessTable, type ProcessTableEntry, withWorktreePool } from "@testing/harnesses/worktree/harness";
+import { withWorktreePool } from "@testing/harnesses/worktree/harness";
+import { createProcessTable, type ProcessTableEntry } from "@testing/harnesses/worktree/process-table";
 
 function duplicateBasenameGitDeps(options: {
   readonly currentWorktreeRoot: string;

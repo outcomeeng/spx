@@ -9,7 +9,7 @@ import {
   withPiSessionStartIdentityEvidence,
   withUnsafePayloadSessionStartIdentityEvidence,
   withWhitespaceClaudeSessionStartIdentityEvidence,
-} from "@testing/harnesses/hooks/session-start";
+} from "@testing/harnesses/hooks/session-identity";
 
 describe("hook session-start session identity", () => {
   it("uses CODEX_THREAD_ID when the hook payload has no session id", async () => {

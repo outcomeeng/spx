@@ -9,7 +9,6 @@ import { posix } from "node:path";
 
 import { createNodeStatusResolvers } from "@/commands/spec/node-status-resolvers";
 import { statusCommand } from "@/commands/spec/status";
-import { GIT_ROOT_COMMAND } from "@/lib/git/root";
 import {
   NODE_STATUS_CLAIM_SECTION,
   NODE_STATUS_EVIDENCE_OUTCOME,
@@ -22,11 +21,10 @@ import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
   currentMethodologyConfig,
   PINNED_SPEC_FIXTURE,
-  runFixtureGit,
   withPinnedNodeRepository,
 } from "@testing/harnesses/node-status/node-status";
 import { recordSealedAuditJournal } from "@testing/harnesses/node-status/sealed-audit-journal";
-import { readStatusJsonNode, type ReportedStatusResult } from "@testing/harnesses/spec-tree/spec-cli-commands";
+import { readStatusJsonNode, type ReportedStatusResult } from "@testing/harnesses/spec-tree/status-json";
 
 const RUN_INSTANT = new Date(Date.UTC(2026, 0, 1));
 
@@ -59,8 +57,10 @@ export function withLockfilePinRepository(
   const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
   const contents = sampleGeneratedValue(arbitraryLockfileContents());
   return withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
-    await repository.env.writeRaw(lockfilePath, contents.before);
-    await repository.commitAll();
+    const { env, git, stateFiles, target } = repository;
+    const { productDir } = env;
+    await env.writeRaw(lockfilePath, contents.before);
+    let head = await repository.commitAll();
     const [subject = ""] = repository.subjectPaths;
     const [testPath = ""] = repository.testPaths;
     const [evalPath = ""] = repository.evalPaths;
@@ -83,17 +83,18 @@ export function withLockfilePinRepository(
       evidence: {},
     });
     const productionResolvers = createNodeStatusResolvers({
-      productDir: repository.env.productDir,
+      productDir,
       registry: testingRegistry,
-      git: repository.git,
+      git,
+      files: env.files,
+      fs: stateFiles,
+      journalFs: stateFiles,
+      processEnv: {},
     });
 
     const recordAuditRun = async (): Promise<void> => {
-      await recordSealedAuditJournal(repository.env.productDir, {
-        headCommit: await runFixtureGit(repository.env.productDir, [
-          GIT_ROOT_COMMAND.REV_PARSE,
-          GIT_ROOT_COMMAND.HEAD,
-        ]),
+      await recordSealedAuditJournal({ productDir, git, files: stateFiles }, {
+        headCommit: head,
         subject: subjectUnderAudit,
         judgedPaths: [subject, lockfilePath],
         at: RUN_INSTANT,
@@ -101,8 +102,8 @@ export function withLockfilePinRepository(
     };
     const projectAndCommit = async (): Promise<void> => {
       await statusCommand({
-        cwd: repository.env.productDir,
-        gitDependencies: repository.git,
+        cwd: productDir,
+        ...target,
         update: true,
         resolveOutcomeFor: () => resolvers.resolveOutcome,
         resolveReadPathsFor: () => resolvers.resolveReadPaths,
@@ -111,11 +112,11 @@ export function withLockfilePinRepository(
           evidence: (await productionResolvers.resolveAttributedResults(nodeId, request)).evidence,
         }),
       });
-      await repository.commitAll();
+      head = await repository.commitAll();
     };
     const commitLockfileOnlyChange = async (): Promise<void> => {
-      await repository.env.writeRaw(lockfilePath, contents.after);
-      await repository.commitAll();
+      await env.writeRaw(lockfilePath, contents.after);
+      head = await repository.commitAll();
     };
 
     await callback({
@@ -131,7 +132,7 @@ export function withLockfilePinRepository(
         await projectAndCommit();
       },
       reportedResult: async (section) => {
-        const node = await readStatusJsonNode(repository.env.productDir, repository.nodeId, repository.git);
+        const node = await readStatusJsonNode(productDir, repository.nodeId, git, env.files);
         return node?.claim?.results.find((result) =>
           result.section === section && result.key === keyOfSection[section]
         );

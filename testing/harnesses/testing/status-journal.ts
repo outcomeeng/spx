@@ -35,11 +35,8 @@ import { NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import { RecordingJournalStreamSink } from "@testing/harnesses/journal/harness";
-import {
-  currentMethodologyConfig,
-  type PinnedNodeRepository,
-  withPinnedNodeRepository,
-} from "@testing/harnesses/node-status/node-status";
+import { currentMethodologyConfig, type PinnedNodeRepository } from "@testing/harnesses/node-status/node-status";
+import { withRealPinnedNodeRepository } from "@testing/harnesses/node-status/node-status-boundary";
 import { createRecordingEvidenceSink, linkProductRunnerToolchain } from "@testing/harnesses/testing/journal-reporter";
 
 const VITEST_FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "fixtures", "vitest");
@@ -188,7 +185,7 @@ export interface JournaledNode {
  */
 export function withJournaledNode(callback: (node: JournaledNode) => Promise<void>): Promise<void> {
   const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
-  return withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+  return withRealPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
     const { productDir } = repository.env;
     let recorded = 0;
     const moduleIdOf = (testPath: string): string => join(productDir, testPath);

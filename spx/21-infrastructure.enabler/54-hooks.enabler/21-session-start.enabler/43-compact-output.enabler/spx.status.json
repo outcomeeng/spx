@@ -5,7 +5,7 @@
     "test": {
       "tests/compact-output.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/compact-output.md",
@@ -39,9 +39,6 @@
           "src/domains/worktree/occupancy-store.ts",
           "src/domains/worktree/resolve.ts",
           "src/domains/worktree/worktree-name.ts",
-          "src/interfaces/cli/coding-agent.ts",
-          "src/interfaces/cli/hook.ts",
-          "src/interfaces/hooks/cli-runner.ts",
           "src/interfaces/hooks/registry.ts",
           "src/interfaces/hooks/session-start.ts",
           "src/lib/agent-environment/agent-module.ts",
@@ -99,8 +96,6 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
-          "src/lib/worktree-occupancy-file-system.ts",
-          "src/lib/worktree-process-table.ts",
           "src/test/config.ts",
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
@@ -125,19 +120,16 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/generators/worktree/worktree.ts",
-          "testing/harnesses/constants.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/hook-cli.ts",
           "testing/harnesses/hooks/compact-recovery.ts",
-          "testing/harnesses/methodology/shipped-tree.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts",
-          "testing/harnesses/worktree/harness.ts"
+          "testing/harnesses/hooks/in-memory-claim-store.ts",
+          "testing/harnesses/hooks/in-memory-worktree-pool.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree/process-table.ts"
         ]
       },
       "tests/compact-output.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/compact-output.md",
@@ -171,9 +163,6 @@
           "src/domains/worktree/occupancy-store.ts",
           "src/domains/worktree/resolve.ts",
           "src/domains/worktree/worktree-name.ts",
-          "src/interfaces/cli/coding-agent.ts",
-          "src/interfaces/cli/hook.ts",
-          "src/interfaces/hooks/cli-runner.ts",
           "src/interfaces/hooks/registry.ts",
           "src/interfaces/hooks/session-start.ts",
           "src/lib/agent-environment/agent-module.ts",
@@ -231,8 +220,6 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
-          "src/lib/worktree-occupancy-file-system.ts",
-          "src/lib/worktree-process-table.ts",
           "src/test/config.ts",
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
@@ -257,19 +244,16 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/generators/worktree/worktree.ts",
-          "testing/harnesses/constants.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/hook-cli.ts",
           "testing/harnesses/hooks/compact-recovery.ts",
-          "testing/harnesses/methodology/shipped-tree.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts",
-          "testing/harnesses/worktree/harness.ts"
+          "testing/harnesses/hooks/in-memory-claim-store.ts",
+          "testing/harnesses/hooks/in-memory-worktree-pool.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree/process-table.ts"
         ]
       },
       "tests/compact-output.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/compact-output.md",
@@ -303,9 +287,6 @@
           "src/domains/worktree/occupancy-store.ts",
           "src/domains/worktree/resolve.ts",
           "src/domains/worktree/worktree-name.ts",
-          "src/interfaces/cli/coding-agent.ts",
-          "src/interfaces/cli/hook.ts",
-          "src/interfaces/hooks/cli-runner.ts",
           "src/interfaces/hooks/registry.ts",
           "src/interfaces/hooks/session-start.ts",
           "src/lib/agent-environment/agent-module.ts",
@@ -363,8 +344,6 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
-          "src/lib/worktree-occupancy-file-system.ts",
-          "src/lib/worktree-process-table.ts",
           "src/test/config.ts",
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
@@ -389,19 +368,16 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/generators/worktree/worktree.ts",
-          "testing/harnesses/constants.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/hook-cli.ts",
           "testing/harnesses/hooks/compact-recovery.ts",
-          "testing/harnesses/methodology/shipped-tree.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts",
-          "testing/harnesses/worktree/harness.ts"
+          "testing/harnesses/hooks/in-memory-claim-store.ts",
+          "testing/harnesses/hooks/in-memory-worktree-pool.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree/process-table.ts"
         ]
       },
       "tests/compact-output.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/compact-output.md",
@@ -435,9 +411,6 @@
           "src/domains/worktree/occupancy-store.ts",
           "src/domains/worktree/resolve.ts",
           "src/domains/worktree/worktree-name.ts",
-          "src/interfaces/cli/coding-agent.ts",
-          "src/interfaces/cli/hook.ts",
-          "src/interfaces/hooks/cli-runner.ts",
           "src/interfaces/hooks/registry.ts",
           "src/interfaces/hooks/session-start.ts",
           "src/lib/agent-environment/agent-module.ts",
@@ -495,8 +468,6 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
-          "src/lib/worktree-occupancy-file-system.ts",
-          "src/lib/worktree-process-table.ts",
           "src/test/config.ts",
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
@@ -521,19 +492,16 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/generators/worktree/worktree.ts",
-          "testing/harnesses/constants.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/hook-cli.ts",
           "testing/harnesses/hooks/compact-recovery.ts",
-          "testing/harnesses/methodology/shipped-tree.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts",
-          "testing/harnesses/worktree/harness.ts"
+          "testing/harnesses/hooks/in-memory-claim-store.ts",
+          "testing/harnesses/hooks/in-memory-worktree-pool.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree/process-table.ts"
         ]
       },
       "tests/compact-output.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "methodology/4.0/claude/spec-tree/skills/understand/manifest.json",
           "methodology/4.0/codex/spec-tree/skills/understand/manifest.json",
@@ -569,11 +537,6 @@
           "src/interfaces/hooks/cli-runner.ts",
           "src/interfaces/hooks/registry.ts",
           "src/interfaces/hooks/session-start.ts",
-          "src/lib/agent-environment/agent-module.ts",
-          "src/lib/agent-environment/agents/antigravity.ts",
-          "src/lib/agent-environment/agents/claude-code.ts",
-          "src/lib/agent-environment/agents/codex.ts",
-          "src/lib/agent-environment/index.ts",
           "src/lib/agent-environment/session-token.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/atomic-file-write.ts",
@@ -626,26 +589,25 @@
           "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/literal/config.ts",
-          "testing/generators/git-name/git-name.ts",
-          "testing/generators/methodology/plugin.ts",
-          "testing/generators/methodology/tree.ts",
-          "testing/generators/sample.ts",
           "testing/generators/worktree/worktree.ts",
           "testing/harnesses/constants.ts",
           "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/hook-cli.ts",
-          "testing/harnesses/hooks/compact-recovery.ts",
+          "testing/harnesses/hooks/compact-output-cli.ts",
           "testing/harnesses/methodology/shipped-tree.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts",
-          "testing/harnesses/worktree/harness.ts"
+          "testing/harnesses/worktree/harness.ts",
+          "testing/harnesses/worktree/process-table.ts"
         ]
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/compact-output.md",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.compliance.l1.test.ts",
@@ -656,13 +618,14 @@
           "testing/generators/hooks/session-start.ts",
           "testing/generators/sample.ts",
           "testing/generators/worktree/worktree.ts",
+          "testing/harnesses/hooks/compact-output-cli.ts",
           "testing/harnesses/hooks/compact-recovery.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-30_03-16-06-040-230285595b09"
+        "run": "2026-12-10_05-05-08-313-c7c8e4012d73"
       }
     }
   }

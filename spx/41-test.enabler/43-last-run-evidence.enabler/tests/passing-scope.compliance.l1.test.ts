@@ -18,7 +18,7 @@ import {
   writeTestingConfig,
   writeTestingStateFile,
 } from "@testing/harnesses/testing/harness";
-import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-runner";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 function invokedArgs(
   runner: { readonly calls: ReadonlyArray<{ readonly args: readonly string[] }> },

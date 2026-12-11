@@ -9,7 +9,7 @@ import {
 import { computeReleaseData, type ReleaseData } from "@/domains/release/release-data";
 import { DEFAULT_CHANGELOG_PATH, validatedReleaseNotesSection } from "@/domains/release/release-notes";
 import { committedFileContent } from "@/lib/git/release";
-import { defaultGitDependencies, GIT_ROOT_COMMAND } from "@/lib/git/root";
+import { defaultGitDependencies, GIT_ROOT_COMMAND, type GitDependencies } from "@/lib/git/root";
 
 import { type PackageIdentity, readPackageIdentity } from "./package-manifest";
 
@@ -43,43 +43,49 @@ export interface PublishReleaseCommandDependencies {
   readonly readReleaseNotes: (productDir: string, tag: string, changelogPath: string) => Promise<string>;
 }
 
-export const DEFAULT_PUBLISH_RELEASE_COMMAND_DEPENDENCIES: PublishReleaseCommandDependencies = {
-  readPackageIdentity,
-  delay: async (milliseconds) => {
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, milliseconds);
-    });
-  },
-  resolveCommit: async (productDir, ref) => {
-    // `--verify` fails unless the operand names exactly one object, and
-    // `--end-of-options` keeps an option-shaped operand from being echoed back
-    // as if it were a revision.
-    const result = await defaultGitDependencies.execa(
-      GIT_ROOT_COMMAND.EXECUTABLE,
-      [
-        GIT_ROOT_COMMAND.REV_PARSE,
-        GIT_ROOT_COMMAND.VERIFY,
-        GIT_ROOT_COMMAND.END_OF_OPTIONS,
-        `${ref}${GIT_COMMIT_SUFFIX}`,
-      ],
-      { cwd: productDir, reject: false },
-    );
-    if (result.exitCode !== 0 || result.stdout.trim().length === 0) {
-      throw new ReleasePublicationError(`Ref ${ref} does not resolve to a commit`);
-    }
-    return result.stdout.trim();
-  },
-  resolveReleaseData: async (productDir, version, tag) =>
-    await computeReleaseData({ productDir, packageVersion: version, releaseRef: tag }),
-  readReleaseNotes: async (productDir, tag, changelogPath) => {
-    const treePath = committedChangelogTreePath(productDir, changelogPath);
-    const changelog = await committedFileContent(tag, treePath, productDir, defaultGitDependencies);
-    if (changelog === null) {
-      throw new ReleasePublicationError(`Release tag ${tag} does not commit a changelog file at ${treePath}`);
-    }
-    return changelog;
-  },
-};
+/** The dependencies that read the release's inputs from the product checkout and its repository. */
+export function createPublishReleaseCommandDependencies(git: GitDependencies): PublishReleaseCommandDependencies {
+  return {
+    readPackageIdentity,
+    delay: async (milliseconds) => {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, milliseconds);
+      });
+    },
+    resolveCommit: async (productDir, ref) => {
+      // `--verify` fails unless the operand names exactly one object, and
+      // `--end-of-options` keeps an option-shaped operand from being echoed back
+      // as if it were a revision.
+      const result = await git.execa(
+        GIT_ROOT_COMMAND.EXECUTABLE,
+        [
+          GIT_ROOT_COMMAND.REV_PARSE,
+          GIT_ROOT_COMMAND.VERIFY,
+          GIT_ROOT_COMMAND.END_OF_OPTIONS,
+          `${ref}${GIT_COMMIT_SUFFIX}`,
+        ],
+        { cwd: productDir, reject: false },
+      );
+      if (result.exitCode !== 0 || result.stdout.trim().length === 0) {
+        throw new ReleasePublicationError(`Ref ${ref} does not resolve to a commit`);
+      }
+      return result.stdout.trim();
+    },
+    resolveReleaseData: async (productDir, version, tag) =>
+      await computeReleaseData({ productDir, packageVersion: version, releaseRef: tag, deps: git }),
+    readReleaseNotes: async (productDir, tag, changelogPath) => {
+      const treePath = committedChangelogTreePath(productDir, changelogPath);
+      const changelog = await committedFileContent(tag, treePath, productDir, git);
+      if (changelog === null) {
+        throw new ReleasePublicationError(`Release tag ${tag} does not commit a changelog file at ${treePath}`);
+      }
+      return changelog;
+    },
+  };
+}
+
+export const DEFAULT_PUBLISH_RELEASE_COMMAND_DEPENDENCIES: PublishReleaseCommandDependencies =
+  createPublishReleaseCommandDependencies(defaultGitDependencies);
 
 export async function publishReleaseCommand(
   options: PublishReleaseCommandOptions,

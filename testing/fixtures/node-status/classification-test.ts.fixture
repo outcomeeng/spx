@@ -1,5 +1,0 @@
-import { expect, it } from "vitest";
-
-it("holds", () => {
-  expect(true).toBe(true);
-});

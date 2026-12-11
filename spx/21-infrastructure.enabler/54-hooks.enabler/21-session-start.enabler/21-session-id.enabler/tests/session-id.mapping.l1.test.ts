@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PI_SESSION_START_REJECTION_KINDS, PI_SESSION_START_REJECTION_REGISTRY } from "@/domains/hooks/session-start";
-import { withPiSessionStartRejectionMappingEvidence } from "@testing/harnesses/hooks/session-start";
+import { withPiSessionStartRejectionMappingEvidence } from "@testing/harnesses/hooks/session-identity";
 
 describe("hook session-start Pi identity rejection mapping", () => {
   it.each(PI_SESSION_START_REJECTION_KINDS)(

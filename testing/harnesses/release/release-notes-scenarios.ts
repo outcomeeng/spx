@@ -1,15 +1,12 @@
-import { mkdir, symlink } from "node:fs/promises";
 import { join, sep } from "node:path";
 
 import { releaseNotesCommand } from "@/commands/release";
 import { composeReleaseNotes, DEFAULT_CHANGELOG_PATH, resolveReleaseNotesPath } from "@/domains/release/release-notes";
 import type { ReleaseNotesCompositionFixture } from "@testing/generators/release/release-notes";
 import { releaseDataDrivenAgentRunner } from "@testing/harnesses/release/agent-runner";
+import { releaseFiles } from "@testing/harnesses/release/in-memory-files";
 import { approvingReleaseNotesFaithfulnessAuditor } from "@testing/harnesses/release/release-notes";
-import {
-  RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE,
-  withReleaseNotesEnv,
-} from "@testing/harnesses/release/release-notes-env";
+import { withReleaseNotesEnv } from "@testing/harnesses/release/release-notes-env";
 
 export interface ReleaseNotesPathObservation {
   readonly workingDirectory: string;
@@ -124,8 +121,8 @@ export async function observeCanonicalReleaseNotesCommand(
     const changelogPath = `${symlinkName}${sep}..${sep}${DEFAULT_CHANGELOG_PATH}`;
     const lexicalPath = resolveReleaseNotesPath(env.workingDirectory, { changelogPath });
     const canonicalPath = join(actualDirectory, DEFAULT_CHANGELOG_PATH);
-    await mkdir(actualChildDirectory, { recursive: true });
-    await symlink(actualChildDirectory, symlinkPath, RELEASE_NOTES_DIRECTORY_SYMLINK_TYPE);
+    await releaseFiles.makeDirectories(actualChildDirectory);
+    await releaseFiles.symlink(actualChildDirectory, symlinkPath);
     const output = await releaseNotesCommand({
       productDir: env.workingDirectory,
       config: { changelogPath },

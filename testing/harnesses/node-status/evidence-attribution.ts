@@ -5,13 +5,11 @@
  *
  * @module testing/harnesses/node-status/evidence-attribution
  */
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { createNodeStatusResolvers } from "@/commands/spec/node-status-resolvers";
 import { statusCommand } from "@/commands/spec/status";
 import { CLAIM_EVIDENCE_KIND } from "@/domains/verify/audit-claim-entry";
-import { GIT_ROOT_COMMAND } from "@/lib/git/root";
 import {
   NODE_STATUS_CLAIM_FIELD,
   NODE_STATUS_CLAIM_SECTION,
@@ -21,7 +19,9 @@ import {
   readNodeStatus,
 } from "@/lib/node-status";
 import { SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
+import { defaultStateStoreFileSystem } from "@/lib/state-store";
 import { testingRegistry } from "@/test/registry";
+import { CLASSIFICATION_TEST, LINKED_SPEC } from "@testing/fixtures/node-status/payloads";
 import {
   ATTRIBUTION_ROLES_OUTSIDE_IN,
   ATTRIBUTION_SUBJECT_KIND,
@@ -29,15 +29,8 @@ import {
   type AttributionSubjectKind,
   type AttributionTreeFixture,
 } from "@testing/generators/node-status/evidence-attribution";
-import { GIT_TEST_SUBCOMMANDS } from "@testing/harnesses/git-test-constants";
-import {
-  CLASSIFICATION_FIXTURE_PATHS,
-  commitPaths,
-  currentMethodologyConfig,
-  isolatedFixtureGitDependencies,
-  PINNED_SPEC_FIXTURE,
-  runFixtureGit,
-} from "@testing/harnesses/node-status/node-status";
+import { currentMethodologyConfig } from "@testing/harnesses/node-status/node-status";
+import { commitPaths, isolatedFixtureGitDependencies } from "@testing/harnesses/node-status/node-status-boundary";
 import { type RecordedAuditRun, recordSealedAuditJournal } from "@testing/harnesses/node-status/sealed-audit-journal";
 import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
 
@@ -67,11 +60,7 @@ export function withAttributionTree(
   callback: (tree: AttributionTree) => Promise<void>,
 ): Promise<void> {
   return withTestEnv(currentMethodologyConfig(), async (env) => {
-    const [specContent, testContent] = await Promise.all([
-      readFile(PINNED_SPEC_FIXTURE.DEFAULT, "utf8"),
-      readFile(CLASSIFICATION_FIXTURE_PATHS.test, "utf8"),
-    ]);
-    const linkedTargets = [...specContent.matchAll(EVIDENCE_LINK_TARGET)].map((match) =>
+    const linkedTargets = [...LINKED_SPEC.matchAll(EVIDENCE_LINK_TARGET)].map((match) =>
       match.at(EVIDENCE_LINK_TARGET_GROUP) ?? ""
     );
     const directories: string[] = [];
@@ -84,16 +73,18 @@ export function withAttributionTree(
     const specPathOf = (role: AttributionRole): string =>
       `${nodePaths[role]}${PATH_SEPARATOR}${fixture.nodes[role].slug}${SPEC_FILE_SUFFIX}`;
     for (const role of ATTRIBUTION_ROLES_OUTSIDE_IN) {
-      await env.writeNode(specPathOf(role), specContent);
+      await env.writeNode(specPathOf(role), LINKED_SPEC);
       for (const target of linkedTargets) {
-        await env.writeNode(`${nodePaths[role]}${PATH_SEPARATOR}${target}`, testContent);
+        await env.writeNode(`${nodePaths[role]}${PATH_SEPARATOR}${target}`, CLASSIFICATION_TEST);
       }
     }
-    await env.writeRaw(fixture.sourcePath, testContent);
-    await runFixtureGit(env.productDir, [GIT_TEST_SUBCOMMANDS.INIT]);
-    await commitPaths(env.productDir, REPOSITORY_ROOT_PATHS);
-    const head = (): Promise<string> =>
-      runFixtureGit(env.productDir, [GIT_ROOT_COMMAND.REV_PARSE, GIT_ROOT_COMMAND.HEAD]);
+    await env.writeRaw(fixture.sourcePath, CLASSIFICATION_TEST);
+    const headCommit = await commitPaths(env.productDir, REPOSITORY_ROOT_PATHS);
+    const store = {
+      productDir: env.productDir,
+      git: isolatedFixtureGitDependencies,
+      files: defaultStateStoreFileSystem,
+    };
     const [firstLinkedTarget = ""] = linkedTargets;
     const resolvers = createNodeStatusResolvers({
       productDir: env.productDir,
@@ -110,8 +101,8 @@ export function withAttributionTree(
         return kind === ATTRIBUTION_SUBJECT_KIND.SPEC ? specPathOf(holder) : nodePaths[holder];
       },
       recordAuditRun: async (subject) =>
-        recordSealedAuditJournal(env.productDir, {
-          headCommit: await head(),
+        recordSealedAuditJournal(store, {
+          headCommit,
           subject,
           judgedPaths: [fixture.sourcePath],
           at: RUN_INSTANT,

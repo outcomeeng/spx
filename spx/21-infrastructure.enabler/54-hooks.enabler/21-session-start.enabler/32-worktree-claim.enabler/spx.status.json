@@ -5,7 +5,7 @@
     "test": {
       "tests/worktree-claim.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/tests/worktree-claim.scenario.l1.test.ts",
@@ -31,6 +31,64 @@
           "src/lib/atomic-file-write.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
+          "src/lib/file-system/file-tree.ts",
+          "src/lib/file-system/pathContainment.ts",
+          "src/lib/git/environment.ts",
+          "src/lib/git/root.ts",
+          "src/lib/harness-environment-section.ts",
+          "src/lib/methodology/coding-agent.ts",
+          "src/lib/methodology/compact-recovery.ts",
+          "src/lib/methodology/declaration-fields.ts",
+          "src/lib/methodology/fetch.ts",
+          "src/lib/methodology/foundation-manifest.ts",
+          "src/lib/methodology/index.ts",
+          "src/lib/methodology/packaging.ts",
+          "src/lib/methodology/provider-match.ts",
+          "src/lib/methodology/tree-resource.ts",
+          "src/lib/methodology/tree.ts",
+          "src/lib/sanitize-cli-argument.ts",
+          "src/lib/state-store/index.ts",
+          "src/lib/terminal-text/terminal-text.ts",
+          "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "testing/generators/worktree/worktree.ts",
+          "testing/harnesses/hooks/in-memory-claim-store.ts",
+          "testing/harnesses/hooks/in-memory-worktree-pool.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree/process-table.ts"
+        ]
+      },
+      "tests/worktree-claim.scenario.l2.test.ts": {
+        "verdict": "passed",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "read": [
+          "pnpm-lock.yaml",
+          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/tests/worktree-claim.scenario.l2.test.ts",
+          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/worktree-claim.md",
+          "src/config/field-errors.ts",
+          "src/config/filenames.ts",
+          "src/config/methodology-resolution.ts",
+          "src/config/methodology.ts",
+          "src/config/product-file.ts",
+          "src/domains/agent/home.ts",
+          "src/domains/agent/protocol.ts",
+          "src/domains/agent/resume.ts",
+          "src/domains/agent/transcript-json.ts",
+          "src/domains/hooks/session-start.ts",
+          "src/domains/session/agent-session.ts",
+          "src/domains/worktree/claim.ts",
+          "src/domains/worktree/controlling-process.ts",
+          "src/domains/worktree/occupancy-store.ts",
+          "src/domains/worktree/resolve.ts",
+          "src/domains/worktree/worktree-name.ts",
+          "src/interfaces/hooks/session-start.ts",
+          "src/lib/agent-environment/session-token.ts",
+          "src/lib/atomic-file-write.ts",
+          "src/lib/config/cwd.ts",
+          "src/lib/error-message.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",
@@ -56,27 +114,55 @@
           "testing/generators/worktree/worktree.ts",
           "testing/harnesses/constants.ts",
           "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
+          "testing/harnesses/hooks/in-memory-claim-store.ts",
+          "testing/harnesses/hooks/in-memory-worktree-pool.ts",
+          "testing/harnesses/hooks/worktree-claim-boundary.ts",
+          "testing/harnesses/temp-root.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/with-temp-dir.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts",
-          "testing/harnesses/worktree/harness.ts"
+          "testing/harnesses/worktree/harness.ts",
+          "testing/harnesses/worktree/process-table.ts"
         ]
+      }
+    },
+    "audit": {
+      "claim-store-harness": {
+        "verdict": "passed",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "read": [
+          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/tests/worktree-claim.scenario.l1.test.ts",
+          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/worktree-claim.md",
+          "src/domains/worktree/occupancy-store.ts",
+          "testing/harnesses/hooks/in-memory-claim-store.ts",
+          "testing/harnesses/hooks/in-memory-worktree-pool.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_02-07-18-476-5fb854e42ea3"
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/tests/worktree-claim.scenario.l1.test.ts",
+          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/tests/worktree-claim.scenario.l2.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/worktree-claim.md",
           "testing/generators/worktree/worktree.ts",
+          "testing/harnesses/hooks/in-memory-worktree-pool.ts",
+          "testing/harnesses/hooks/worktree-claim-boundary.ts",
           "testing/harnesses/worktree/harness.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-30_05-00-45-843-5c7e4871cff9"
+        "run": "2026-12-10_05-01-45-638-9c2ef45cb614"
       }
     }
   }

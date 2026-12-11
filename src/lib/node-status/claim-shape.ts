@@ -1,5 +1,6 @@
 import { resolveConfig } from "@/config";
 import { METHODOLOGY_SECTION, type MethodologyConfig, methodologyConfigDescriptor } from "@/config/methodology";
+import type { FileTree } from "@/lib/file-system/file-tree";
 
 import { NODE_STATUS_CLAIM_SHAPE, type NodeStatusClaimShape } from "./claim";
 
@@ -18,8 +19,11 @@ export function claimShapeOfMethodologyVersion(version: string | undefined): Nod
 }
 
 /** The claim shape of the methodology version the product declares in its configuration file. */
-export async function declaredNodeStatusClaimShape(productDir: string): Promise<NodeStatusClaimShape> {
-  const resolved = await resolveConfig(productDir, [methodologyConfigDescriptor]);
+export async function declaredNodeStatusClaimShape(
+  productDir: string,
+  files?: FileTree,
+): Promise<NodeStatusClaimShape> {
+  const resolved = await resolveConfig(productDir, [methodologyConfigDescriptor], files);
   if (!resolved.ok) throw new Error(resolved.error);
   const methodology = resolved.value[METHODOLOGY_SECTION] as MethodologyConfig;
   return claimShapeOfMethodologyVersion(methodology.version);
