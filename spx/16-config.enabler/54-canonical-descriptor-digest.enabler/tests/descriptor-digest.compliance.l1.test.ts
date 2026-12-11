@@ -1,24 +1,21 @@
 import { webcrypto } from "node:crypto";
-import { rm } from "node:fs/promises";
-import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import {
   CONFIG_FILE_FORMAT,
-  CONFIG_FILENAMES,
-  DEFAULT_CONFIG_FILENAME,
+  type ConfigFileFormat,
   type DescriptorSectionDigest,
   digestDescriptorSection,
-  resolveConfig,
-  serializeConfigFileSections,
 } from "@/config/index";
 import { PATH_FILTER_CONFIG_FIELDS } from "@/config/primitives/path-filter";
+import type { Config as ResolvedConfig, Result } from "@/config/types";
 import { TESTING_CONFIG_FIELDS, TESTING_SECTION, testingConfigDescriptor } from "@/test/config";
 import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generators/config/descriptors";
+import { resolveConfigInTree, withInMemoryConfig, writeConfigFile } from "@testing/harnesses/config/in-memory-config";
 import { WEB_CRYPTO_SHA256_ALGORITHM } from "@testing/harnesses/crypto";
 import type { Config } from "@testing/harnesses/spec-tree/spec-tree";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { createInMemoryFileTree } from "@testing/harnesses/test-environment/in-memory-file-tree";
 
 const sha256ByteLength = 32;
 
@@ -31,7 +28,7 @@ function expectDigest(value: unknown): DescriptorSectionDigest {
   return result.value;
 }
 
-function expectResolvedTestingSection(config: Awaited<ReturnType<typeof resolveConfig>>): unknown {
+function expectResolvedTestingSection(config: Result<ResolvedConfig>): unknown {
   expect(config.ok).toBe(true);
   if (!config.ok) {
     throw new Error(config.error);
@@ -39,16 +36,12 @@ function expectResolvedTestingSection(config: Awaited<ReturnType<typeof resolveC
   return config.value[TESTING_SECTION];
 }
 
-function serializeSections(
-  format: typeof CONFIG_FILE_FORMAT.JSON | typeof CONFIG_FILE_FORMAT.TOML,
-  config: Config,
-): string {
-  const serialized = serializeConfigFileSections(format, config);
-  expect(serialized.ok).toBe(true);
-  if (!serialized.ok) {
-    throw new Error(serialized.error);
-  }
-  return serialized.value;
+async function digestOfFormat(format: ConfigFileFormat, config: Config): Promise<string> {
+  const tree = createInMemoryFileTree();
+  const productDir = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
+  await writeConfigFile(tree, productDir, config, format);
+  const resolved = await resolveConfigInTree(tree)(productDir, [testingConfigDescriptor]);
+  return expectDigest(expectResolvedTestingSection(resolved)).sha256;
 }
 
 function hexFromBytes(bytes: ArrayBuffer): string {
@@ -87,8 +80,8 @@ describe("descriptor section digest compliance", () => {
   });
 
   it("computes digest from resolved descriptor defaults when the config section is absent", async () => {
-    await withTestEnv({}, async ({ productDir }) => {
-      const resolved = await resolveConfig(productDir, [testingConfigDescriptor]);
+    await withInMemoryConfig({}, async ({ resolveConfig }) => {
+      const resolved = await resolveConfig([testingConfigDescriptor]);
       const digest = expectDigest(expectResolvedTestingSection(resolved));
 
       expect(digest).toEqual(expectDigest(testingConfigDescriptor.defaults));
@@ -112,30 +105,15 @@ describe("descriptor section digest compliance", () => {
     };
     const digests: string[] = [];
 
-    await withTestEnv(config, async ({ productDir }) => {
-      const resolved = await resolveConfig(productDir, [testingConfigDescriptor]);
+    await withInMemoryConfig(config, async ({ resolveConfig }) => {
+      const resolved = await resolveConfig([testingConfigDescriptor]);
       digests.push(expectDigest(expectResolvedTestingSection(resolved)).sha256);
     });
 
-    await withTestEnv({}, async ({ productDir, writeRaw }) => {
-      await rm(join(productDir, DEFAULT_CONFIG_FILENAME));
-      await writeRaw(
-        CONFIG_FILENAMES.json,
-        serializeSections(CONFIG_FILE_FORMAT.JSON, configWithUnrelatedSection),
-      );
-      const resolved = await resolveConfig(productDir, [testingConfigDescriptor]);
-      digests.push(expectDigest(expectResolvedTestingSection(resolved)).sha256);
-    });
-
-    await withTestEnv({}, async ({ productDir, writeRaw }) => {
-      await rm(join(productDir, DEFAULT_CONFIG_FILENAME));
-      await writeRaw(
-        CONFIG_FILENAMES.toml,
-        serializeSections(CONFIG_FILE_FORMAT.TOML, configWithUnrelatedSection),
-      );
-      const resolved = await resolveConfig(productDir, [testingConfigDescriptor]);
-      digests.push(expectDigest(expectResolvedTestingSection(resolved)).sha256);
-    });
+    digests.push(
+      await digestOfFormat(CONFIG_FILE_FORMAT.JSON, configWithUnrelatedSection),
+      await digestOfFormat(CONFIG_FILE_FORMAT.TOML, configWithUnrelatedSection),
+    );
 
     expect(digests).toEqual([digests[0], digests[0], digests[0]]);
   });

@@ -5,7 +5,7 @@
  * @module harnesses/test-environment/recording-git-runner
  */
 
-import { type ExecResult, GIT_ROOT_COMMAND, type GitDependencies } from "@/lib/git/root";
+import { type ExecResult, GIT_ROOT_COMMAND, type GitDependencies, type SyncGitDependencies } from "@/lib/git/root";
 
 /** One git command a repository state scripts, by its arguments, with the result it returns. */
 export type ScriptedGitCommand = ExecResult & {
@@ -24,13 +24,13 @@ export type RecordedGitCommand = {
   readonly cwd: string | undefined;
 };
 
-export interface RecordingGitRunner extends GitDependencies {
+export interface RecordingGitRunner extends GitDependencies, SyncGitDependencies {
   /** Every command received so far, in the order received. */
   readonly received: readonly RecordedGitCommand[];
 }
 
 /** The message of the error an unscripted command raises, naming the command and its arguments. */
-export function unscriptedGitMessage(command: string, args: readonly string[]): string {
+function unscriptedGitMessage(command: string, args: readonly string[]): string {
   return `The recording git runner's repository state scripts no command: ${[command, ...args].join(" ")}`;
 }
 
@@ -38,17 +38,26 @@ function scriptKey(args: readonly string[]): string {
   return JSON.stringify(args);
 }
 
-/** A runner over the repository state; a command the state does not script rejects, naming the command. */
+/**
+ * A runner over the repository state, awaited or synchronous; a command the state does not script
+ * fails, naming the command.
+ */
 export function createRecordingGitRunner(state: GitRepositoryState): RecordingGitRunner {
   const answers = new Map(state.commands.map((entry) => [scriptKey(entry.args), entry]));
   const received: RecordedGitCommand[] = [];
+  const answer = (command: string, args: readonly string[], cwd: string | undefined): ExecResult => {
+    received.push({ command, args: [...args], cwd });
+    const scripted = command === GIT_ROOT_COMMAND.EXECUTABLE ? answers.get(scriptKey(args)) : undefined;
+    if (scripted === undefined) throw new Error(unscriptedGitMessage(command, args));
+    return { exitCode: scripted.exitCode, stdout: scripted.stdout, stderr: scripted.stderr };
+  };
   return {
     received,
     async execa(command, args, options) {
-      received.push({ command, args: [...args], cwd: options?.cwd });
-      const answer = command === GIT_ROOT_COMMAND.EXECUTABLE ? answers.get(scriptKey(args)) : undefined;
-      if (answer === undefined) throw new Error(unscriptedGitMessage(command, args));
-      return { exitCode: answer.exitCode, stdout: answer.stdout, stderr: answer.stderr };
+      return answer(command, args, options?.cwd);
+    },
+    execaSync(command, args, options) {
+      return answer(command, args, options?.cwd);
     },
   };
 }
