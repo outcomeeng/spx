@@ -39,8 +39,6 @@ import {
   expectValidationSubprocessResult,
   runValidationInProcess,
   runValidationSubprocess,
-  VALIDATION_PIPELINE_SUBPROCESS_TIMEOUT,
-  VALIDATION_REPEATED_PIPELINE_TIMEOUT,
   validationCliEmptyOutput,
   type ValidationCliResult,
 } from "@testing/harnesses/validation/cli";
@@ -69,14 +67,8 @@ const UNSUPPORTED_OVERRIDE_METADATA_FLAGS = [
   "--overrideMetadataTest",
 ] as const;
 const COLLIDING_OVERRIDE_METADATA_TEST_FLAG = "--overrideMetadata-test";
-function validationPipelineScenarioTimeout(kind: ValidationPipelineScenario["kind"]): number {
-  if (VALIDATION_SCENARIO_KINDS.has(kind) || VALIDATION_COMPLIANCE_KINDS.has(kind)) {
-    return HARNESS_TIMEOUT;
-  }
-  return kind === VALIDATION_PIPELINE_SCENARIO_KIND.STABLE_VERDICT
-      || kind === VALIDATION_PIPELINE_SCENARIO_KIND.ADDITIVE_VERDICTS
-    ? VALIDATION_REPEATED_PIPELINE_TIMEOUT
-    : VALIDATION_PIPELINE_SUBPROCESS_TIMEOUT;
+function validationPipelineScenarioTimeout(_kind: ValidationPipelineScenario["kind"]): number {
+  return HARNESS_TIMEOUT;
 }
 
 interface Deferred {
@@ -269,7 +261,7 @@ export const validationPipelineJsonComplianceCases = collectHarnessTestCases(
       it(
         "emits one complete JSON document with and without quiet mode",
         runJsonDocumentComplianceScenario,
-        VALIDATION_REPEATED_PIPELINE_TIMEOUT,
+        HARNESS_TIMEOUT,
       );
     });
   },
@@ -287,7 +279,7 @@ async function runAll(
     [validationCliDefinition.subcommands.all.commandName, ...args],
     {
       cwd,
-      timeout: VALIDATION_PIPELINE_SUBPROCESS_TIMEOUT,
+      timeout: HARNESS_TIMEOUT,
     },
   );
 }

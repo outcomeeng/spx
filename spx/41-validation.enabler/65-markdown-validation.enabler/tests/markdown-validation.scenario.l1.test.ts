@@ -7,6 +7,7 @@ import { SPEC_TREE_METHODOLOGY_LINE } from "@/lib/spec-tree";
 import {
   MARKDOWN_CONFIG_CONTROL_KEYS,
   MARKDOWN_DEFAULT_DIRECTORY_NAMES,
+  MARKDOWN_VALIDATION_TARGET_DIAGNOSTICS,
   validateMarkdown,
 } from "@/validation/steps/markdown";
 import { sampleGeneratedValue } from "@testing/generators/sample";
@@ -19,8 +20,10 @@ import {
   markdownDuplicateSiblingHeadingsWithBrokenLink,
   markdownFileTarget,
   markdownMissingFragmentLink,
+  markdownMissingScopePath,
   markdownRepeatedHeadingUnderDistinctParents,
   markdownSecondaryExtensionBrokenLink,
+  markdownUnrelatedScopeFile,
   markdownValidFragmentLink,
   markdownValidRelativeLink,
   specTreeExcludedNodeCase,
@@ -434,6 +437,96 @@ describe("Given a prior-form node spec with no id", () => {
 
       expect(result.errors).toEqual([]);
       expect(result.success).toBe(true);
+    });
+  });
+});
+
+describe("Given spx/ and docs/ directories exist", () => {
+  it("validates both directories when spx validation markdown runs with no arguments", async () => {
+    await withInMemoryMarkdownProject(async ({ docsDir, productDir, spxDir, write, writeLinkCase, commandDeps }) => {
+      const scenario = sampleGeneratedValue(arbitrarySpecTreeLinkScenario());
+      await writeLinkCase(markdownValidRelativeLink(scenario, relative(productDir, spxDir)));
+      await writeLinkCase(markdownValidRelativeLink(scenario, relative(productDir, docsDir)));
+      const specTreeBroken = markdownBrokenRelativeLink(scenario, relative(productDir, spxDir));
+      const docsBroken = markdownBrokenRelativeLink(scenario, relative(productDir, docsDir));
+      await write(specTreeBroken.citingFile, specTreeBroken.content);
+      await write(docsBroken.citingFile, docsBroken.content);
+
+      const result = await markdownCommand({ cwd: productDir }, commandDeps);
+
+      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
+      expect(result.output).toContain(MARKDOWN_COMMAND_OUTPUT.PROBLEM_TERM);
+      expect(result.output).toContain(specTreeBroken.citingFile);
+      expect(result.output).toContain(docsBroken.citingFile);
+    });
+  });
+});
+
+describe("Given spx/ is supplied as a positional operand", () => {
+  it("validates only the specified directory", async () => {
+    await withInMemoryMarkdownProject(async ({ docsDir, productDir, spxDir, write, writeLinkCase, commandDeps }) => {
+      const scenario = sampleGeneratedValue(arbitrarySpecTreeLinkScenario());
+      await writeLinkCase(markdownValidRelativeLink(scenario, relative(productDir, spxDir)));
+      const docsBroken = markdownBrokenRelativeLink(scenario, relative(productDir, docsDir));
+      await write(docsBroken.citingFile, docsBroken.content);
+
+      const result = await markdownCommand({ cwd: productDir, files: [spxDir] }, commandDeps);
+
+      expect(result.output).not.toContain(docsBroken.citingFile);
+      expect(result.output).toContain(MARKDOWN_COMMAND_OUTPUT.NO_ISSUES);
+      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
+    });
+  });
+});
+
+describe("Given a file scope contains a missing markdown file path", () => {
+  it("reports the skipped scope and exits 0 when no markdown target remains", async () => {
+    await withInMemoryMarkdownProject(async ({ productDir, commandDeps }) => {
+      const missingFile = join(
+        productDir,
+        markdownMissingScopePath(sampleGeneratedValue(arbitrarySpecTreeLinkScenario())),
+      );
+
+      const result = await markdownCommand({ cwd: productDir, files: [missingFile] }, commandDeps);
+
+      expect(result.output).toContain(MARKDOWN_COMMAND_OUTPUT.SKIPPED_FILE_SCOPE_PREFIX);
+      expect(result.output).toContain(MARKDOWN_VALIDATION_TARGET_DIAGNOSTICS.MISSING_OR_UNRELATED_SCOPE);
+      expect(result.output).toContain(missingFile);
+      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
+    });
+  });
+});
+
+describe("Given a file scope contains a path that is neither an existing directory nor a markdown file", () => {
+  it("reports the skipped scope and exits 0 when no markdown target remains", async () => {
+    await withInMemoryMarkdownProject(async ({ productDir, write, commandDeps }) => {
+      const unrelated = markdownUnrelatedScopeFile(sampleGeneratedValue(arbitrarySpecTreeLinkScenario()));
+      const unrelatedFile = await write(unrelated.path, unrelated.content);
+
+      const result = await markdownCommand({ cwd: productDir, files: [unrelatedFile] }, commandDeps);
+
+      expect(result.output).toContain(MARKDOWN_COMMAND_OUTPUT.SKIPPED_FILE_SCOPE_PREFIX);
+      expect(result.output).toContain(MARKDOWN_VALIDATION_TARGET_DIAGNOSTICS.MISSING_OR_UNRELATED_SCOPE);
+      expect(result.output).toContain(unrelatedFile);
+      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
+    });
+  });
+});
+
+describe("Given file scope contains both a valid markdown target and an unrelated file", () => {
+  it("validates the markdown target and reports the skipped unrelated file", async () => {
+    await withInMemoryMarkdownProject(async ({ productDir, spxDir, write, writeLinkCase, commandDeps }) => {
+      const scenario = sampleGeneratedValue(arbitrarySpecTreeLinkScenario());
+      const sourceFile = await writeLinkCase(markdownValidRelativeLink(scenario, relative(productDir, spxDir)));
+      const unrelated = markdownUnrelatedScopeFile(scenario);
+      const unrelatedFile = await write(unrelated.path, unrelated.content);
+
+      const result = await markdownCommand({ cwd: productDir, files: [sourceFile, unrelatedFile] }, commandDeps);
+
+      expect(result.output).toContain(MARKDOWN_COMMAND_OUTPUT.NO_ISSUES);
+      expect(result.output).toContain(MARKDOWN_COMMAND_OUTPUT.SKIPPED_FILE_SCOPE_PREFIX);
+      expect(result.output).toContain(unrelatedFile);
+      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
     });
   });
 });

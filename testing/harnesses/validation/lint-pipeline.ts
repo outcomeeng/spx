@@ -22,10 +22,10 @@ import {
 } from "@testing/harnesses/git-test-constants";
 import { runValidationSubprocess, type ValidationCliResult } from "@testing/harnesses/validation/cli";
 import { writeValidationProductDeclaration } from "@testing/harnesses/validation/product";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
-import { type FixtureName, HARNESS_TIMEOUT, withValidationEnv } from "@testing/harnesses/with-validation-env";
+import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
+import { type FixtureName, HARNESS_TIMEOUT, setupValidationFixture } from "@testing/harnesses/with-validation-env";
 
-const LINT_POLICY_TEMP_PREFIX = "spx-lint-policy-";
+const LINT_BOUNDARY_TEMP_PREFIX = "spx-lint-boundary-";
 
 /** The timeout, in milliseconds, a lint subprocess case allows. */
 export const LINT_SUBPROCESS_TIMEOUT = HARNESS_TIMEOUT;
@@ -42,17 +42,13 @@ export interface HookGitVariablesObservation {
   readonly outerUserName: string;
 }
 
-/** Runs `spx validation lint` as a subprocess inside a copy of the named fixture product and returns its observed result. */
-export async function observeLintSubprocess(fixture: FixtureName): Promise<ValidationCliResult> {
-  let observed: ValidationCliResult | undefined;
-  await withValidationEnv({ fixture }, async ({ path }) => {
-    observed = await runValidationSubprocess([validationCliDefinition.subcommands.lint.commandName], {
-      cwd: path,
-      timeout: LINT_SUBPROCESS_TIMEOUT,
-    });
-  });
-  if (observed === undefined) throw new Error("The lint subprocess produced no result");
-  return observed;
+export interface SharedLintBoundaryWorkspace {
+  readonly fixturePaths: ReadonlyMap<FixtureName, string>;
+  readonly outerRepoRoot: string;
+  readonly pollutedGitEnvironment: GitTestEnvironmentOverrides;
+  readonly hookProductDirs: ReadonlyMap<SpecTreeMethodologyLine, string>;
+  readonly configLoadProductDirs: ReadonlyMap<SpecTreeMethodologyLine, string>;
+  dispose(): Promise<void>;
 }
 
 async function writePolicyManifest(
@@ -102,11 +98,158 @@ function parseSerializedLintPolicyResult(stdout: string): SerializedLintPolicyRe
   return parsed.ok ? { ok: true } : { ok: false, error: parsed.error };
 }
 
-async function validateLintPolicyInChildProcess(
+async function setupOuterRepository(outerRoot: string): Promise<GitTestEnvironmentOverrides> {
+  await mkdir(outerRoot, { recursive: true });
+  await runGit(outerRoot, [
+    GIT_TEST_SUBCOMMANDS.INIT,
+    "--initial-branch",
+    VALIDATION_LINT_POLICY_DATA.outerRepoBranch,
+  ]);
+  await runGit(outerRoot, [
+    GIT_TEST_SUBCOMMANDS.CONFIG,
+    "user.email",
+    VALIDATION_LINT_POLICY_DATA.outerRepoUserEmail,
+  ]);
+  await runGit(outerRoot, [
+    GIT_TEST_SUBCOMMANDS.CONFIG,
+    "user.name",
+    VALIDATION_LINT_POLICY_DATA.outerRepoUserName,
+  ]);
+  await runGit(outerRoot, [
+    GIT_TEST_SUBCOMMANDS.COMMIT,
+    GIT_TEST_FLAGS.ALLOW_EMPTY,
+    "-m",
+    VALIDATION_LINT_POLICY_DATA.commitMessages.outerSentinel,
+  ]);
+  return {
+    GIT_DIR: join(outerRoot, ".git"),
+    GIT_WORK_TREE: outerRoot,
+  };
+}
+
+async function setupHookPolicyProduct(
   productDir: string,
+  debtCase: LintPolicyDebtCase,
+  pollutedGitEnvironment: GitTestEnvironmentOverrides,
+): Promise<void> {
+  await mkdir(productDir, { recursive: true });
+  await initializePolicyRepository(
+    productDir,
+    VALIDATION_LINT_POLICY_DATA.baseRefs.LOCAL_MAIN,
+    pollutedGitEnvironment,
+  );
+  await mkdir(join(productDir, debtCase.baseDebtPath), { recursive: true });
+  await writePolicyManifest(productDir, { testLintDebtNodes: [debtCase.baseDebtPath] });
+  await commitAll(productDir, VALIDATION_LINT_POLICY_DATA.commitMessages.base, pollutedGitEnvironment);
+  await runGit(
+    productDir,
+    [GIT_TEST_SUBCOMMANDS.CHECKOUT, "-b", VALIDATION_LINT_POLICY_DATA.testBranch],
+    pollutedGitEnvironment,
+  );
+  await writeValidationProductDeclaration(productDir, debtCase.line);
+}
+
+async function setupConfigLoadProduct(productDir: string, debtCase: LintPolicyDebtCase): Promise<void> {
+  await mkdir(productDir, { recursive: true });
+  await initializePolicyRepository(productDir, VALIDATION_LINT_POLICY_DATA.baseRefs.LOCAL_MAIN);
+  await mkdir(join(productDir, debtCase.baseDebtPath), { recursive: true });
+  await writePolicyManifest(productDir, { testLintDebtNodes: [debtCase.baseDebtPath] });
+  await commitAll(productDir, VALIDATION_LINT_POLICY_DATA.commitMessages.base);
+  await runGit(productDir, [GIT_TEST_SUBCOMMANDS.CHECKOUT, "-b", VALIDATION_LINT_POLICY_DATA.testBranch]);
+  await mkdir(join(productDir, debtCase.addedDebtPath), { recursive: true });
+  await writePolicyManifest(productDir, {
+    testLintDebtNodes: [debtCase.baseDebtPath, debtCase.addedDebtPath],
+  });
+  await commitAll(productDir, VALIDATION_LINT_POLICY_DATA.commitMessages.addedDebt);
+  await writeValidationProductDeclaration(productDir, debtCase.line);
+  await writeFile(
+    join(productDir, VALIDATION_PIPELINE_DATA.fullTsconfigFile),
+    JSON.stringify({ include: [VALIDATION_PIPELINE_DATA.productionScopeFilePattern] }),
+  );
+}
+
+/** Builds one shared temporary workspace holding every lint CLI fixture and policy repository once for an L2 file. */
+export async function createSharedLintBoundaryWorkspace(
+  fixtures: readonly FixtureName[],
+  debtCases: readonly LintPolicyDebtCase[],
+): Promise<SharedLintBoundaryWorkspace> {
+  const root = await createTempDir(LINT_BOUNDARY_TEMP_PREFIX);
+  try {
+    const fixturesRoot = join(root, "fixtures");
+    const outerRepoRoot = join(root, "outer-repo");
+    const pollutedGitEnvironment = await setupOuterRepository(outerRepoRoot);
+
+    const fixturePaths = new Map<FixtureName, string>();
+    const hookProductDirs = new Map<SpecTreeMethodologyLine, string>();
+    const configLoadProductDirs = new Map<SpecTreeMethodologyLine, string>();
+
+    await Promise.all([
+      ...fixtures.map(async (fixture) => {
+        const path = await setupValidationFixture(fixture, fixturesRoot);
+        fixturePaths.set(fixture, path);
+      }),
+      ...debtCases.map(async (debtCase) => {
+        const hookDir = join(root, "hook-policy", debtCase.line);
+        await setupHookPolicyProduct(hookDir, debtCase, pollutedGitEnvironment);
+        hookProductDirs.set(debtCase.line, hookDir);
+      }),
+      ...debtCases.map(async (debtCase) => {
+        const configLoadDir = join(root, "config-load", debtCase.line);
+        await setupConfigLoadProduct(configLoadDir, debtCase);
+        configLoadProductDirs.set(debtCase.line, configLoadDir);
+      }),
+    ]);
+
+    return {
+      fixturePaths,
+      outerRepoRoot,
+      pollutedGitEnvironment,
+      hookProductDirs,
+      configLoadProductDirs,
+      dispose: () => removeTempDir(root),
+    };
+  } catch (error) {
+    await removeTempDir(root);
+    throw error;
+  }
+}
+
+/** Runs `spx validation lint` as a subprocess inside a pre-built fixture directory in the shared workspace. */
+export function observeLintSubprocessInWorkspace(
+  workspace: SharedLintBoundaryWorkspace,
+  fixture: FixtureName,
+): Promise<ValidationCliResult> {
+  const productDir = workspace.fixturePaths.get(fixture);
+  if (productDir === undefined) throw new Error(`Missing lint fixture directory for ${fixture}`);
+  return runValidationSubprocess([validationCliDefinition.subcommands.lint.commandName], {
+    cwd: productDir,
+    timeout: LINT_SUBPROCESS_TIMEOUT,
+  });
+}
+
+/** Observes the stdout of importing the repository `eslint.config.ts` from a pre-built product directory. */
+export function observeEslintConfigLoadInWorkspace(
+  workspace: SharedLintBoundaryWorkspace,
   line: SpecTreeMethodologyLine,
-  envOverrides: GitTestEnvironmentOverrides,
-): Promise<SerializedLintPolicyResult> {
+): Promise<string> {
+  const productDir = workspace.configLoadProductDirs.get(line);
+  if (productDir === undefined) throw new Error(`Missing config-load fixture directory for ${line}`);
+  const configUrl = pathToFileURL(join(process.cwd(), DEFAULT_ESLINT_CONFIG_FILE)).href;
+  const script = `
+    process.chdir(${JSON.stringify(productDir)});
+    await import(${JSON.stringify(configUrl)});
+    console.log(${JSON.stringify(VALIDATION_LINT_POLICY_DATA.configLoadSuccessMarker)});
+  `;
+  return runTsxEval(process.cwd(), script);
+}
+
+/** Observes the policy run under Git hook variables pointing at the shared outer repository and reads that outer repo afterwards. */
+export async function observePolicyUnderHookGitVariablesInWorkspace(
+  workspace: SharedLintBoundaryWorkspace,
+  line: SpecTreeMethodologyLine,
+): Promise<HookGitVariablesObservation> {
+  const productDir = workspace.hookProductDirs.get(line);
+  if (productDir === undefined) throw new Error(`Missing hook-policy fixture directory for ${line}`);
   const moduleUrl = pathToFileURL(join(process.cwd(), "src/validation/lint-policy.ts")).href;
   const environmentKey = VALIDATION_LINT_POLICY_DATA.productDirEnvironmentKey;
   const script = `
@@ -117,97 +260,16 @@ async function validateLintPolicyInChildProcess(
     }
     console.log(JSON.stringify(await validateLintPolicy(productDir)));
   `;
-  await writeValidationProductDeclaration(productDir, line);
   const stdout = await runTsxEval(process.cwd(), script, {
-    ...envOverrides,
+    ...workspace.pollutedGitEnvironment,
     [environmentKey]: productDir,
   });
-  return parseSerializedLintPolicyResult(stdout);
-}
+  const policy = parseSerializedLintPolicyResult(stdout);
 
-/** Observes the stdout of importing the repository `eslint.config.ts` from a product whose branch adds manifest debt. */
-export function observeEslintConfigLoad(debtCase: LintPolicyDebtCase): Promise<string> {
-  return withTempDir(LINT_POLICY_TEMP_PREFIX, async (productDir) => {
-    await initializePolicyRepository(productDir, VALIDATION_LINT_POLICY_DATA.baseRefs.LOCAL_MAIN);
-    await mkdir(join(productDir, debtCase.baseDebtPath), { recursive: true });
-    await writePolicyManifest(productDir, { testLintDebtNodes: [debtCase.baseDebtPath] });
-    await commitAll(productDir, VALIDATION_LINT_POLICY_DATA.commitMessages.base);
-    await runGit(productDir, [GIT_TEST_SUBCOMMANDS.CHECKOUT, "-b", VALIDATION_LINT_POLICY_DATA.testBranch]);
-    await mkdir(join(productDir, debtCase.addedDebtPath), { recursive: true });
-    await writePolicyManifest(productDir, {
-      testLintDebtNodes: [debtCase.baseDebtPath, debtCase.addedDebtPath],
-    });
-    await commitAll(productDir, VALIDATION_LINT_POLICY_DATA.commitMessages.addedDebt);
-    await writeValidationProductDeclaration(productDir, debtCase.line);
-    await writeFile(
-      join(productDir, VALIDATION_PIPELINE_DATA.fullTsconfigFile),
-      JSON.stringify({ include: [VALIDATION_PIPELINE_DATA.productionScopeFilePattern] }),
-    );
-    const configUrl = pathToFileURL(join(process.cwd(), DEFAULT_ESLINT_CONFIG_FILE)).href;
-    const script = `
-      process.chdir(${JSON.stringify(productDir)});
-      await import(${JSON.stringify(configUrl)});
-      console.log(${JSON.stringify(VALIDATION_LINT_POLICY_DATA.configLoadSuccessMarker)});
-    `;
-
-    return runTsxEval(process.cwd(), script);
-  });
-}
-
-/** Observes the policy run under Git hook variables that point at an outer repository, and that repository's state afterwards. */
-export function observePolicyUnderHookGitVariables(debtCase: LintPolicyDebtCase): Promise<HookGitVariablesObservation> {
-  return withTempDir(LINT_POLICY_TEMP_PREFIX, async (outerRoot) => {
-    await runGit(outerRoot, [
-      GIT_TEST_SUBCOMMANDS.INIT,
-      "--initial-branch",
-      VALIDATION_LINT_POLICY_DATA.outerRepoBranch,
-    ]);
-    await runGit(outerRoot, [
-      GIT_TEST_SUBCOMMANDS.CONFIG,
-      "user.email",
-      VALIDATION_LINT_POLICY_DATA.outerRepoUserEmail,
-    ]);
-    await runGit(outerRoot, [
-      GIT_TEST_SUBCOMMANDS.CONFIG,
-      "user.name",
-      VALIDATION_LINT_POLICY_DATA.outerRepoUserName,
-    ]);
-    await runGit(outerRoot, [
-      GIT_TEST_SUBCOMMANDS.COMMIT,
-      GIT_TEST_FLAGS.ALLOW_EMPTY,
-      "-m",
-      VALIDATION_LINT_POLICY_DATA.commitMessages.outerSentinel,
-    ]);
-    const pollutedGitEnvironment = {
-      GIT_DIR: join(outerRoot, ".git"),
-      GIT_WORK_TREE: outerRoot,
-    };
-
-    let policy: SerializedLintPolicyResult | undefined;
-    await withTempDir(LINT_POLICY_TEMP_PREFIX, async (productDir) => {
-      await initializePolicyRepository(
-        productDir,
-        VALIDATION_LINT_POLICY_DATA.baseRefs.LOCAL_MAIN,
-        pollutedGitEnvironment,
-      );
-      await mkdir(join(productDir, debtCase.baseDebtPath), { recursive: true });
-      await writePolicyManifest(productDir, { testLintDebtNodes: [debtCase.baseDebtPath] });
-      await commitAll(productDir, VALIDATION_LINT_POLICY_DATA.commitMessages.base, pollutedGitEnvironment);
-      await runGit(
-        productDir,
-        [GIT_TEST_SUBCOMMANDS.CHECKOUT, "-b", VALIDATION_LINT_POLICY_DATA.testBranch],
-        pollutedGitEnvironment,
-      );
-
-      policy = await validateLintPolicyInChildProcess(productDir, debtCase.line, pollutedGitEnvironment);
-    });
-    if (policy === undefined) throw new Error("Lint policy child process did not run");
-
-    return {
-      policy,
-      outerBranch: await readGit(outerRoot, [GIT_TEST_SUBCOMMANDS.BRANCH, GIT_TEST_FLAGS.SHOW_CURRENT]),
-      outerUserEmail: await readGit(outerRoot, [GIT_TEST_SUBCOMMANDS.CONFIG, "--get", "user.email"]),
-      outerUserName: await readGit(outerRoot, [GIT_TEST_SUBCOMMANDS.CONFIG, "--get", "user.name"]),
-    };
-  });
+  return {
+    policy,
+    outerBranch: await readGit(workspace.outerRepoRoot, [GIT_TEST_SUBCOMMANDS.BRANCH, GIT_TEST_FLAGS.SHOW_CURRENT]),
+    outerUserEmail: await readGit(workspace.outerRepoRoot, [GIT_TEST_SUBCOMMANDS.CONFIG, "--get", "user.email"]),
+    outerUserName: await readGit(workspace.outerRepoRoot, [GIT_TEST_SUBCOMMANDS.CONFIG, "--get", "user.name"]),
+  };
 }

@@ -76,11 +76,11 @@ CAN catch broken cross-references and structural defects before they reach the r
 
 ### Test.Scenario: command
 
-- [default-directories](tests/markdown-validation-command.scenario.l2.test.ts):
+- [default-directories](tests/markdown-validation.scenario.l1.test.ts):
   - Given `spx/` and `docs/` directories exist
   - When `spx validation markdown` runs with no arguments
   - Then both directories are validated
-- [directory-operand](tests/markdown-validation-command.scenario.l2.test.ts):
+- [directory-operand](tests/markdown-validation.scenario.l1.test.ts):
   - Given `spx/` is supplied as a positional operand
   - When validation runs
   - Then only the specified directory is validated
@@ -96,15 +96,15 @@ CAN catch broken cross-references and structural defects before they reach the r
   - Given a directory with a broken link
   - When a user runs `spx validation markdown` on it
   - Then the process exits with code 1 and the error output identifies the broken link
-- [missing-file-operand](tests/markdown-validation-command.scenario.l2.test.ts):
+- [missing-file-operand](tests/markdown-validation.scenario.l1.test.ts):
   - Given a file scope contains a missing markdown file path
   - When `spx validation markdown` runs with that path as a positional operand
   - Then the command reports the skipped scope in output and exits 0 when no markdown target remains
-- [unrelated-path-operand](tests/markdown-validation-command.scenario.l2.test.ts):
+- [unrelated-path-operand](tests/markdown-validation.scenario.l1.test.ts):
   - Given a file scope contains a path that is neither an existing directory nor a markdown file
   - When `spx validation markdown` runs with that path as a positional operand
   - Then the command reports the skipped scope in output and exits 0 when no markdown target remains
-- [mixed-operands](tests/markdown-validation-command.scenario.l2.test.ts):
+- [mixed-operands](tests/markdown-validation.scenario.l1.test.ts):
   - Given file scope contains both a valid markdown target and an unrelated file
   - When `spx validation markdown` runs with those paths as positional operands
   - Then validation runs for the markdown target and the skipped unrelated file is reported in output

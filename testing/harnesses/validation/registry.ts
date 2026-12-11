@@ -11,7 +11,11 @@ import {
   validationAllOverrideCliOptions,
   validationOptionPropertyName,
 } from "@/interfaces/cli/validation";
-import { validationCliDefinition } from "@/interfaces/cli/validation-contract";
+import {
+  validationAllBuiltInCliOptions,
+  validationCliDefinition,
+  validationCommonCliOptions,
+} from "@/interfaces/cli/validation-contract";
 import { formattingValidationLanguage } from "@/validation/languages/formatting";
 import { markdownValidationLanguage } from "@/validation/languages/markdown";
 import { VALIDATION_STAGE_PARTICIPATION, type ValidationStage } from "@/validation/languages/types";
@@ -24,7 +28,12 @@ import {
 } from "@/validation/registry";
 import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
-import { expectValidationAllOverrideMetadataRejectsUnsupportedFlags } from "@testing/harnesses/validation/pipeline-in-memory";
+import {
+  COLLIDING_OVERRIDE_METADATA_TEST_FLAG,
+  OVERRIDE_METADATA_TEST_FLAG,
+  UNSUPPORTED_OVERRIDE_METADATA_FLAGS,
+  validationOverrideMetadataTestStage,
+} from "@testing/harnesses/validation/pipeline-in-memory";
 import { collectHarnessTestCases, describe, expect, it } from "@testing/harnesses/vitest-registration";
 
 const IN_MEMORY_REGISTRY_DIR = "/in-memory-validation-registry";
@@ -144,7 +153,35 @@ export const validationRegistryComplianceCases = collectHarnessTestCases(() => {
     });
 
     it("rejects unsupported validation all override metadata shapes", () => {
-      expectValidationAllOverrideMetadataRejectsUnsupportedFlags();
+      for (const flag of UNSUPPORTED_OVERRIDE_METADATA_FLAGS) {
+        expect(() => deriveValidationAllOverrideCliOptions([validationOverrideMetadataTestStage(flag)])).toThrow();
+      }
+      expect(() =>
+        deriveValidationAllOverrideCliOptions([
+          validationOverrideMetadataTestStage(OVERRIDE_METADATA_TEST_FLAG),
+          validationOverrideMetadataTestStage(COLLIDING_OVERRIDE_METADATA_TEST_FLAG),
+        ])
+      ).toThrow();
+      for (
+        const flag of [
+          validationAllBuiltInCliOptions.fix.flag,
+          validationCommonCliOptions.scope.flag,
+          validationCommonCliOptions.quiet.flag,
+          validationCommonCliOptions.json.flag,
+          validationCliDefinition.commanderHelpOperands.longFlag,
+        ]
+      ) {
+        expect(() => deriveValidationAllOverrideCliOptions([validationOverrideMetadataTestStage(flag)])).toThrow();
+      }
+      expect(() =>
+        deriveValidationAllOverrideCliOptions([{
+          ...validationOverrideMetadataTestStage(OVERRIDE_METADATA_TEST_FLAG),
+          participation: {
+            ...validationOverrideMetadataTestStage(OVERRIDE_METADATA_TEST_FLAG).participation,
+            skipReason: "",
+          },
+        }])
+      ).toThrow();
     });
 
     it("derives validation all override options from registered stage metadata", () => {

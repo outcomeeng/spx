@@ -4,11 +4,7 @@ import { SPEC_TREE_METHODOLOGY_LINE } from "@/lib/spec-tree";
 import { validateMarkdown } from "@/validation/steps/markdown";
 import { markdownDirectoryTarget } from "@testing/generators/validation/markdown";
 import { arbitraryIdCandidateScenario } from "@testing/generators/validation/node-spec";
-import {
-  assertProperty,
-  PROPERTY_CLASSIFICATION,
-  propertyTestEnvelopeTimeoutMs,
-} from "@testing/harnesses/property/property";
+import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
 import { withInMemoryMarkdownProject } from "@testing/harnesses/validation/markdown-in-memory";
 
 describe("Node spec id admission", () => {
@@ -32,6 +28,5 @@ describe("Node spec id admission", () => {
         PROPERTY_CLASSIFICATION.SMALL_L1,
       );
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 });
