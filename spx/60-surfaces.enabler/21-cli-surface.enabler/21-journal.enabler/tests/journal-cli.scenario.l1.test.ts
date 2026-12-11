@@ -14,15 +14,22 @@ import {
 } from "@/commands/journal/cli";
 import { JOURNAL_BACKEND } from "@/domains/journal/backend-selection";
 import { JOURNAL_SEQ_BASE, type JournalEvent } from "@/lib/agent-run-journal";
+import type { GitDependencies } from "@/lib/git/root";
+import type { StateStoreFileSystem } from "@/lib/state-store";
 import { arbitraryJournalEventInput, sampleAgentRunJournalValue } from "@testing/generators/agent-run-journal";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
-import { failingGitDependencies, RecordingJournalStreamSink } from "@testing/harnesses/journal/harness";
-import { withGitEnv } from "@testing/harnesses/with-git-env";
+import {
+  failingGitDependencies,
+  RecordingJournalStreamSink,
+  withJournalHarness,
+} from "@testing/harnesses/journal/harness";
 
-function localDeps(path: string): JournalCliDeps {
+function localDeps(path: string, fs: StateStoreFileSystem, git: GitDependencies): JournalCliDeps {
   return {
     cwd: path,
     env: { backendOverride: JOURNAL_BACKEND.LOCAL, continuousIntegration: false, githubPullRequest: false },
+    fs,
+    git,
     processEnv: {},
   };
 }
@@ -32,8 +39,8 @@ describe("journal CLI", () => {
     const type = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.scopeToken());
     const input = sampleAgentRunJournalValue(arbitraryJournalEventInput());
 
-    await withGitEnv(async ({ path }) => {
-      const deps = localDeps(path);
+    await withJournalHarness(async (path, fs, git) => {
+      const deps = localDeps(path, fs, git);
 
       const opened = await journalOpenCommand({ type }, deps);
       expect(opened.exitCode).toBe(JOURNAL_CLI_EXIT_CODE.OK);
@@ -66,8 +73,8 @@ describe("journal CLI", () => {
     const type = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.scopeToken());
     const runToken = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.runToken());
 
-    await withGitEnv(async ({ path }) => {
-      const deps = localDeps(path);
+    await withJournalHarness(async (path, fs, git) => {
+      const deps = localDeps(path, fs, git);
       const sink = new RecordingJournalStreamSink();
       const appended = await journalAppendCommand({ type, runToken }, {}, { localSink: sink }, deps);
 
@@ -81,12 +88,12 @@ describe("journal CLI", () => {
     const type = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.scopeToken());
     const input = sampleAgentRunJournalValue(arbitraryJournalEventInput());
 
-    await withGitEnv(async ({ path }) => {
+    await withJournalHarness(async (path, fs, git) => {
       // A git runner that always fails, standing in for git not being installed:
       // the root resolver falls back to cwd and the verbs must not throw.
       const warnings: string[] = [];
       const noGit: JournalCliDeps = {
-        ...localDeps(path),
+        ...localDeps(path, fs, git),
         git: failingGitDependencies(),
         onWarning: (warning) => {
           if (warning !== undefined) warnings.push(warning);
@@ -132,8 +139,8 @@ describe("journal CLI", () => {
     const type = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.scopeToken());
     const runToken = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.runToken());
 
-    await withGitEnv(async ({ path }) => {
-      const deps = localDeps(path);
+    await withJournalHarness(async (path, fs, git) => {
+      const deps = localDeps(path, fs, git);
       const read = await journalReadCommand({ type, runToken }, "nope", deps);
 
       expect(read.exitCode).toBe(JOURNAL_CLI_EXIT_CODE.ERROR);

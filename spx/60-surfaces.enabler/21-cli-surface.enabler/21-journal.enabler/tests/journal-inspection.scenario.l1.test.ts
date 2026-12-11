@@ -27,7 +27,8 @@ import {
   type JournalRunStateStatus,
 } from "@/domains/journal/run-state";
 import { JOURNAL_SEQ_BASE, type JournalEvent } from "@/lib/agent-run-journal";
-import { compareAsciiStrings, createStateStoreRunToken } from "@/lib/state-store";
+import type { GitDependencies } from "@/lib/git/root";
+import { compareAsciiStrings, createStateStoreRunToken, type StateStoreFileSystem } from "@/lib/state-store";
 import { arbitraryJournalEventInput, sampleAgentRunJournalValue } from "@testing/generators/agent-run-journal";
 import { JOURNAL_RUN_STATE_TEST_GENERATOR } from "@testing/generators/journal/run-state";
 import { arbitraryJournalRunLimit } from "@testing/generators/journal/type";
@@ -35,17 +36,24 @@ import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/
 import { RecordingJournalStreamSink, withJournalHarness } from "@testing/harnesses/journal/harness";
 import { createInMemoryStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
 
-function localDeps(productDir: string): JournalCliDeps {
+function localDeps(productDir: string, fs: StateStoreFileSystem, git: GitDependencies): JournalCliDeps {
   return {
     cwd: productDir,
     env: { backendOverride: JOURNAL_BACKEND.LOCAL, continuousIntegration: false, githubPullRequest: false },
+    fs,
+    git,
     processEnv: {},
   };
 }
 
-function localDepsForBranch(productDir: string, branch: string): JournalCliDeps {
+function localDepsForBranch(
+  productDir: string,
+  branch: string,
+  fs: StateStoreFileSystem,
+  git: GitDependencies,
+): JournalCliDeps {
   return {
-    ...localDeps(productDir),
+    ...localDeps(productDir, fs, git),
     branch,
   };
 }
@@ -156,25 +164,30 @@ describe("journal inspection", () => {
     const runCreation = sampleOrderedRunCreationInputs();
     const input = sampleAgentRunJournalValue(arbitraryJournalEventInput());
 
-    await withJournalHarness(async (productDir) => {
+    await withJournalHarness(async (productDir, fs, git) => {
       const [olderRunDate, newerRunDate, otherRunDate, terminalRunDate] = runCreation.dates;
       const first = await openJournalRun({ productDir, branchSlug, type }, {
+        fs,
         now: () => olderRunDate,
         randomBytes: deterministicRunIdBytes(runCreation.idBytes),
       });
       const second = await openJournalRun({ productDir, branchSlug, type }, {
+        fs,
         now: () => newerRunDate,
         randomBytes: deterministicRunIdBytes(runCreation.idBytes),
       });
       const otherBranch = await openJournalRun({ productDir, branchSlug: otherBranchSlug, type }, {
+        fs,
         now: () => otherRunDate,
         randomBytes: deterministicRunIdBytes(runCreation.idBytes),
       });
       const otherTypeRun = await openJournalRun({ productDir, branchSlug, type: otherType }, {
+        fs,
         now: () => otherRunDate,
         randomBytes: deterministicRunIdBytes(runCreation.idBytes),
       });
       const terminalRun = await openJournalRun({ productDir, branchSlug, type }, {
+        fs,
         now: () => terminalRunDate,
         randomBytes: deterministicRunIdBytes(runCreation.idBytes),
       });
@@ -182,7 +195,7 @@ describe("journal inspection", () => {
       if (!first.ok || !second.ok || !otherBranch.ok || !otherTypeRun.ok || !terminalRun.ok) return;
 
       for (const opened of [first, second, otherBranch, otherTypeRun, terminalRun]) {
-        await appendJournalEvent(opened.value.ref, input, new RecordingJournalStreamSink());
+        await appendJournalEvent(opened.value.ref, input, new RecordingJournalStreamSink(), { fs });
       }
       await appendJournalEvent(
         terminalRun.value.ref,
@@ -192,11 +205,12 @@ describe("journal inspection", () => {
           input,
         ),
         new RecordingJournalStreamSink(),
+        { fs },
       );
-      await sealJournalRun(first.value.ref);
-      await sealJournalRun(second.value.ref);
-      await sealJournalRun(otherBranch.value.ref);
-      await sealJournalRun(terminalRun.value.ref);
+      await sealJournalRun(first.value.ref, { fs });
+      await sealJournalRun(second.value.ref, { fs });
+      await sealJournalRun(otherBranch.value.ref, { fs });
+      await sealJournalRun(terminalRun.value.ref, { fs });
       const expectedRunTokens = [second.value.ref.runToken, first.value.ref.runToken];
       const listLimit = sampleStateStoreTestValue(arbitraryJournalRunLimit(expectedRunTokens.length));
       const expectedCrossBranchRuns = [
@@ -214,7 +228,7 @@ describe("journal inspection", () => {
           terminalState: JOURNAL_RUN_TERMINAL_FILTER.MISSING_STATE,
           limit: String(listLimit),
         },
-        localDeps(productDir),
+        localDeps(productDir, fs, git),
       );
 
       expect(listed.exitCode).toBe(JOURNAL_CLI_EXIT_CODE.OK);
@@ -232,7 +246,7 @@ describe("journal inspection", () => {
           terminalState: JOURNAL_RUN_TERMINAL_FILTER.MISSING_STATE,
           limit: String(crossBranchLimit),
         },
-        localDeps(productDir),
+        localDeps(productDir, fs, git),
       );
       expect(crossBranchList.exitCode).toBe(JOURNAL_CLI_EXIT_CODE.OK);
       const crossBranchRuns = JSON.parse(crossBranchList.output) as Array<
@@ -255,9 +269,10 @@ describe("journal inspection", () => {
       () => input,
     );
 
-    await withJournalHarness(async (productDir) => {
+    await withJournalHarness(async (productDir, fs, git) => {
       for (const index of Array.from({ length: runCount }, (_, runIndex) => runIndex)) {
         const opened = await openJournalRun({ productDir, branchSlug, type }, {
+          fs,
           now: () => new Date(baseDate.getTime() + index),
           randomBytes: deterministicRunIdBytes(idBytes),
         });
@@ -265,13 +280,13 @@ describe("journal inspection", () => {
         if (!opened.ok) return;
         const eventInputs = index === runCount - 1 ? defaultLimitStressEventInputs : [input];
         for (const eventInput of eventInputs) {
-          await appendJournalEvent(opened.value.ref, eventInput, new RecordingJournalStreamSink());
+          await appendJournalEvent(opened.value.ref, eventInput, new RecordingJournalStreamSink(), { fs });
         }
-        await sealJournalRun(opened.value.ref);
+        await sealJournalRun(opened.value.ref, { fs });
       }
 
-      const listed = await journalListCommand({ branchSlug, type }, localDeps(productDir));
-      const readSet = await journalReadSetCommand({ branchSlug, type }, localDeps(productDir));
+      const listed = await journalListCommand({ branchSlug, type }, localDeps(productDir, fs, git));
+      const readSet = await journalReadSetCommand({ branchSlug, type }, localDeps(productDir, fs, git));
 
       expect(listed.exitCode).toBe(JOURNAL_CLI_EXIT_CODE.OK);
       expect(readSet.exitCode).toBe(JOURNAL_CLI_EXIT_CODE.OK);
@@ -291,15 +306,15 @@ describe("journal inspection", () => {
     const { branchSlug, otherBranchSlug, type } = sampleDistinctJournalScopes();
     const input = sampleAgentRunJournalValue(arbitraryJournalEventInput());
 
-    await withJournalHarness(async (productDir) => {
-      const opened = await openJournalRun({ productDir, branchSlug, type });
+    await withJournalHarness(async (productDir, fs, git) => {
+      const opened = await openJournalRun({ productDir, branchSlug, type }, { fs });
       expect(opened.ok).toBe(true);
       if (!opened.ok) return;
-      await appendJournalEvent(opened.value.ref, input, new RecordingJournalStreamSink());
+      await appendJournalEvent(opened.value.ref, input, new RecordingJournalStreamSink(), { fs });
 
       const listed = await journalListCommand(
         { branchSlug, type },
-        localDepsForBranch(productDir, otherBranchSlug),
+        localDepsForBranch(productDir, otherBranchSlug, fs, git),
       );
       expect(listed.exitCode).toBe(JOURNAL_CLI_EXIT_CODE.OK);
       const runs = JSON.parse(listed.output) as Array<
@@ -314,11 +329,11 @@ describe("journal inspection", () => {
       const read = await journalReadCommand(
         { branchSlug: selected.branchSlug, type: selected.type, runToken: selected.runToken },
         String(JOURNAL_SEQ_BASE),
-        localDepsForBranch(productDir, otherBranchSlug),
+        localDepsForBranch(productDir, otherBranchSlug, fs, git),
       );
       const rendered = await journalRenderCommand(
         { branchSlug: selected.branchSlug, type: selected.type, runToken: selected.runToken },
-        localDepsForBranch(productDir, otherBranchSlug),
+        localDepsForBranch(productDir, otherBranchSlug, fs, git),
       );
 
       expect(read.exitCode).toBe(JOURNAL_CLI_EXIT_CODE.OK);
@@ -332,20 +347,20 @@ describe("journal inspection", () => {
     const { branchSlug, otherBranchSlug, type } = sampleDistinctJournalScopes();
     const input = sampleAgentRunJournalValue(arbitraryJournalEventInput());
 
-    await withJournalHarness(async (productDir) => {
-      const opened = await openJournalRun({ productDir, branchSlug, type });
+    await withJournalHarness(async (productDir, fs, git) => {
+      const opened = await openJournalRun({ productDir, branchSlug, type }, { fs });
       expect(opened.ok).toBe(true);
       if (!opened.ok) return;
-      await appendJournalEvent(opened.value.ref, input, new RecordingJournalStreamSink());
+      await appendJournalEvent(opened.value.ref, input, new RecordingJournalStreamSink(), { fs });
 
       const read = await journalReadCommand(
         { type, runToken: opened.value.ref.runToken },
         String(JOURNAL_SEQ_BASE),
-        localDepsForBranch(productDir, otherBranchSlug),
+        localDepsForBranch(productDir, otherBranchSlug, fs, git),
       );
       const rendered = await journalRenderCommand(
         { type, runToken: opened.value.ref.runToken },
-        localDepsForBranch(productDir, otherBranchSlug),
+        localDepsForBranch(productDir, otherBranchSlug, fs, git),
       );
 
       expect(read.exitCode).toBe(JOURNAL_CLI_EXIT_CODE.OK);
@@ -361,21 +376,25 @@ describe("journal inspection", () => {
     const runCreation = sampleOrderedRunCreationInputs();
     const input = sampleAgentRunJournalValue(arbitraryJournalEventInput());
 
-    await withJournalHarness(async (productDir) => {
+    await withJournalHarness(async (productDir, fs, git) => {
       const [firstRunDate, secondRunDate, thirdRunDate, unsealedRunDate] = runCreation.dates;
       const first = await openJournalRun({ productDir, branchSlug, type }, {
+        fs,
         now: () => firstRunDate,
         randomBytes: deterministicRunIdBytes(runCreation.idBytes),
       });
       const second = await openJournalRun({ productDir, branchSlug, type }, {
+        fs,
         now: () => secondRunDate,
         randomBytes: deterministicRunIdBytes(runCreation.idBytes),
       });
       const third = await openJournalRun({ productDir, branchSlug, type }, {
+        fs,
         now: () => thirdRunDate,
         randomBytes: deterministicRunIdBytes(runCreation.idBytes),
       });
       const unsealed = await openJournalRun({ productDir, branchSlug, type }, {
+        fs,
         now: () => unsealedRunDate,
         randomBytes: deterministicRunIdBytes(runCreation.idBytes),
       });
@@ -383,7 +402,7 @@ describe("journal inspection", () => {
       if (!first.ok || !second.ok || !third.ok || !unsealed.ok) return;
 
       for (const opened of [first, second, third, unsealed]) {
-        await appendJournalEvent(opened.value.ref, input, new RecordingJournalStreamSink());
+        await appendJournalEvent(opened.value.ref, input, new RecordingJournalStreamSink(), { fs });
       }
       await appendJournalEvent(
         first.value.ref,
@@ -393,10 +412,11 @@ describe("journal inspection", () => {
           input,
         ),
         new RecordingJournalStreamSink(),
+        { fs },
       );
-      await sealJournalRun(first.value.ref);
-      await sealJournalRun(second.value.ref);
-      await sealJournalRun(third.value.ref);
+      await sealJournalRun(first.value.ref, { fs });
+      await sealJournalRun(second.value.ref, { fs });
+      await sealJournalRun(third.value.ref, { fs });
       const expectedRunTokens = [first.value.ref.runToken, second.value.ref.runToken, third.value.ref.runToken];
       const expectedLimitedRunTokens = [second.value.ref.runToken, third.value.ref.runToken];
       const expectedLimitedEventSeqs = [JOURNAL_SEQ_BASE];
@@ -407,15 +427,17 @@ describe("journal inspection", () => {
       );
       const readSetEventLimit = sampleStateStoreTestValue(arbitraryJournalRunLimit(expectedLimitedEventSeqs.length));
 
-      const readSet = await journalReadSetCommand({ branchSlug, type }, localDeps(productDir));
+      const readSet = await journalReadSetCommand({ branchSlug, type }, localDeps(productDir, fs, git));
       const limitedReadSet = await journalReadSetCommand(
         { branchSlug, type, eventLimit: String(readSetEventLimit), limit: String(readSetLimit) },
-        localDeps(productDir),
+        localDeps(productDir, fs, git),
       );
       const readSetWithMalformedBackendOverride = await journalReadSetCommand(
         { branchSlug, type },
         {
           cwd: productDir,
+          fs,
+          git,
           processEnv: { [JOURNAL_CLI_ENV.BACKEND]: sampleUnregisteredBackendOverride() },
         },
       );
@@ -500,7 +522,7 @@ describe("journal inspection", () => {
     const creation = sampleSameMillisecondRunCreationInputs();
     const input = sampleAgentRunJournalValue(arbitraryJournalEventInput());
 
-    await withJournalHarness(async (productDir) => {
+    await withJournalHarness(async (productDir, _fs, git) => {
       const fs = createInMemoryStateStoreFileSystem();
       const first = await openJournalRun({ productDir, branchSlug, type }, {
         fs,
@@ -522,7 +544,7 @@ describe("journal inspection", () => {
       const expectedListedRunTokens = [second.value.ref.runToken, first.value.ref.runToken];
       const listLimit = sampleStateStoreTestValue(arbitraryJournalRunLimit(expectedListedRunTokens.length));
 
-      const deps = { ...localDeps(productDir), fs };
+      const deps = localDeps(productDir, fs, git);
       const listed = await journalListCommand(
         {
           branchSlug,

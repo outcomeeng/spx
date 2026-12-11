@@ -23,6 +23,7 @@ import { overallExitCode } from "@/domains/diagnose/fold";
 import { CHECK_NAME, type CheckName, type DiagnoseManifest, parseManifest } from "@/domains/diagnose/manifest";
 import { type DiagnoseFormat, renderReport } from "@/domains/diagnose/report";
 import { resolveDiagnoseCheckSet, resolveDiagnoseFacts } from "@/domains/diagnose/resolve";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import type { TerminalText } from "@/lib/terminal-text/terminal-text";
 
 /** The injected boundary the handler reads the manifest file through. */
@@ -43,13 +44,16 @@ export interface DiagnoseCommandOptions {
   readonly registry: CheckRegistry;
   /** Injected manifest filesystem. */
   readonly fs: ManifestFileSystem;
+  /** Optional injected file tree for resolving `spx.config` and methodology config in memory. */
+  readonly configFiles?: FileTree;
 }
 
 /** Resolves the `spx.config` diagnose section from the product directory. */
-async function resolveDiagnoseConfig(productDir: string): Promise<
-  Result<DiagnoseConfig>
-> {
-  const loaded = await resolveConfig(productDir, [diagnoseConfigDescriptor]);
+async function resolveDiagnoseConfig(
+  productDir: string,
+  configFiles?: FileTree,
+): Promise<Result<DiagnoseConfig>> {
+  const loaded = await resolveConfig(productDir, [diagnoseConfigDescriptor], configFiles);
   if (!loaded.ok) return loaded;
   return { ok: true, value: loaded.value[diagnoseConfigDescriptor.section] as DiagnoseConfig };
 }
@@ -95,7 +99,7 @@ export async function diagnoseCommand(options: DiagnoseCommandOptions): Promise<
   // diagnose.checks resolves before methodology config is read so unrelated
   // methodology config defects do not derail checks that do not consume it.
   const config: Result<DiagnoseConfig | undefined> = manifest === undefined
-    ? await resolveDiagnoseConfig(options.productDir)
+    ? await resolveDiagnoseConfig(options.productDir, options.configFiles)
     : { ok: true, value: undefined };
   if (!config.ok) return config;
   const resolvedChecks = resolveDiagnoseCheckSet(config.value ?? {}, availableChecks);
@@ -104,7 +108,7 @@ export async function diagnoseCommand(options: DiagnoseCommandOptions): Promise<
   let methodology: MethodologyConfig | undefined;
   let methodologyError: string | undefined;
   if (shouldResolveMethodologyConfig(manifest?.value, resolvedChecks.value)) {
-    const methodologyConfig = await resolveMethodologyConfig(options.productDir);
+    const methodologyConfig = await resolveMethodologyConfig(options.productDir, options.configFiles);
     if (methodologyConfig.ok) {
       methodology = methodologyConfig.value;
     } else {

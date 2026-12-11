@@ -4,7 +4,7 @@ import { DRAFT_COMMAND } from "@/commands/draft/contract";
 import { generateUuidV7 } from "@/lib/change-drafts/contract";
 import { arbitraryListSelectionStore } from "@testing/generators/change-drafts";
 import { sampleGeneratedValue } from "@testing/generators/sample";
-import { withChangeDraftEnv } from "@testing/harnesses/change-drafts-cli";
+import { withInMemoryChangeDraftCliEnv } from "@testing/harnesses/change-drafts-cli-in-memory";
 import { PROPERTY_L1_TEST_ENVELOPE_TIMEOUT_MS } from "@testing/harnesses/property/property";
 
 interface Placed {
@@ -35,7 +35,7 @@ describe("list-selection-bound: spx draft list maps its selection options to the
   ];
 
   it.each(rows)("$case", async (row) => {
-    await withChangeDraftEnv(async (env) => {
+    await withInMemoryChangeDraftCliEnv(async (env) => {
       const placed: Placed[] = [];
       let millisecond = store.firstMillisecond;
       for (let index = 0; index < store.perKind; index += 1) {

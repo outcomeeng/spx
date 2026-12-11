@@ -9,7 +9,7 @@ import {
   PROPERTY_CLASSIFICATION,
   propertyTestEnvelopeTimeoutMs,
 } from "@testing/harnesses/property/property";
-import { withMarkdownTempProject } from "@testing/harnesses/validation/markdown";
+import { withInMemoryMarkdownProject } from "@testing/harnesses/validation/markdown-in-memory";
 
 describe("Node spec id admission", () => {
   it(
@@ -18,10 +18,13 @@ describe("Node spec id admission", () => {
       await assertProperty(
         arbitraryIdCandidateScenario(),
         async ({ spec, candidate }) => {
-          await withMarkdownTempProject(async ({ productDir, spxDir, write }) => {
+          await withInMemoryMarkdownProject(async ({ productDir, spxDir, write, validationDeps }) => {
             await write(spec.path, spec.content);
 
-            const result = await validateMarkdown({ targets: [markdownDirectoryTarget(spxDir)], productDir });
+            const result = await validateMarkdown(
+              { targets: [markdownDirectoryTarget(spxDir)], productDir },
+              validationDeps,
+            );
 
             expect(result.success).toBe(candidate.admitted);
           }, SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO);

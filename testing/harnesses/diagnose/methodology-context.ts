@@ -1,8 +1,8 @@
-import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
 import { diagnoseCommand } from "@/commands/diagnose";
 import { createMethodologyContextProbe } from "@/commands/diagnose/probes";
+import { CONFIG_FILE_DEFINITIONS, CONFIG_FILE_FORMAT } from "@/config/index";
 import {
   DEFAULT_METHODOLOGY_SOURCE,
   METHODOLOGY_CONFIG_FIELDS,
@@ -20,15 +20,37 @@ import { type CheckRegistry, runDiagnose } from "@/domains/diagnose/engine";
 import { CHECK_NAME } from "@/domains/diagnose/manifest";
 import { DIAGNOSE_FORMAT } from "@/domains/diagnose/report";
 import type { DiagnoseReport } from "@/domains/diagnose/types";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import { HARNESS_ENVIRONMENT_SECTION } from "@/lib/harness-environment-section";
-import { METHODOLOGY_CODING_AGENTS, methodologyLine, PROVIDER_MATCH } from "@/lib/methodology";
+import {
+  METHODOLOGY_CODING_AGENTS,
+  methodologyLine,
+  type MethodologyTreeFileSystem,
+  PROVIDER_MATCH,
+} from "@/lib/methodology";
 import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generators/config/descriptors";
 import { arbitraryMethodologyVersion } from "@testing/generators/methodology/tree";
 import { sampleGeneratedValue } from "@testing/generators/sample";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
+import { createInMemoryFileTree } from "@testing/harnesses/test-environment/in-memory-file-tree";
 
-const PLUGIN_CACHE_SEGMENTS = ["plugins", "cache"] as const;
+const IN_MEMORY_PRODUCT_DIR = "/in-memory-methodology-diagnose";
+const IN_MEMORY_CODEX_HOME = "/in-memory-agent-homes/codex";
+const IN_MEMORY_CLAUDE_HOME = "/in-memory-agent-homes/claude";
+
+function createInMemoryProductConfig(config: Record<string, unknown>): {
+  readonly productDir: string;
+  readonly configFiles: FileTree;
+} {
+  const configFiles = createInMemoryFileTree();
+  configFiles.writeDirectory(IN_MEMORY_PRODUCT_DIR);
+  if (Object.keys(config).length > 0) {
+    configFiles.writeText(
+      join(IN_MEMORY_PRODUCT_DIR, CONFIG_FILE_DEFINITIONS[CONFIG_FILE_FORMAT.JSON].filename),
+      JSON.stringify(config),
+    );
+  }
+  return { productDir: IN_MEMORY_PRODUCT_DIR, configFiles };
+}
 
 /** A methodology declaration with an exact generated version and no migration window. */
 export function generatedMethodology(): MethodologyConfig {
@@ -120,17 +142,17 @@ export function unresolvedMethodology(errored: boolean): MethodologyContextObser
 }
 
 /**
- * Probes the declared methodology over a tree root from a temp product whose
- * harness-environment config enables exactly the supplied agents; the probe
- * resolves the enabled set from that config itself, with no resolver injected.
+ * Probes the declared methodology over an in-memory tree root from an in-memory product whose
+ * harness-environment config enables exactly the supplied agents; the probe resolves the enabled
+ * set from that config itself, with no resolver injected.
  */
 export async function probeShippedTreeForProduct(
   methodology: MethodologyConfig,
   treeRoot: string,
   enabledAgents: readonly Agent[],
+  fs: MethodologyTreeFileSystem,
 ): Promise<MethodologyContextObservation> {
-  let observation: MethodologyContextObservation | undefined;
-  await withTestEnv({
+  const { productDir, configFiles } = createInMemoryProductConfig({
     [HARNESS_ENVIRONMENT_SECTION]: {
       [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENTS]: Object.fromEntries(
         Object.values(AGENT).map((agent) => [agent, {
@@ -138,54 +160,44 @@ export async function probeShippedTreeForProduct(
         }]),
       ),
     },
-  }, async ({ productDir }) => {
-    observation = await createMethodologyContextProbe({ treeRoot, productDir }).probe(methodology);
   });
-  if (observation === undefined) throw new Error("methodology probe produced no observation");
-  return observation;
+  return createMethodologyContextProbe({ treeRoot, productDir, fs, configFiles }).probe(methodology);
 }
 
 /** Probes the declared methodology over a tree root with the supplied enabled coding agents; no product config is read. */
 export function probeShippedTree(
   methodology: MethodologyConfig,
   treeRoot: string | undefined,
+  fs?: MethodologyTreeFileSystem,
   enabledCodingAgents: readonly string[] = METHODOLOGY_CODING_AGENTS,
 ): Promise<MethodologyContextObservation> {
   return createMethodologyContextProbe({
     treeRoot,
     productDir: treeRoot ?? "",
+    ...(fs === undefined ? {} : { fs }),
     resolveEnabledCodingAgents: () => Promise.resolve(enabledCodingAgents),
   }).probe(methodology);
 }
 
 /**
- * Writes a plugin cache carrying the declared version under each supplied coding-agent home and exports
- * those homes for the callback, so a probe that reads any home would observe a line the tree root lacks.
+ * Exports coding-agent home environment variables for the callback so any probe that read
+ * coding-agent homes instead of the injected tree root would observe a non-empty home path.
  */
 export async function withAgentHomesCarryingVersion(
-  methodology: MethodologyConfig,
+  _methodology: MethodologyConfig,
   callback: () => Promise<void>,
 ): Promise<void> {
-  await withTempDir("spx-methodology-codex-home-", async (codexHome) => {
-    await withTempDir("spx-methodology-claude-home-", async (claudeHome) => {
-      for (const home of [codexHome, claudeHome]) {
-        await mkdir(join(home, ...PLUGIN_CACHE_SEGMENTS, ...methodology.source.split("/"), lineOf(methodology)), {
-          recursive: true,
-        });
-      }
-      const previous = new Map(Object.values(AGENT_HOME_ENV).map((key) => [key, process.env[key]]));
-      process.env[AGENT_HOME_ENV.CODEX] = codexHome;
-      process.env[AGENT_HOME_ENV.CLAUDE] = claudeHome;
-      try {
-        await callback();
-      } finally {
-        for (const [key, value] of previous) {
-          if (value === undefined) delete process.env[key];
-          else process.env[key] = value;
-        }
-      }
-    });
-  });
+  const previous = new Map(Object.values(AGENT_HOME_ENV).map((key) => [key, process.env[key]]));
+  process.env[AGENT_HOME_ENV.CODEX] = IN_MEMORY_CODEX_HOME;
+  process.env[AGENT_HOME_ENV.CLAUDE] = IN_MEMORY_CLAUDE_HOME;
+  try {
+    await callback();
+  } finally {
+    for (const [key, value] of previous) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 }
 
 function registryFor(observation: MethodologyContextObservation): CheckRegistry {
@@ -207,30 +219,26 @@ function methodologySection(methodology: MethodologyConfig): Record<string, stri
 }
 
 /**
- * Runs `spx diagnose --format json` over a temp product directory carrying the supplied
- * methodology config and the supplied injected observation, returning the parsed report.
- * Owns the temp-environment lifecycle only; the calling test file owns every verdict.
+ * Runs `spx diagnose --format json` over an in-memory product directory carrying the supplied
+ * methodology config and injected observation, returning the parsed report.
  */
 export async function runMethodologyDiagnoseJson(
   methodology: MethodologyConfig,
   observation: MethodologyContextObservation,
 ): Promise<Record<string, unknown>> {
-  let output: string | undefined;
-  await withTestEnv({
+  const { productDir, configFiles } = createInMemoryProductConfig({
     [METHODOLOGY_SECTION]: methodologySection(methodology),
-  }, async ({ productDir }) => {
-    const result = await diagnoseCommand({
-      productDir,
-      format: DIAGNOSE_FORMAT.JSON,
-      color: false,
-      registry: registryFor(observation),
-      fs: { readFile: () => Promise.resolve("") },
-    });
-    if (!result.ok) throw new Error(result.error);
-    output = result.value.output;
   });
-  if (output === undefined) throw new Error("diagnose command produced no output");
-  return JSON.parse(output) as Record<string, unknown>;
+  const result = await diagnoseCommand({
+    productDir,
+    format: DIAGNOSE_FORMAT.JSON,
+    color: false,
+    registry: registryFor(observation),
+    fs: { readFile: () => Promise.resolve("") },
+    configFiles,
+  });
+  if (!result.ok) throw new Error(result.error);
+  return JSON.parse(result.value.output) as Record<string, unknown>;
 }
 
 /** Runs `spx diagnose` in text format over the supplied methodology config and observation. */
@@ -238,42 +246,37 @@ export async function runMethodologyDiagnoseText(
   methodology: MethodologyConfig,
   observation: MethodologyContextObservation,
 ): Promise<string> {
-  let output: string | undefined;
-  await withTestEnv({
+  const { productDir, configFiles } = createInMemoryProductConfig({
     [METHODOLOGY_SECTION]: methodologySection(methodology),
-  }, async ({ productDir }) => {
-    const result = await diagnoseCommand({
-      productDir,
-      format: DIAGNOSE_FORMAT.TEXT,
-      color: false,
-      registry: registryFor(observation),
-      fs: { readFile: () => Promise.resolve("") },
-    });
-    if (!result.ok) throw new Error(result.error);
-    output = result.value.output;
   });
-  if (output === undefined) throw new Error("diagnose command produced no output");
-  return output;
+  const result = await diagnoseCommand({
+    productDir,
+    format: DIAGNOSE_FORMAT.TEXT,
+    color: false,
+    registry: registryFor(observation),
+    fs: { readFile: () => Promise.resolve("") },
+    configFiles,
+  });
+  if (!result.ok) throw new Error(result.error);
+  return result.value.output;
 }
 
 /** Runs a manifest-driven diagnose selecting methodology-context without methodology facts, returning the error. */
 export async function runMethodologyManifestWithoutFacts(): Promise<string> {
-  let error: string | undefined;
-  await withTestEnv({}, async ({ productDir }) => {
-    const result = await diagnoseCommand({
-      productDir,
-      manifestPath: "diagnose.json",
-      format: DIAGNOSE_FORMAT.TEXT,
-      color: false,
-      registry: registryFor(unresolvedMethodology(false)),
-      fs: {
-        readFile: () => Promise.resolve(JSON.stringify({ checks: [CHECK_NAME.METHODOLOGY_CONTEXT] })),
-      },
-    });
-    if (!result.ok) error = result.error;
+  const { productDir, configFiles } = createInMemoryProductConfig({});
+  const result = await diagnoseCommand({
+    productDir,
+    manifestPath: "diagnose.json",
+    format: DIAGNOSE_FORMAT.TEXT,
+    color: false,
+    registry: registryFor(unresolvedMethodology(false)),
+    fs: {
+      readFile: () => Promise.resolve(JSON.stringify({ checks: [CHECK_NAME.METHODOLOGY_CONTEXT] })),
+    },
+    configFiles,
   });
-  if (error === undefined) throw new Error("diagnose command produced no error");
-  return error;
+  if (result.ok) throw new Error("diagnose command produced no error");
+  return result.error;
 }
 
 /** Runs a manifest-driven diagnose carrying methodology facts, returning the parsed report. */
@@ -281,48 +284,43 @@ export async function runMethodologyManifestJson(
   methodology: MethodologyConfig,
   observation: MethodologyContextObservation,
 ): Promise<Record<string, unknown>> {
-  let output: string | undefined;
-  await withTestEnv({}, async ({ productDir }) => {
-    const result = await diagnoseCommand({
-      productDir,
-      manifestPath: "diagnose.json",
-      format: DIAGNOSE_FORMAT.JSON,
-      color: false,
-      registry: registryFor(observation),
-      fs: {
-        readFile: () =>
-          Promise.resolve(JSON.stringify({
-            checks: [CHECK_NAME.METHODOLOGY_CONTEXT],
-            [METHODOLOGY_SECTION]: methodologySection(methodology),
-          })),
-      },
-    });
-    if (!result.ok) throw new Error(result.error);
-    output = result.value.output;
+  const { productDir, configFiles } = createInMemoryProductConfig({});
+  const result = await diagnoseCommand({
+    productDir,
+    manifestPath: "diagnose.json",
+    format: DIAGNOSE_FORMAT.JSON,
+    color: false,
+    registry: registryFor(observation),
+    fs: {
+      readFile: () =>
+        Promise.resolve(JSON.stringify({
+          checks: [CHECK_NAME.METHODOLOGY_CONTEXT],
+          [METHODOLOGY_SECTION]: methodologySection(methodology),
+        })),
+    },
+    configFiles,
   });
-  if (output === undefined) throw new Error("diagnose command produced no output");
-  return JSON.parse(output) as Record<string, unknown>;
+  if (!result.ok) throw new Error(result.error);
+  return JSON.parse(result.value.output) as Record<string, unknown>;
 }
 
 /** Runs diagnose against a product whose config still carries the legacy harness methodology section. */
 export async function runDiagnoseWithLegacyMethodologySection(): Promise<string> {
-  let error: string | undefined;
-  await withTestEnv({
+  const { productDir, configFiles } = createInMemoryProductConfig({
     [HARNESS_ENVIRONMENT_SECTION]: {
       [METHODOLOGY_SECTION]: methodologySection(generatedMethodology()),
     },
-  }, async ({ productDir }) => {
-    const result = await diagnoseCommand({
-      productDir,
-      format: DIAGNOSE_FORMAT.TEXT,
-      color: false,
-      registry: registryFor(unresolvedMethodology(false)),
-      fs: { readFile: () => Promise.resolve("") },
-    });
-    if (!result.ok) error = result.error;
   });
-  if (error === undefined) throw new Error("diagnose command produced no error");
-  return error;
+  const result = await diagnoseCommand({
+    productDir,
+    format: DIAGNOSE_FORMAT.TEXT,
+    color: false,
+    registry: registryFor(unresolvedMethodology(false)),
+    fs: { readFile: () => Promise.resolve("") },
+    configFiles,
+  });
+  if (result.ok) throw new Error("diagnose command produced no error");
+  return result.error;
 }
 
 /** Runs diagnose against a product carrying top-level methodology config plus an unrelated legacy-section defect. */
@@ -330,25 +328,22 @@ export async function runDiagnoseWithUnrelatedLegacyDefect(
   methodology: MethodologyConfig,
   observation: MethodologyContextObservation,
 ): Promise<Record<string, unknown>> {
-  let output: string | undefined;
-  await withTestEnv({
+  const { productDir, configFiles } = createInMemoryProductConfig({
     [METHODOLOGY_SECTION]: methodologySection(methodology),
     [HARNESS_ENVIRONMENT_SECTION]: {
       unrelated: methodologySection(generatedMethodology()),
     },
-  }, async ({ productDir }) => {
-    const result = await diagnoseCommand({
-      productDir,
-      format: DIAGNOSE_FORMAT.JSON,
-      color: false,
-      registry: registryFor(observation),
-      fs: { readFile: () => Promise.resolve("") },
-    });
-    if (!result.ok) throw new Error(result.error);
-    output = result.value.output;
   });
-  if (output === undefined) throw new Error("diagnose command produced no output");
-  return JSON.parse(output) as Record<string, unknown>;
+  const result = await diagnoseCommand({
+    productDir,
+    format: DIAGNOSE_FORMAT.JSON,
+    color: false,
+    registry: registryFor(observation),
+    fs: { readFile: () => Promise.resolve("") },
+    configFiles,
+  });
+  if (!result.ok) throw new Error(result.error);
+  return JSON.parse(result.value.output) as Record<string, unknown>;
 }
 
 /** A check name this build does not provide, for the unavailable-check rejection fixture. */
@@ -358,26 +353,24 @@ export function unavailableCheckName(): string {
 
 /** Runs diagnose whose config selects an unavailable check alongside a legacy methodology section. */
 export async function runDiagnoseWithUnavailableCheck(unavailableCheck: string): Promise<string> {
-  let error: string | undefined;
-  await withTestEnv({
+  const { productDir, configFiles } = createInMemoryProductConfig({
     [DIAGNOSE_SECTION]: {
       [DIAGNOSE_CONFIG_FIELDS.CHECKS]: [CHECK_NAME.METHODOLOGY_CONTEXT, unavailableCheck],
     },
     [HARNESS_ENVIRONMENT_SECTION]: {
       [METHODOLOGY_SECTION]: methodologySection(generatedMethodology()),
     },
-  }, async ({ productDir }) => {
-    const result = await diagnoseCommand({
-      productDir,
-      format: DIAGNOSE_FORMAT.TEXT,
-      color: false,
-      registry: registryFor(unresolvedMethodology(false)),
-      fs: { readFile: () => Promise.resolve("") },
-    });
-    if (!result.ok) error = result.error;
   });
-  if (error === undefined) throw new Error("diagnose command produced no error");
-  return error;
+  const result = await diagnoseCommand({
+    productDir,
+    format: DIAGNOSE_FORMAT.TEXT,
+    color: false,
+    registry: registryFor(unresolvedMethodology(false)),
+    fs: { readFile: () => Promise.resolve("") },
+    configFiles,
+  });
+  if (result.ok) throw new Error("diagnose command produced no error");
+  return result.error;
 }
 
 /**

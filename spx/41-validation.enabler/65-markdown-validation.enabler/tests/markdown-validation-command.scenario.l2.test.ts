@@ -1,4 +1,4 @@
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { allCommand } from "@/commands/validation/all";
@@ -6,18 +6,21 @@ import { MARKDOWN_COMMAND_OUTPUT, markdownCommand } from "@/commands/validation/
 import { VALIDATION_EXIT_CODES, VALIDATION_STAGE_DISPLAY_NAMES } from "@/commands/validation/messages";
 import type { AllValidationJsonOutput } from "@/commands/validation/types";
 import { validationCliDefinition } from "@/interfaces/cli/validation-contract";
+import { createNodeStatusExcludeReader } from "@/lib/node-status/exclude";
+import { compareAsciiStrings } from "@/lib/state-store";
 import { MARKDOWN_VALIDATION_STAGE_PARTICIPATION } from "@/validation/languages/markdown";
-import { MARKDOWN_VALIDATION_TARGET_DIAGNOSTICS } from "@/validation/steps/markdown";
+import { MARKDOWN_VALIDATION_TARGET_DIAGNOSTICS, validateMarkdown } from "@/validation/steps/markdown";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
   arbitrarySpecTreeLinkScenario,
   markdownBrokenRelativeLink,
+  markdownDirectoryTarget,
   markdownMissingScopePath,
   markdownUnrelatedScopeFile,
   markdownValidRelativeLink,
 } from "@testing/generators/validation/markdown";
 import { runValidationSubprocess } from "@testing/harnesses/validation/cli";
-import { withMarkdownTempProject } from "@testing/harnesses/validation/markdown";
+import { repositoryMarkdownProject, withMarkdownTempProject } from "@testing/harnesses/validation/markdown";
 import { MARKDOWN_FIXTURES, MARKDOWN_HARNESS_TIMEOUT, withMarkdownEnv } from "@testing/harnesses/with-markdown-env";
 
 describe("Given spx/ and docs/ directories exist", () => {
@@ -223,5 +226,24 @@ describe("Given file scope contains both a valid markdown target and an unrelate
       expect(result.output).toContain(unrelatedFile);
       expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
     });
+  }, MARKDOWN_HARNESS_TIMEOUT);
+});
+
+describe("Given repository spx/EXCLUDE lists markdown-skipped nodes", () => {
+  it("lists exactly the direct spec-node markdown failures exposed with node-status excludes disabled", async () => {
+    const { productDir, spxDir: specTreeDir } = repositoryMarkdownProject();
+
+    const result = await validateMarkdown({
+      targets: [markdownDirectoryTarget(specTreeDir)],
+      productDir,
+      applyNodeStatusExcludes: false,
+    });
+    const failingNodeDirectories = new Set(
+      result.errors.map((error) => relative(specTreeDir, dirname(error.file)).replaceAll("\\", "/")),
+    );
+
+    expect([...failingNodeDirectories].sort(compareAsciiStrings)).toEqual(
+      [...createNodeStatusExcludeReader(productDir).entries()].sort(compareAsciiStrings),
+    );
   }, MARKDOWN_HARNESS_TIMEOUT);
 });

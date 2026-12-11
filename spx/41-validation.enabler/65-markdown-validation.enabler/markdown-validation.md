@@ -138,7 +138,7 @@ CAN catch broken cross-references and structural defects before they reach the r
   - Given a declared-state node has `[test]` links to files that do not exist yet
   - When that node is listed in `spx/EXCLUDE`
   - Then those broken links in the node's direct markdown files are not reported
-- [exclude-equals-failures](tests/markdown-validation.scenario.l1.test.ts):
+- [exclude-equals-failures](tests/markdown-validation-command.scenario.l2.test.ts):
   - Given repository `spx/EXCLUDE` lists markdown-skipped nodes
   - When markdown validation runs against `spx/` with node-status excludes disabled
   - Then the listed nodes equal the direct spec-node markdown failures exposed by that run

@@ -48,13 +48,13 @@ describe("output-modes — mappings", () => {
             config: LITERAL_DEFAULTS,
             kind: LITERAL_PROBLEM_KIND.REUSE,
             ...modeOpts,
-          }),
+          }, env.literalCommandDeps),
           literalCommand({
             cwd: env.productDir,
             config: LITERAL_DEFAULTS,
             kind: LITERAL_PROBLEM_KIND.DUPE,
             ...modeOpts,
-          }),
+          }, env.literalCommandDeps),
         ]);
 
         expect(reuseResult.exitCode).toBe(LITERAL_EXIT_CODES.FINDINGS);
@@ -97,7 +97,10 @@ describe("output-modes — mappings", () => {
       const inputs = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.reuseFixtureInputs());
       await env.writeReuseFixture(inputs);
 
-      const defaultResult = await literalCommand({ cwd: env.productDir, config: LITERAL_DEFAULTS });
+      const defaultResult = await literalCommand(
+        { cwd: env.productDir, config: LITERAL_DEFAULTS },
+        env.literalCommandDeps,
+      );
       const lines = defaultResult.output.split(LITERAL_TEXT_LAYOUT.lineSeparator).filter(Boolean);
       const reuseTag = `[${LITERAL_PROBLEM_KIND.REUSE}]`;
       const dupeTag = `[${LITERAL_PROBLEM_KIND.DUPE}]`;
@@ -139,7 +142,10 @@ describe("output-modes — mappings", () => {
       const inputs = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.reuseFixtureInputs());
       await env.writeReuseFixture(inputs);
 
-      const verboseResult = await literalCommand({ cwd: env.productDir, config: LITERAL_DEFAULTS, verbose: true });
+      const verboseResult = await literalCommand(
+        { cwd: env.productDir, config: LITERAL_DEFAULTS, verbose: true },
+        env.literalCommandDeps,
+      );
       const output = verboseResult.output;
       const [summary, ...body] = output.split(LITERAL_TEXT_LAYOUT.lineSeparator);
       const counts = expectedVerboseSummary();
@@ -190,7 +196,10 @@ describe("output-modes — mappings", () => {
       const inputs = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.reuseFixtureInputs());
       await env.writeReuseFixture(inputs);
 
-      const result = await literalCommand({ cwd: env.productDir, config: LITERAL_DEFAULTS, filesWithProblems: true });
+      const result = await literalCommand(
+        { cwd: env.productDir, config: LITERAL_DEFAULTS, filesWithProblems: true },
+        env.literalCommandDeps,
+      );
 
       const lines = result.output.split(LITERAL_TEXT_LAYOUT.lineSeparator).filter(Boolean);
 
@@ -210,7 +219,10 @@ describe("output-modes — mappings", () => {
       const inputs = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.reuseFixtureInputs());
       await env.writeReuseFixture(inputs);
 
-      const result = await literalCommand({ cwd: env.productDir, config: LITERAL_DEFAULTS, literals: true });
+      const result = await literalCommand(
+        { cwd: env.productDir, config: LITERAL_DEFAULTS, literals: true },
+        env.literalCommandDeps,
+      );
 
       const lines = result.output.split(LITERAL_TEXT_LAYOUT.lineSeparator).filter(Boolean);
 
@@ -242,13 +254,13 @@ describe("output-modes — mappings", () => {
           config: LITERAL_DEFAULTS,
           kind: LITERAL_PROBLEM_KIND.REUSE,
           json: true,
-        }),
+        }, env.literalCommandDeps),
         literalCommand({
           cwd: env.productDir,
           config: LITERAL_DEFAULTS,
           kind: LITERAL_PROBLEM_KIND.DUPE,
           json: true,
-        }),
+        }, env.literalCommandDeps),
       ]);
 
       const reuseFindings = parseLiteralReuseResult(JSON.parse(reuseResult.output));

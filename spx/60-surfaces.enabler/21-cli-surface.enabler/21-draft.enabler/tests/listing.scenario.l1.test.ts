@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { DRAFT_COMMAND } from "@/commands/draft/contract";
 import { DRAFT_LISTING_SCENARIO } from "@testing/fixtures/drafts/listing-scenario";
-import { withChangeDraftEnv } from "@testing/harnesses/change-drafts-cli";
+import { withInMemoryChangeDraftCliEnv } from "@testing/harnesses/change-drafts-cli-in-memory";
 
 interface Draft {
   readonly kind: string;
@@ -22,7 +22,7 @@ describe("draft listing and absent deletion scenarios", () => {
   const { first, second, third, absent } = DRAFT_LISTING_SCENARIO;
 
   it("default-list-newest-first: spx draft list emits all three drafts newest first", async () => {
-    await withChangeDraftEnv(async (env) => {
+    await withInMemoryChangeDraftCliEnv(async (env) => {
       for (const draft of [first, second, third]) await env.placeDraft(draft.kind, draft.draftId);
       const result = await env.runCli([name, operations.list]);
       expect(result.status, result.stderr).toBe(0);
@@ -31,7 +31,7 @@ describe("draft listing and absent deletion scenarios", () => {
   });
 
   it("kind-list-newest-first: spx draft list --kind change --all emits the two change drafts newest first", async () => {
-    await withChangeDraftEnv(async (env) => {
+    await withInMemoryChangeDraftCliEnv(async (env) => {
       for (const draft of [first, second, third]) await env.placeDraft(draft.kind, draft.draftId);
       const result = await env.runCli([name, operations.list, kindOption, first.kind, allOption]);
       expect(result.status, result.stderr).toBe(0);
@@ -40,7 +40,7 @@ describe("draft listing and absent deletion scenarios", () => {
   });
 
   it("delete-absent-draft: deleting an absent draft fails, names it once, and leaves the one draft", async () => {
-    await withChangeDraftEnv(async (env) => {
+    await withInMemoryChangeDraftCliEnv(async (env) => {
       await env.placeDraft(first.kind, first.draftId);
       const result = await env.runCli([name, operations.delete, kindOption, absent.kind, absent.draftId]);
       expect(result.status).not.toBe(0);

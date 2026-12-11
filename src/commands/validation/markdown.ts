@@ -9,6 +9,7 @@
 import { isAbsolute, join } from "node:path";
 
 import { resolveConfig } from "@/config/index";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import {
   VALIDATION_PATH_TOOL_SUBSECTIONS,
   type ValidationConfig,
@@ -23,8 +24,11 @@ import {
 } from "@/validation/config/path-filter";
 import {
   getDefaultDirectories,
+  type MarkdownDefaultDirectoriesDeps,
   type MarkdownSkippedValidationTarget,
+  type MarkdownValidationDeps,
   type MarkdownValidationTarget,
+  type MarkdownValidationTargetDeps,
   resolveMarkdownValidationTarget,
   validateMarkdown,
 } from "@/validation/steps/markdown";
@@ -69,10 +73,20 @@ const MARKDOWN_CONFIG_ERROR_MESSAGE = formatValidationConfigProblemMessage(
   "configuration error",
 );
 
-export async function markdownCommand(options: MarkdownCommandOptions): Promise<ValidationCommandResult> {
+export interface MarkdownCommandDeps {
+  readonly files?: FileTree;
+  readonly validationDeps?: MarkdownValidationDeps;
+  readonly targetDeps?: MarkdownValidationTargetDeps;
+  readonly defaultDirectoriesDeps?: MarkdownDefaultDirectoriesDeps;
+}
+
+export async function markdownCommand(
+  options: MarkdownCommandOptions,
+  deps?: MarkdownCommandDeps,
+): Promise<ValidationCommandResult> {
   const { cwd, files, quiet } = options;
   const startTime = Date.now();
-  const loaded = await resolveConfig(cwd, [validationConfigDescriptor]);
+  const loaded = await resolveConfig(cwd, [validationConfigDescriptor], deps?.files);
   if (!loaded.ok) {
     return {
       exitCode: 1,
@@ -87,7 +101,9 @@ export async function markdownCommand(options: MarkdownCommandOptions): Promise<
   );
 
   const targetResolutions = files && files.length > 0
-    ? files.map((filePath) => resolveMarkdownValidationTarget(markdownValidationOperandPath(cwd, filePath)))
+    ? files.map((filePath) =>
+      resolveMarkdownValidationTarget(markdownValidationOperandPath(cwd, filePath), deps?.targetDeps)
+    )
     : undefined;
   const explicitTargets = targetResolutions === undefined
     ? undefined
@@ -95,7 +111,7 @@ export async function markdownCommand(options: MarkdownCommandOptions): Promise<
       .map((resolution) => resolution.target)
       .filter((target): target is MarkdownValidationTarget => target !== undefined);
   const unfilteredTargets: MarkdownValidationTarget[] = targetResolutions === undefined
-    ? defaultMarkdownTargets(cwd, pathFilter)
+    ? defaultMarkdownTargets(cwd, pathFilter, deps?.defaultDirectoriesDeps, deps?.targetDeps)
     : explicitTargets ?? [];
   const targets = unfilteredTargets;
   const skippedTargets = targetResolutions === undefined
@@ -123,7 +139,7 @@ export async function markdownCommand(options: MarkdownCommandOptions): Promise<
     validationPathExcludes: targetResolutions === undefined
       ? validationPathFilterExcludes(pathFilter)
       : [],
-  });
+  }, deps?.validationDeps);
   const durationMs = Date.now() - startTime;
 
   return formatMarkdownResult(result, skippedOutput, quiet, durationMs);
@@ -136,10 +152,12 @@ function markdownValidationOperandPath(productDir: string, filePath: string): st
 function defaultMarkdownTargets(
   productDir: string,
   pathFilter: ValidationPathFilterConfig,
+  defaultDirectoriesDeps?: MarkdownDefaultDirectoriesDeps,
+  targetDeps?: MarkdownValidationTargetDeps,
 ): MarkdownValidationTarget[] {
-  return getDefaultDirectories(productDir).flatMap((directory) =>
+  return getDefaultDirectories(productDir, defaultDirectoriesDeps).flatMap((directory) =>
     validationPathFilterIntersections(toProductRelativeValidationPath(productDir, directory), pathFilter)
-      .map((intersection) => resolveMarkdownValidationTarget(join(productDir, intersection)).target)
+      .map((intersection) => resolveMarkdownValidationTarget(join(productDir, intersection), targetDeps).target)
       .filter((target): target is MarkdownValidationTarget => target !== undefined)
   );
 }

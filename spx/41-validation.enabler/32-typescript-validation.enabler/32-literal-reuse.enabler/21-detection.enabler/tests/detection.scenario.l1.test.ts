@@ -34,7 +34,7 @@ describe("literal-reuse detection — scenarios", () => {
 
     await withLiteralFixtureEnv(literalEmptyConfig(), async (env) => {
       await env.writeSourceReuseFixture(inputs);
-      const result = await validateLiteralReuse({ productDir: env.productDir });
+      const result = await validateLiteralReuse({ productDir: env.productDir }, env.validateLiteralReuseDeps);
 
       const finding = result.findings.srcReuse.find((candidate) => candidate.value === inputs.literal);
       expect(finding).toBeDefined();
@@ -50,7 +50,7 @@ describe("literal-reuse detection — scenarios", () => {
 
     await withLiteralFixtureEnv(literalEmptyConfig(), async (env) => {
       await env.writeReuseFixture(inputs);
-      const result = await validateLiteralReuse({ productDir: env.productDir });
+      const result = await validateLiteralReuse({ productDir: env.productDir }, env.validateLiteralReuseDeps);
 
       const findings = result.findings.testDupe.filter((candidate) => candidate.value === inputs.dupeLiteral);
       expect(findings.length).toBeGreaterThanOrEqual(LITERAL_TEST_GENERATOR_COUNTS.one);

@@ -9,6 +9,7 @@
  * @module validation/steps/markdown-node-spec-index
  */
 
+import type { FileTree } from "@/lib/file-system/file-tree";
 import {
   createFilesystemSpecTreeSource,
   SPEC_TREE_ENTRY_TYPE,
@@ -38,10 +39,12 @@ function declaredId(text: string, path: string): string | undefined {
 export async function readNodeSpecIdentities(
   productDir: string,
   selection: SpecTreeGrammarSelection,
+  files?: FileTree,
 ): Promise<readonly NodeSpecIdentity[]> {
   const source = createFilesystemSpecTreeSource({
     productDir,
     selection,
+    ...(files === undefined ? {} : { files }),
   });
   const identities: NodeSpecIdentity[] = [];
   for await (const entry of source.entries()) {

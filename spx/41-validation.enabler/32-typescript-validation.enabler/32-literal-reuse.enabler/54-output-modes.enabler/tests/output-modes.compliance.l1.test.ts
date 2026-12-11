@@ -19,7 +19,7 @@ describe("output-modes compliance", () => {
       const inputs = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.reuseFixtureInputs());
       await env.writeReuseFixture(inputs);
 
-      const result = await literalCommand({ cwd: env.productDir, config: LITERAL_DEFAULTS });
+      const result = await literalCommand({ cwd: env.productDir, config: LITERAL_DEFAULTS }, env.literalCommandDeps);
 
       expect(result.exitCode).toBe(1);
       const lines = result.output.split("\n").filter(Boolean);
@@ -32,7 +32,10 @@ describe("output-modes compliance", () => {
       const inputs = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.reuseFixtureInputs());
       await env.writeReuseFixture(inputs);
 
-      const result = await literalCommand({ cwd: env.productDir, config: LITERAL_DEFAULTS, filesWithProblems: true });
+      const result = await literalCommand(
+        { cwd: env.productDir, config: LITERAL_DEFAULTS, filesWithProblems: true },
+        env.literalCommandDeps,
+      );
 
       expect(result.exitCode).toBe(1);
       const lines = result.output.split("\n").filter(Boolean);
@@ -48,7 +51,10 @@ describe("output-modes compliance", () => {
       const inputs = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.reuseFixtureInputs());
       await env.writeReuseFixture(inputs);
 
-      const result = await literalCommand({ cwd: env.productDir, config: LITERAL_DEFAULTS, literals: true });
+      const result = await literalCommand(
+        { cwd: env.productDir, config: LITERAL_DEFAULTS, literals: true },
+        env.literalCommandDeps,
+      );
 
       expect(result.exitCode).toBe(1);
       const lines = result.output.split("\n").filter(Boolean);
@@ -73,56 +79,62 @@ describe("output-modes compliance", () => {
         dupeLiteralsResult,
         dupeJsonResult,
       ] = await Promise.all([
-        literalCommand({ cwd: env.productDir, config: LITERAL_DEFAULTS, kind: LITERAL_PROBLEM_KIND.REUSE }),
+        literalCommand(
+          { cwd: env.productDir, config: LITERAL_DEFAULTS, kind: LITERAL_PROBLEM_KIND.REUSE },
+          env.literalCommandDeps,
+        ),
         literalCommand({
           cwd: env.productDir,
           config: LITERAL_DEFAULTS,
           kind: LITERAL_PROBLEM_KIND.REUSE,
           verbose: true,
-        }),
+        }, env.literalCommandDeps),
         literalCommand({
           cwd: env.productDir,
           config: LITERAL_DEFAULTS,
           kind: LITERAL_PROBLEM_KIND.REUSE,
           filesWithProblems: true,
-        }),
+        }, env.literalCommandDeps),
         literalCommand({
           cwd: env.productDir,
           config: LITERAL_DEFAULTS,
           kind: LITERAL_PROBLEM_KIND.REUSE,
           literals: true,
-        }),
+        }, env.literalCommandDeps),
         literalCommand({
           cwd: env.productDir,
           config: LITERAL_DEFAULTS,
           kind: LITERAL_PROBLEM_KIND.REUSE,
           json: true,
-        }),
-        literalCommand({ cwd: env.productDir, config: LITERAL_DEFAULTS, kind: LITERAL_PROBLEM_KIND.DUPE }),
+        }, env.literalCommandDeps),
+        literalCommand(
+          { cwd: env.productDir, config: LITERAL_DEFAULTS, kind: LITERAL_PROBLEM_KIND.DUPE },
+          env.literalCommandDeps,
+        ),
         literalCommand({
           cwd: env.productDir,
           config: LITERAL_DEFAULTS,
           kind: LITERAL_PROBLEM_KIND.DUPE,
           verbose: true,
-        }),
+        }, env.literalCommandDeps),
         literalCommand({
           cwd: env.productDir,
           config: LITERAL_DEFAULTS,
           kind: LITERAL_PROBLEM_KIND.DUPE,
           filesWithProblems: true,
-        }),
+        }, env.literalCommandDeps),
         literalCommand({
           cwd: env.productDir,
           config: LITERAL_DEFAULTS,
           kind: LITERAL_PROBLEM_KIND.DUPE,
           literals: true,
-        }),
+        }, env.literalCommandDeps),
         literalCommand({
           cwd: env.productDir,
           config: LITERAL_DEFAULTS,
           kind: LITERAL_PROBLEM_KIND.DUPE,
           json: true,
-        }),
+        }, env.literalCommandDeps),
       ]);
 
       expect(textResult.output).not.toContain(`[${LITERAL_PROBLEM_KIND.DUPE}]`);
@@ -156,7 +168,7 @@ describe("output-modes compliance", () => {
         cwd: env.productDir,
         config: LITERAL_DEFAULTS,
         kind: LITERAL_PROBLEM_KIND.REUSE,
-      });
+      }, env.literalCommandDeps);
 
       expect(result.exitCode).toBe(0);
       expect(result.output).toBe(`Literal: No problems of type ${LITERAL_PROBLEM_KIND.REUSE}`);
@@ -175,7 +187,7 @@ describe("output-modes compliance", () => {
         cwd: env.productDir,
         config: LITERAL_DEFAULTS,
         kind: LITERAL_PROBLEM_KIND.DUPE,
-      });
+      }, env.literalCommandDeps);
 
       expect(result.exitCode).toBe(0);
       expect(result.output).toBe(`Literal: No problems of type ${LITERAL_PROBLEM_KIND.DUPE}`);
@@ -190,8 +202,14 @@ describe("output-modes compliance", () => {
       await env.writeTestFile(inputs.dupeSecondTestFile, inputs.dupeLiteral);
 
       const [reuseResult, dupeResult] = await Promise.all([
-        literalCommand({ cwd: env.productDir, config: LITERAL_DEFAULTS, kind: LITERAL_PROBLEM_KIND.REUSE }),
-        literalCommand({ cwd: env.productDir, config: LITERAL_DEFAULTS, kind: LITERAL_PROBLEM_KIND.DUPE }),
+        literalCommand(
+          { cwd: env.productDir, config: LITERAL_DEFAULTS, kind: LITERAL_PROBLEM_KIND.REUSE },
+          env.literalCommandDeps,
+        ),
+        literalCommand(
+          { cwd: env.productDir, config: LITERAL_DEFAULTS, kind: LITERAL_PROBLEM_KIND.DUPE },
+          env.literalCommandDeps,
+        ),
       ]);
 
       expect(reuseResult.exitCode).toBe(0);
@@ -210,13 +228,13 @@ describe("output-modes compliance", () => {
           config: LITERAL_DEFAULTS,
           kind: LITERAL_PROBLEM_KIND.REUSE,
           json: true,
-        }),
+        }, env.literalCommandDeps),
         literalCommand({
           cwd: env.productDir,
           config: LITERAL_DEFAULTS,
           kind: LITERAL_PROBLEM_KIND.DUPE,
           json: true,
-        }),
+        }, env.literalCommandDeps),
       ]);
 
       expect(parseLiteralReuseResult(JSON.parse(reuseResult.output))).toEqual(

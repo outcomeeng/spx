@@ -1,7 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { DEFAULT_CONFIG_FILENAME } from "@/config/index";
 import { DEFAULT_METHODOLOGY_SOURCE, METHODOLOGY_CONFIG_FIELDS, METHODOLOGY_SECTION } from "@/config/methodology";
@@ -28,7 +28,6 @@ import {
 } from "@/domains/diagnose/types";
 import { DIAGNOSE_CLI } from "@/interfaces/cli/diagnose";
 import { METHODOLOGY_CODING_AGENTS } from "@/lib/methodology";
-import { CLI_TIMEOUTS_MS } from "@testing/harnesses/constants";
 import {
   isolatedDiagnoseEnvironment,
   removeDiagnoseTempDirs,
@@ -39,11 +38,6 @@ import {
 } from "@testing/harnesses/diagnose/cli";
 import { METHODOLOGY_FIXTURE_VERSION } from "@testing/harnesses/spec/context";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
-
-// Every test here spawns the CLI as a cold `node bin/spx.js` subprocess running real probes;
-// under test-suite subprocess contention that exceeds the 30s default, so the whole file runs
-// under the batched-E2E guardrail.
-vi.setConfig({ testTimeout: CLI_TIMEOUTS_MS.E2E_BATCH });
 
 // The ANSI escape (ESC) code point; built here to avoid an invisible control byte in source.
 const escCharCode = 27;

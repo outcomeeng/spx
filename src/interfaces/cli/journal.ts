@@ -5,6 +5,7 @@ import {
   JOURNAL_CLI_READ_SET_EVENT_LIMIT,
   JOURNAL_CLI_RUN_LIMIT,
   journalAppendCommand,
+  type JournalCliDeps,
   journalListCommand,
   journalOpenCommand,
   journalReadCommand,
@@ -89,119 +90,133 @@ function runScope(
   };
 }
 
-export const journalDomain: Domain = {
-  name: JOURNAL_CLI.commandName,
-  description: JOURNAL_CLI.description,
-  register: (program: Command, invocation: CliInvocation) => {
-    const journalDeps = () => ({
-      cwd: invocation.resolveEffectiveInvocationDir(),
-      // The warning arrives composed where the product root was resolved; the line separator is the product's own.
-      onWarning: (warning: TerminalText | undefined) => {
-        if (warning !== undefined) {
-          invocation.io.writeStderr(
-            renderTerminalText(terminal`${warning}${authoredText(CLI_STREAM_REPORT.LINE_SEPARATOR)}`),
-          );
-        }
-      },
-    });
-    const journalCmd = program.command(JOURNAL_CLI.commandName).description(JOURNAL_CLI.description);
+export interface JournalDomainOverrides {
+  readonly fs?: JournalCliDeps["fs"];
+  readonly git?: JournalCliDeps["git"];
+  readonly env?: JournalCliDeps["env"];
+  readonly processEnv?: JournalCliDeps["processEnv"];
+}
 
-    journalCmd
-      .command(JOURNAL_CLI.openCommandName)
-      .description("Open a new run journal and report its run token")
-      .requiredOption(JOURNAL_CLI.typeOption, "Opaque verification-type scope segment")
-      .action(async (options: JournalScopeCliOptions) => {
-        report(await journalOpenCommand(scope(options), journalDeps()), invocation.io);
+export function createJournalDomain(
+  overrides?: JournalDomainOverrides,
+): Domain {
+  return {
+    name: JOURNAL_CLI.commandName,
+    description: JOURNAL_CLI.description,
+    register: (program: Command, invocation: CliInvocation) => {
+      const journalDeps = (): JournalCliDeps => ({
+        ...overrides,
+        cwd: invocation.resolveEffectiveInvocationDir(),
+        // The warning arrives composed where the product root was resolved; the line separator is the product's own.
+        onWarning: (warning: TerminalText | undefined) => {
+          if (warning !== undefined) {
+            invocation.io.writeStderr(
+              renderTerminalText(terminal`${warning}${authoredText(CLI_STREAM_REPORT.LINE_SEPARATOR)}`),
+            );
+          }
+        },
       });
+      const journalCmd = program.command(JOURNAL_CLI.commandName).description(JOURNAL_CLI.description);
 
-    journalCmd
-      .command(JOURNAL_CLI.appendCommandName)
-      .description("Append a JSON event read from standard input and stream it")
-      .requiredOption(JOURNAL_CLI.typeOption, "Opaque verification-type scope segment")
-      .requiredOption(JOURNAL_CLI.runOption, "Run token reported by open")
-      .action(async (options: JournalRunCliOptions) => {
-        const input = await readStdinEventInput();
-        if (!input.ok) {
-          report({ exitCode: JOURNAL_CLI_EXIT_CODE.ERROR, output: input.error }, invocation.io);
-          return;
-        }
-        const result = await journalAppendCommand(
-          runScope(options),
-          input.value,
-          createJournalStreamBinding(invocation.io),
-          journalDeps(),
-        );
-        // A successful append's result is empty — the event already reached the
-        // streaming surface — so exit without writing a result line; only report errors.
-        if (result.exitCode === JOURNAL_CLI_EXIT_CODE.OK) invocation.io.setExitCode(JOURNAL_CLI_EXIT_CODE.OK);
-        else report(result, invocation.io);
-      });
+      journalCmd
+        .command(JOURNAL_CLI.openCommandName)
+        .description("Open a new run journal and report its run token")
+        .requiredOption(JOURNAL_CLI.typeOption, "Opaque verification-type scope segment")
+        .action(async (options: JournalScopeCliOptions) => {
+          report(await journalOpenCommand(scope(options), journalDeps()), invocation.io);
+        });
 
-    journalCmd
-      .command(JOURNAL_CLI.readCommandName)
-      .description("Read the run's events at or after a cursor")
-      .requiredOption(JOURNAL_CLI.typeOption, "Opaque verification-type scope segment")
-      .requiredOption(JOURNAL_CLI.runOption, "Run token reported by open")
-      .requiredOption(JOURNAL_CLI.fromOption, "Sequence cursor; events at or after it are returned")
-      .option(JOURNAL_CLI.branchSlugOption, "Branch slug reported by journal list")
-      .action(async (options: JournalReadCliOptions) => {
-        report(await journalReadCommand(runScope(options), options.from, journalDeps()), invocation.io);
-      });
-
-    journalCmd
-      .command(JOURNAL_CLI.sealCommandName)
-      .description("Seal the run journal so further appends are rejected")
-      .requiredOption(JOURNAL_CLI.typeOption, "Opaque verification-type scope segment")
-      .requiredOption(JOURNAL_CLI.runOption, "Run token reported by open")
-      .action(async (options: JournalRunCliOptions) => {
-        report(await journalSealCommand(runScope(options), journalDeps()), invocation.io);
-      });
-
-    journalCmd
-      .command(JOURNAL_CLI.renderCommandName)
-      .description("Render the run's event-prefix projection")
-      .requiredOption(JOURNAL_CLI.typeOption, "Opaque verification-type scope segment")
-      .requiredOption(JOURNAL_CLI.runOption, "Run token reported by open")
-      .option(JOURNAL_CLI.branchSlugOption, "Branch slug reported by journal list")
-      .action(async (options: JournalRunCliOptions) => {
-        report(await journalRenderCommand(runScope(options), journalDeps()), invocation.io);
-      });
-
-    journalCmd
-      .command(JOURNAL_CLI.listCommandName)
-      .description("List persisted run metadata")
-      .option(JOURNAL_CLI.typeOption, "Opaque verification-type scope segment")
-      .option(JOURNAL_CLI.branchSlugOption, "State-store branch slug")
-      .option(JOURNAL_CLI.sealedOption, "Sealed-state filter")
-      .option(JOURNAL_CLI.terminalStateOption, "Terminal-state filter")
-      .option(JOURNAL_CLI.limitOption, JOURNAL_CLI_HELP.LIST_RUN_LIMIT)
-      .action(async (options: JournalListCliOptions) => {
-        report(await journalListCommand(options, journalDeps()), invocation.io);
-      });
-
-    journalCmd
-      .command(JOURNAL_CLI.readSetCommandName)
-      .description("Read sealed runs in one branch and type scope")
-      .requiredOption(JOURNAL_CLI.typeOption, "Opaque verification-type scope segment")
-      .option(JOURNAL_CLI.branchSlugOption, "State-store branch slug")
-      .option(JOURNAL_CLI.limitOption, JOURNAL_CLI_HELP.READ_SET_RUN_LIMIT)
-      .option(JOURNAL_CLI.eventLimitOption, JOURNAL_CLI_HELP.READ_SET_EVENT_LIMIT)
-      .action(async (options: JournalReadSetCliOptions) => {
-        report(
-          await journalReadSetCommand(
-            {
-              ...scope(options),
-              ...(options.branchSlug === undefined ? {} : { branchSlug: options.branchSlug }),
-              ...(options.eventLimit === undefined ? {} : { eventLimit: options.eventLimit }),
-              ...(options.limit === undefined ? {} : { limit: options.limit }),
-            },
+      journalCmd
+        .command(JOURNAL_CLI.appendCommandName)
+        .description("Append a JSON event read from standard input and stream it")
+        .requiredOption(JOURNAL_CLI.typeOption, "Opaque verification-type scope segment")
+        .requiredOption(JOURNAL_CLI.runOption, "Run token reported by open")
+        .action(async (options: JournalRunCliOptions) => {
+          const input = await readStdinEventInput();
+          if (!input.ok) {
+            report({ exitCode: JOURNAL_CLI_EXIT_CODE.ERROR, output: input.error }, invocation.io);
+            return;
+          }
+          const result = await journalAppendCommand(
+            runScope(options),
+            input.value,
+            createJournalStreamBinding(invocation.io),
             journalDeps(),
-          ),
-          invocation.io,
-        );
-      });
-  },
-};
+          );
+          // A successful append's result is empty — the event already reached the
+          // streaming surface — so exit without writing a result line; only report errors.
+          if (result.exitCode === JOURNAL_CLI_EXIT_CODE.OK) invocation.io.setExitCode(JOURNAL_CLI_EXIT_CODE.OK);
+          else report(result, invocation.io);
+        });
+
+      journalCmd
+        .command(JOURNAL_CLI.readCommandName)
+        .description("Read the run's events at or after a cursor")
+        .requiredOption(JOURNAL_CLI.typeOption, "Opaque verification-type scope segment")
+        .requiredOption(JOURNAL_CLI.runOption, "Run token reported by open")
+        .requiredOption(JOURNAL_CLI.fromOption, "Sequence cursor; events at or after it are returned")
+        .option(JOURNAL_CLI.branchSlugOption, "Branch slug reported by journal list")
+        .action(async (options: JournalReadCliOptions) => {
+          report(await journalReadCommand(runScope(options), options.from, journalDeps()), invocation.io);
+        });
+
+      journalCmd
+        .command(JOURNAL_CLI.sealCommandName)
+        .description("Seal the run journal so further appends are rejected")
+        .requiredOption(JOURNAL_CLI.typeOption, "Opaque verification-type scope segment")
+        .requiredOption(JOURNAL_CLI.runOption, "Run token reported by open")
+        .action(async (options: JournalRunCliOptions) => {
+          report(await journalSealCommand(runScope(options), journalDeps()), invocation.io);
+        });
+
+      journalCmd
+        .command(JOURNAL_CLI.renderCommandName)
+        .description("Render the run's event-prefix projection")
+        .requiredOption(JOURNAL_CLI.typeOption, "Opaque verification-type scope segment")
+        .requiredOption(JOURNAL_CLI.runOption, "Run token reported by open")
+        .option(JOURNAL_CLI.branchSlugOption, "Branch slug reported by journal list")
+        .action(async (options: JournalRunCliOptions) => {
+          report(await journalRenderCommand(runScope(options), journalDeps()), invocation.io);
+        });
+
+      journalCmd
+        .command(JOURNAL_CLI.listCommandName)
+        .description("List persisted run metadata")
+        .option(JOURNAL_CLI.typeOption, "Opaque verification-type scope segment")
+        .option(JOURNAL_CLI.branchSlugOption, "State-store branch slug")
+        .option(JOURNAL_CLI.sealedOption, "Sealed-state filter")
+        .option(JOURNAL_CLI.terminalStateOption, "Terminal-state filter")
+        .option(JOURNAL_CLI.limitOption, JOURNAL_CLI_HELP.LIST_RUN_LIMIT)
+        .action(async (options: JournalListCliOptions) => {
+          report(await journalListCommand(options, journalDeps()), invocation.io);
+        });
+
+      journalCmd
+        .command(JOURNAL_CLI.readSetCommandName)
+        .description("Read sealed runs in one branch and type scope")
+        .requiredOption(JOURNAL_CLI.typeOption, "Opaque verification-type scope segment")
+        .option(JOURNAL_CLI.branchSlugOption, "State-store branch slug")
+        .option(JOURNAL_CLI.limitOption, JOURNAL_CLI_HELP.READ_SET_RUN_LIMIT)
+        .option(JOURNAL_CLI.eventLimitOption, JOURNAL_CLI_HELP.READ_SET_EVENT_LIMIT)
+        .action(async (options: JournalReadSetCliOptions) => {
+          report(
+            await journalReadSetCommand(
+              {
+                ...scope(options),
+                ...(options.branchSlug === undefined ? {} : { branchSlug: options.branchSlug }),
+                ...(options.eventLimit === undefined ? {} : { eventLimit: options.eventLimit }),
+                ...(options.limit === undefined ? {} : { limit: options.limit }),
+              },
+              journalDeps(),
+            ),
+            invocation.io,
+          );
+        });
+    },
+  };
+}
+
+export const journalDomain: Domain = createJournalDomain();
 
 async function readStdinEventInput(): Promise<Result<unknown>> {
   const chunks: Buffer[] = [];

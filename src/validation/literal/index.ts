@@ -3,8 +3,9 @@ import { isAbsolute, relative, resolve } from "node:path";
 
 import { applyPathFilter as applyPrimitivePathFilter } from "@/config/primitives/path-filter";
 import { DEFAULT_SCOPE_CONFIG } from "@/lib/file-inclusion/config";
-import { EXPLICIT_OVERRIDE_LAYER, resolveScope } from "@/lib/file-inclusion/pipeline";
+import { EXPLICIT_OVERRIDE_LAYER, resolveScope, type ScopeResolverDependencies } from "@/lib/file-inclusion/pipeline";
 import type { ScopeEntry } from "@/lib/file-inclusion/types";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import { type ValidationPathConfig } from "@/validation/config/descriptor";
 import { validationPathFilterHasNoMatchingIncludes } from "@/validation/config/path-filter";
 import { pathPassesTypeScriptScope } from "@/validation/config/scope";
@@ -54,6 +55,11 @@ export interface ValidateLiteralReuseInput {
   readonly scopeConfig?: ScopeConfig;
 }
 
+export interface ValidateLiteralReuseDeps {
+  readonly scopeDeps?: ScopeResolverDependencies;
+  readonly fileTree?: FileTree;
+}
+
 export interface ValidateLiteralReuseResult {
   readonly findings: DetectionResult;
   readonly indexedOccurrencesByFile: ReadonlyMap<string, readonly LiteralOccurrence[]>;
@@ -73,8 +79,10 @@ export function createEmptyLiteralAllowlist(): ReadonlySet<string> {
 
 export async function validateLiteralReuse(
   input: ValidateLiteralReuseInput,
+  deps?: ValidateLiteralReuseDeps,
 ): Promise<ValidateLiteralReuseResult> {
   const config = input.config ?? literalConfigDescriptor.defaults;
+  const fileTree = deps?.fileTree ?? deps?.scopeDeps?.fileTree;
   const explicitPaths = input.explicitFiles?.map((f) => {
     const abs = isAbsolute(f) ? f : resolve(input.productDir, f);
     return relative(input.productDir, abs).split(/[\\/]/g).join("/");
@@ -92,11 +100,16 @@ export async function validateLiteralReuse(
     };
   }
 
-  const scope = await resolveScope(input.productDir, {
-    walkRoot: input.productDir,
-    explicit: explicitPaths,
-    domainPathFilter: input.pathConfig,
-  }, DEFAULT_SCOPE_CONFIG);
+  const scope = await resolveScope(
+    input.productDir,
+    {
+      walkRoot: input.productDir,
+      explicit: explicitPaths,
+      domainPathFilter: input.pathConfig,
+    },
+    DEFAULT_SCOPE_CONFIG,
+    deps?.scopeDeps,
+  );
 
   const literalScopeConfig = input.scopeConfig;
   const pathFiltered = applyPathFilter(scope.included, input.pathConfig);
@@ -124,7 +137,7 @@ export async function validateLiteralReuse(
   for (const abs of candidateFiles) {
     const rel = relative(input.productDir, abs).split(/[\\/]/g).join("/");
 
-    const content = await readSafe(abs);
+    const content = await readSafe(abs, fileTree);
     if (content === null) continue;
 
     const occurrences = collectLiterals(content, rel, collectOptions);
@@ -151,9 +164,9 @@ export async function validateLiteralReuse(
   };
 }
 
-async function readSafe(path: string): Promise<string | null> {
+async function readSafe(path: string, fileTree?: FileTree): Promise<string | null> {
   try {
-    return await readFile(path, "utf8");
+    return fileTree !== undefined ? await fileTree.readText(path) : await readFile(path, "utf8");
   } catch (err: unknown) {
     if (typeof err === "object" && err !== null && "code" in err) {
       const code = (err as NodeJS.ErrnoException).code;

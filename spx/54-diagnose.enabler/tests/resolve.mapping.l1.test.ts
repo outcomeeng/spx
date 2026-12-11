@@ -10,7 +10,8 @@ import {
   arbitraryNameToken,
   arbitrarySpxFloor,
 } from "@testing/generators/diagnose/manifest";
-import { METHODOLOGY_FIXTURE_VERSION } from "@testing/harnesses/spec/context";
+import { arbitraryMethodologyVersion } from "@testing/generators/methodology/tree";
+import { sampleGeneratedValue } from "@testing/generators/sample";
 
 const availableChecks = Object.values(CHECK_NAME);
 
@@ -73,7 +74,7 @@ describe("diagnostic fact resolution follows the precedence manifest over config
   it("carries methodology facts into config-derived manifests", () => {
     const methodology = {
       source: DEFAULT_METHODOLOGY_SOURCE,
-      version: METHODOLOGY_FIXTURE_VERSION,
+      version: sampleGeneratedValue(arbitraryMethodologyVersion()).text,
     };
     const config: DiagnoseConfig = { checks: [CHECK_NAME.METHODOLOGY_CONTEXT] };
 
