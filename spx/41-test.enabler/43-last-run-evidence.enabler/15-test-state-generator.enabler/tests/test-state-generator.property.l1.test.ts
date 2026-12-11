@@ -4,11 +4,7 @@ import { describe, expect, it } from "vitest";
 import { isRunFileName } from "@/lib/state-store";
 import { readTestingRuns, TEST_RUN_STATE_STATUS } from "@/test/run-state";
 import { TEST_RUN_STATE_TEST_GENERATOR } from "@testing/generators/testing/run-state";
-import {
-  assertProperty,
-  PROPERTY_CLASSIFICATION,
-  propertyTestEnvelopeTimeoutMs,
-} from "@testing/harnesses/property/property";
+import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
 import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 
 describe("test-run-state generator", () => {
@@ -96,6 +92,5 @@ describe("test-run-state generator", () => {
         PROPERTY_CLASSIFICATION.SMALL_L1,
       );
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 });

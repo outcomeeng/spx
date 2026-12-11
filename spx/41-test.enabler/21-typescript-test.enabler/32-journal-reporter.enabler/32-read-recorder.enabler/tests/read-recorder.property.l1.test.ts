@@ -6,11 +6,7 @@ import {
   READ_RECORDER_GENERATOR,
   READ_STEP,
 } from "@testing/generators/testing/read-recorder";
-import {
-  assertProperty,
-  PROPERTY_CLASSIFICATION,
-  propertyTestEnvelopeTimeoutMs,
-} from "@testing/harnesses/property/property";
+import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
 import { observeInMemoryReadPlan, READ_OUTCOME_KIND } from "@testing/harnesses/testing/read-recorder-memory";
 
 describe("read recorder collected paths", () => {
@@ -30,6 +26,5 @@ describe("read recorder collected paths", () => {
         }
       }, PROPERTY_CLASSIFICATION.SMALL_L1);
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 });

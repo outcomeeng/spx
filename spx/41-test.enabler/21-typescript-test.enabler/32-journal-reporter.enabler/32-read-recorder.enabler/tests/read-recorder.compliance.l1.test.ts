@@ -4,11 +4,7 @@ import { READ_RECORDER_META_KEY } from "@/test/languages/read-recorder";
 import { READ_ENTRY_POINTS } from "@/test/languages/read-recorder-install";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { READ_ENCODING, READ_RECORDER_GENERATOR } from "@testing/generators/testing/read-recorder";
-import {
-  assertProperty,
-  PROPERTY_CLASSIFICATION,
-  propertyTestEnvelopeTimeoutMs,
-} from "@testing/harnesses/property/property";
+import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
 import {
   observeInMemoryEntryPointDelegation,
   observeInMemoryInvalidTargetRead,
@@ -55,7 +51,6 @@ describe("read recorder wrapped entry points", () => {
         );
       }
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 
   it("restores every function of the injected table to its original value", () => {

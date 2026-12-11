@@ -1169,4 +1169,134 @@ describe("worktree command handlers", () => {
     );
     expect(nonWorktree.exitCode).not.toBe(0);
   });
+
+  it("formats multi-target status --format json, deduplicates resolved roots, and keeps an array when one candidate resolves", async () => {
+    const [firstName, secondName] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctPoolWorktreeNames());
+    const subdir = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName());
+    const absentName = `${firstName}-${secondName}`;
+    const fileName = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.writeToken());
+    const holder = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolHolder());
+    const env = await createInMemoryWorktreePoolEnv({
+      worktreeName: firstName,
+      extraWorktreeNames: [secondName],
+      holder,
+    });
+    const firstPath = env.worktree(firstName);
+    const secondPath = env.worktree(secondName);
+    const subdirPath = join(firstPath, subdir);
+    const filePath = join(subdirPath, fileName);
+    await env.files.writeDirectory(subdirPath);
+    await env.files.writeFile(filePath, fileName);
+
+    const multi = await runWorktreeProgram(
+      env,
+      [
+        WORKTREE_CLI.COMMAND,
+        WORKTREE_CLI.STATUS,
+        WORKTREE_CLI.FORMAT_FLAG,
+        WORKTREE_STATUS_FORMAT.JSON,
+        WORKTREE_CLI.WORKTREES_DIR_FLAG,
+        env.worktreesDir,
+        firstPath,
+        secondPath,
+      ],
+      env.container,
+    );
+    expect(multi.exitCode).toBe(0);
+    expect(JSON.parse(multi.stdout)).toEqual([
+      { status: OCCUPANCY_STATUS.FREE, worktree: worktreeClaimName(firstPath) },
+      { status: OCCUPANCY_STATUS.FREE, worktree: worktreeClaimName(secondPath) },
+    ]);
+
+    const deduplicated = await runWorktreeProgram(
+      env,
+      [
+        WORKTREE_CLI.COMMAND,
+        WORKTREE_CLI.STATUS,
+        WORKTREE_CLI.FORMAT_FLAG,
+        WORKTREE_STATUS_FORMAT.JSON,
+        WORKTREE_CLI.WORKTREES_DIR_FLAG,
+        env.worktreesDir,
+        firstPath,
+        filePath,
+      ],
+      env.container,
+    );
+    expect(deduplicated.exitCode).toBe(0);
+    expect(JSON.parse(deduplicated.stdout)).toEqual([
+      { status: OCCUPANCY_STATUS.FREE, worktree: worktreeClaimName(firstPath) },
+    ]);
+
+    const oneResolved = await runWorktreeProgram(
+      env,
+      [
+        WORKTREE_CLI.COMMAND,
+        WORKTREE_CLI.STATUS,
+        WORKTREE_CLI.FORMAT_FLAG,
+        WORKTREE_STATUS_FORMAT.JSON,
+        WORKTREE_CLI.WORKTREES_DIR_FLAG,
+        env.worktreesDir,
+        firstPath,
+        join(env.container, absentName),
+      ],
+      env.container,
+    );
+    expect(oneResolved.exitCode).toBe(0);
+    expect(JSON.parse(oneResolved.stdout)).toEqual([
+      { status: OCCUPANCY_STATUS.FREE, worktree: worktreeClaimName(firstPath) },
+    ]);
+  });
+
+  it("writes a JSON array for status --all on a one-worktree pool and reads a dead holder claim as free", async () => {
+    const worktreeName = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName());
+    const holder = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolHolder());
+    const sessionId = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId());
+    const startedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
+    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
+    const [deadPid] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctPids()).filter(
+      (candidate) => candidate !== holder.pid,
+    );
+    const env = await createInMemoryWorktreePoolEnv({ worktreeName, holder });
+    const claimName = worktreeClaimName(env.worktreePath);
+
+    const written = await writeClaim(
+      env.worktreesDir,
+      claimName,
+      { sessionId, host: holder.host, pid: deadPid, startedAt },
+      { fs: env.fs, randomBytes },
+    );
+    expect(written.ok).toBe(true);
+
+    const singleStatus = await runWorktreeProgram(
+      env,
+      [
+        WORKTREE_CLI.COMMAND,
+        WORKTREE_CLI.STATUS,
+        ".",
+        WORKTREE_CLI.FORMAT_FLAG,
+        WORKTREE_STATUS_FORMAT.JSON,
+        WORKTREE_CLI.WORKTREES_DIR_FLAG,
+        env.worktreesDir,
+      ],
+      env.worktreePath,
+    );
+    expect(singleStatus.exitCode).toBe(0);
+    expect(JSON.parse(singleStatus.stdout)).toEqual({ status: OCCUPANCY_STATUS.FREE, worktree: claimName });
+
+    const allStatus = await runWorktreeProgram(
+      env,
+      [
+        WORKTREE_CLI.COMMAND,
+        WORKTREE_CLI.STATUS,
+        WORKTREE_CLI.ALL_FLAG,
+        WORKTREE_CLI.FORMAT_FLAG,
+        WORKTREE_STATUS_FORMAT.JSON,
+        WORKTREE_CLI.WORKTREES_DIR_FLAG,
+        env.worktreesDir,
+      ],
+      env.worktreePath,
+    );
+    expect(allStatus.exitCode).toBe(0);
+    expect(JSON.parse(allStatus.stdout)).toEqual([{ status: OCCUPANCY_STATUS.FREE, worktree: claimName }]);
+  });
 });

@@ -60,6 +60,28 @@ export interface TempPytestSuites {
   readonly suitePaths: readonly string[];
 }
 
+/**
+ * Stages committed fixture suites and a `pytest.ini` inside an existing directory so a level-2
+ * test file can provision one shared workspace in `beforeAll` and dispose it in `afterAll`.
+ */
+export async function stagePytestProductSuites(
+  productDir: string,
+  fixtures: readonly PytestFixture[],
+  iniPlacement: PytestIniPlacement = PYTEST_INI_PLACEMENT.PRODUCT_ROOT,
+): Promise<readonly string[]> {
+  const suiteDir = join(productDir, COPIED_SUITE_DIR);
+  await mkdir(suiteDir, { recursive: true });
+  const iniDir = iniPlacement === PYTEST_INI_PLACEMENT.PRODUCT_ROOT ? productDir : suiteDir;
+  await writeFile(join(iniDir, PYTHON_PRODUCT_INPUT_PATH.PYTEST_INI), "");
+  const suitePaths: string[] = [];
+  for (const [index, fixture] of fixtures.entries()) {
+    const suitePath = join(suiteDir, `${COPIED_SUITE_BASENAME_PREFIX}${index}${PYTHON_TEST_FILE_EXTENSION}`);
+    await copyFile(join(PYTEST_FIXTURE_DIR, fixture), suitePath);
+    suitePaths.push(suitePath);
+  }
+  return suitePaths;
+}
+
 // Copies committed fixture suites into one temporary product outside the repository so pytest resolves
 // no inherited configuration, each under a distinct file name so one pytest invocation covers them all.
 export function withTempPytestSuites(
@@ -67,16 +89,7 @@ export function withTempPytestSuites(
   callback: (product: TempPytestSuites) => Promise<void>,
 ): Promise<void> {
   return withTempDir(TEMP_PRODUCT_PREFIX, async (productDir) => {
-    const suiteDir = join(productDir, COPIED_SUITE_DIR);
-    await mkdir(suiteDir);
-    // An empty pytest.ini anchors pytest's rootdir at the product, as a real Python product's configuration does.
-    await writeFile(join(productDir, PYTHON_PRODUCT_INPUT_PATH.PYTEST_INI), "");
-    const suitePaths: string[] = [];
-    for (const [index, fixture] of fixtures.entries()) {
-      const suitePath = join(suiteDir, `${COPIED_SUITE_BASENAME_PREFIX}${index}${PYTHON_TEST_FILE_EXTENSION}`);
-      await copyFile(join(PYTEST_FIXTURE_DIR, fixture), suitePath);
-      suitePaths.push(suitePath);
-    }
+    const suitePaths = await stagePytestProductSuites(productDir, fixtures, PYTEST_INI_PLACEMENT.PRODUCT_ROOT);
     await callback({ productDir, suitePaths });
   });
 }
@@ -89,15 +102,7 @@ export function withTempPytestSuitesUnderNearerIni(
   callback: (product: TempPytestSuites) => Promise<void>,
 ): Promise<void> {
   return withTempDir(TEMP_PRODUCT_PREFIX, async (productDir) => {
-    const suiteDir = join(productDir, COPIED_SUITE_DIR);
-    await mkdir(suiteDir);
-    await writeFile(join(suiteDir, PYTHON_PRODUCT_INPUT_PATH.PYTEST_INI), "");
-    const suitePaths: string[] = [];
-    for (const [index, fixture] of fixtures.entries()) {
-      const suitePath = join(suiteDir, `${COPIED_SUITE_BASENAME_PREFIX}${index}${PYTHON_TEST_FILE_EXTENSION}`);
-      await copyFile(join(PYTEST_FIXTURE_DIR, fixture), suitePath);
-      suitePaths.push(suitePath);
-    }
+    const suitePaths = await stagePytestProductSuites(productDir, fixtures, PYTEST_INI_PLACEMENT.BESIDE_SUITES);
     await callback({ productDir, suitePaths });
   });
 }

@@ -44,13 +44,18 @@ export async function linkProductRunnerToolchain(productDir: string): Promise<vo
   );
 }
 
+export async function stageMixedVitestProduct(productDir: string): Promise<string> {
+  await linkProductRunnerToolchain(productDir);
+  await copyFile(join(VITEST_FIXTURE_DIR, MIXED_FIXTURE), join(productDir, MIXED_SUITE_NAME));
+  return MIXED_SUITE_NAME;
+}
+
 export function withMixedVitestProduct<T>(
   callback: (productDir: string, testFileName: string) => Promise<T>,
 ): Promise<T> {
   return withTempDir(TEMP_PRODUCT_PREFIX, async (productDir) => {
-    await linkProductRunnerToolchain(productDir);
-    await copyFile(join(VITEST_FIXTURE_DIR, MIXED_FIXTURE), join(productDir, MIXED_SUITE_NAME));
-    return callback(productDir, MIXED_SUITE_NAME);
+    const testFileName = await stageMixedVitestProduct(productDir);
+    return callback(productDir, testFileName);
   });
 }
 
