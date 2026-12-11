@@ -5,7 +5,7 @@
     "test": {
       "tests/content.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-content-projection.enabler/content-projection.md",
@@ -189,7 +189,7 @@
       },
       "tests/content.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-content-projection.enabler/content-projection.md",
@@ -373,7 +373,7 @@
       },
       "tests/content.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-content-projection.enabler/content-projection.md",

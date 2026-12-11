@@ -5,7 +5,7 @@
     "test": {
       "tests/evidence-append.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/evidence-append.md",
@@ -89,6 +89,7 @@
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
           "src/commands/verification-exec/test-runner.ts",
+          "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
           "src/commands/verify/cli.ts",
           "src/commands/verify/input-inspect.ts",
@@ -185,6 +186,7 @@
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
           "src/domains/verify/audit-claim-entry.ts",
+          "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
@@ -429,7 +431,7 @@
       },
       "tests/verify-drive-mode.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/evidence-append.md",
@@ -513,6 +515,7 @@
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
           "src/commands/verification-exec/test-runner.ts",
+          "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
           "src/commands/verify/cli.ts",
           "src/commands/verify/input-inspect.ts",
@@ -609,6 +612,7 @@
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
           "src/domains/verify/audit-claim-entry.ts",
+          "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
@@ -837,7 +841,7 @@
       },
       "tests/verify-finding.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/evidence-append.md",
@@ -921,6 +925,7 @@
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
           "src/commands/verification-exec/test-runner.ts",
+          "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
           "src/commands/verify/cli.ts",
           "src/commands/verify/input-inspect.ts",
@@ -1017,6 +1022,7 @@
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
           "src/domains/verify/audit-claim-entry.ts",
+          "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
@@ -1245,7 +1251,7 @@
       },
       "tests/verify-idempotency.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/evidence-append.md",
@@ -1329,6 +1335,7 @@
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
           "src/commands/verification-exec/test-runner.ts",
+          "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
           "src/commands/verify/cli.ts",
           "src/commands/verify/input-inspect.ts",
@@ -1425,6 +1432,7 @@
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
           "src/domains/verify/audit-claim-entry.ts",
+          "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
@@ -1653,7 +1661,7 @@
       },
       "tests/verify-judged-deletions.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/evidence-append.md",
@@ -1737,6 +1745,7 @@
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
           "src/commands/verification-exec/test-runner.ts",
+          "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
           "src/commands/verify/cli.ts",
           "src/commands/verify/input-inspect.ts",
@@ -1833,6 +1842,7 @@
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
           "src/domains/verify/audit-claim-entry.ts",
+          "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
@@ -2069,7 +2079,7 @@
       },
       "tests/verify-judged-paths.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/evidence-append.md",
@@ -2153,6 +2163,7 @@
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
           "src/commands/verification-exec/test-runner.ts",
+          "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
           "src/commands/verify/cli.ts",
           "src/commands/verify/input-inspect.ts",
@@ -2249,6 +2260,7 @@
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
           "src/domains/verify/audit-claim-entry.ts",
+          "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
@@ -2485,7 +2497,7 @@
       },
       "tests/verify-payload.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/evidence-append.md",
@@ -2569,6 +2581,7 @@
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
           "src/commands/verification-exec/test-runner.ts",
+          "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
           "src/commands/verify/cli.ts",
           "src/commands/verify/input-inspect.ts",
@@ -2665,6 +2678,7 @@
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
           "src/domains/verify/audit-claim-entry.ts",
+          "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
@@ -2893,7 +2907,7 @@
       },
       "tests/verify-run-payload.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/evidence-append.md",
@@ -2977,6 +2991,7 @@
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
           "src/commands/verification-exec/test-runner.ts",
+          "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
           "src/commands/verify/cli.ts",
           "src/commands/verify/input-inspect.ts",
@@ -3073,6 +3088,7 @@
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
           "src/domains/verify/audit-claim-entry.ts",
+          "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
@@ -3307,7 +3323,7 @@
       },
       "tests/verify-terminal-rejection.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/evidence-append.md",
@@ -3391,6 +3407,7 @@
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
           "src/commands/verification-exec/test-runner.ts",
+          "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
           "src/commands/verify/cli.ts",
           "src/commands/verify/input-inspect.ts",
@@ -3487,6 +3504,7 @@
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
           "src/domains/verify/audit-claim-entry.ts",
+          "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
@@ -3717,7 +3735,7 @@
     "audit": {
       "payload-directory-addressing": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/evidence-append.md",
           "src/commands/verify/cli.ts",
@@ -3727,13 +3745,13 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_09-08-10-268-cbe362883845"
+        "run": "2026-12-11_15-38-42-898-75145a42a16a"
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/evidence-append.md",
           "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/tests/evidence-append.scenario.l2.test.ts",
@@ -3768,7 +3786,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_13-59-25-080-73c631cd5341"
+        "run": "2026-12-11_15-25-01-907-95513a112c13"
       }
     }
   }

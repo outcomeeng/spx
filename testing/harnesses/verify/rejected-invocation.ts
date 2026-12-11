@@ -35,6 +35,7 @@ function countingVerifyHandlers(count: () => void): VerifyCliHandlers {
   return {
     appendFinding: counted,
     appendScope: counted,
+    batch: counted,
     compare: counted,
     executeRun: async () => {
       count();

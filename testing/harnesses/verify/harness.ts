@@ -7,6 +7,7 @@ import * as fc from "fast-check";
 import { type JournalCliDeps, journalOpenCommand, journalReadCommand } from "@/commands/journal/cli";
 import type { JournalStreamSink } from "@/commands/journal/runtime";
 import type { ExecuteRunCliOptions } from "@/commands/verification-exec";
+import type { VerifyBatchSealCliOptions } from "@/commands/verify/batch-seal";
 import type { VerifyChangeRunsCliOptions, VerifyRunComparisonCliOptions } from "@/commands/verify/change-runs";
 import {
   VERIFY_CLI_ERROR,
@@ -174,6 +175,7 @@ interface ExpectedTerminalProjection {
 export interface VerifyCliRecording {
   readonly appendFindingOptions: readonly VerifyAppendCliOptions[];
   readonly appendScopeOptions: readonly VerifyAppendCliOptions[];
+  readonly batchOptions: readonly VerifyBatchSealCliOptions[];
   readonly compareOptions: readonly VerifyRunComparisonCliOptions[];
   readonly executeRunOptions: readonly ExecuteRunCliOptions[];
   readonly finishOptions: readonly VerifyFinishCliOptions[];
@@ -246,6 +248,7 @@ function okCliResult(): CliCommandResult {
 function createRecordingVerifyHandlers(): VerifyCliRecording {
   const appendFindingOptions: VerifyAppendCliOptions[] = [];
   const appendScopeOptions: VerifyAppendCliOptions[] = [];
+  const batchOptions: VerifyBatchSealCliOptions[] = [];
   const compareOptions: VerifyRunComparisonCliOptions[] = [];
   const executeRunOptions: ExecuteRunCliOptions[] = [];
   const finishOptions: VerifyFinishCliOptions[] = [];
@@ -260,6 +263,7 @@ function createRecordingVerifyHandlers(): VerifyCliRecording {
   return {
     appendFindingOptions,
     appendScopeOptions,
+    batchOptions,
     compareOptions,
     executeRunOptions,
     finishOptions,
@@ -277,6 +281,10 @@ function createRecordingVerifyHandlers(): VerifyCliRecording {
       },
       appendScope: (options) => {
         appendScopeOptions.push(options);
+        return Promise.resolve(okCliResult());
+      },
+      batch: (options) => {
+        batchOptions.push(options);
         return Promise.resolve(okCliResult());
       },
       compare: (options) => {

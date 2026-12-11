@@ -2,6 +2,7 @@ import { basename, dirname, join, sep } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { VERIFY_BATCH_ERROR, VERIFY_BATCH_EXIT_CODE } from "@/commands/verify/batch-seal";
 import {
   VERIFY_ACCOUNTING_ENTRY_FIELD,
   VERIFY_CLI_ERROR,
@@ -19,6 +20,12 @@ import {
   type VerifyStatusReport,
 } from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
+import {
+  BATCH_SEAL_MANIFEST_FIELD,
+  BATCH_SEAL_RESULT_STATUS,
+  BATCH_SEAL_SCHEMA_VERSION,
+  type BatchSealReport,
+} from "@/domains/verify/batch-seal";
 import { VERIFY_RECONCILIATION_RESULT_FIELD } from "@/domains/verify/reconciliation";
 import {
   evidenceValidatorFor,
@@ -33,8 +40,11 @@ import { SPX_GLOBAL_OPTIONS } from "@/interfaces/cli/product-context";
 import { EVIDENCE_PAYLOAD_HELP, VERIFICATION_RUN_CLI_SURFACE, VERIFY_CLI } from "@/interfaces/cli/verify";
 import { STATE_STORE_SCOPE_PATH } from "@/lib/state-store";
 import { RUN_PAYLOAD_REPORTING_FIXTURE } from "@testing/fixtures/verify/record-run/run-payload-reporting";
+import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
+import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
   arbitraryArgvSafeToken,
+  composeVerifierOperand,
   sampleVerifyTestValue,
   VERIFY_TEST_GENERATOR,
 } from "@testing/generators/verify/verify";
@@ -635,6 +645,108 @@ describe("record-run lifecycle through the built executable", () => {
       expect(finished.stderr).toContain(VERIFY_CLI.payloadRemovalDiagnostic);
       expect(finished.stderr).toContain(payloadDirectory);
       expect(await isDirectory(payloadDirectory)).toBe(true);
+    },
+  );
+
+  it(
+    "batch-seals-and-isolates: seals valid file-audit run, isolates malformed sibling with exit 1 and JSON on stdout, streams events to stderr, and rejects malformed stdin with exit 2",
+    async () => {
+      const payloadRun = await fixture.startPayloadRun();
+      const scopeFile = RUN_PAYLOAD_REPORTING_FIXTURE.filePath;
+      const change = sampleGeneratedValue(VERIFY_TEST_GENERATOR.changeIdentity());
+      const verifier = composeVerifierOperand(sampleGeneratedValue(VERIFY_TEST_GENERATOR.verifier()));
+      const validId = sampleGeneratedValue(VERIFY_TEST_GENERATOR.idempotencyKey());
+      const malformedId = sampleGeneratedValue(
+        VERIFY_TEST_GENERATOR.idempotencyKey().filter((value) => value !== validId),
+      );
+      const auditScope = sampleGeneratedValue(
+        VERIFY_TEST_GENERATOR.unjudgedScopeUnit(VERIFY_VERIFICATION_TYPE.AUDIT, scopeFile),
+      );
+      const invalidTerminalStatus = sampleGeneratedValue(arbitraryDomainLiteral());
+      const manifestContent = JSON.stringify({
+        [BATCH_SEAL_MANIFEST_FIELD.SCHEMA_VERSION]: BATCH_SEAL_SCHEMA_VERSION,
+        [BATCH_SEAL_MANIFEST_FIELD.DEFAULTS]: {
+          [BATCH_SEAL_MANIFEST_FIELD.CHANGE]: change,
+          [BATCH_SEAL_MANIFEST_FIELD.VERIFIER]: verifier,
+          [BATCH_SEAL_MANIFEST_FIELD.VERIFICATION_TYPE]: VERIFY_VERIFICATION_TYPE.AUDIT,
+          [BATCH_SEAL_MANIFEST_FIELD.SCOPE_TYPE]: VERIFY_SCOPE_TYPE.FILE,
+        },
+        [BATCH_SEAL_MANIFEST_FIELD.RUNS]: [
+          {
+            [BATCH_SEAL_MANIFEST_FIELD.ID]: validId,
+            [BATCH_SEAL_MANIFEST_FIELD.SCOPE]: scopeFile,
+            [BATCH_SEAL_MANIFEST_FIELD.INPUT]: sampleGeneratedValue(arbitraryDomainLiteral()),
+            [BATCH_SEAL_MANIFEST_FIELD.SCOPES]: [{ [BATCH_SEAL_MANIFEST_FIELD.PAYLOAD]: auditScope }],
+            [BATCH_SEAL_MANIFEST_FIELD.TERMINAL_STATUS]: JOURNAL_RUN_STATE_STATUS.APPROVED,
+          },
+          {
+            [BATCH_SEAL_MANIFEST_FIELD.ID]: malformedId,
+            [BATCH_SEAL_MANIFEST_FIELD.SCOPE]: scopeFile,
+            [BATCH_SEAL_MANIFEST_FIELD.INPUT]: sampleGeneratedValue(arbitraryDomainLiteral()),
+            [BATCH_SEAL_MANIFEST_FIELD.SCOPES]: [{ [BATCH_SEAL_MANIFEST_FIELD.PAYLOAD]: auditScope }],
+            [BATCH_SEAL_MANIFEST_FIELD.TERMINAL_STATUS]: invalidTerminalStatus,
+          },
+        ],
+      });
+      const manifestName = await payloadRun.stageCheckoutPayload(manifestContent);
+
+      const batchRun = await payloadRun.run(
+        [VERIFY_CLI.batchCommandName],
+        [flagOf(VERIFY_CLI.manifestOption), manifestName],
+      );
+
+      expect(batchRun.exitCode, batchRun.stderr).toBe(VERIFY_BATCH_EXIT_CODE.PARTIAL_FAILURE);
+      expect(batchRun.stderr.length).toBeGreaterThan(0);
+      const report = JSON.parse(batchRun.stdout) as BatchSealReport;
+      expect(report.schemaVersion).toBe(BATCH_SEAL_SCHEMA_VERSION);
+      expect(report.total).toBe(2);
+      expect(report.sealed).toBe(1);
+      expect(report.failed).toBe(1);
+      expect(report.results).toHaveLength(2);
+
+      const [first, second] = report.results;
+      expect(first).toMatchObject({
+        index: 0,
+        id: validId,
+        status: BATCH_SEAL_RESULT_STATUS.SEALED,
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
+        findingCount: 0,
+        resolvedScope: [scopeFile],
+      });
+      expect(second).toMatchObject({
+        index: 1,
+        id: malformedId,
+        status: BATCH_SEAL_RESULT_STATUS.FAILED,
+      });
+      if (first.status !== BATCH_SEAL_RESULT_STATUS.SEALED || second.status !== BATCH_SEAL_RESULT_STATUS.FAILED) {
+        throw new Error("unexpected batch result variants");
+      }
+      expect(second.runToken).not.toBeNull();
+      expect(second.error.length).toBeGreaterThan(0);
+
+      const statusRun = await payloadRun.run([VERIFY_CLI.statusCommandName], [
+        flagOf(VERIFY_CLI.verificationTypeOption),
+        VERIFY_VERIFICATION_TYPE.AUDIT,
+        flagOf(VERIFY_CLI.scopeTypeOption),
+        VERIFY_SCOPE_TYPE.FILE,
+        flagOf(VERIFY_CLI.scopeOption),
+        scopeFile,
+        flagOf(VERIFY_CLI.runOption),
+        first.runToken,
+      ]);
+      expect(statusRun.exitCode, statusRun.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
+      const statusReport = JSON.parse(statusRun.stdout) as VerifyStatusReport;
+      expect(statusReport.sealed).toBe(true);
+      expect(statusReport.runToken).toBe(first.runToken);
+
+      const preflightRejected = await payloadRun.run(
+        [VERIFY_CLI.batchCommandName],
+        [flagOf(VERIFY_CLI.manifestOption), VERIFY_INPUT_SOURCE.STDIN],
+        "{ invalid-json",
+      );
+      expect(preflightRejected.exitCode).toBe(VERIFY_BATCH_EXIT_CODE.PREFLIGHT_ERROR);
+      expect(preflightRejected.stdout).toHaveLength(0);
+      expect(preflightRejected.stderr).toContain(VERIFY_BATCH_ERROR.ENVELOPE_INVALID);
     },
   );
 });

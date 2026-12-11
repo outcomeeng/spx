@@ -50,6 +50,7 @@ export const VERIFY_VERB = {
   RENDER: "render",
   LIST: "list",
   COMPARE: "compare",
+  BATCH: "batch",
 } as const;
 
 export type VerifyVerb = (typeof VERIFY_VERB)[keyof typeof VERIFY_VERB];

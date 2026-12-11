@@ -268,7 +268,7 @@
       },
       "namespace-declared-once": {
         "verdict": "passed",
-        "commit": "38b89b422cdeb4d53b50759a8486c818f3869eaa",
+        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
         "read": [
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
           "src/domains/journal/run-state.ts",
@@ -279,7 +279,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-09_02-16-59-129-9fc00c091552"
+        "run": "2026-12-11_15-38-34-038-9f6eefcba4d3"
       }
     },
     "evidence": {
