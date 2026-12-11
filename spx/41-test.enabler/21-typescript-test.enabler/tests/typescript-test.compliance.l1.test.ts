@@ -1,14 +1,18 @@
+import { cpus } from "node:os";
+
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { runTestsCommand } from "@/commands/test";
+import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
 import { pythonTestingLanguage } from "@/test/languages/python";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import { runTestsStreaming, typescriptTestingLanguage } from "@/test/languages/typescript";
 import { testingRegistry } from "@/test/registry";
 import { TEST_PATH_VERDICT } from "@/test/run-state";
+import vitestConfig, { CLI_EXCLUDE_PROPAGATION_PLUGIN_NAME, propagateProjectExcludes } from "@root/vitest.config";
 import { CONFIG_TEST_GENERATOR } from "@testing/generators/config/descriptors";
-import { TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
+import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
 import {
   expectedFindingsForScenario,
   expectedScopeForScenario,
@@ -33,6 +37,8 @@ import {
   runWithReportedStatuses,
   twoDistinctTestPaths,
 } from "@testing/harnesses/testing/typescript-recording-runner";
+
+import { VITEST_PROJECT_NAME, VITEST_PROJECT_POOL } from "@testing/vitest-policy";
 
 describe("typescript test runner derives path verdicts from the report, never the exit code", () => {
   it("maps a TypeScript path to passed from the Vitest report despite a non-zero process exit", async () => {
@@ -207,5 +213,61 @@ describe("typescript descriptor journal-streaming run", () => {
     expect(starter.startedRuns).toEqual([]);
     expect(sink.scopes).toEqual([]);
     expect(sink.findings).toEqual([]);
+  });
+});
+
+interface InlineProjectConfig {
+  readonly extends?: boolean | string;
+  readonly test?: {
+    readonly name?: string;
+    readonly include?: readonly string[];
+    readonly sequence?: { readonly groupOrder?: number };
+    readonly pool?: string;
+    readonly maxWorkers?: number;
+  };
+}
+
+describe("vitest multi-project pool and worker bounds", () => {
+  it("declares inline l1 and l2 projects with distinct group orders, bounded pools, and no static node exclusions", () => {
+    const projects = (vitestConfig.test?.projects ?? []) as readonly InlineProjectConfig[];
+    const l1 = projects.find((project) => project.test?.name === VITEST_PROJECT_NAME.L1);
+    const l2 = projects.find((project) => project.test?.name === VITEST_PROJECT_NAME.L2);
+
+    expect(l1).toBeDefined();
+    expect(l2).toBeDefined();
+    expect(l1?.extends).toBe(true);
+    expect(l2?.extends).toBe(true);
+    expect(l1?.test?.include).toContain(`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/**/*.l1.test.ts`);
+    expect(l2?.test?.include).toContain(`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/**/*.l2.test.ts`);
+    expect(l1?.test?.sequence?.groupOrder).toBe(0);
+    expect(l2?.test?.sequence?.groupOrder).toBe(1);
+    expect([VITEST_PROJECT_POOL.THREADS, VITEST_PROJECT_POOL.FORKS]).toContain(l1?.test?.pool);
+    expect(l2?.test?.pool).toBe(VITEST_PROJECT_POOL.FORKS);
+
+    const maxExpectedL1Workers = Math.max(2, Math.floor(cpus().length / 2));
+    expect(l1?.test?.maxWorkers).toBeGreaterThanOrEqual(2);
+    expect(l1?.test?.maxWorkers).toBeLessThanOrEqual(maxExpectedL1Workers);
+    expect(l2?.test?.maxWorkers).toBeGreaterThanOrEqual(1);
+    expect(l2?.test?.maxWorkers).toBeLessThanOrEqual(3);
+
+    expect(vitestConfig.test?.include).toBeUndefined();
+    const staticExcludes = vitestConfig.test?.exclude ?? [];
+    expect(staticExcludes.some((pattern) => pattern.startsWith(`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/`))).toBe(false);
+
+    const plugins = (vitestConfig.plugins ?? []) as ReadonlyArray<{ readonly name?: string }>;
+    expect(plugins.some((plugin) => plugin.name === CLI_EXCLUDE_PROPAGATION_PLUGIN_NAME)).toBe(true);
+  });
+
+  it("propagates invocation-time exclude patterns onto each project without duplicating existing excludes", () => {
+    const [existingPattern] = vitestConfig.test?.exclude ?? [];
+    expect(existingPattern).toBeDefined();
+    if (existingPattern === undefined) return;
+    const nodePath = sampleDispatchValue(TEST_DISPATCH_GENERATOR.nodePath());
+    const cliExcludePattern = typescriptTestingLanguage.excludeFlag(nodePath).replace(/^--exclude=/u, "");
+    const projectExcludes = [existingPattern];
+
+    propagateProjectExcludes(projectExcludes, [existingPattern, cliExcludePattern, cliExcludePattern]);
+
+    expect(projectExcludes).toEqual([existingPattern, cliExcludePattern]);
   });
 });

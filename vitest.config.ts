@@ -1,10 +1,35 @@
+import { cpus } from "node:os";
 import { defineConfig } from "vitest/config";
 
-import { VITEST_TEST_TIMEOUT } from "./testing/vitest-policy.ts";
+import { VITEST_PROJECT_NAME, VITEST_PROJECT_POOL, VITEST_TEST_TIMEOUT } from "./testing/vitest-policy";
 
 const root = import.meta.dirname;
+const cpuCount = cpus().length;
+const L1_MAX_WORKERS = Math.max(2, Math.floor(cpuCount / 2));
+const L2_MAX_WORKERS = Math.min(3, Math.max(1, Math.floor(cpuCount / 4)));
+
+export const CLI_EXCLUDE_PROPAGATION_PLUGIN_NAME = "spx:propagate-cli-excludes";
+
+export function propagateProjectExcludes(
+  projectExclude: string[],
+  rootExcludes: readonly string[],
+): void {
+  for (const pattern of rootExcludes) {
+    if (!projectExclude.includes(pattern)) {
+      projectExclude.push(pattern);
+    }
+  }
+}
 
 export default defineConfig({
+  plugins: [
+    {
+      name: CLI_EXCLUDE_PROPAGATION_PLUGIN_NAME,
+      configureVitest({ project, vitest }) {
+        propagateProjectExcludes(project.config.exclude, vitest.config.exclude);
+      },
+    },
+  ],
   resolve: {
     alias: {
       "@": `${root}/src`,
@@ -17,16 +42,34 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
-    include: ["spx/**/*.test.ts"],
     exclude: [
       "**/node_modules/**",
       "**/dist/**",
       "testing/fixtures/**/*.test.ts",
     ],
-    // Integration/e2e tests spawn subprocesses; under full concurrency (130 files, forks pool) isolation runs of 4–9s can exceed 15s
     testTimeout: VITEST_TEST_TIMEOUT,
-    // Use forks instead of threads for integration tests that need process.chdir()
-    pool: "forks",
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: VITEST_PROJECT_NAME.L1,
+          include: ["spx/**/*.l1.test.ts"],
+          sequence: { groupOrder: 0 },
+          pool: VITEST_PROJECT_POOL.THREADS,
+          maxWorkers: L1_MAX_WORKERS,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: VITEST_PROJECT_NAME.L2,
+          include: ["spx/**/*.l2.test.ts"],
+          sequence: { groupOrder: 1 },
+          pool: VITEST_PROJECT_POOL.FORKS,
+          maxWorkers: L2_MAX_WORKERS,
+        },
+      },
+    ],
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],

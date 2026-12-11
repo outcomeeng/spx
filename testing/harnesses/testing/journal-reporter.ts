@@ -4,7 +4,7 @@
  * @module testing/harnesses/testing/journal-reporter
  */
 
-import { copyFile, realpath, symlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, realpath, symlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -131,6 +131,81 @@ export function observeRealReadingRun(): Promise<RealReadingRunObservation> {
         { sink, starter: createVitestRunStarter(productVitestNodeApiLoader) },
       );
       return { sink, outcome, dataFileName: READING_DATA_FILE_NAME, testFileName: MIXED_SUITE_NAME };
+    } finally {
+      if (priorDataFile === undefined) delete process.env[READING_DATA_FILE_ENV];
+      else process.env[READING_DATA_FILE_ENV] = priorDataFile;
+    }
+  });
+}
+
+export interface RealMultiProjectReadingRunObservation {
+  readonly sink: RecordingEvidenceSink;
+  readonly outcome: JournalRunOutcome;
+  readonly l1TestPath: string;
+  readonly l2TestPath: string;
+  readonly dataFileName: string;
+}
+
+const MULTI_PROJECT_L1_TEST_PATH = "spx/10-l1.enabler/tests/reads.l1.test.ts";
+const MULTI_PROJECT_L2_TEST_PATH = "spx/20-l2.enabler/tests/reads.l2.test.ts";
+const MULTI_PROJECT_VITEST_CONFIG = `import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    environment: "node",
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "l1",
+          include: ["spx/**/*.l1.test.ts"],
+          sequence: { groupOrder: 0 },
+          pool: "threads",
+          maxWorkers: 2,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "l2",
+          include: ["spx/**/*.l2.test.ts"],
+          sequence: { groupOrder: 1 },
+          pool: "forks",
+          maxWorkers: 1,
+        },
+      },
+    ],
+  },
+});
+`;
+
+export function observeRealMultiProjectReadingRun(): Promise<RealMultiProjectReadingRunObservation> {
+  return withTempDir(TEMP_PRODUCT_PREFIX, async (productDir) => {
+    await linkProductRunnerToolchain(productDir);
+    await writeFile(join(productDir, "vitest.config.ts"), MULTI_PROJECT_VITEST_CONFIG, "utf8");
+    const l1AbsPath = join(productDir, MULTI_PROJECT_L1_TEST_PATH);
+    const l2AbsPath = join(productDir, MULTI_PROJECT_L2_TEST_PATH);
+    await mkdir(dirname(l1AbsPath), { recursive: true });
+    await mkdir(dirname(l2AbsPath), { recursive: true });
+    await copyFile(join(VITEST_FIXTURE_DIR, READING_FIXTURE), l1AbsPath);
+    await copyFile(join(VITEST_FIXTURE_DIR, READING_FIXTURE), l2AbsPath);
+    await writeFile(join(productDir, READING_DATA_FILE_NAME), sampleGeneratedValue(arbitraryDomainLiteral()));
+    const dataFilePath = await realpath(join(productDir, READING_DATA_FILE_NAME));
+    const sink = createRecordingEvidenceSink();
+    const priorDataFile = process.env[READING_DATA_FILE_ENV];
+    process.env[READING_DATA_FILE_ENV] = dataFilePath;
+    try {
+      const outcome = await runTestsStreaming(
+        { productDir, testPaths: [] },
+        { sink, starter: createVitestRunStarter(productVitestNodeApiLoader) },
+      );
+      return {
+        sink,
+        outcome,
+        l1TestPath: MULTI_PROJECT_L1_TEST_PATH,
+        l2TestPath: MULTI_PROJECT_L2_TEST_PATH,
+        dataFileName: READING_DATA_FILE_NAME,
+      };
     } finally {
       if (priorDataFile === undefined) delete process.env[READING_DATA_FILE_ENV];
       else process.env[READING_DATA_FILE_ENV] = priorDataFile;

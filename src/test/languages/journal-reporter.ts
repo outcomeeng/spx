@@ -84,7 +84,12 @@ export const LOCKFILE_NAMES = [
 export const IMPORT_DIAGNOSTIC_LIMIT = Number.MAX_SAFE_INTEGER;
 
 /** The slice of the Vitest Node API a journal-streaming run drives. */
-export type VitestNodeApi = Pick<typeof import("vitest/node"), "startVitest">;
+export type VitestNodeApi = {
+  readonly createVitest: typeof import("vitest/node")["createVitest"];
+  readonly startVitest: typeof import("vitest/node")["startVitest"];
+};
+
+const VITEST_FILES_NOT_FOUND_CODE = "VITEST_FILES_NOT_FOUND";
 
 /** Where the Vitest Node API resolved to against a product directory, or that the directory supplies none. */
 export type VitestNodeApiResolution =
@@ -538,15 +543,48 @@ export async function runTestsStreaming(
  * run so a streaming run whose findings come from failing cases never leaks a non-zero exit
  * code to its caller.
  */
+interface ConfigurableVitestProject {
+  readonly config: {
+    setupFiles: string[];
+    env?: Partial<Record<string, string>>;
+  };
+}
+
+function isFilesNotFoundError(error: unknown): boolean {
+  return isRecord(error) && error.code === VITEST_FILES_NOT_FOUND_CODE;
+}
+
+/**
+ * Propagates run-level setup files and worker environment variables into every resolved Vitest
+ * project before `start()`. In Vitest 4 multi-project configs, `resolveProjects()` copies only
+ * a fixed allowlist of CLI overrides into inline projects and drops `setupFiles` and `env`.
+ */
+export function injectProjectRunOptions(
+  projects: readonly ConfigurableVitestProject[],
+  setupFiles: readonly string[],
+  workerEnv: Readonly<Record<string, string>>,
+): void {
+  for (const project of projects) {
+    const existing = new Set(project.config.setupFiles);
+    for (const setupFile of setupFiles) {
+      if (!existing.has(setupFile)) {
+        project.config.setupFiles.push(setupFile);
+        existing.add(setupFile);
+      }
+    }
+    project.config.env = { ...project.config.env, ...workerEnv };
+  }
+}
+
 export function createVitestRunStarter(loader: VitestNodeApiLoader): VitestRunStarter {
   return {
     async start(options: VitestRunStartOptions): Promise<VitestRunStart> {
       const resolution = loader.resolve(options.productDir);
       if (!resolution.resolved) return { started: false, unresolvedProductDir: resolution.productDir };
-      const { startVitest } = await loader.load(resolution.specifier);
+      const { createVitest } = await loader.load(resolution.specifier);
       const priorExitCode = process.exitCode;
       try {
-        const vitest = await startVitest(VITEST_RUN_MODE, [...options.testPaths], {
+        const vitest = await createVitest(VITEST_RUN_MODE, {
           root: options.productDir,
           watch: false,
           reporters: [...options.reporters],
@@ -554,7 +592,14 @@ export function createVitestRunStarter(loader: VitestNodeApiLoader): VitestRunSt
           env: { ...options.workerEnv },
           experimental: { importDurations: { limit: IMPORT_DIAGNOSTIC_LIMIT } },
         });
-        await vitest.close();
+        try {
+          injectProjectRunOptions(vitest.projects, options.setupFiles, options.workerEnv);
+          await vitest.start([...options.testPaths]);
+        } catch (error: unknown) {
+          if (!isFilesNotFoundError(error)) throw error;
+        } finally {
+          await vitest.close();
+        }
       } finally {
         process.exitCode = priorExitCode;
       }
