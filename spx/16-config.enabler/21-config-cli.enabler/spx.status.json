@@ -5,7 +5,7 @@
     "test": {
       "tests/defaults.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/21-config-cli.enabler/config-cli.md",
@@ -405,7 +405,7 @@
       },
       "tests/determinism.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/21-config-cli.enabler/config-cli.md",
@@ -806,7 +806,7 @@
       },
       "tests/invariants.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/21-config-cli.enabler/config-cli.md",
@@ -1206,7 +1206,7 @@
       },
       "tests/root-resolution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/21-config-cli.enabler/config-cli.md",
@@ -1282,7 +1282,7 @@
       },
       "tests/root-resolution.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/21-config-cli.enabler/config-cli.md",
@@ -1366,7 +1366,7 @@
       },
       "tests/show.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/21-config-cli.enabler/config-cli.md",
@@ -1766,7 +1766,7 @@
       },
       "tests/validate.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/21-config-cli.enabler/config-cli.md",

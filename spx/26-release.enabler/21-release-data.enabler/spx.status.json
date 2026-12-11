@@ -5,7 +5,7 @@
     "test": {
       "tests/release-data.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/21-release-data.enabler/release-data.md",
@@ -103,7 +103,7 @@
       },
       "tests/release-data.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/21-release-data.enabler/release-data.md",
@@ -207,7 +207,7 @@
       },
       "tests/release-data.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/21-release-data.enabler/release-data.md",
@@ -343,7 +343,7 @@
       },
       "tests/release-data.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/21-release-data.enabler/release-data.md",

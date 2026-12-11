@@ -5,7 +5,7 @@
     "test": {
       "tests/controlled-clock.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-controlled-clock.enabler/controlled-clock.md",
