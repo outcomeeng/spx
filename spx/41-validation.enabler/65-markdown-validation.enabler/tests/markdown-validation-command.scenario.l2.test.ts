@@ -42,7 +42,6 @@ beforeAll(async () => {
   const productDir = await createTempDir("mdlint-boundary-");
   createdTempRoot = productDir;
   try {
-    await writeValidationProductDeclaration(productDir);
     const scenario = sampleGeneratedValue(arbitrarySpecTreeLinkScenario());
     const validRelDir = join("spx", "valid-scope");
     const brokenRelDir = join("spx", "broken-scope");
@@ -60,6 +59,8 @@ beforeAll(async () => {
     const brokenFile = join(productDir, brokenLink.citingFile);
     await mkdir(dirname(brokenFile), { recursive: true });
     await writeFile(brokenFile, brokenLink.content);
+
+    await writeValidationProductDeclaration(productDir);
 
     fixture = {
       productDir,

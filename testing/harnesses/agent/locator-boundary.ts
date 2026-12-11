@@ -13,7 +13,7 @@ import { defaultAgentResumeCommandDeps, listAgentResumeSessions } from "@/comman
 import { defaultAgentSearchCommandDeps, jsonAgentSearchSessions } from "@/commands/agent/search";
 import { agentHomeDirsFromHomeDir } from "@/domains/agent/home";
 import { AGENT_SESSION_STORE } from "@/domains/agent/protocol";
-import { agentSessionJsonlName, claudeProjectDirName, worktreeResumeScope } from "@/domains/agent/resume";
+import { agentSessionJsonlName, worktreeResumeScope } from "@/domains/agent/resume";
 import {
   agentSearchQueryFromOptions,
   type AgentSearchResult,
@@ -30,6 +30,7 @@ import { piTranscript, piTranscriptPath } from "@testing/harnesses/agent/pi-resu
 import {
   agentResumeWorktreeRootResolver,
   claudeCodeTranscript,
+  claudeProjectTranscriptPath,
   codexTranscript,
   codexTranscriptPath,
   MemoryAgentSessionFileSystem,
@@ -79,14 +80,6 @@ async function writeRealFile(path: string, content: string): Promise<void> {
   await writeFile(path, content, AGENT_SESSION_STORE.TEXT_ENCODING);
 }
 
-function claudeTranscriptPath(homeDir: string, cwd: string, sessionId: string): string {
-  return join(
-    agentHomeDirsFromHomeDir(homeDir).claudeCode,
-    claudeProjectDirName(cwd),
-    agentSessionJsonlName(sessionId),
-  );
-}
-
 export interface ResumeRealBoundaryObservation {
   readonly inMemoryOutput: string;
   readonly realOutput: string;
@@ -120,7 +113,7 @@ export async function observeResumeRealBoundary(): Promise<ResumeRealBoundaryObs
     nowMs,
   );
   memFs.writeFile(
-    claudeTranscriptPath(inMemoryHome, inMemorySubdir, insideClaude),
+    claudeProjectTranscriptPath(inMemoryHome, inMemorySubdir, agentSessionJsonlName(insideClaude)),
     claudeCodeTranscript({ sessionId: insideClaude, cwd: inMemorySubdir, timestamp }),
     nowMs - 1000,
   );
@@ -135,7 +128,7 @@ export async function observeResumeRealBoundary(): Promise<ResumeRealBoundaryObs
     nowMs,
   );
   memFs.writeFile(
-    claudeTranscriptPath(inMemoryHome, inMemoryOutside, outsideClaude),
+    claudeProjectTranscriptPath(inMemoryHome, inMemoryOutside, agentSessionJsonlName(outsideClaude)),
     claudeCodeTranscript({ sessionId: outsideClaude, cwd: inMemoryOutside, timestamp }),
     nowMs,
   );
@@ -175,7 +168,7 @@ export async function observeResumeRealBoundary(): Promise<ResumeRealBoundaryObs
         codexTranscript({ sessionId: insideCodex, cwd: subdir, timestamp }),
       );
       await writeRealFile(
-        claudeTranscriptPath(realHome, subdir, insideClaude),
+        claudeProjectTranscriptPath(realHome, subdir, agentSessionJsonlName(insideClaude)),
         claudeCodeTranscript({ sessionId: insideClaude, cwd: subdir, timestamp }),
       );
       await writeRealFile(
@@ -187,7 +180,7 @@ export async function observeResumeRealBoundary(): Promise<ResumeRealBoundaryObs
         codexTranscript({ sessionId: outsideCodex, cwd: outsideDir, timestamp }),
       );
       await writeRealFile(
-        claudeTranscriptPath(realHome, outsideDir, outsideClaude),
+        claudeProjectTranscriptPath(realHome, outsideDir, agentSessionJsonlName(outsideClaude)),
         claudeCodeTranscript({ sessionId: outsideClaude, cwd: outsideDir, timestamp }),
       );
       await writeRealFile(
@@ -202,7 +195,7 @@ export async function observeResumeRealBoundary(): Promise<ResumeRealBoundaryObs
         deps: {
           ...defaultAgentResumeCommandDeps,
           agentHomeDirs: () => agentHomeDirsFromHomeDir(realHome),
-          nowMs: () => nowMs,
+          nowMs: () => Date.now() + 1_000,
         },
       });
     });
@@ -293,7 +286,7 @@ export async function observeSearchRealBoundary(): Promise<SearchRealBoundaryObs
         deps: {
           ...defaultAgentSearchCommandDeps,
           agentHomeDirs: () => agentHomeDirsFromHomeDir(realHome),
-          nowMs: () => nowMs,
+          nowMs: () => Date.now() + 1_000,
         },
       });
     });
