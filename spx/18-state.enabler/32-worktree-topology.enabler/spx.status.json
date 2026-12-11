@@ -5,7 +5,7 @@
     "test": {
       "tests/default-branch.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/32-worktree-topology.enabler/tests/default-branch.compliance.l1.test.ts",
@@ -29,7 +29,7 @@
       },
       "tests/git-facts.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/32-worktree-topology.enabler/tests/git-facts.scenario.l1.test.ts",
@@ -50,7 +50,7 @@
       },
       "tests/main-checkout-path.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/32-worktree-topology.enabler/tests/main-checkout-path.mapping.l1.test.ts",
@@ -70,7 +70,7 @@
       },
       "tests/main-checkout.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/32-worktree-topology.enabler/tests/main-checkout.mapping.l1.test.ts",
@@ -90,7 +90,7 @@
       },
       "tests/main-checkout.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/32-worktree-topology.enabler/tests/main-checkout.scenario.l2.test.ts",

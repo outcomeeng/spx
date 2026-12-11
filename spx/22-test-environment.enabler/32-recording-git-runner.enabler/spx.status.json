@@ -5,7 +5,7 @@
     "test": {
       "tests/recording-git-runner.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-recording-git-runner.enabler/recording-git-runner.md",
@@ -51,7 +51,7 @@
       },
       "tests/recording-git-runner.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-recording-git-runner.enabler/recording-git-runner.md",
@@ -97,7 +97,7 @@
       },
       "tests/recording-git-runner.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-recording-git-runner.enabler/recording-git-runner.md",
