@@ -13,13 +13,13 @@ CAN prove the user-facing CLI entry point routes the spec-domain commands hermet
 ### Scenarios
 
 - Given the packaged executable runs in a temp product directory with an `spx/` tree, when `spx spec status` is invoked through the process boundary, then it exits successfully and renders the tree's spec-tree status output ([test](tests/spec-cli-contract.scenario.l2.test.ts))
-- Given the packaged executable runs in a temp product directory whose `spx/` tree carries no co-located tests, when `spx spec status --update` is invoked through the process boundary, then it exits successfully and renders each node's lifecycle state ([test](tests/spec-cli-contract.scenario.l2.test.ts))
-- Given the packaged executable runs in a temp product directory with an `spx/` tree, when `spx spec next` is invoked through the process boundary, then it exits successfully and renders the selected next node ([test](tests/spec-cli-contract.scenario.l2.test.ts))
-- Given an unsupported `spx spec status` format is passed through the process boundary, when the command runs, then it exits non-zero with a deterministic diagnostic ([test](tests/spec-cli-contract.scenario.l2.test.ts))
-- Given a temp product directory contains `spx/EXCLUDE` and product configuration files, when `spx spec apply` is invoked through the process boundary, then the spec domain rejects the command without writing product configuration files ([test](tests/spec-cli-contract.scenario.l2.test.ts))
-- Given the packaged executable, when targetless and targeted `spx spec context show` run in text and JSON, then the selected document and reference entries are preserved across representations ([test](tests/spec-cli-contract.scenario.l2.test.ts))
-- Given the packaged executable, when `spx spec context list <targets...>` runs, then it emits the structural manifest ([test](tests/spec-cli-contract.scenario.l2.test.ts))
-- Given the packaged executable, when `spx spec context show` receives `--content`, then it rejects the option ([test](tests/spec-cli-contract.scenario.l2.test.ts))
+- Given a product directory whose `spx/` tree carries no co-located tests, when `spx spec status --update` is invoked through the CLI, then it exits successfully and renders each node's lifecycle state ([test](tests/spec-cli-contract.scenario.l2.test.ts))
+- Given a product directory with an `spx/` tree, when `spx spec next` is invoked through the CLI, then it exits successfully and renders the selected next node ([test](tests/spec-cli-contract.scenario.l2.test.ts))
+- Given an unsupported `spx spec status` format is supplied to the CLI, when the command runs, then it exits non-zero with a deterministic diagnostic ([test](tests/spec-cli-contract.scenario.l2.test.ts))
+- Given a product directory contains `spx/EXCLUDE` and product configuration files, when `spx spec apply` is invoked through the CLI, then the spec domain rejects the command without writing product configuration files ([test](tests/spec-cli-contract.scenario.l2.test.ts))
+- Given the `spx spec` CLI, when targetless and targeted `spx spec context show` run in text and JSON, then the selected document and reference entries are preserved across representations ([test](tests/spec-cli-contract.scenario.l2.test.ts))
+- Given the `spx spec` CLI, when `spx spec context list <targets...>` runs, then it emits the structural manifest ([test](tests/spec-cli-contract.scenario.l2.test.ts))
+- Given the `spx spec` CLI, when `spx spec context show` receives `--content`, then it rejects the option ([test](tests/spec-cli-contract.scenario.l2.test.ts))
 
 ### Mappings
 

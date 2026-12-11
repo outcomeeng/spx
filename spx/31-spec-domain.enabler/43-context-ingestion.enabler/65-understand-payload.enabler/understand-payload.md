@@ -31,9 +31,13 @@ CAN load the methodology foundation and requested product context through one de
 - ALWAYS: a workflow resolves an explicitly needed core-relative resource against the framed bundle path ([audit])
 - ALWAYS: after compaction the agent requests `show --methodology` again ([audit])
 
-### Test.Scenario: packaged agent selection
+### Test.Scenario: cli agent selection
 
-- [packaged-agent-markers](tests/understand-payload.scenario.l2.test.ts):
-  - Given the packaged executable and four invocations of `spx spec context show --methodology`: with only `CLAUDE_SESSION_ID` in the process environment, with only `CLAUDE_ENV_FILE`, with `CODEX_THREAD_ID` beside `CLAUDE_SESSION_ID`, and with `--coding-agent claude` beside `CODEX_THREAD_ID`
+- [cli-agent-markers](tests/understand-payload.scenario.l2.test.ts):
+  - Given the `spx spec` CLI and four invocations of `spx spec context show --methodology`: with only `CLAUDE_SESSION_ID` in the invocation environment, with only `CLAUDE_ENV_FILE`, with `CODEX_THREAD_ID` beside `CLAUDE_SESSION_ID`, and with `--coding-agent claude` beside `CODEX_THREAD_ID`
   - When each runs
   - Then they deliver the Claude, the Claude, the Codex and the Claude bundle's core body, in that order
+- [packaged-agent-marker-boundary](tests/understand-payload.scenario.l2.test.ts):
+  - Given the packaged executable and `CODEX_THREAD_ID` in the process environment
+  - When `spx spec context show --methodology` runs
+  - Then it delivers the Codex bundle's core body through the process boundary
