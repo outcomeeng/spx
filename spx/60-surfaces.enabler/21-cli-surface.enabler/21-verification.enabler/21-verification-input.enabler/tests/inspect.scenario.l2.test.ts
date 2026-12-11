@@ -15,7 +15,9 @@ import {
 import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
 const textScenario = sampleVerificationInputValue(VERIFICATION_INPUT_TEST_GENERATOR.textFileScenario());
-const rejectionScenario = sampleVerificationInputValue(VERIFICATION_INPUT_TEST_GENERATOR.rejectionScenario());
+const rejectionScenario = sampleVerificationInputValue(
+  VERIFICATION_INPUT_TEST_GENERATOR.rejectionScenario().filter((candidate) => candidate.path !== textScenario.path),
+);
 const controlByteScenario = sampleVerificationInputValue(VERIFICATION_INPUT_TEST_GENERATOR.controlByteOperand());
 
 let env: ManagedVerificationInputEnv | undefined;
