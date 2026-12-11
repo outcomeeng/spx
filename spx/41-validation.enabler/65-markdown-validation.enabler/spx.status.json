@@ -5,7 +5,7 @@
     "test": {
       "tests/markdown-validation-command.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -404,7 +404,7 @@
       },
       "tests/markdown-validation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -561,7 +561,7 @@
       },
       "tests/markdown-validation.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -672,7 +672,7 @@
       },
       "tests/markdown-validation.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -775,7 +775,7 @@
       },
       "tests/markdown-validation.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8c7030790cf5c796a88efea7f7baba57dd5ad32d",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
