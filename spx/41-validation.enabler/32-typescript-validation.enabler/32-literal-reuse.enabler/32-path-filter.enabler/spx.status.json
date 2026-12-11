@@ -5,7 +5,7 @@
     "test": {
       "tests/path-filter.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-path-filter.enabler/path-filter.md",
@@ -95,18 +95,13 @@
           "testing/generators/literal/literal.ts",
           "testing/generators/literal/snippets.ts",
           "testing/generators/sample.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/literal/harness.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/test-environment/in-memory-file-tree.ts"
         ]
       },
       "tests/path-filter.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-path-filter.enabler/path-filter.md",
@@ -196,24 +191,23 @@
           "testing/generators/literal/literal.ts",
           "testing/generators/literal/snippets.ts",
           "testing/generators/sample.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/literal/harness.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/test-environment/in-memory-file-tree.ts"
         ]
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-path-filter.enabler/path-filter.md",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-path-filter.enabler/tests/path-filter.compliance.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-path-filter.enabler/tests/path-filter.scenario.l1.test.ts",
+          "src/commands/validation/literal.ts",
+          "src/validation/config/descriptor.ts",
+          "src/validation/config/path-filter.ts",
+          "src/validation/literal/index.ts",
           "testing/generators/literal/literal.ts",
           "testing/harnesses/literal/harness.ts"
         ],
@@ -221,7 +215,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-30_03-38-33-389-76cbb8c83032"
+        "run": "2026-12-11_07-54-23-165-7a6990c5e63b"
       }
     }
   }

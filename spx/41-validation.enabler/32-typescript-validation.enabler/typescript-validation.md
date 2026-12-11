@@ -16,4 +16,4 @@ CAN report quality issues across every TypeScript-specific concern before code r
 
 ### Compliance
 
-- ALWAYS: every registered TypeScript stage follows its descriptor default during full-pipeline dispatch, follows the inverse when its invocation-local override is supplied, and reports a participating or skipped verdict ([test](tests/typescript-validation.compliance.l2.test.ts))
+- ALWAYS: every registered TypeScript stage follows its descriptor default during full-pipeline dispatch, follows the inverse when its invocation-local override is supplied, and reports a participating or skipped verdict ([test](tests/typescript-validation.scenario.l2.test.ts))

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { mkdir, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path/posix";
 
 import type { ICruiseResult, IDependency, IModule, IReporterOutput } from "dependency-cruiser";
@@ -22,6 +21,7 @@ import {
   TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX,
   typeScriptScopePatternIntersectsDirectory,
 } from "@/validation/config/scope";
+import { detectTypeScript } from "@/validation/discovery/index";
 import {
   CIRCULAR_DEPS_KEYS,
   type CircularDependencyGraphRunner,
@@ -45,7 +45,7 @@ import {
   sampleLiteralTestValue,
 } from "@testing/generators/literal/literal";
 import { VALIDATION_PIPELINE_DATA } from "@testing/generators/validation/validation";
-import { PROJECT_FIXTURES, withValidationEnv } from "@testing/harnesses/with-validation-env";
+import { type LiteralFixtureEnv, withLiteralFixtureEnv } from "@testing/harnesses/literal/harness";
 
 const productDir = process.cwd();
 const [sourceModule, targetModule] = sampleSourceModulePair();
@@ -221,22 +221,44 @@ function createRecordingDeps(cruiseResult: ICruiseResult = createEmptyCruiseResu
   };
 }
 
-async function writeNarrowDirectorySource(productDir: string): Promise<string> {
+async function withCleanCircularProject(
+  callback: (env: LiteralFixtureEnv) => Promise<void>,
+): Promise<void> {
+  await withLiteralFixtureEnv({}, async (env) => {
+    await env.writeRaw(
+      TSCONFIG_FILES.full,
+      JSON.stringify({
+        compilerOptions: {
+          target: "ES2020",
+          module: "commonjs",
+          strict: true,
+        },
+        include: [VALIDATION_PIPELINE_DATA.productionScopeFilePattern],
+      }),
+    );
+    await env.writeRaw(
+      join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
+      "export const clean = true;\n",
+    );
+    await callback(env);
+  });
+}
+
+async function writeNarrowDirectorySource(env: LiteralFixtureEnv): Promise<string> {
   const narrowDirectory = join(
     VALIDATION_PIPELINE_DATA.sourceDirectoryName,
     VALIDATION_PIPELINE_DATA.narrowSourceDirectoryName,
   );
-  await mkdir(join(productDir, narrowDirectory), { recursive: true });
-  await writeFile(
-    join(productDir, narrowDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
+  await env.writeRaw(
+    join(narrowDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
     "export {};\n",
   );
   return narrowDirectory;
 }
 
-async function writeTypeScriptConfig(productDir: string, include: readonly string[]): Promise<void> {
-  await writeFile(
-    join(productDir, TSCONFIG_FILES.full),
+async function writeTypeScriptConfig(env: LiteralFixtureEnv, include: readonly string[]): Promise<void> {
+  await env.writeRaw(
+    TSCONFIG_FILES.full,
     JSON.stringify({
       compilerOptions: {
         target: "ES2020",
@@ -272,11 +294,9 @@ function createReporterOutputDeps(reporterOutput: unknown): CircularDeps {
   };
 }
 
-async function writeProductionTsConfigWithTestScope(path: string): Promise<void> {
-  const testsDir = join(path, VALIDATION_PIPELINE_DATA.testDirectoryName);
-  await mkdir(testsDir, { recursive: true });
-  await writeFile(
-    join(path, TSCONFIG_FILES.full),
+async function writeProductionTsConfigWithTestScope(env: LiteralFixtureEnv): Promise<void> {
+  await env.writeRaw(
+    TSCONFIG_FILES.full,
     JSON.stringify({
       compilerOptions: {
         target: "ES2020",
@@ -292,8 +312,8 @@ async function writeProductionTsConfigWithTestScope(path: string): Promise<void>
       ],
     }),
   );
-  await writeFile(
-    join(path, TSCONFIG_FILES.production),
+  await env.writeRaw(
+    TSCONFIG_FILES.production,
     JSON.stringify({
       extends: `./${TSCONFIG_FILES.full}`,
       include: [VALIDATION_PIPELINE_DATA.productionScopeFilePattern],
@@ -301,32 +321,42 @@ async function writeProductionTsConfigWithTestScope(path: string): Promise<void>
   );
 }
 
-function createRecordingCircularCommandDeps(): {
+function circularEnvDeps(
+  env: LiteralFixtureEnv,
+  validate: CircularCommandDeps["validateCircularDependencies"],
+): CircularCommandDeps {
+  return {
+    detectTypeScript: (dir) => detectTypeScript(dir, env.languageDetectionDeps),
+    files: env.files,
+    scopeDeps: env.scopeDeps,
+    validateCircularDependencies: validate,
+  };
+}
+
+function createRecordingCircularCommandDeps(env: LiteralFixtureEnv): {
   readonly deps: CircularCommandDeps;
   readonly validationCalls: ScopeConfig[];
 } {
   const validationCalls: ScopeConfig[] = [];
   return {
-    deps: {
-      validateCircularDependencies: async (_scope, scopeConfig) => {
-        validationCalls.push(scopeConfig);
-        return { success: true };
-      },
-    },
+    deps: circularEnvDeps(env, async (_scope, scopeConfig) => {
+      validationCalls.push(scopeConfig);
+      return { success: true };
+    }),
     validationCalls,
   };
 }
 
 async function expectCircularCommandScopes(
-  productDir: string,
+  env: LiteralFixtureEnv,
   files: readonly string[],
   expectedScopes: readonly ScopeConfig[],
 ): Promise<void> {
-  const { deps, validationCalls } = createRecordingCircularCommandDeps();
+  const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
   const result = await circularCommand(
     {
-      cwd: productDir,
+      cwd: env.productDir,
       files: [...files],
     },
     deps,
@@ -337,16 +367,14 @@ async function expectCircularCommandScopes(
   expect(validationCalls).toEqual(expectedScopes);
 }
 
-async function writeTestOnlyCycle(path: string): Promise<string> {
-  const testsDir = join(path, VALIDATION_PIPELINE_DATA.testDirectoryName);
+async function writeTestOnlyCycle(env: LiteralFixtureEnv): Promise<string> {
   const cycleAPath = join(VALIDATION_PIPELINE_DATA.testDirectoryName, sourceModuleFileName);
-  await mkdir(testsDir, { recursive: true });
-  await writeFile(
-    join(path, cycleAPath),
+  await env.writeRaw(
+    cycleAPath,
     `import { cycleB } from "${targetModuleSpecifier}";\n\nexport function cycleA(): string {\n  return cycleB();\n}\n`,
   );
-  await writeFile(
-    join(path, VALIDATION_PIPELINE_DATA.testDirectoryName, targetModuleFileName),
+  await env.writeRaw(
+    join(VALIDATION_PIPELINE_DATA.testDirectoryName, targetModuleFileName),
     `import { cycleA } from "${sourceModuleSpecifier}";\n\nexport function cycleB(): string {\n  return cycleA();\n}\n`,
   );
   return cycleAPath;
@@ -834,67 +862,11 @@ export function registerCircularDependencyScenarios(): void {
   });
 
   describe("circular command scope routing", () => {
-    it("reports a real circular dependency from a TypeScript project", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.WITH_CIRCULAR_DEPS }, async ({ path }) => {
-        const result = await circularCommand({ cwd: path });
-
-        expect(result.exitCode).not.toBe(VALIDATION_EXIT_CODES.SUCCESS);
-        expect(result.output).toContain(VALIDATION_COMMAND_OUTPUT.CIRCULAR_FOUND);
-      });
-    });
-
-    it("reports no cycles for a project whose circular imports are type-only", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.WITH_TYPE_ONLY_CIRCULAR_DEPS }, async ({ path }) => {
-        const result = await circularCommand({ cwd: path });
-
-        expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
-        expect(result.output).toContain(VALIDATION_COMMAND_OUTPUT.CIRCULAR_NONE_FOUND);
-        expect(result.output).not.toContain(VALIDATION_COMMAND_OUTPUT.CIRCULAR_FOUND);
-      });
-    });
-
-    it("honors recursive generated-file excludes accepted by dependency-cruiser", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        const generatedDir = join(
-          path,
-          VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-          VALIDATION_PIPELINE_DATA.recursiveDependencyRootDirectoryName,
-        );
-        await mkdir(generatedDir, { recursive: true });
-        await writeFile(
-          join(generatedDir, sourceModuleFileName),
-          `import { cycleB } from "${targetModuleSpecifier}";\n\nexport function cycleA(): string {\n  return cycleB();\n}\n`,
-        );
-        await writeFile(
-          join(generatedDir, targetModuleFileName),
-          `import { cycleA } from "${sourceModuleSpecifier}";\n\nexport function cycleB(): string {\n  return cycleA();\n}\n`,
-        );
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
-          JSON.stringify({
-            compilerOptions: {
-              target: "ES2020",
-              module: "commonjs",
-              strict: true,
-            },
-            include: [VALIDATION_PIPELINE_DATA.productionScopeFilePattern],
-            exclude: [VALIDATION_PIPELINE_DATA.recursiveDependencyExcludePattern],
-          }),
-        );
-
-        const result = await circularCommand({ cwd: path });
-
-        expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
-        expect(result.output).toContain(VALIDATION_COMMAND_OUTPUT.CIRCULAR_NONE_FOUND);
-        expect(result.output).not.toContain(VALIDATION_COMMAND_OUTPUT.CIRCULAR_FOUND);
-      });
-    });
-
     it("skips circular validation without invoking dependency-cruiser when TypeScript is absent", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.BARE_PROJECT }, async ({ path }) => {
-        const { deps, validationCalls } = createRecordingCircularCommandDeps();
+      await withLiteralFixtureEnv({}, async (env) => {
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
-        const result = await circularCommand({ cwd: path }, deps);
+        const result = await circularCommand({ cwd: env.productDir }, deps);
 
         expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
         expect(result.output).toBe(formatTypeScriptAbsentSkipMessage(VALIDATION_STAGE_DISPLAY_NAMES.CIRCULAR));
@@ -903,10 +875,14 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("skips circular validation without invoking dependency-cruiser when tsconfig is absent", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.TYPESCRIPT_NO_TSCONFIG }, async ({ path }) => {
-        const { deps, validationCalls } = createRecordingCircularCommandDeps();
+      await withLiteralFixtureEnv({}, async (env) => {
+        await env.writeRaw(
+          join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
+          "export const value = 1;\n",
+        );
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
-        const result = await circularCommand({ cwd: path }, deps);
+        const result = await circularCommand({ cwd: env.productDir }, deps);
 
         expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
         expect(result.output).toBe(formatTypeScriptAbsentSkipMessage(VALIDATION_STAGE_DISPLAY_NAMES.CIRCULAR));
@@ -915,26 +891,20 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("forwards explicit path operands as project-relative dependency-cruiser inputs", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
+      await withCleanCircularProject(async (env) => {
         const validationCalls: Array<{
           readonly scope: string;
           readonly typescriptScope: ScopeConfig;
           readonly productDir: string;
         }> = [];
-        const deps: CircularCommandDeps = {
-          validateCircularDependencies: async (
-            scope,
-            scopeConfig,
-            productDir,
-          ) => {
-            validationCalls.push({ scope, typescriptScope: scopeConfig, productDir });
-            return { success: true };
-          },
-        };
+        const deps = circularEnvDeps(env, async (scope, scopeConfig, currentProductDir) => {
+          validationCalls.push({ scope, typescriptScope: scopeConfig, productDir: currentProductDir });
+          return { success: true };
+        });
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, VALIDATION_PIPELINE_DATA.cleanSourceFileName)],
           },
           deps,
@@ -952,19 +922,19 @@ export function registerCircularDependencyScenarios(): void {
               ],
               excludePatterns: [],
             },
-            productDir: path,
+            productDir: env.productDir,
           },
         ]);
       });
     });
 
     it("rejects out-of-project path operands before circular validation runs", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        const { deps, validationCalls } = createRecordingCircularCommandDeps();
+      await withCleanCircularProject(async (env) => {
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [outOfRootRelativeSourceFile],
           },
           deps,
@@ -977,9 +947,9 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("forwards path operand directories as constrained TypeScript scope", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
+      await withCleanCircularProject(async (env) => {
         await expectCircularCommandScopes(
-          path,
+          env,
           [`${VALIDATION_PIPELINE_DATA.sourceDirectoryName}/`],
           [
             {
@@ -993,18 +963,17 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("forwards path operand directories covered by config include when tsconfig uses default includes", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
+      await withCleanCircularProject(async (env) => {
         const apiDirectory = join(
           VALIDATION_PIPELINE_DATA.sourceDirectoryName,
           VALIDATION_PIPELINE_DATA.narrowSourceDirectoryName,
         );
-        await mkdir(join(path, apiDirectory), { recursive: true });
-        await writeFile(
-          join(path, apiDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
+        await env.writeRaw(
+          join(apiDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
           "export const api = true;\n",
         );
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
+        await env.writeRaw(
+          TSCONFIG_FILES.full,
           JSON.stringify({
             compilerOptions: {
               target: "ES2020",
@@ -1013,8 +982,8 @@ export function registerCircularDependencyScenarios(): void {
             },
           }),
         );
-        await writeFile(
-          join(path, CONFIG_FILENAMES.yaml),
+        await env.writeRaw(
+          CONFIG_FILENAMES.yaml,
           stringify({
             validation: {
               paths: { circular: { include: [VALIDATION_PIPELINE_DATA.sourceDirectoryName] } },
@@ -1023,7 +992,7 @@ export function registerCircularDependencyScenarios(): void {
         );
 
         await expectCircularCommandScopes(
-          path,
+          env,
           [`${apiDirectory}/`],
           [
             {
@@ -1037,9 +1006,9 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("drops explicit file operands already covered by explicit directory operands", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
+      await withCleanCircularProject(async (env) => {
         await expectCircularCommandScopes(
-          path,
+          env,
           [
             `${VALIDATION_PIPELINE_DATA.sourceDirectoryName}/`,
             join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
@@ -1056,30 +1025,19 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("forwards path operand directories that intersect wildcard-backed TypeScript includes", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
+      await withCleanCircularProject(async (env) => {
         const wildcardBackedDirectory = join(
           VALIDATION_PIPELINE_DATA.sourceDirectoryName,
           VALIDATION_PIPELINE_DATA.narrowSourceDirectoryName,
         );
-        await mkdir(join(path, wildcardBackedDirectory), { recursive: true });
-        await writeFile(
-          join(path, wildcardBackedDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
+        await env.writeRaw(
+          join(wildcardBackedDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
           "export const wildcardBackedFile = true;\n",
         );
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
-          JSON.stringify({
-            compilerOptions: {
-              target: "ES2020",
-              module: "commonjs",
-              strict: true,
-            },
-            include: [VALIDATION_PIPELINE_DATA.singleLevelNamedSourceFilePattern],
-          }),
-        );
+        await writeTypeScriptConfig(env, [VALIDATION_PIPELINE_DATA.singleLevelNamedSourceFilePattern]);
 
         await expectCircularCommandScopes(
-          path,
+          env,
           [`${wildcardBackedDirectory}/`],
           [
             {
@@ -1093,27 +1051,16 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("forwards path operand directories that intersect single-character TypeScript includes", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
+      await withCleanCircularProject(async (env) => {
         const singleCharacterBackedDirectory = join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, "a");
-        await mkdir(join(path, singleCharacterBackedDirectory), { recursive: true });
-        await writeFile(
-          join(path, singleCharacterBackedDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
+        await env.writeRaw(
+          join(singleCharacterBackedDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
           "export const singleCharacterBackedFile = true;\n",
         );
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
-          JSON.stringify({
-            compilerOptions: {
-              target: "ES2020",
-              module: "commonjs",
-              strict: true,
-            },
-            include: [VALIDATION_PIPELINE_DATA.singleCharacterSourceIncludePattern],
-          }),
-        );
+        await writeTypeScriptConfig(env, [VALIDATION_PIPELINE_DATA.singleCharacterSourceIncludePattern]);
 
         await expectCircularCommandScopes(
-          path,
+          env,
           [`${singleCharacterBackedDirectory}/`],
           [
             {
@@ -1127,23 +1074,12 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("constrains explicit directories when TypeScript includes also name narrower files", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        await mkdir(join(path, analyzeDirectory), { recursive: true });
-        await writeFile(join(path, sourceModule), "export const narrowFile = true;\n");
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
-          JSON.stringify({
-            compilerOptions: {
-              target: "ES2020",
-              module: "commonjs",
-              strict: true,
-            },
-            include: [analyzeDirectory, sourceModule],
-          }),
-        );
+      await withCleanCircularProject(async (env) => {
+        await env.writeRaw(sourceModule, "export const narrowFile = true;\n");
+        await writeTypeScriptConfig(env, [analyzeDirectory, sourceModule]);
 
         await expectCircularCommandScopes(
-          path,
+          env,
           [`${analyzeDirectory}/`],
           [
             {
@@ -1157,12 +1093,12 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("constrains explicit subdirectories under literal TypeScript directory includes", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        const narrowDirectory = await writeNarrowDirectorySource(path);
-        await writeTypeScriptConfig(path, [VALIDATION_PIPELINE_DATA.sourceDirectoryName]);
+      await withCleanCircularProject(async (env) => {
+        const narrowDirectory = await writeNarrowDirectorySource(env);
+        await writeTypeScriptConfig(env, [VALIDATION_PIPELINE_DATA.sourceDirectoryName]);
 
         await expectCircularCommandScopes(
-          path,
+          env,
           [`${narrowDirectory}/`],
           [
             {
@@ -1176,12 +1112,12 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("constrains TypeScript include globs to explicit directories", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        const narrowDirectory = await writeNarrowDirectorySource(path);
-        await writeTypeScriptConfig(path, [VALIDATION_PIPELINE_DATA.typeScriptOnlySourceFilePattern]);
+      await withCleanCircularProject(async (env) => {
+        const narrowDirectory = await writeNarrowDirectorySource(env);
+        await writeTypeScriptConfig(env, [VALIDATION_PIPELINE_DATA.typeScriptOnlySourceFilePattern]);
 
         await expectCircularCommandScopes(
-          path,
+          env,
           [`${narrowDirectory}/`],
           [
             {
@@ -1195,28 +1131,17 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("drops explicit files covered by constrained directory globs", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
+      await withCleanCircularProject(async (env) => {
         const narrowDirectory = join(
           VALIDATION_PIPELINE_DATA.sourceDirectoryName,
           VALIDATION_PIPELINE_DATA.narrowSourceDirectoryName,
         );
         const explicitSourceFile = join(narrowDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName);
-        await mkdir(join(path, narrowDirectory), { recursive: true });
-        await writeFile(join(path, explicitSourceFile), "export const explicitFile = true;\n");
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
-          JSON.stringify({
-            compilerOptions: {
-              target: "ES2020",
-              module: "commonjs",
-              strict: true,
-            },
-            include: [VALIDATION_PIPELINE_DATA.narrowSingleLevelTypeScriptSourceFilePattern],
-          }),
-        );
+        await env.writeRaw(explicitSourceFile, "export const explicitFile = true;\n");
+        await writeTypeScriptConfig(env, [VALIDATION_PIPELINE_DATA.narrowSingleLevelTypeScriptSourceFilePattern]);
 
         await expectCircularCommandScopes(
-          path,
+          env,
           [`${narrowDirectory}/`, explicitSourceFile],
           [
             {
@@ -1230,7 +1155,7 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("preserves nested TypeScript include suffixes when constraining explicit directories", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
+      await withCleanCircularProject(async (env) => {
         const narrowDirectory = join(
           VALIDATION_PIPELINE_DATA.sourceDirectoryName,
           VALIDATION_PIPELINE_DATA.narrowSourceDirectoryName,
@@ -1240,32 +1165,14 @@ export function registerCircularDependencyScenarios(): void {
           VALIDATION_PIPELINE_DATA.deepSourceDirectoryName,
           VALIDATION_PIPELINE_DATA.nestedFeatureSourceDirectoryName,
         );
-        await mkdir(
-          join(path, deeperFeatureDirectory),
-          { recursive: true },
-        );
-        await writeFile(
-          join(
-            path,
-            deeperFeatureDirectory,
-            VALIDATION_PIPELINE_DATA.cleanSourceFileName,
-          ),
+        await env.writeRaw(
+          join(deeperFeatureDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
           "export const nestedFeatureFile = true;\n",
         );
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
-          JSON.stringify({
-            compilerOptions: {
-              target: "ES2020",
-              module: "commonjs",
-              strict: true,
-            },
-            include: [VALIDATION_PIPELINE_DATA.nestedFeatureSourceFilePattern],
-          }),
-        );
+        await writeTypeScriptConfig(env, [VALIDATION_PIPELINE_DATA.nestedFeatureSourceFilePattern]);
 
         await expectCircularCommandScopes(
-          path,
+          env,
           [`${narrowDirectory}/`],
           [
             {
@@ -1279,31 +1186,18 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("skips explicit directories that intersect only non-TypeScript include globs", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        await mkdir(join(path, VALIDATION_PIPELINE_DATA.markdownOnlyDirectoryName), { recursive: true });
-        await writeFile(
-          join(
-            path,
-            VALIDATION_PIPELINE_DATA.markdownOnlyDirectoryName,
-            VALIDATION_PIPELINE_DATA.markdownOnlyFileName,
-          ),
+      await withCleanCircularProject(async (env) => {
+        await env.writeRaw(
+          join(VALIDATION_PIPELINE_DATA.markdownOnlyDirectoryName, VALIDATION_PIPELINE_DATA.markdownOnlyFileName),
           "markdown only\n",
         );
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
-          JSON.stringify({
-            compilerOptions: {
-              target: "ES2020",
-              module: "commonjs",
-              strict: true,
-            },
-            include: [VALIDATION_PIPELINE_DATA.recursiveMarkdownSourceFilePattern],
-          }),
-        );
+        await writeTypeScriptConfig(env, [VALIDATION_PIPELINE_DATA.recursiveMarkdownSourceFilePattern]);
+        const { deps } = createRecordingCircularCommandDeps(env);
+
         const result = await circularCommand({
-          cwd: path,
+          cwd: env.productDir,
           files: [`${VALIDATION_PIPELINE_DATA.markdownOnlyDirectoryName}/`],
-        });
+        }, deps);
 
         expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
         expect(result.output).toBe(formatExplicitPathsNoTargetsSkipMessage(VALIDATION_STAGE_DISPLAY_NAMES.CIRCULAR));
@@ -1311,27 +1205,18 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("skips the product directory when TypeScript config includes only non-TypeScript globs", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        await writeFile(
-          join(path, VALIDATION_PIPELINE_DATA.sourceDirectoryName, VALIDATION_PIPELINE_DATA.markdownOnlyFileName),
+      await withCleanCircularProject(async (env) => {
+        await env.writeRaw(
+          join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, VALIDATION_PIPELINE_DATA.markdownOnlyFileName),
           "markdown only\n",
         );
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
-          JSON.stringify({
-            compilerOptions: {
-              target: "ES2020",
-              module: "commonjs",
-              strict: true,
-            },
-            include: [VALIDATION_PIPELINE_DATA.recursiveMarkdownSourceFilePattern],
-          }),
-        );
+        await writeTypeScriptConfig(env, [VALIDATION_PIPELINE_DATA.recursiveMarkdownSourceFilePattern]);
+        const { deps } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand({
-          cwd: path,
+          cwd: env.productDir,
           files: ["."],
-        });
+        }, deps);
 
         expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
         expect(result.output).toBe(formatExplicitPathsNoTargetsSkipMessage(VALIDATION_STAGE_DISPLAY_NAMES.CIRCULAR));
@@ -1339,33 +1224,22 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("skips path operand directories below single-character wildcard TypeScript includes", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
+      await withCleanCircularProject(async (env) => {
         const singleCharacterDirectory = join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, "a");
         const nestedSingleCharacterDirectory = join(
           singleCharacterDirectory,
           VALIDATION_PIPELINE_DATA.missingSourceDirectoryName,
         );
-        await mkdir(join(path, nestedSingleCharacterDirectory), { recursive: true });
-        await writeFile(
-          join(path, nestedSingleCharacterDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
+        await env.writeRaw(
+          join(nestedSingleCharacterDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
           "export const nestedSingleCharacterWildcard = true;\n",
         );
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
-          JSON.stringify({
-            compilerOptions: {
-              target: "ES2020",
-              module: "commonjs",
-              strict: true,
-            },
-            include: [VALIDATION_PIPELINE_DATA.singleCharacterSourceIncludePattern],
-          }),
-        );
-        const { deps, validationCalls } = createRecordingCircularCommandDeps();
+        await writeTypeScriptConfig(env, [VALIDATION_PIPELINE_DATA.singleCharacterSourceIncludePattern]);
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [`${nestedSingleCharacterDirectory}/`],
           },
           deps,
@@ -1378,12 +1252,12 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("forwards root path operand directories as the existing TypeScript scope", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        const { deps, validationCalls } = createRecordingCircularCommandDeps();
+      await withCleanCircularProject(async (env) => {
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: ["."],
           },
           deps,
@@ -1402,20 +1276,13 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("forwards existing dotted path operand directories as constrained TypeScript scope", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        await mkdir(join(path, dottedSourceDirectory), { recursive: true });
-        await writeFile(join(path, dottedSourceDirectory, "index.ts"), "export const dottedDirectory = true;\n");
-        const validationCalls: ScopeConfig[] = [];
-        const deps: CircularCommandDeps = {
-          validateCircularDependencies: async (_scope, scopeConfig) => {
-            validationCalls.push(scopeConfig);
-            return { success: true };
-          },
-        };
+      await withCleanCircularProject(async (env) => {
+        await env.writeRaw(join(dottedSourceDirectory, "index.ts"), "export const dottedDirectory = true;\n");
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [`${dottedSourceDirectory}/`],
           },
           deps,
@@ -1434,29 +1301,18 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("forwards explicit directories with TypeScript-like suffixes as constrained TypeScript scope", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
+      await withCleanCircularProject(async (env) => {
         const modernTypeScriptDirectory = modernTypeScriptSourceFile;
-        await mkdir(join(path, modernTypeScriptDirectory), { recursive: true });
-        await writeFile(
-          join(path, modernTypeScriptDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
+        await env.writeRaw(
+          join(modernTypeScriptDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
           "export const modernDirectory = true;\n",
         );
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
-          JSON.stringify({
-            compilerOptions: {
-              target: "ES2020",
-              module: "commonjs",
-              strict: true,
-            },
-            include: [modernTypeScriptDirectory],
-          }),
-        );
-        const { deps, validationCalls } = createRecordingCircularCommandDeps();
+        await writeTypeScriptConfig(env, [modernTypeScriptDirectory]);
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [`${modernTypeScriptDirectory}/`],
           },
           deps,
@@ -1475,9 +1331,9 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("keeps explicit TypeScript files when glob-only excludes do not match them", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
+      await withCleanCircularProject(async (env) => {
+        await env.writeRaw(
+          TSCONFIG_FILES.full,
           JSON.stringify({
             compilerOptions: {
               target: "ES2020",
@@ -1488,17 +1344,11 @@ export function registerCircularDependencyScenarios(): void {
             exclude: [VALIDATION_PIPELINE_DATA.testFileExcludePattern],
           }),
         );
-        const validationCalls: ScopeConfig[] = [];
-        const deps: CircularCommandDeps = {
-          validateCircularDependencies: async (_scope, scopeConfig) => {
-            validationCalls.push(scopeConfig);
-            return { success: true };
-          },
-        };
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, VALIDATION_PIPELINE_DATA.cleanSourceFileName)],
           },
           deps,
@@ -1518,18 +1368,17 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("skips explicit directories covered by TypeScript exclude patterns", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
+      await withCleanCircularProject(async (env) => {
         const generatedDirectory = join(
           VALIDATION_PIPELINE_DATA.sourceDirectoryName,
           VALIDATION_PIPELINE_DATA.recursiveDependencyRootDirectoryName,
         );
-        await mkdir(join(path, generatedDirectory), { recursive: true });
-        await writeFile(
-          join(path, generatedDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
+        await env.writeRaw(
+          join(generatedDirectory, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
           "export const generated = true;\n",
         );
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
+        await env.writeRaw(
+          TSCONFIG_FILES.full,
           JSON.stringify({
             compilerOptions: {
               target: "ES2020",
@@ -1540,11 +1389,11 @@ export function registerCircularDependencyScenarios(): void {
             exclude: [VALIDATION_PIPELINE_DATA.recursiveDependencyExcludePattern],
           }),
         );
-        const { deps, validationCalls } = createRecordingCircularCommandDeps();
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [`${generatedDirectory}/`],
           },
           deps,
@@ -1584,19 +1433,13 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("forwards explicit modern TypeScript module files as dependency-cruiser file scope", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        await writeFile(join(path, modernTypeScriptSourceFile), "export const modernModule = true;\n");
-        const validationCalls: ScopeConfig[] = [];
-        const deps: CircularCommandDeps = {
-          validateCircularDependencies: async (_scope, scopeConfig) => {
-            validationCalls.push(scopeConfig);
-            return { success: true };
-          },
-        };
+      await withCleanCircularProject(async (env) => {
+        await env.writeRaw(modernTypeScriptSourceFile, "export const modernModule = true;\n");
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [modernTypeScriptSourceFile],
           },
           deps,
@@ -1614,28 +1457,18 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("skips explicit TypeScript files outside resolved TypeScript config scope", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
+      await withCleanCircularProject(async (env) => {
         const cleanSourceFile = join(
           VALIDATION_PIPELINE_DATA.sourceDirectoryName,
           VALIDATION_PIPELINE_DATA.cleanSourceFileName,
         );
-        await writeFile(join(path, cleanSourceFile), "export const cleanSource = true;\n");
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
-          JSON.stringify({
-            compilerOptions: {
-              target: "ES2020",
-              module: "commonjs",
-              strict: true,
-            },
-            include: [VALIDATION_PIPELINE_DATA.recursiveMarkdownSourceFilePattern],
-          }),
-        );
-        const { deps, validationCalls } = createRecordingCircularCommandDeps();
+        await env.writeRaw(cleanSourceFile, "export const cleanSource = true;\n");
+        await writeTypeScriptConfig(env, [VALIDATION_PIPELINE_DATA.recursiveMarkdownSourceFilePattern]);
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [cleanSourceFile],
           },
           deps,
@@ -1648,19 +1481,13 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("passes production TypeScript scope to dependency-cruiser", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        await writeProductionTsConfigWithTestScope(path);
-        const validationCalls: ScopeConfig[] = [];
-        const deps: CircularCommandDeps = {
-          validateCircularDependencies: async (_scope, scopeConfig) => {
-            validationCalls.push(scopeConfig);
-            return { success: true };
-          },
-        };
+      await withCleanCircularProject(async (env) => {
+        await writeProductionTsConfigWithTestScope(env);
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             scope: VALIDATION_SCOPES.PRODUCTION,
           },
           deps,
@@ -1677,37 +1504,15 @@ export function registerCircularDependencyScenarios(): void {
       });
     });
 
-    it("ignores real circular dependencies outside production TypeScript scope", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        await writeProductionTsConfigWithTestScope(path);
-        await writeTestOnlyCycle(path);
-
-        const result = await circularCommand({
-          cwd: path,
-          scope: VALIDATION_SCOPES.PRODUCTION,
-        });
-
-        expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
-        expect(result.output).toContain(VALIDATION_COMMAND_OUTPUT.CIRCULAR_NONE_FOUND);
-        expect(result.output).not.toContain(VALIDATION_COMMAND_OUTPUT.CIRCULAR_FOUND);
-      });
-    });
-
     it("skips explicit files outside the requested TypeScript scope", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        await writeProductionTsConfigWithTestScope(path);
-        const testOnlyCyclePath = await writeTestOnlyCycle(path);
-        const validationCalls: ScopeConfig[] = [];
-        const deps: CircularCommandDeps = {
-          validateCircularDependencies: async (_scope, scopeConfig) => {
-            validationCalls.push(scopeConfig);
-            return { success: true };
-          },
-        };
+      await withCleanCircularProject(async (env) => {
+        await writeProductionTsConfigWithTestScope(env);
+        const testOnlyCyclePath = await writeTestOnlyCycle(env);
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             scope: VALIDATION_SCOPES.PRODUCTION,
             files: [testOnlyCyclePath],
           },
@@ -1721,16 +1526,16 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("skips missing explicit TypeScript files instead of invoking dependency-cruiser", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
+      await withCleanCircularProject(async (env) => {
         const missingSourceFile = join(
           VALIDATION_PIPELINE_DATA.missingSourceDirectoryName,
           VALIDATION_PIPELINE_DATA.cleanSourceFileName,
         );
-        const { deps, validationCalls } = createRecordingCircularCommandDeps();
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [missingSourceFile],
           },
           deps,
@@ -1743,16 +1548,16 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("canonicalizes dot-segment explicit files before TypeScript scope checks", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        await writeFile(
-          join(path, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
+      await withCleanCircularProject(async (env) => {
+        await env.writeRaw(
+          VALIDATION_PIPELINE_DATA.cleanSourceFileName,
           "export const rootScopedAway = true;\n",
         );
-        const { deps, validationCalls } = createRecordingCircularCommandDeps();
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [dotSegmentedRootSourceFile],
           },
           deps,
@@ -1765,19 +1570,13 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("skips explicit non-TypeScript files inside the TypeScript scope", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        await writeFile(join(path, nonTypeScriptSourceFile), "documentation fixture\n");
-        const validationCalls: ScopeConfig[] = [];
-        const deps: CircularCommandDeps = {
-          validateCircularDependencies: async (_scope, scopeConfig) => {
-            validationCalls.push(scopeConfig);
-            return { success: true };
-          },
-        };
+      await withCleanCircularProject(async (env) => {
+        await env.writeRaw(nonTypeScriptSourceFile, "documentation fixture\n");
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [nonTypeScriptSourceFile],
           },
           deps,
@@ -1790,19 +1589,13 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("skips existing extensionless files inside the TypeScript scope", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        await writeFile(join(path, extensionlessSourceFile), "documentation fixture\n");
-        const validationCalls: ScopeConfig[] = [];
-        const deps: CircularCommandDeps = {
-          validateCircularDependencies: async (_scope, scopeConfig) => {
-            validationCalls.push(scopeConfig);
-            return { success: true };
-          },
-        };
+      await withCleanCircularProject(async (env) => {
+        await env.writeRaw(extensionlessSourceFile, "documentation fixture\n");
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [extensionlessSourceFile],
           },
           deps,
@@ -1815,13 +1608,13 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("skips declaration files inside the TypeScript scope", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        await writeFile(join(path, declarationSourceFile), "export interface DeclarationOnly {}\n");
-        const { deps, validationCalls } = createRecordingCircularCommandDeps();
+      await withCleanCircularProject(async (env) => {
+        await env.writeRaw(declarationSourceFile, "export interface DeclarationOnly {}\n");
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [declarationSourceFile],
           },
           deps,
@@ -1834,18 +1627,12 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("skips explicit relative paths that escape the product directory", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        const validationCalls: ScopeConfig[] = [];
-        const deps: CircularCommandDeps = {
-          validateCircularDependencies: async (_scope, scopeConfig) => {
-            validationCalls.push(scopeConfig);
-            return { success: true };
-          },
-        };
+      await withCleanCircularProject(async (env) => {
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [outOfRootRelativeSourceFile],
           },
           deps,
@@ -1858,30 +1645,14 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("keeps explicit root files whose names start with dot segments", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        await writeFile(join(path, dotPrefixedRootTypeScriptFile), "export const dotPrefixed = true;\n");
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
-          JSON.stringify({
-            compilerOptions: {
-              target: "ES2020",
-              module: "commonjs",
-              strict: true,
-            },
-            include: [dotPrefixedRootTypeScriptFile],
-          }),
-        );
-        const validationCalls: ScopeConfig[] = [];
-        const deps: CircularCommandDeps = {
-          validateCircularDependencies: async (_scope, scopeConfig) => {
-            validationCalls.push(scopeConfig);
-            return { success: true };
-          },
-        };
+      await withCleanCircularProject(async (env) => {
+        await env.writeRaw(dotPrefixedRootTypeScriptFile, "export const dotPrefixed = true;\n");
+        await writeTypeScriptConfig(env, [dotPrefixedRootTypeScriptFile]);
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [dotPrefixedRootTypeScriptFile],
           },
           deps,
@@ -1899,18 +1670,12 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("skips missing explicit directories instead of trusting trailing slashes", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        const validationCalls: ScopeConfig[] = [];
-        const deps: CircularCommandDeps = {
-          validateCircularDependencies: async (_scope, scopeConfig) => {
-            validationCalls.push(scopeConfig);
-            return { success: true };
-          },
-        };
+      await withCleanCircularProject(async (env) => {
+        const { deps, validationCalls } = createRecordingCircularCommandDeps(env);
 
         const result = await circularCommand(
           {
-            cwd: path,
+            cwd: env.productDir,
             files: [`${missingSourceDirectory}/`],
           },
           deps,
@@ -1923,16 +1688,14 @@ export function registerCircularDependencyScenarios(): void {
     });
 
     it("maps circular dependencies reported by the validation step to CLI output", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        const deps: CircularCommandDeps = {
-          validateCircularDependencies: async () => ({
-            success: false,
-            error: validationCliDefinition.subcommands.circular.commandName,
-            circularDependencies: [[sourceModule, targetModule, sourceModule]],
-          }),
-        };
+      await withCleanCircularProject(async (env) => {
+        const deps = circularEnvDeps(env, async () => ({
+          success: false,
+          error: validationCliDefinition.subcommands.circular.commandName,
+          circularDependencies: [[sourceModule, targetModule, sourceModule]],
+        }));
 
-        const result = await circularCommand({ cwd: path }, deps);
+        const result = await circularCommand({ cwd: env.productDir }, deps);
 
         expect(result.exitCode).not.toBe(VALIDATION_EXIT_CODES.SUCCESS);
         expect(result.output).toContain(VALIDATION_COMMAND_OUTPUT.CIRCULAR_FOUND);

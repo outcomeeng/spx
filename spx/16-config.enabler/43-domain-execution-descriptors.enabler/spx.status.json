@@ -5,7 +5,7 @@
     "test": {
       "tests/domain-execution-descriptors.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-domain-execution-descriptors.enabler/domain-execution-descriptors.md",
@@ -81,7 +81,7 @@
       },
       "tests/testing-descriptor.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-domain-execution-descriptors.enabler/domain-execution-descriptors.md",
@@ -156,7 +156,7 @@
       },
       "tests/testing-descriptor.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-domain-execution-descriptors.enabler/domain-execution-descriptors.md",
@@ -249,9 +249,12 @@
       },
       "no-raw-config-parsing": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "spx/16-config.enabler/43-domain-execution-descriptors.enabler/domain-execution-descriptors.md",
+          "spx/16-config.enabler/43-domain-execution-descriptors.enabler/tests/domain-execution-descriptors.scenario.l2.test.ts",
+          "spx/16-config.enabler/43-domain-execution-descriptors.enabler/tests/testing-descriptor.compliance.l1.test.ts",
+          "spx/16-config.enabler/43-domain-execution-descriptors.enabler/tests/testing-descriptor.mapping.l1.test.ts",
           "src/commands/test/run-command.ts",
           "src/commands/validation/circular.ts",
           "src/commands/validation/formatting.ts",
@@ -268,7 +271,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_02-30-59-086-455599df39e6"
+        "run": "2026-12-11_07-43-47-046-7c567b98aa2c"
       },
       "shared-primitives-imported": {
         "verdict": "passed",

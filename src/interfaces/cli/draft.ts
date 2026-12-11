@@ -4,7 +4,7 @@ import { DRAFT_COMMAND, type DraftListBound } from "@/commands/draft/contract";
 import { createDraftCommand, deleteDraftCommand, listDraftsCommand } from "@/commands/draft/draft";
 import type { Domain } from "@/interfaces/cli/domain";
 import type { CliInvocation } from "@/interfaces/cli/product-context";
-import { ChangeDraftError } from "@/lib/change-drafts/contract";
+import { type ChangeDraftDependencies, ChangeDraftError } from "@/lib/change-drafts/contract";
 import { externalValue, jsonDocument, renderTerminalText, terminal } from "@/lib/terminal-text/terminal-text";
 
 const POSITIVE_INTEGER = /^[1-9]\d*$/u;
@@ -60,7 +60,11 @@ function listBound(options: ListOptions): DraftListBound {
   return { all: false, limit: DRAFT_COMMAND.defaultListLimit };
 }
 
-export function createDraftDomain(): Domain {
+export function createDraftDomain(dependencies?: ChangeDraftDependencies): Domain {
+  const storeOptions = (invocation: CliInvocation) => ({
+    cwd: invocation.resolveEffectiveInvocationDir(),
+    ...(dependencies === undefined ? {} : { dependencies }),
+  });
   return {
     name: DRAFT_COMMAND.name,
     description: "Manage local drafts of caller-named kinds",
@@ -74,7 +78,7 @@ export function createDraftDomain(): Domain {
         .action(async (options: { kind: string }) =>
           writeDraftResult(
             invocation,
-            () => createDraftCommand({ cwd: invocation.resolveEffectiveInvocationDir() }, options.kind),
+            () => createDraftCommand(storeOptions(invocation), options.kind),
           )
         );
       draft.command(DRAFT_COMMAND.operations.list)
@@ -90,7 +94,7 @@ export function createDraftDomain(): Domain {
         .action(async (options: ListOptions) =>
           writeDraftResult(invocation, () =>
             listDraftsCommand(
-              { cwd: invocation.resolveEffectiveInvocationDir() },
+              storeOptions(invocation),
               { kind: options.kind, bound: listBound(options) },
             ))
         );
@@ -102,7 +106,7 @@ export function createDraftDomain(): Domain {
         .action(async (draftId: string, options: { kind: string }) => {
           try {
             const deletion = await deleteDraftCommand(
-              { cwd: invocation.resolveEffectiveInvocationDir() },
+              storeOptions(invocation),
               options.kind,
               draftId,
             );

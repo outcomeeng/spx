@@ -5,7 +5,7 @@
     "test": {
       "tests/spec-tree-env-lifecycle.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -114,7 +114,7 @@
       },
       "tests/spec-tree-env-safety.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -226,7 +226,7 @@
       },
       "tests/spec-tree-fixtures.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -339,7 +339,7 @@
       },
       "tests/spec-tree-fixtures.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",
@@ -973,7 +973,6 @@
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-lint.enabler/tests/lint-args.compliance.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-lint.enabler/tests/lint-policy.compliance.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-lint.enabler/tests/lint-preflight.compliance.l1.test.ts",
-          "spx/41-validation.enabler/32-typescript-validation.enabler/32-lint.enabler/tests/lint.compliance.l2.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-lint.enabler/tests/lint.scenario.l2.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-lint.enabler/tests/no-spec-tree.compliance.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-lint.enabler/tests/superseded-suffix.compliance.l1.test.ts",
@@ -991,6 +990,7 @@
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/tests/allowlist-existing.compliance.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/tests/allowlist-existing.scenario.l1.test.ts",
+          "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/tests/allowlist-existing.scenario.l2.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/tests/value-allowlist.compliance.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/tests/value-allowlist.mapping.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/tests/value-allowlist.scenario.l1.test.ts",
@@ -1002,13 +1002,13 @@
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/54-output-modes.enabler/tests/output-modes.mapping.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/54-output-modes.enabler/tests/output-modes.property.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/54-output-modes.enabler/tests/output-modes.scenario.l1.test.ts",
+          "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/54-output-modes.enabler/tests/output-modes.scenario.l2.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/tests/literal-reuse.property.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-type-check.enabler/tests/type-check.compliance.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-type-check.enabler/tests/type-check.scenario.l2.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-unused-code.enabler/tests/unused-code.compliance.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-unused-code.enabler/tests/unused-code.property.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-unused-code.enabler/tests/unused-code.scenario.l1.test.ts",
-          "spx/41-validation.enabler/32-typescript-validation.enabler/tests/typescript-validation.compliance.l2.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/tests/typescript-validation.mapping.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/tests/typescript-validation.scenario.l2.test.ts",
           "spx/41-validation.enabler/65-markdown-validation.enabler/tests/markdown-validation-command.scenario.l2.test.ts",
@@ -1024,10 +1024,7 @@
           "spx/41-validation.enabler/tests/registry.compliance.l1.test.ts",
           "spx/41-validation.enabler/tests/scope-resolution.compliance.l1.test.ts",
           "spx/41-validation.enabler/tests/tool-discovery.compliance.l1.test.ts",
-          "spx/41-validation.enabler/tests/validation-cli.scenario.l2.test.ts",
-          "spx/41-validation.enabler/tests/validation.compliance.l2.test.ts",
           "spx/41-validation.enabler/tests/validation.property.l1.test.ts",
-          "spx/41-validation.enabler/tests/validation.property.l2.test.ts",
           "spx/41-validation.enabler/tests/validation.scenario.l2.test.ts",
           "spx/46-agent.enabler/21-resume.enabler/tests/pi-resume.compliance.l1.test.ts",
           "spx/46-agent.enabler/21-resume.enabler/tests/pi-resume.mapping.l1.test.ts",
@@ -1039,6 +1036,7 @@
           "spx/46-agent.enabler/21-resume.enabler/tests/resume.compliance.l1.test.ts",
           "spx/46-agent.enabler/21-resume.enabler/tests/resume.mapping.l1.test.ts",
           "spx/46-agent.enabler/21-resume.enabler/tests/resume.scenario.l1.test.ts",
+          "spx/46-agent.enabler/21-resume.enabler/tests/resume.scenario.l2.test.ts",
           "spx/46-agent.enabler/32-search.enabler/tests/branch-association.compliance.l1.test.ts",
           "spx/46-agent.enabler/32-search.enabler/tests/branch-association.property.l1.test.ts",
           "spx/46-agent.enabler/32-search.enabler/tests/locator-availability.mapping.l1.test.ts",
@@ -1075,7 +1073,6 @@
           "spx/54-diagnose.enabler/tests/config.mapping.l1.test.ts",
           "spx/54-diagnose.enabler/tests/determinism.property.l1.test.ts",
           "spx/54-diagnose.enabler/tests/diagnose-cli.scenario.l2.test.ts",
-          "spx/54-diagnose.enabler/tests/error-sanitization.compliance.l2.test.ts",
           "spx/54-diagnose.enabler/tests/exit-code.mapping.l1.test.ts",
           "spx/54-diagnose.enabler/tests/fold.mapping.l1.test.ts",
           "spx/54-diagnose.enabler/tests/manifest.conformance.l1.test.ts",
@@ -1102,6 +1099,7 @@
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/journal-inspection.scenario.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/journal-seal-ordering.scenario.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/journal-verbs.mapping.l1.test.ts",
+          "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/journal.scenario.l2.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/projection.property.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/run-scope.property.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/run-state-namespace.compliance.l1.test.ts",

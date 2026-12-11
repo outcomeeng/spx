@@ -5,7 +5,7 @@
     "test": {
       "tests/publish-dispatch.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/43-publish-dispatch.enabler/publish-dispatch.md",
@@ -147,7 +147,7 @@
       },
       "tests/publish-dispatch.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/43-publish-dispatch.enabler/publish-dispatch.md",
@@ -287,7 +287,7 @@
       },
       "tests/publish-dispatch.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           ".github/workflows/publish.yml",
           "pnpm-lock.yaml",

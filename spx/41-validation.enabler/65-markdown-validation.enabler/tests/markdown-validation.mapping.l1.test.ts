@@ -30,8 +30,7 @@ import {
   malleabilityRows,
 } from "@testing/generators/validation/node-spec";
 import { judgeLeadingSlugs, nodeSpecIdentityAt } from "@testing/harnesses/spec-tree/leading-slug";
-import { withMarkdownTempProject } from "@testing/harnesses/validation/markdown";
-import { MARKDOWN_HARNESS_TIMEOUT } from "@testing/harnesses/with-markdown-env";
+import { withInMemoryMarkdownProject } from "@testing/harnesses/validation/markdown-in-memory";
 
 describe("Enabled built-in markdownlint rules", () => {
   it("map every default directory to the curated rule set with all other built-in rules disabled", () => {
@@ -72,32 +71,36 @@ describe("Link type resolution for command behavior", () => {
   it.each(markdownCommandResolutionRows(sampleGeneratedValue(arbitrarySpecTreeLinkScenario())))(
     "resolves the $directory/ link $link.href from the product root",
     async (row) => {
-      await withMarkdownTempProject(async ({ productDir, write }) => {
+      await withInMemoryMarkdownProject(async ({ productDir, write, commandDeps }) => {
         await write(row.declaredResolution, row.targetContent);
         await write(row.link.citingFile, row.link.content);
 
-        const result = await markdownCommand({ cwd: productDir, files: [join(productDir, row.directory)] });
+        const result = await markdownCommand(
+          { cwd: productDir, files: [join(productDir, row.directory)] },
+          commandDeps,
+        );
 
         expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
       });
     },
-    MARKDOWN_HARNESS_TIMEOUT,
   );
 
   it.each(markdownCommandResolutionRows(sampleGeneratedValue(arbitrarySpecTreeLinkScenario())))(
     "does not resolve the $directory/ link $link.href from the citing file's directory",
     async (row) => {
-      await withMarkdownTempProject(async ({ productDir, write }) => {
+      await withInMemoryMarkdownProject(async ({ productDir, write, commandDeps }) => {
         await write(row.otherResolution, row.targetContent);
         await write(row.link.citingFile, row.link.content);
 
-        const result = await markdownCommand({ cwd: productDir, files: [join(productDir, row.directory)] });
+        const result = await markdownCommand(
+          { cwd: productDir, files: [join(productDir, row.directory)] },
+          commandDeps,
+        );
 
         expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
         expect(result.output).toContain(row.link.href);
       });
     },
-    MARKDOWN_HARNESS_TIMEOUT,
   );
 });
 
@@ -105,32 +108,31 @@ describe("Link type resolution for local rule behavior", () => {
   it.each(markdownRuleResolutionRows(sampleGeneratedValue(arbitrarySpecTreeLinkScenario())))(
     "resolves the $directory/ link $link.href from the citing file's directory",
     async (row) => {
-      await withMarkdownTempProject(async ({ productDir, write }) => {
+      await withInMemoryMarkdownProject(async ({ productDir, write, validationDeps }) => {
         await write(row.declaredResolution, row.targetContent);
         const citingFile = await write(row.link.citingFile, row.link.content);
 
         const result = await validateMarkdown({
           targets: [markdownDirectoryTarget(join(productDir, row.directory))],
           productDir,
-        });
+        }, validationDeps);
 
         expect(result.errors.filter((error) => error.file === citingFile)).toEqual([]);
       });
     },
-    MARKDOWN_HARNESS_TIMEOUT,
   );
 
   it.each(markdownRuleResolutionRows(sampleGeneratedValue(arbitrarySpecTreeLinkScenario())))(
     "does not resolve the $directory/ link $link.href from the product root",
     async (row) => {
-      await withMarkdownTempProject(async ({ productDir, write }) => {
+      await withInMemoryMarkdownProject(async ({ productDir, write, validationDeps }) => {
         await write(row.otherResolution, row.targetContent);
         const citingFile = await write(row.link.citingFile, row.link.content);
 
         const result = await validateMarkdown({
           targets: [markdownDirectoryTarget(join(productDir, row.directory))],
           productDir,
-        });
+        }, validationDeps);
 
         expect(result.errors).toContainEqual(
           expect.objectContaining({
@@ -141,22 +143,23 @@ describe("Link type resolution for local rule behavior", () => {
         );
       });
     },
-    MARKDOWN_HARNESS_TIMEOUT,
   );
 
   it.each(markdownUncheckedLinks(sampleGeneratedValue(arbitrarySpecTreeLinkScenario())))(
     "does not check $href in $citingFile",
     async (link) => {
-      await withMarkdownTempProject(async ({ productDir, write }) => {
+      await withInMemoryMarkdownProject(async ({ productDir, write, validationDeps }) => {
         const citingFile = await write(link.citingFile, link.content);
 
-        const result = await validateMarkdown({ targets: [markdownFileTarget(citingFile)], productDir });
+        const result = await validateMarkdown(
+          { targets: [markdownFileTarget(citingFile)], productDir },
+          validationDeps,
+        );
 
         expect(result.errors).toEqual([]);
         expect(result.success).toBe(true);
       });
     },
-    MARKDOWN_HARNESS_TIMEOUT,
   );
 });
 
@@ -167,10 +170,13 @@ describe("Explicit malleability declarations", () => {
       const { seed, id, unsupported } = sampleGeneratedValue(arbitraryMalleabilityScenario());
       for (const { declared, admitted } of malleabilityRows(unsupported)) {
         const spec = canonicalNodeSpec(seed, { id, malleability: declared });
-        await withMarkdownTempProject(async ({ productDir, spxDir, write }) => {
+        await withInMemoryMarkdownProject(async ({ productDir, spxDir, write, validationDeps }) => {
           const specFile = await write(spec.path, spec.content);
 
-          const result = await validateMarkdown({ targets: [markdownDirectoryTarget(spxDir)], productDir });
+          const result = await validateMarkdown(
+            { targets: [markdownDirectoryTarget(spxDir)], productDir },
+            validationDeps,
+          );
 
           expect(result.success).toBe(admitted);
           if (admitted) {
@@ -187,7 +193,6 @@ describe("Explicit malleability declarations", () => {
         }, SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO);
       }
     },
-    MARKDOWN_HARNESS_TIMEOUT,
   );
 });
 

@@ -5,7 +5,7 @@
     "test": {
       "tests/worktree-claim.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/tests/worktree-claim.scenario.l1.test.ts",
@@ -62,7 +62,7 @@
       },
       "tests/worktree-claim.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/tests/worktree-claim.scenario.l2.test.ts",

@@ -1,5 +1,4 @@
-import { writeFile } from "node:fs/promises";
-import { join, resolve, sep } from "node:path";
+import { resolve, sep } from "node:path";
 
 import { agentHomeDirsFromHomeDir } from "@/domains/agent/home";
 import { AGENT_SESSION_KIND, AGENT_SESSION_STORE } from "@/domains/agent/protocol";
@@ -9,28 +8,17 @@ import {
   type AgentSearchResult,
   createRipgrepTranscriptLocator,
   searchAgentSessions,
-  TRANSCRIPT_LOCATOR_DIAGNOSTIC,
   type TranscriptLocator,
 } from "@/domains/agent/search";
-import {
-  createRipgrepRunner,
-  defaultRipgrepRunner,
-  RIPGREP_COMMAND,
-  type RipgrepRunner,
-  type RipgrepRunResult,
-} from "@/lib/ripgrep/runner";
+import { createRipgrepRunner, type RipgrepRunner, type RipgrepRunResult } from "@/lib/ripgrep/runner";
 import type {
   GeneratedInvalidNeedleCase,
-  GeneratedLocatorStoreCase,
   GeneratedRipgrepProcessOutcomeCase,
   GeneratedRipgrepRunCase,
 } from "@testing/generators/agent/locator";
 import type { GeneratedMovingSessionScenario } from "@testing/generators/agent/search";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
 
 import { MemoryAgentSessionFileSystem, writeClaudeMultiRecordTranscriptFile } from "./resume";
-
-const LOCATOR_STORE_TEMP_PREFIX = "spx-agent-search-locator-";
 
 export interface TranscriptLocatorCall {
   readonly roots: readonly string[];
@@ -73,40 +61,6 @@ export class MemoryTranscriptLocator implements TranscriptLocator {
 
   namedPaths(): readonly string[] {
     return [...this.namedPathSet];
-  }
-}
-
-export interface RipgrepLocatorStoreObservation {
-  readonly named: readonly string[];
-  readonly hitPath: string;
-  readonly missPath: string;
-}
-
-/**
- * A two-file temporary store searched by the production ripgrep locator. The binary is
- * verified before the store is built, so a machine without ripgrep fails with the install
- * diagnostic rather than inside the locator call.
- */
-export async function withRipgrepLocatorStore(
-  storeCase: GeneratedLocatorStoreCase,
-  callback: (observation: RipgrepLocatorStoreObservation) => void,
-): Promise<void> {
-  await requireRipgrep(defaultRipgrepRunner);
-  await withTempDir(LOCATOR_STORE_TEMP_PREFIX, async (dir) => {
-    const hitPath = join(dir, storeCase.hitFileName);
-    const missPath = join(dir, storeCase.missFileName);
-    await writeFile(hitPath, storeCase.hitContent, AGENT_SESSION_STORE.TEXT_ENCODING);
-    await writeFile(missPath, storeCase.missContent, AGENT_SESSION_STORE.TEXT_ENCODING);
-    const named = await createRipgrepTranscriptLocator(defaultRipgrepRunner).locate([dir], storeCase.needle);
-    callback({ named: named.map((path) => resolve(path)), hitPath: resolve(hitPath), missPath: resolve(missPath) });
-  });
-}
-
-/** Fails with the install diagnostic when the runner cannot start ripgrep, before any store is built. */
-async function requireRipgrep(runner: RipgrepRunner): Promise<void> {
-  const probe = await runner([RIPGREP_COMMAND.VERSION]);
-  if (probe.exitCode === null) {
-    throw new Error(`${TRANSCRIPT_LOCATOR_DIAGNOSTIC.UNAVAILABLE}; the locator scenario needs the binary on PATH`);
   }
 }
 

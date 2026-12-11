@@ -4,15 +4,16 @@
  * Runs knip to find unused exports, dependencies, and files.
  */
 import { resolveConfig } from "@/config/index";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import {
   VALIDATION_PATH_TOOL_SUBSECTIONS,
   type ValidationConfig,
   validationConfigDescriptor,
 } from "@/validation/config/descriptor";
 import { validationPathFilterForTool } from "@/validation/config/path-filter";
-import { resolveTypeScriptValidationScope } from "@/validation/config/scope";
+import { resolveTypeScriptValidationScope, type ScopeDeps } from "@/validation/config/scope";
 import { detectTypeScript, discoverTool, formatSkipMessage } from "@/validation/discovery/index";
-import { KNIP_COMMAND_TOKENS, validateKnip } from "@/validation/steps/knip";
+import { KNIP_COMMAND_TOKENS, type KnipDeps, validateKnip } from "@/validation/steps/knip";
 import { discardValidationSubprocessOutputStreams } from "@/validation/steps/subprocess-output";
 import { VALIDATION_SCOPES } from "@/validation/types";
 import {
@@ -27,6 +28,9 @@ export interface KnipCommandDeps {
   readonly detectTypeScript: typeof detectTypeScript;
   readonly discoverTool: typeof discoverTool;
   readonly validateKnip: typeof validateKnip;
+  readonly files?: FileTree;
+  readonly scopeDeps?: ScopeDeps;
+  readonly knipDeps?: KnipDeps;
 }
 
 export const defaultKnipCommandDeps: KnipCommandDeps = {
@@ -68,7 +72,7 @@ export async function knipCommand(
     };
   }
 
-  const loaded = await resolveConfig(cwd, [validationConfigDescriptor]);
+  const loaded = await resolveConfig(cwd, [validationConfigDescriptor], deps.files);
   if (!loaded.ok) {
     return {
       exitCode: 1,
@@ -99,7 +103,7 @@ export async function knipCommand(
     paths: files,
     validationPathFilter: validationPathFilterForTool(validationConfig.paths, VALIDATION_PATH_TOOL_SUBSECTIONS.KNIP),
     markExplicitPathsAsValidationFilter: true,
-  });
+  }, deps.scopeDeps);
   const noTargetsMessage = formatValidationScopeNoTargetsSkipMessage(
     VALIDATION_STAGE_DISPLAY_NAMES.KNIP,
     scopeConfig,
@@ -120,7 +124,7 @@ export async function knipCommand(
       toolPath: toolResult.location.path,
     },
     undefined,
-    undefined,
+    deps.knipDeps,
     outputStreams ?? discardValidationSubprocessOutputStreams,
   );
   const durationMs = Date.now() - startTime;

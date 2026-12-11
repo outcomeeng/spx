@@ -29,7 +29,7 @@ describe("value-allowlist — scenarios", () => {
       await env.writeTestFile("tests/test-b.test.ts", reportedLiteral);
 
       const config = { ...LITERAL_DEFAULTS, include: [allowedLiteral] };
-      const result = await validateLiteralReuse({ productDir: env.productDir, config });
+      const result = await validateLiteralReuse({ productDir: env.productDir, config }, env.validateLiteralReuseDeps);
 
       expect(result.findings.srcReuse.some((f) => f.value === allowedLiteral)).toBe(false);
       expect(result.findings.srcReuse.some((f) => f.value === reportedLiteral)).toBe(true);
@@ -47,7 +47,7 @@ describe("value-allowlist — scenarios", () => {
         presets: [PRESET_NAMES.WEB],
         minStringLength: 0,
       });
-      const result = await validateLiteralReuse({ productDir: env.productDir, config });
+      const result = await validateLiteralReuse({ productDir: env.productDir, config }, env.validateLiteralReuseDeps);
 
       expect(result.findings.srcReuse.some((f) => f.value === webToken)).toBe(false);
     });
@@ -65,7 +65,7 @@ describe("value-allowlist — scenarios", () => {
         exclude: [webToken],
         minStringLength: 0,
       });
-      const result = await validateLiteralReuse({ productDir: env.productDir, config });
+      const result = await validateLiteralReuse({ productDir: env.productDir, config }, env.validateLiteralReuseDeps);
 
       expect(result.findings.srcReuse.some((f) => f.value === webToken)).toBe(true);
     });
@@ -78,7 +78,7 @@ describe("value-allowlist — scenarios", () => {
       await env.writeSourceFile("src/source.ts", literal);
       await env.writeTestFile("tests/test.test.ts", literal);
 
-      const result = await validateLiteralReuse({ productDir: env.productDir });
+      const result = await validateLiteralReuse({ productDir: env.productDir }, env.validateLiteralReuseDeps);
 
       expect(result.findings.srcReuse.some((f) => f.value === literal)).toBe(true);
     });
@@ -93,7 +93,7 @@ describe("value-allowlist — scenarios", () => {
         `validation:\n  literal:\n    values:\n      presets:\n        - ${badPreset}\n`,
       );
 
-      const resolved = await resolveConfig(env.productDir, [validationConfigDescriptor]);
+      const resolved = await resolveConfig(env.productDir, [validationConfigDescriptor], env.files);
 
       expect(resolved.ok).toBe(false);
       if (!resolved.ok) {
@@ -111,7 +111,7 @@ describe("value-allowlist — scenarios", () => {
         `validation:\n  literal:\n    values:\n      ${LEGACY_LITERAL_ALLOWLIST_FIELD}:\n        include:\n          - ${legacyLiteral}\n`,
       );
 
-      const resolved = await resolveConfig(env.productDir, [validationConfigDescriptor]);
+      const resolved = await resolveConfig(env.productDir, [validationConfigDescriptor], env.files);
 
       expect(resolved.ok).toBe(false);
       if (!resolved.ok) {

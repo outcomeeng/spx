@@ -27,7 +27,11 @@ import { arbitraryPullNumber, arbitraryRunToken, sampleGithubSnapshotValue } fro
 import { arbitraryJournalRunLimit } from "@testing/generators/journal/type";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import { RecordingGithubSnapshotClient } from "@testing/harnesses/github-snapshot-client";
-import { failingGitDependencies, RecordingJournalStreamSink } from "@testing/harnesses/journal/harness";
+import {
+  failingGitDependencies,
+  RecordingJournalStreamSink,
+  withJournalHarness,
+} from "@testing/harnesses/journal/harness";
 import {
   buildSealedRunBody,
   RESTORED_JOURNAL_RUNS_DIR,
@@ -35,7 +39,6 @@ import {
   stagingReadFailingFileSystem,
 } from "@testing/harnesses/restored-journal-artifacts";
 import { createInMemoryStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
-import { withGitEnv } from "@testing/harnesses/with-git-env";
 
 function deterministicRunIdBytes(idBytes: Buffer): (size: number) => Buffer {
   return (size: number): Buffer => Buffer.from(idBytes.subarray(0, size));
@@ -64,11 +67,13 @@ describe("journal CLI github-pr backend", () => {
     const input = sampleAgentRunJournalValue(arbitraryJournalEventInput());
     const pullNumber = sampleGithubSnapshotValue(arbitraryPullNumber());
 
-    await withGitEnv(async ({ path }) => {
+    await withJournalHarness(async (path, fs, git) => {
       const githubClient = new RecordingGithubSnapshotClient();
       const deps: JournalCliDeps = {
         cwd: path,
         env: { backendOverride: JOURNAL_BACKEND.GITHUB_PR, continuousIntegration: true, githubPullRequest: true },
+        fs,
+        git,
         processEnv: { GITHUB_REF: `refs/pull/${pullNumber}/merge` },
       };
 
@@ -100,10 +105,12 @@ describe("journal CLI github-pr backend", () => {
     const input = sampleAgentRunJournalValue(arbitraryJournalEventInput());
     const pullNumber = sampleGithubSnapshotValue(arbitraryPullNumber());
 
-    await withGitEnv(async ({ path }) => {
+    await withJournalHarness(async (path, fs, git) => {
       const deps: JournalCliDeps = {
         cwd: path,
         env: { backendOverride: JOURNAL_BACKEND.GITHUB_PR, continuousIntegration: true, githubPullRequest: true },
+        fs,
+        git,
         processEnv: { GITHUB_REF: `refs/pull/${pullNumber}/merge` },
       };
 

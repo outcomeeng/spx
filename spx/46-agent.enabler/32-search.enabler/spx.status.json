@@ -5,7 +5,7 @@
     "test": {
       "tests/branch-association.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -404,18 +404,14 @@
           "testing/harnesses/agent/pi-resume.ts",
           "testing/harnesses/agent/resume.ts",
           "testing/harnesses/agent/search.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/session/launch-runner.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/types.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree-layout/types.ts"
         ]
       },
       "tests/branch-association.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -814,19 +810,15 @@
           "testing/harnesses/agent/pi-resume.ts",
           "testing/harnesses/agent/resume.ts",
           "testing/harnesses/agent/search.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/session/launch-runner.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/types.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree-layout/types.ts"
         ]
       },
       "tests/locator-availability.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -1221,14 +1213,12 @@
           "testing/generators/sample.ts",
           "testing/generators/terminal-text/terminal-text.ts",
           "testing/harnesses/agent/locator.ts",
-          "testing/harnesses/agent/resume.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/agent/resume.ts"
         ]
       },
       "tests/locator-bound.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -1628,18 +1618,14 @@
           "testing/harnesses/agent/pi-search.ts",
           "testing/harnesses/agent/resume.ts",
           "testing/harnesses/agent/search.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/session/launch-runner.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/types.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree-layout/types.ts"
         ]
       },
       "tests/locator-run.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -2034,14 +2020,12 @@
           "testing/generators/sample.ts",
           "testing/generators/terminal-text/terminal-text.ts",
           "testing/harnesses/agent/locator.ts",
-          "testing/harnesses/agent/resume.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/agent/resume.ts"
         ]
       },
       "tests/locator-run.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -2174,7 +2158,7 @@
       },
       "tests/locator-runner.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -2569,15 +2553,14 @@
           "testing/generators/sample.ts",
           "testing/generators/terminal-text/terminal-text.ts",
           "testing/harnesses/agent/locator.ts",
-          "testing/harnesses/agent/resume.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/agent/resume.ts"
         ]
       },
       "tests/locator.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
+          "package.json",
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
           "spx/46-agent.enabler/32-search.enabler/tests/locator.scenario.l2.test.ts",
@@ -2970,15 +2953,23 @@
           "testing/generators/literal/snippets.ts",
           "testing/generators/sample.ts",
           "testing/generators/terminal-text/terminal-text.ts",
+          "testing/harnesses/agent/locator-boundary.ts",
           "testing/harnesses/agent/locator.ts",
+          "testing/harnesses/agent/pi-resume.ts",
           "testing/harnesses/agent/resume.ts",
+          "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
+          "testing/harnesses/session/launch-runner.ts",
           "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/with-git-env.ts",
+          "testing/harnesses/with-temp-dir.ts",
+          "tsconfig.json",
+          "vitest.config.ts"
         ]
       },
       "tests/reach-window.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -3377,18 +3368,14 @@
           "testing/harnesses/agent/pi-resume.ts",
           "testing/harnesses/agent/resume.ts",
           "testing/harnesses/agent/search.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/session/launch-runner.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/types.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree-layout/types.ts"
         ]
       },
       "tests/reach-window.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -3787,19 +3774,15 @@
           "testing/harnesses/agent/pi-resume.ts",
           "testing/harnesses/agent/resume.ts",
           "testing/harnesses/agent/search.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/session/launch-runner.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/types.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree-layout/types.ts"
         ]
       },
       "tests/scan-bound.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -4198,18 +4181,14 @@
           "testing/harnesses/agent/pi-resume.ts",
           "testing/harnesses/agent/resume.ts",
           "testing/harnesses/agent/search.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/session/launch-runner.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/types.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree-layout/types.ts"
         ]
       },
       "tests/search.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -4609,18 +4588,14 @@
           "testing/harnesses/agent/pi-resume.ts",
           "testing/harnesses/agent/resume.ts",
           "testing/harnesses/agent/search.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/session/launch-runner.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/types.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree-layout/types.ts"
         ]
       },
       "tests/search.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -5020,18 +4995,14 @@
           "testing/harnesses/agent/pi-search.ts",
           "testing/harnesses/agent/resume.ts",
           "testing/harnesses/agent/search.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/session/launch-runner.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/types.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree-layout/types.ts"
         ]
       },
       "tests/search.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -5431,18 +5402,14 @@
           "testing/harnesses/agent/pi-search.ts",
           "testing/harnesses/agent/resume.ts",
           "testing/harnesses/agent/search.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/session/launch-runner.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/types.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree-layout/types.ts"
         ]
       },
       "tests/selector-needle.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -5838,14 +5805,12 @@
           "testing/generators/terminal-text/terminal-text.ts",
           "testing/harnesses/agent/locator.ts",
           "testing/harnesses/agent/resume.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/property/property.ts"
         ]
       },
       "tests/session-identity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -6244,19 +6209,15 @@
           "testing/harnesses/agent/pi-resume.ts",
           "testing/harnesses/agent/resume.ts",
           "testing/harnesses/agent/search.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/session/launch-runner.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/types.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree-layout/types.ts"
         ]
       },
       "tests/store-listing.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -6655,18 +6616,14 @@
           "testing/harnesses/agent/pi-resume.ts",
           "testing/harnesses/agent/resume.ts",
           "testing/harnesses/agent/search.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/session/launch-runner.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/types.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree-layout/types.ts"
         ]
       },
       "tests/store-placement.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -7065,21 +7022,17 @@
           "testing/harnesses/agent/pi-resume.ts",
           "testing/harnesses/agent/resume.ts",
           "testing/harnesses/agent/search.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/session/launch-runner.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/types.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree-layout/types.ts"
         ]
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "spx/46-agent.enabler/32-search.enabler/search.md",
           "spx/46-agent.enabler/32-search.enabler/tests/branch-association.compliance.l1.test.ts",
@@ -7100,10 +7053,15 @@
           "spx/46-agent.enabler/32-search.enabler/tests/session-identity.property.l1.test.ts",
           "spx/46-agent.enabler/32-search.enabler/tests/store-listing.compliance.l1.test.ts",
           "spx/46-agent.enabler/32-search.enabler/tests/store-placement.property.l1.test.ts",
+          "src/domains/agent/protocol.ts",
+          "src/domains/agent/search/index.ts",
+          "src/interfaces/cli/agent.ts",
+          "src/lib/ripgrep/runner.ts",
           "testing/generators/agent/locator.ts",
           "testing/generators/agent/search.ts",
           "testing/generators/sample.ts",
           "testing/harnesses/agent/home.ts",
+          "testing/harnesses/agent/locator-boundary.ts",
           "testing/harnesses/agent/locator.ts",
           "testing/harnesses/agent/pi-search.ts",
           "testing/harnesses/agent/search.ts",
@@ -7113,7 +7071,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_17-08-26-408-02027232a0bd"
+        "run": "2026-12-11_08-56-32-521-2a24ade65bd0"
       }
     }
   }

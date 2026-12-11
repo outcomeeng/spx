@@ -37,6 +37,7 @@ import { createRecordingGitRunner } from "@testing/harnesses/test-environment/re
 const DRAFT_TEMP_PREFIX = "spx-draft-";
 /** The in-memory repository; it exists nowhere on disk, so a read that ignores the storage finds nothing. */
 const IN_MEMORY_PRODUCT_DIR = "/in-memory-drafts";
+const IN_MEMORY_AMBIENT_DIR = "/in-memory-drafts-ambient";
 /**
  * The drafts location 21-draft-storage.pdr.md declares, written out here rather than composed
  * from the production scope constants, so a wrong constant moves the drafts away from this path.
@@ -248,24 +249,74 @@ export async function withInMemoryChangeDraftEnv<T>(callback: (env: ChangeDraftE
   return callback(env);
 }
 
-/**
- * The git answers of a repository with one linked worktree: each worktree answers its own root, both
- * answer the main worktree's common directory, and git ignores a path until the storage is published.
- */
-function scriptDraftRepository(productDir: string, published: () => boolean): GitDependencies {
-  const linkedDir = join(productDir, LINKED_WORKTREE_NAME);
+/** Runs the callback over two distinct repositories sharing one in-memory file tree and scripted git runner. */
+export async function withInMemoryChangeDraftEnvPair<T>(
+  callback: (primary: ChangeDraftEnv, ambient: ChangeDraftEnv) => Promise<T>,
+): Promise<T> {
+  const storage = createInMemoryDraftStorage(IN_MEMORY_PRODUCT_DIR);
+  await storage.files.makeDirectories(IN_MEMORY_AMBIENT_DIR, POSIX_PERMISSION.OWNER_ALL);
+  let primaryPublished = false;
+  let ambientPublished = false;
+  const git = scriptDraftRepositories([
+    { productDir: IN_MEMORY_PRODUCT_DIR, published: () => primaryPublished },
+    { productDir: IN_MEMORY_AMBIENT_DIR, published: () => ambientPublished },
+  ]);
+  const sharedDependencies: ChangeDraftDependencies = {
+    fs: storage.fileSystem,
+    git,
+    generateId: () => generateUuidV7(),
+  };
+  const primary = await createChangeDraftEnv({
+    productDir: IN_MEMORY_PRODUCT_DIR,
+    files: storage.files,
+    dependencies: sharedDependencies,
+    publishStorage: async () => {
+      primaryPublished = true;
+    },
+    addLinkedWorktree: (linkedDir) => storage.files.makeDirectories(linkedDir, POSIX_PERMISSION.OWNER_ALL),
+  });
+  const ambient = await createChangeDraftEnv({
+    productDir: IN_MEMORY_AMBIENT_DIR,
+    files: storage.files,
+    dependencies: sharedDependencies,
+    publishStorage: async () => {
+      ambientPublished = true;
+    },
+    addLinkedWorktree: (linkedDir) => storage.files.makeDirectories(linkedDir, POSIX_PERMISSION.OWNER_ALL),
+  });
+  return callback(primary, ambient);
+}
+
+interface ScriptedDraftRepoSpec {
+  readonly productDir: string;
+  readonly published: () => boolean;
+}
+
+function scriptDraftRepositories(repos: readonly ScriptedDraftRepoSpec[]): GitDependencies {
   const succeed = (args: readonly string[], stdout: string) => ({
     args,
     exitCode: GIT_EXIT_CODE.SUCCESS,
     stdout,
     stderr: "",
   });
+  const findRepo = (cwd?: string): ScriptedDraftRepoSpec => {
+    if (cwd !== undefined) {
+      for (const repo of repos) {
+        if (cwd === repo.productDir || cwd.startsWith(`${repo.productDir}/`)) {
+          return repo;
+        }
+      }
+    }
+    return repos[0];
+  };
   return {
-    execa: (command, args, options) =>
-      createRecordingGitRunner({
+    execa: (command, args, options) => {
+      const repo = findRepo(options?.cwd);
+      const linkedDir = join(repo.productDir, LINKED_WORKTREE_NAME);
+      return createRecordingGitRunner({
         commands: [
-          succeed(GIT_SHOW_TOPLEVEL_ARGS, options?.cwd === linkedDir ? linkedDir : productDir),
-          succeed(GIT_COMMON_DIR_ARGS, join(productDir, GIT_DIR_BASENAME)),
+          succeed(GIT_SHOW_TOPLEVEL_ARGS, options?.cwd === linkedDir ? linkedDir : repo.productDir),
+          succeed(GIT_COMMON_DIR_ARGS, join(repo.productDir, GIT_DIR_BASENAME)),
           succeed(
             [GIT_TEST_SUBCOMMANDS.REV_PARSE, GIT_TEST_FLAGS.IS_INSIDE_WORK_TREE],
             GIT_TEST_OUTPUT.IS_INSIDE_WORK_TREE_TRUE,
@@ -277,13 +328,22 @@ function scriptDraftRepository(productDir: string, published: () => boolean): Gi
               GIT_TEST_FLAGS.PATHSPEC_SEPARATOR,
               ...args.slice(-1),
             ],
-            exitCode: published() ? GIT_EXIT_CODE.NOT_IGNORED : GIT_EXIT_CODE.SUCCESS,
+            exitCode: repo.published() ? GIT_EXIT_CODE.NOT_IGNORED : GIT_EXIT_CODE.SUCCESS,
             stdout: "",
             stderr: "",
           },
         ],
-      }).execa(command, args, options),
+      }).execa(command, args, options);
+    },
   };
+}
+
+/**
+ * The git answers of a repository with one linked worktree: each worktree answers its own root, both
+ * answer the main worktree's common directory, and git ignores a path until the storage is published.
+ */
+function scriptDraftRepository(productDir: string, published: () => boolean): GitDependencies {
+  return scriptDraftRepositories([{ productDir, published }]);
 }
 
 const STORAGE_ENTRY = { FILE: "file", DIRECTORY: "directory", LINK: "link" } as const;
@@ -457,8 +517,8 @@ export function uuidFields(id: string): UuidFields {
   const hex = id.replaceAll("-", "");
   return {
     hex,
-    versionNibble: Number.parseInt(hex[UUID_LAYOUT.versionDigit] ?? "", UUID_LAYOUT.radix),
-    variantBits: Number.parseInt(hex[UUID_LAYOUT.variantDigit] ?? "", UUID_LAYOUT.radix) >> UUID_LAYOUT.variantShift,
+    versionNibble: Number.parseInt(hex.charAt(UUID_LAYOUT.versionDigit), UUID_LAYOUT.radix),
+    variantBits: Number.parseInt(hex.charAt(UUID_LAYOUT.variantDigit), UUID_LAYOUT.radix) >> UUID_LAYOUT.variantShift,
     timestampMs: Number.parseInt(hex.slice(0, UUID_LAYOUT.timestampDigits), UUID_LAYOUT.radix),
   };
 }

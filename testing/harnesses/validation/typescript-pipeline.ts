@@ -9,7 +9,12 @@ import {
   validationSubprocessHarnessOptions,
 } from "@testing/harnesses/validation/cli";
 import { collectHarnessTestCases, describe, expect, it } from "@testing/harnesses/vitest-registration";
-import { type FixtureName, PROJECT_FIXTURES, withValidationEnv } from "@testing/harnesses/with-validation-env";
+import {
+  type FixtureName,
+  HARNESS_TIMEOUT,
+  PROJECT_FIXTURES,
+  withValidationEnv,
+} from "@testing/harnesses/with-validation-env";
 
 function registerTypeScriptPipelineTests(fixture?: FixtureName): void {
   describe("TypeScript validation pipeline subprocess", () => {
@@ -22,7 +27,7 @@ function registerTypeScriptPipelineTests(fixture?: FixtureName): void {
           await withValidationEnv({ fixture: options.fixture }, async ({ path }) => {
             const result = await runValidationSubprocess(scenario.args, {
               cwd: path,
-              timeout: options.timeout,
+              timeout: HARNESS_TIMEOUT,
             });
 
             expectValidationSubprocessResult(result, scenario);
@@ -35,7 +40,7 @@ function registerTypeScriptPipelineTests(fixture?: FixtureName): void {
             }
           });
         },
-        options.timeout,
+        HARNESS_TIMEOUT,
       );
     }
   });

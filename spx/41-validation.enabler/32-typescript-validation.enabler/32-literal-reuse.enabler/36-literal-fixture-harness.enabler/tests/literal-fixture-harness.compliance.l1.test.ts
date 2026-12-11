@@ -1,6 +1,3 @@
-import { existsSync } from "node:fs";
-import { join as joinPath } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import { detectTypeScript, TYPESCRIPT_MARKER } from "@/validation/discovery/index";
@@ -11,9 +8,8 @@ describe("withLiteralFixtureEnv compliance", () => {
   it("writes the discovery marker at the path bound to TYPESCRIPT_MARKER and detectTypeScript reports present", async () => {
     await withLiteralFixtureEnv(literalEmptyConfig(), async (env) => {
       await env.writeTsConfigMarker();
-      const markerPath = joinPath(env.productDir, TYPESCRIPT_MARKER);
-      expect(existsSync(markerPath)).toBe(true);
-      const detection = detectTypeScript(env.productDir);
+      expect(env.exists(TYPESCRIPT_MARKER)).toBe(true);
+      const detection = detectTypeScript(env.productDir, env.languageDetectionDeps);
       expect(detection.present).toBe(true);
     });
   });
