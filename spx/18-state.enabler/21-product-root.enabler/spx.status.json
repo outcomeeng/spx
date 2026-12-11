@@ -1,31 +1,40 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
-      "tests/env-isolation.scenario.l1.test.ts": {
+      "tests/product-root.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/21-product-root.enabler/product-root.md",
-          "spx/18-state.enabler/21-product-root.enabler/tests/env-isolation.scenario.l1.test.ts",
+          "spx/18-state.enabler/21-product-root.enabler/tests/product-root.scenario.l2.test.ts",
+          "src/lib/config/cwd.ts",
           "src/lib/git/environment.ts",
+          "src/lib/git/root.ts",
+          "src/lib/sanitize-cli-argument.ts",
+          "src/lib/terminal-text/terminal-text.ts",
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
+          "testing/generators/git-name/git-name.ts",
+          "testing/generators/main-checkout/main-checkout.ts",
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/git-worktree/git-worktree.ts",
           "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/state/product-root-probe.ts",
           "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
+          "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]
       },
       "tests/result-shape.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/21-product-root.enabler/product-root.md",
@@ -46,7 +55,7 @@
       },
       "tests/root-resolution.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/21-product-root.enabler/product-root.md",
@@ -55,25 +64,40 @@
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",
           "src/lib/sanitize-cli-argument.ts",
+          "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
+          "src/lib/verification-env.ts",
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/main-checkout/main-checkout.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts"
+          "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree-layout/types.ts"
         ]
       }
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "read": [
+          "spx/18-state.enabler/21-product-root.enabler/product-root.md",
+          "spx/18-state.enabler/21-product-root.enabler/tests/product-root.scenario.l2.test.ts",
+          "spx/18-state.enabler/21-product-root.enabler/tests/result-shape.mapping.l1.test.ts",
+          "spx/18-state.enabler/21-product-root.enabler/tests/root-resolution.scenario.l1.test.ts",
+          "testing/harnesses/git-worktree/git-worktree.ts",
+          "testing/harnesses/state/git-deps.ts",
+          "testing/harnesses/state/product-root-probe.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/worktree-layout/worktree-layout.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_03-50-44-653-b70e8d9dbaa2"
       }
     }
   }

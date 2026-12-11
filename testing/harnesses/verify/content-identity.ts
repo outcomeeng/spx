@@ -17,7 +17,11 @@ import {
   type VerifyStartReport,
 } from "@/commands/verify/cli";
 import type { CliCommandResult } from "@/config/types";
-import type { RecordedInput } from "@/domains/verify/verify";
+import { type RecordedInput, VERIFY_INPUT_SOURCE } from "@/domains/verify/verify";
+import type { Domain } from "@/interfaces/cli/domain";
+import { SPX_COMMANDER_PARSE_SOURCE } from "@/interfaces/cli/product-context";
+import { createCliProgram } from "@/interfaces/cli/program";
+import { registerVerifyCommands, VERIFICATION_RUN_CLI_SURFACE, VERIFY_CLI } from "@/interfaces/cli/verify";
 import { STATE_STORE_SCOPE_PATH, STATE_STORE_TEXT_ENCODING } from "@/lib/state-store";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
@@ -180,4 +184,172 @@ export async function observeInputCheck(request: InputCheckRequest): Promise<Inp
 
 export function parseInputCheckReport(output: string): VerifyInputCheckReport {
   return JSON.parse(output) as VerifyInputCheckReport;
+}
+
+/** Captured process-boundary streams and exit code of one in-memory verify CLI parse. */
+export interface InMemoryVerifyCliRun {
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly exitCode: number;
+}
+
+/** Content-identity options passed on the CLI for `spx verification run start`. */
+export interface StartContentCliExpectation {
+  readonly sha256?: string;
+  readonly normalization?: string;
+}
+
+/** The in-memory CLI `start` and `input --check-file` runs for one content-check observation. */
+export interface CliInputCheckObservation {
+  readonly start: InMemoryVerifyCliRun;
+  readonly check: InMemoryVerifyCliRun;
+}
+
+const NOT_UNDER_TEST = "verify handler not under test";
+
+function cliFlagOf(optionExpression: string): string {
+  const [flag] = optionExpression.split(" ");
+  return flag;
+}
+
+async function runInMemoryVerifyCli(
+  argv: readonly string[],
+  cwd: string,
+  deps: VerifyCliDeps,
+): Promise<InMemoryVerifyCliRun> {
+  const stdout: string[] = [];
+  const stderr: string[] = [];
+  let exitCode: number = VERIFY_CLI_EXIT_CODE.OK;
+  const domain: Domain = {
+    name: VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
+    description: VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
+    register: (program, invocation) => {
+      registerVerifyCommands(program, invocation, {
+        appendFinding: () => Promise.reject(new Error(NOT_UNDER_TEST)),
+        appendScope: () => Promise.reject(new Error(NOT_UNDER_TEST)),
+        compare: () => Promise.reject(new Error(NOT_UNDER_TEST)),
+        executeRun: () => Promise.reject(new Error(NOT_UNDER_TEST)),
+        finish: () => Promise.reject(new Error(NOT_UNDER_TEST)),
+        input: (options) => verifyInputCommand(options, deps),
+        list: () => Promise.reject(new Error(NOT_UNDER_TEST)),
+        paths: () => Promise.reject(new Error(NOT_UNDER_TEST)),
+        reconcile: () => Promise.reject(new Error(NOT_UNDER_TEST)),
+        render: () => Promise.reject(new Error(NOT_UNDER_TEST)),
+        start: (options) => verifyStartCommand(options, deps),
+        status: () => Promise.reject(new Error(NOT_UNDER_TEST)),
+      });
+    },
+  };
+  const program = createCliProgram({
+    domains: [domain],
+    processCwd: () => cwd,
+    writeStdout: (chunk) => stdout.push(chunk),
+    writeStderr: (chunk) => stderr.push(chunk),
+    setExitCode: (code) => {
+      exitCode = code;
+    },
+  });
+  await program.parseAsync(
+    [VERIFICATION_RUN_CLI_SURFACE.rootCommandName, VERIFICATION_RUN_CLI_SURFACE.runCommandName, ...argv],
+    { from: SPX_COMMANDER_PARSE_SOURCE },
+  );
+  return { stdout: stdout.join(""), stderr: stderr.join(""), exitCode };
+}
+
+function scenarioSelectors(scenario: VerifyRunContextScenario): readonly string[] {
+  return [
+    cliFlagOf(VERIFY_CLI.verificationTypeOption),
+    scenario.verificationType,
+    cliFlagOf(VERIFY_CLI.scopeTypeOption),
+    scenario.scopeType,
+    cliFlagOf(VERIFY_CLI.scopeOption),
+    scenario.scope,
+  ];
+}
+
+/** Parse and execute `spx verification run start` wholly in memory with content-identity flags. */
+export async function observeCliStartContentExpectation(
+  input: Uint8Array,
+  expectation: StartContentCliExpectation,
+): Promise<InMemoryVerifyCliRun> {
+  const scenario = createVerifyRunContextScenario();
+  const fs = createInMemoryStateStoreFileSystem();
+  const deps = verifyDeps(scenario, fs, { inputBytes: input });
+  return runInMemoryVerifyCli(
+    [
+      VERIFY_CLI.startCommandName,
+      ...scenarioSelectors(scenario),
+      cliFlagOf(VERIFY_CLI.inputOption),
+      VERIFY_INPUT_SOURCE.STDIN,
+      ...(expectation.sha256 === undefined
+        ? []
+        : [cliFlagOf(VERIFY_CLI.expectContentSha256Option), expectation.sha256]),
+      ...(expectation.normalization === undefined
+        ? []
+        : [cliFlagOf(VERIFY_CLI.contentNormalizationOption), expectation.normalization]),
+    ],
+    scenario.productDir,
+    deps,
+  );
+}
+
+/** Parse and execute `start` then `input --check-file` wholly in memory against an in-memory store. */
+export async function observeCliInputCheck(
+  recordedInput: Uint8Array,
+  checkedFile: CheckedFile,
+  normalization?: string,
+): Promise<CliInputCheckObservation> {
+  const scenario = createVerifyRunContextScenario();
+  const fs = createInMemoryStateStoreFileSystem();
+  const checkFileReader = createCheckFileReader(scenario.productDir, checkedFile);
+  const deps = verifyDeps(scenario, fs, {
+    inputBytes: recordedInput,
+    readCheckFile: checkFileReader.read,
+  });
+  const selectors = scenarioSelectors(scenario);
+  const start = await runInMemoryVerifyCli(
+    [VERIFY_CLI.startCommandName, ...selectors, cliFlagOf(VERIFY_CLI.inputOption), VERIFY_INPUT_SOURCE.STDIN],
+    scenario.productDir,
+    deps,
+  );
+  if (start.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+    throw new Error(`content-identity CLI harness: start failed: ${start.stderr}`);
+  }
+  const { runToken } = parseStartReport(start.stdout);
+  const check = await runInMemoryVerifyCli(
+    [
+      VERIFY_CLI.inputCommandName,
+      ...selectors,
+      cliFlagOf(VERIFY_CLI.runOption),
+      runToken,
+      cliFlagOf(VERIFY_CLI.checkFileOption),
+      checkedFile.path,
+      ...(normalization === undefined ? [] : [cliFlagOf(VERIFY_CLI.contentNormalizationOption), normalization]),
+    ],
+    scenario.productDir,
+    deps,
+  );
+  return { start, check };
+}
+
+/** Parse and execute `spx verification run input --check-file` wholly in memory for an unknown run token. */
+export async function observeCliInputCheckOfUnknownRun(
+  runToken: string,
+  checkedFilePath: string,
+): Promise<InMemoryVerifyCliRun> {
+  const scenario = createVerifyRunContextScenario();
+  const fs = createInMemoryStateStoreFileSystem();
+  const deps = verifyDeps(scenario, fs);
+  return runInMemoryVerifyCli(
+    [
+      VERIFY_CLI.inputCommandName,
+      ...scenarioSelectors(scenario),
+      cliFlagOf(VERIFY_CLI.runOption),
+      runToken,
+      cliFlagOf(VERIFY_CLI.checkFileOption),
+      checkedFilePath,
+    ],
+    scenario.productDir,
+    deps,
+  );
 }

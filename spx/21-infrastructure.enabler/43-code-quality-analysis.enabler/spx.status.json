@@ -5,7 +5,7 @@
     "test": {
       "tests/eslint-mirror.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/index.ts",
@@ -128,15 +128,15 @@
           "tsconfig.json"
         ]
       },
-      "tests/sonarcloud-project-exclusions.compliance.l1.test.ts": {
+      "tests/sonarcloud-project-exclusions.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           ".sonarcloud.properties",
           "lefthook.yml",
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/code-quality-analysis.md",
-          "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/tests/sonarcloud-project-exclusions.compliance.l1.test.ts",
+          "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/tests/sonarcloud-project-exclusions.compliance.l2.test.ts",
           "src/interfaces/cli/invocation.ts",
           "src/lib/config/cwd.ts",
           "src/lib/precommit/entrypoint.ts",
@@ -145,20 +145,18 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/harnesses/precommit/hook-install.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/validation/sonarcloud-project-exclusions.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/validation/sonarcloud-project-exclusions.ts"
         ]
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/code-quality-analysis.md",
           "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/tests/eslint-mirror.compliance.l1.test.ts",
-          "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/tests/sonarcloud-project-exclusions.compliance.l1.test.ts",
+          "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/tests/sonarcloud-project-exclusions.compliance.l2.test.ts",
           "testing/harnesses/precommit/hook-install.ts",
           "testing/harnesses/validation/eslint-mirror.ts",
           "testing/harnesses/validation/sonarcloud-project-exclusions.ts"
@@ -167,7 +165,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-30_03-11-41-679-047b316e9c71"
+        "run": "2026-12-11_02-57-26-340-a67dde8d7251"
       }
     }
   }

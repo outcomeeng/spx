@@ -22,7 +22,7 @@ import {
   arbitraryPoolFactsSample,
   sampleMainCheckoutTestValue,
 } from "@testing/generators/main-checkout/main-checkout";
-import { gitArgsEqual } from "@testing/harnesses/git-test-constants";
+import { gitArgsEqual } from "@testing/harnesses/git-test-vocabulary";
 
 /**
  * A git double driving `gatherGitFacts`'s probe fallbacks: `--show-toplevel`

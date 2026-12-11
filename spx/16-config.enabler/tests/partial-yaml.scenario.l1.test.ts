@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveConfig } from "@/config/index";
 import { compareAsciiStrings } from "@/lib/state-store";
 import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generators/config/descriptors";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withInMemoryConfig } from "@testing/harnesses/config/in-memory-config";
 
 describe("resolveConfig — partial config", () => {
   it("composes each section present in config content through its descriptor", async () => {
     const generated = sampleConfigTestValue(CONFIG_TEST_GENERATOR.descriptorSet());
 
-    await withTestEnv(generated.config, async ({ productDir }) => {
-      const result = await resolveConfig(productDir, generated.descriptors);
+    await withInMemoryConfig(generated.config, async ({ resolveConfig }) => {
+      const result = await resolveConfig(generated.descriptors);
 
       expect(result.ok).toBe(true);
       if (result.ok) {
@@ -24,8 +23,8 @@ describe("resolveConfig — partial config", () => {
   it("resolves every section absent from config content entirely to its descriptor's defaults", async () => {
     const generated = sampleConfigTestValue(CONFIG_TEST_GENERATOR.descriptorSet());
 
-    await withTestEnv(generated.config, async ({ productDir }) => {
-      const result = await resolveConfig(productDir, generated.descriptors);
+    await withInMemoryConfig(generated.config, async ({ resolveConfig }) => {
+      const result = await resolveConfig(generated.descriptors);
 
       expect(result.ok).toBe(true);
       if (result.ok) {
@@ -39,8 +38,8 @@ describe("resolveConfig — partial config", () => {
   it("returns a Config keyed by exactly the descriptors' sections, declared or not", async () => {
     const generated = sampleConfigTestValue(CONFIG_TEST_GENERATOR.descriptorSet());
 
-    await withTestEnv(generated.config, async ({ productDir }) => {
-      const result = await resolveConfig(productDir, generated.descriptors);
+    await withInMemoryConfig(generated.config, async ({ resolveConfig }) => {
+      const result = await resolveConfig(generated.descriptors);
 
       expect(result.ok).toBe(true);
       if (result.ok) {

@@ -5,7 +5,7 @@
     "test": {
       "tests/file-inclusion.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/file-inclusion.md",
@@ -48,12 +48,8 @@
           "src/lib/file-inclusion/predicates/git-tracking.ts",
           "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
-          "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
-          "src/lib/git/name-status.ts",
-          "src/lib/git/release.ts",
           "src/lib/git/root.ts",
-          "src/lib/git/tracked-paths.ts",
           "src/lib/harness-environment-section.ts",
           "src/lib/methodology/coding-agent.ts",
           "src/lib/methodology/compact-recovery.ts",
@@ -65,24 +61,6 @@
           "src/lib/methodology/provider-match.ts",
           "src/lib/methodology/tree-resource.ts",
           "src/lib/methodology/tree.ts",
-          "src/lib/node-status/claim-comparison.ts",
-          "src/lib/node-status/claim-shape.ts",
-          "src/lib/node-status/claim-state.ts",
-          "src/lib/node-status/claim.ts",
-          "src/lib/node-status/classify.ts",
-          "src/lib/node-status/currency.ts",
-          "src/lib/node-status/exclude.ts",
-          "src/lib/node-status/fold.ts",
-          "src/lib/node-status/index.ts",
-          "src/lib/node-status/link-format.ts",
-          "src/lib/node-status/lockfile.ts",
-          "src/lib/node-status/provider.ts",
-          "src/lib/node-status/read.ts",
-          "src/lib/node-status/report.ts",
-          "src/lib/node-status/spec-declaration.ts",
-          "src/lib/node-status/status-files.ts",
-          "src/lib/node-status/tree-source.ts",
-          "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
           "src/lib/spec-tree/context-manifest.ts",
@@ -116,38 +94,32 @@
           "src/validation/literal/walker.ts",
           "src/validation/types.ts",
           "testing/generators/config/config.ts",
+          "testing/generators/config/descriptors.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/git-worktree/git-worktree.ts",
           "testing/generators/literal/literal.ts",
           "testing/generators/literal/snippets.ts",
+          "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
-          "testing/generators/spec-tree/evidence-file-name.ts",
-          "testing/generators/spec-tree/kind-grammar.ts",
-          "testing/generators/spec-tree/naming-schema-version.ts",
-          "testing/generators/spec-tree/spec-tree.ts",
+          "testing/harnesses/config/in-memory-config.ts",
           "testing/harnesses/file-inclusion/ignore-source.ts",
           "testing/harnesses/file-inclusion/path-predicates.ts",
           "testing/harnesses/file-inclusion/scope-resolver.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/spec-tree/generators.ts",
-          "testing/harnesses/spec-tree/spec-tree-env.ts",
-          "testing/harnesses/spec-tree/spec-tree.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts"
         ]
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "spx/17-file-inclusion.enabler/file-inclusion.md",
           "spx/17-file-inclusion.enabler/tests/file-inclusion.scenario.l1.test.ts",
           "testing/generators/config/config.ts",
+          "testing/harnesses/config/in-memory-config.ts",
           "testing/harnesses/file-inclusion/ignore-source.ts",
           "testing/harnesses/file-inclusion/path-predicates.ts",
           "testing/harnesses/file-inclusion/scope-resolver.ts"
@@ -156,7 +128,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_05-01-42-989-7a98d30d8a3f"
+        "run": "2026-12-11_03-43-42-630-584b856e80d9"
       }
     }
   }

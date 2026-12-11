@@ -2,7 +2,7 @@ import { assertLefthookConfigDeclaresNoSonarCloudCommitBoundaryHook } from "@tes
 import { assertSonarCloudPropertiesDeclareNoProjectExclusions } from "@testing/harnesses/validation/sonarcloud-project-exclusions";
 import { describe, expect, it } from "vitest";
 
-describe("SonarCloud project exclusions", () => {
+describe("Compliance L2: SonarCloud project exclusions", () => {
   it("keeps SonarCloud project-side exclusions out of the repository properties file", async () => {
     await expect(assertSonarCloudPropertiesDeclareNoProjectExclusions()).resolves.toBeUndefined();
   });

@@ -5,7 +5,7 @@
     "test": {
       "tests/branch-association.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -407,12 +407,13 @@
           "testing/harnesses/session/launch-runner.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]
       },
       "tests/branch-association.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -815,12 +816,13 @@
           "testing/harnesses/session/launch-runner.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]
       },
       "tests/locator-availability.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -1220,7 +1222,7 @@
       },
       "tests/locator-bound.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -1623,12 +1625,13 @@
           "testing/harnesses/session/launch-runner.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]
       },
       "tests/locator-run.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -2028,7 +2031,7 @@
       },
       "tests/locator-run.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -2161,7 +2164,7 @@
       },
       "tests/locator-runner.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -2561,7 +2564,7 @@
       },
       "tests/locator.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -2961,7 +2964,7 @@
       },
       "tests/reach-window.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -3363,12 +3366,13 @@
           "testing/harnesses/session/launch-runner.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]
       },
       "tests/reach-window.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -3771,12 +3775,13 @@
           "testing/harnesses/session/launch-runner.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]
       },
       "tests/scan-bound.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -4178,12 +4183,13 @@
           "testing/harnesses/session/launch-runner.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]
       },
       "tests/search.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -4586,12 +4592,13 @@
           "testing/harnesses/session/launch-runner.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]
       },
       "tests/search.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -4994,12 +5001,13 @@
           "testing/harnesses/session/launch-runner.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]
       },
       "tests/search.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -5402,12 +5410,13 @@
           "testing/harnesses/session/launch-runner.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]
       },
       "tests/selector-needle.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -5808,7 +5817,7 @@
       },
       "tests/session-identity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -6211,12 +6220,13 @@
           "testing/harnesses/session/launch-runner.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]
       },
       "tests/store-listing.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -6618,12 +6628,13 @@
           "testing/harnesses/session/launch-runner.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]
       },
       "tests/store-placement.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/32-search.enabler/search.md",
@@ -7026,6 +7037,7 @@
           "testing/harnesses/session/launch-runner.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]
       }

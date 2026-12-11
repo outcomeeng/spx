@@ -15,7 +15,7 @@ import {
   STATE_STORE_SCOPE_PATH,
 } from "@/lib/state-store";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
-import { createSessionGitDeps, SESSION_GIT_DEPS_PATHS, WORKTREE_KIND } from "@testing/harnesses/session/harness";
+import { createSessionGitDeps, SESSION_GIT_DEPS_PATHS, WORKTREE_KIND } from "@testing/harnesses/session/git-deps";
 
 describe("scope addressing", () => {
   it("resolves branch scope to the shared Git common-dir product root from main and non-main worktrees", async () => {

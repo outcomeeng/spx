@@ -62,7 +62,7 @@
       },
       "tests/worktree-claim.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/tests/worktree-claim.scenario.l2.test.ts",
@@ -121,6 +121,7 @@
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts",
           "testing/harnesses/worktree/harness.ts",
           "testing/harnesses/worktree/process-table.ts"

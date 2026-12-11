@@ -1,7 +1,6 @@
-import { writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   appendJsonlRecord,
@@ -12,39 +11,34 @@ import {
   STATE_STORE_ERROR,
 } from "@/lib/state-store";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
-import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
+import { createInMemoryStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
 
 describe("state-store JSONL records", () => {
-  const tempDirs: string[] = [];
-
-  afterEach(async () => {
-    await Promise.all(tempDirs.splice(0).map((dir) => removeTempDir(dir)));
-  });
-
-  async function createTempFile(): Promise<string> {
-    const tempPrefix = `${sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.scopeToken())}-`;
-    const dir = await createTempDir(tempPrefix);
-    tempDirs.push(dir);
+  function inMemoryFilePath(): string {
+    const dir = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
     return join(dir, "records.jsonl");
   }
 
   it("appends records and reads the latest record", async () => {
     const [firstRecord, secondRecord] = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.jsonRecordPair());
-    const filePath = await createTempFile();
+    const fs = createInMemoryStateStoreFileSystem();
+    const filePath = inMemoryFilePath();
 
-    expect(await appendJsonlRecord(filePath, firstRecord)).toEqual({ ok: true, value: filePath });
-    expect(await appendJsonlRecord(filePath, secondRecord)).toEqual({ ok: true, value: filePath });
+    expect(await appendJsonlRecord(filePath, firstRecord, { fs })).toEqual({ ok: true, value: filePath });
+    expect(await appendJsonlRecord(filePath, secondRecord, { fs })).toEqual({ ok: true, value: filePath });
 
-    expect(await readLatestJsonlRecord(filePath)).toEqual({ ok: true, value: secondRecord });
+    expect(await readLatestJsonlRecord(filePath, { fs })).toEqual({ ok: true, value: secondRecord });
   });
 
   it("ignores blank trailing lines and malformed latest lines", async () => {
     const [firstRecord] = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.jsonRecordPair());
-    const filePath = await createTempFile();
+    const fs = createInMemoryStateStoreFileSystem();
+    const filePath = inMemoryFilePath();
     const malformedLine = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.scopeToken());
-    await writeFile(filePath, `${JSON.stringify(firstRecord)}\n${malformedLine}\n\n`);
+    await fs.mkdir(dirname(filePath), { recursive: true });
+    await fs.writeFile(filePath, `${JSON.stringify(firstRecord)}\n${malformedLine}\n\n`);
 
-    expect(await readLatestJsonlRecord(filePath)).toEqual({ ok: true, value: firstRecord });
+    expect(await readLatestJsonlRecord(filePath, { fs })).toEqual({ ok: true, value: firstRecord });
   });
 
   it("returns the latest non-empty raw line", () => {
@@ -69,8 +63,9 @@ describe("state-store JSONL records", () => {
   });
 
   it("returns undefined when the file is absent", async () => {
-    const filePath = await createTempFile();
+    const fs = createInMemoryStateStoreFileSystem();
+    const filePath = inMemoryFilePath();
 
-    expect(await readLatestJsonlRecord(`${filePath}.missing`)).toEqual({ ok: true, value: undefined });
+    expect(await readLatestJsonlRecord(`${filePath}.missing`, { fs })).toEqual({ ok: true, value: undefined });
   });
 });

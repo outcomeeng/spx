@@ -6,7 +6,9 @@ export {
   FILE_INCLUSION_SECTION,
   fileInclusionConfigDescriptor,
 } from "./config";
+export type { IgnoreSourceDependencies } from "./ignore-source";
 export { EXPLICIT_OVERRIDE_LAYER, resolveScope } from "./pipeline";
+export type { ScopeResolverDependencies } from "./pipeline";
 export type {
   AdapterConfig,
   LayerDecision,
