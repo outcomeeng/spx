@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/session-retention.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/54-session-retention.enabler/session-retention.md",
@@ -34,22 +34,16 @@
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts",
           "testing/generators/state-store/state-store.ts",
-          "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/session/git-deps.ts",
           "testing/harnesses/session/harness.ts",
           "testing/harnesses/session/in-memory-file-system.ts",
-          "testing/harnesses/session/temp-harness.ts",
-          "testing/harnesses/state/in-memory-file-system.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts"
         ]
       },
       "tests/session-retention.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/54-session-retention.enabler/session-retention.md",
@@ -81,23 +75,17 @@
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts",
           "testing/generators/state-store/state-store.ts",
-          "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/session/git-deps.ts",
           "testing/harnesses/session/harness.ts",
           "testing/harnesses/session/in-memory-file-system.ts",
-          "testing/harnesses/session/temp-harness.ts",
-          "testing/harnesses/state/in-memory-file-system.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts"
         ]
       },
       "tests/session-retention.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/54-session-retention.enabler/session-retention.md",
@@ -130,23 +118,39 @@
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts",
           "testing/generators/state-store/state-store.ts",
-          "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/session/git-deps.ts",
           "testing/harnesses/session/harness.ts",
           "testing/harnesses/session/in-memory-file-system.ts",
-          "testing/harnesses/session/temp-harness.ts",
-          "testing/harnesses/state/in-memory-file-system.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts"
         ]
       }
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "read": [
+          "spx/36-session.enabler/54-session-retention.enabler/session-retention.md",
+          "spx/36-session.enabler/54-session-retention.enabler/tests/session-retention.compliance.l1.test.ts",
+          "spx/36-session.enabler/54-session-retention.enabler/tests/session-retention.property.l1.test.ts",
+          "spx/36-session.enabler/54-session-retention.enabler/tests/session-retention.scenario.l1.test.ts",
+          "src/commands/session/archive.ts",
+          "src/commands/session/prune.ts",
+          "src/domains/session/archive.ts",
+          "src/domains/session/list.ts",
+          "src/domains/session/prune.ts",
+          "src/domains/session/timestamp.ts",
+          "src/domains/session/types.ts",
+          "testing/generators/session/session.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/session/harness.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_10-06-39-224-2e0929b421e6"
       }
     }
   }

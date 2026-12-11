@@ -33,6 +33,8 @@ export interface TestRunnerDependencies {
   readonly readReport?: (path: string) => Promise<string>;
   /** Removes a runner's machine-readable report file; defaults to deleting the file from disk. */
   readonly removeReport?: (path: string) => Promise<void>;
+  /** Resolves symbolic links in a product directory path; defaults to `node:fs/promises` `realpath`. */
+  readonly resolveRealPath?: (path: string) => Promise<string>;
 }
 
 /** Result from a related-test resolver command that emits parseable stdout. */

@@ -12,6 +12,8 @@ import { syncBuiltinESMExports } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { READ_RECORDER_META_KEY } from "./read-recorder";
+
 /**
  * Ordinal code-unit comparison for the recorded paths. The setup file runs in a worker of the
  * product under test, where the `@/` alias is unresolvable, so the comparator is held here
@@ -45,9 +47,16 @@ export const READ_ENTRY_POINTS = [
   { surface: READ_SURFACE.PROMISES, name: "open" },
 ] as const satisfies readonly ReadEntryPoint[];
 
-type PathLike = string | Buffer | URL | number;
-type Wrappable = (target: PathLike, ...rest: unknown[]) => unknown;
-type FunctionTable = Record<string, Wrappable>;
+export type ReadRecorderPathLike = string | Buffer | URL | number;
+export type ReadRecorderWrappable = (target: ReadRecorderPathLike, ...rest: unknown[]) => unknown;
+export type ReadRecorderFunctionTable = Record<string, ReadRecorderWrappable>;
+
+/** Injectable boundaries for installing the read recorder without touching the real `node:fs` module. */
+export interface ReadRecorderInstallOptions {
+  readonly tables?: Record<ReadSurface, ReadRecorderFunctionTable>;
+  readonly resolvePath?: (target: ReadRecorderPathLike) => string | undefined;
+  readonly syncExports?: () => void;
+}
 
 /** An installed recorder: the paths it collected so far, and the restoration of every wrapped function. */
 export interface ReadRecorder {
@@ -57,7 +66,7 @@ export interface ReadRecorder {
   readonly restore: () => void;
 }
 
-function absolutePathOf(target: PathLike): string | undefined {
+function absolutePathOf(target: ReadRecorderPathLike): string | undefined {
   try {
     if (typeof target === "number") return undefined;
     const asPath = target instanceof URL ? fileURLToPath(target) : target.toString();
@@ -67,20 +76,30 @@ function absolutePathOf(target: PathLike): string | undefined {
   }
 }
 
-/** Wraps the read entry points of the worker's `node:fs` module and starts collecting the paths they open. */
-export function installReadRecorder(): ReadRecorder {
+/** Records the recorder's collected paths into a module-metadata object when any path was recorded. */
+export function applyRecordedPathsToMeta(meta: Record<string, unknown>, recorder: ReadRecorder): void {
+  const recordedPaths = recorder.recordedPaths();
+  if (recordedPaths === undefined) return;
+  Object.assign(meta, { [READ_RECORDER_META_KEY]: recordedPaths });
+}
+
+/** Wraps the read entry points of the worker's `node:fs` module (or an injected table) and starts collecting opened paths. */
+export function installReadRecorder(options: ReadRecorderInstallOptions = {}): ReadRecorder {
   const opened = new Set<string>();
   const originals: Array<() => void> = [];
-  const tables: Record<ReadSurface, FunctionTable> = {
-    [READ_SURFACE.FS]: fs as unknown as FunctionTable,
-    [READ_SURFACE.PROMISES]: fs.promises as unknown as FunctionTable,
+  const tables: Record<ReadSurface, ReadRecorderFunctionTable> = options.tables ?? {
+    [READ_SURFACE.FS]: fs as unknown as ReadRecorderFunctionTable,
+    [READ_SURFACE.PROMISES]: fs.promises as unknown as ReadRecorderFunctionTable,
   };
+  const resolvePath = options.resolvePath ?? absolutePathOf;
+  const syncExports = options.syncExports ?? (options.tables === undefined ? syncBuiltinESMExports : () => undefined);
+
   for (const { surface, name } of READ_ENTRY_POINTS) {
     const table = tables[surface];
     const original = table[name];
     if (typeof original !== "function") continue;
-    table[name] = function recorded(this: unknown, target: PathLike, ...rest: unknown[]) {
-      const absolute = absolutePathOf(target);
+    table[name] = function recorded(this: unknown, target: ReadRecorderPathLike, ...rest: unknown[]) {
+      const absolute = resolvePath(target);
       if (absolute !== undefined) opened.add(absolute);
       return original.call(this, target, ...rest);
     };
@@ -88,12 +107,12 @@ export function installReadRecorder(): ReadRecorder {
       table[name] = original;
     });
   }
-  syncBuiltinESMExports();
+  syncExports();
   return {
     recordedPaths: () => opened.size === 0 ? undefined : [...opened].sort(compareCodeUnits),
     restore: () => {
       for (const restoreOne of originals) restoreOne();
-      syncBuiltinESMExports();
+      syncExports();
     },
   };
 }

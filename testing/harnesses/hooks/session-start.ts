@@ -30,7 +30,7 @@ import {
   type PiTranscriptFiles,
   type PiTranscriptFixtureSetup,
 } from "@testing/harnesses/hooks/pi-transcripts";
-import { runWorktreeCli, type SpxCliResult } from "@testing/harnesses/worktree/harness";
+import { runWorktreeCli, type SpxCliResult } from "@testing/harnesses/worktree/boundary-harness";
 
 /** Writes transcript states to the real file system. */
 const nodePiTranscriptFiles: PiTranscriptFiles = {

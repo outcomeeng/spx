@@ -99,6 +99,7 @@ export async function findSatisfyingRecordedRun(
     worktreeClean: await isWorkingTreeClean(request.productDir, deps.git),
     staleness: await currentStalenessInputs(request.productDir, coveredPaths, {
       fs: deps.fs,
+      files: deps.files,
       registry: deps.registry,
     }),
   };

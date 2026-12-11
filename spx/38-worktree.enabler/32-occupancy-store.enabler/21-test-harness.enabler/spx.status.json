@@ -5,7 +5,7 @@
     "test": {
       "tests/test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/32-occupancy-store.enabler/21-test-harness.enabler/test-harness.md",
@@ -68,7 +68,6 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
-          "src/lib/worktree-occupancy-file-system.ts",
           "src/test/config.ts",
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
@@ -79,14 +78,10 @@
           "testing/generators/git-name/git-name.ts",
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/worktree/worktree.ts",
-          "testing/harnesses/constants.ts",
-          "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/types.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts",
+          "testing/harnesses/hooks/in-memory-claim-store.ts",
           "testing/harnesses/worktree/harness.ts",
           "testing/harnesses/worktree/process-table.ts"
         ]
@@ -95,11 +90,14 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "spx/38-worktree.enabler/32-occupancy-store.enabler/21-test-harness.enabler/test-harness.md",
           "spx/38-worktree.enabler/32-occupancy-store.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
+          "src/domains/worktree/occupancy-store.ts",
           "testing/generators/config/descriptors.ts",
+          "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/hooks/in-memory-claim-store.ts",
           "testing/harnesses/worktree/harness.ts",
           "testing/harnesses/worktree/process-table.ts"
         ],
@@ -107,7 +105,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_05-13-32-223-e6a98afe2045"
+        "run": "2026-12-11_10-23-01-021-af21b25999e2"
       }
     }
   }

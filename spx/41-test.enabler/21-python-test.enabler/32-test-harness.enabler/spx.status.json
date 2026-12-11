@@ -5,7 +5,7 @@
     "test": {
       "tests/test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler/test-harness.md",
@@ -106,22 +106,18 @@
           "testing/generators/testing/recording-command-runner.ts",
           "testing/generators/testing/runner-paths.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/testing/harness.ts",
-          "testing/harnesses/testing/python-runner.ts",
+          "testing/harnesses/testing/python-recording-runner.ts",
           "testing/harnesses/testing/recording-command-runner.ts",
-          "testing/harnesses/testing/simulated-report.ts",
-          "testing/harnesses/vitest-registration.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/testing/simulated-report.ts"
         ]
       },
-      "tests/test-harness.scenario.l1.test.ts": {
+      "tests/test-harness.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler/test-harness.md",
-          "spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
+          "spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler/tests/test-harness.scenario.l2.test.ts",
           "src/commands/validation/literal.ts",
           "src/commands/validation/messages.ts",
           "src/commands/validation/types.ts",
@@ -139,7 +135,6 @@
           "src/domains/diagnose/facts.ts",
           "src/domains/release/config.ts",
           "src/domains/spec/fixture-writer-methods.ts",
-          "src/domains/test/aggregation.ts",
           "src/domains/validation/literal-problem-kind.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
@@ -208,20 +203,11 @@
           "src/validation/literal/index.ts",
           "src/validation/literal/walker.ts",
           "src/validation/types.ts",
-          "testing/generators/config/descriptors.ts",
-          "testing/generators/git-name/git-name.ts",
           "testing/generators/literal/literal.ts",
           "testing/generators/literal/snippets.ts",
-          "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
-          "testing/generators/testing/python-runner.ts",
-          "testing/generators/testing/runner-paths.ts",
-          "testing/harnesses/property/property.ts",
           "testing/harnesses/temp-root.ts",
-          "testing/harnesses/testing/harness.ts",
           "testing/harnesses/testing/python-runner.ts",
-          "testing/harnesses/testing/simulated-report.ts",
-          "testing/harnesses/vitest-registration.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       }
@@ -229,16 +215,17 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler/test-harness.md",
           "spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler/tests/test-harness.property.l1.test.ts",
-          "spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
+          "spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler/tests/test-harness.scenario.l2.test.ts",
           "testing/generators/config/descriptors.ts",
           "testing/generators/literal/literal.ts",
           "testing/generators/testing/python-runner.ts",
           "testing/generators/testing/recording-command-runner.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/testing/python-recording-runner.ts",
           "testing/harnesses/testing/python-runner.ts",
           "testing/harnesses/testing/recording-command-runner.ts"
         ],
@@ -246,7 +233,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_16-39-09-309-2c26b94c358c"
+        "run": "2026-12-11_10-35-25-945-d91dadb409cd"
       }
     }
   }

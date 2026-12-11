@@ -5,8 +5,9 @@
  * @module testing/harnesses/testing/typescript-recording-runner
  */
 
-import { join } from "node:path";
+import { join, posix } from "node:path";
 
+import { SPEC_TREE_CONFIG, SPEC_TREE_EVIDENCE_FILE } from "@/lib/spec-tree";
 import type { TestRunnerDependencies } from "@/test/languages/types";
 import {
   typescriptTestingLanguage,
@@ -18,7 +19,17 @@ import {
   VITEST_ROOT_FLAG,
 } from "@/test/languages/typescript";
 import { TEST_PATH_VERDICT } from "@/test/run-state";
+import packageManifest from "@root/package.json";
+import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generators/config/descriptors";
+import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
+import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
 import {
+  sampleTypescriptRunnerValue,
+  TYPESCRIPT_RUNNER_TEST_GENERATOR,
+} from "@testing/generators/testing/typescript-runner";
+import {
+  type ReportedStatusesOptions,
+  reportedStatusRunners,
   SIMULATED_REPORT,
   SIMULATED_REPORT_ABSENT_MESSAGE,
   type SimulatedFileStatus,
@@ -26,13 +37,30 @@ import {
   simulatedReportedPaths,
 } from "@testing/harnesses/testing/simulated-report";
 
-// Records the commands the runner constructs and returns a configured exit code
-// (Stage 5 exception 6: observability + exception 1-style controllable result).
 export interface RecordingCommandRunner extends TestRunnerDependencies {
   readonly calls: ReadonlyArray<{
     readonly command: string;
     readonly args: readonly string[];
   }>;
+}
+
+interface PackageManifestDependencies {
+  readonly dependencies?: Readonly<Record<string, string>>;
+  readonly optionalDependencies?: Readonly<Record<string, string>>;
+  readonly peerDependencies?: Readonly<Record<string, string>>;
+}
+
+export function consumerInstalledPackageNames(manifestText: string): readonly string[] {
+  const manifest = JSON.parse(manifestText) as PackageManifestDependencies;
+  return [
+    ...Object.keys(manifest.dependencies ?? {}),
+    ...Object.keys(manifest.optionalDependencies ?? {}),
+    ...Object.keys(manifest.peerDependencies ?? {}),
+  ];
+}
+
+export function readProductRuntimeDependencyNames(): Promise<readonly string[]> {
+  return Promise.resolve(consumerInstalledPackageNames(JSON.stringify(packageManifest)));
 }
 
 const MALFORMED_REPORT_TEXT = "not a vitest report";
@@ -42,7 +70,6 @@ function simulatedReportText(
     readonly exitCode: number;
     readonly report: SimulatedReport;
     readonly reportedStatuses: ReadonlyMap<string, SimulatedFileStatus>;
-    /** The root the report's file names are joined under; absent, the `--root` argument the runner was given. */
     readonly reportRoot?: string;
   },
   args: readonly string[],
@@ -50,7 +77,8 @@ function simulatedReportText(
 ): string | null {
   if (options.report === SIMULATED_REPORT.MISSING) return null;
   if (options.report === SIMULATED_REPORT.MALFORMED) return MALFORMED_REPORT_TEXT;
-  const productRoot = options.reportRoot ?? args[args.indexOf(VITEST_ROOT_FLAG) + 1] ?? "";
+  const rootFlagIndex = args.indexOf(VITEST_ROOT_FLAG);
+  const productRoot = options.reportRoot ?? (rootFlagIndex >= 0 ? (args[rootFlagIndex + 1] ?? "") : "");
   const reported = simulatedReportedPaths(options, testFilePaths);
   return JSON.stringify({
     [VITEST_FILE_RESULTS_KEY]: reported.map((path) => {
@@ -72,6 +100,7 @@ export function createRecordingCommandRunner(options: {
   readonly report?: SimulatedReport;
   readonly reportedStatuses?: ReadonlyMap<string, SimulatedFileStatus>;
   readonly reportRoot?: string;
+  readonly resolveRealPath?: (path: string) => Promise<string>;
 }): RecordingCommandRunner {
   const calls: Array<{
     readonly command: string;
@@ -109,5 +138,76 @@ export function createRecordingCommandRunner(options: {
     removeReport: async (path) => {
       reports.delete(path);
     },
+    ...(options.resolveRealPath === undefined ? {} : { resolveRealPath: options.resolveRealPath }),
   };
+}
+
+export function oracleTypescriptExcludeFlag(nodePath: string): string {
+  return `--exclude=${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${nodePath}/**`;
+}
+
+export function generatedTestPathForPattern(pattern: string): string {
+  const nodePath = sampleTypescriptRunnerValue(
+    TYPESCRIPT_RUNNER_TEST_GENERATOR.nodePath(),
+  );
+  const generatedName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
+  return [
+    SPEC_TREE_CONFIG.ROOT_DIRECTORY,
+    nodePath,
+    SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME,
+    pattern.replace("*", generatedName),
+  ].join("/");
+}
+
+export async function runWithSimulatedReport(
+  options: {
+    readonly exitCode: number;
+    readonly report: SimulatedReport;
+    readonly reportedStatuses?: ReadonlyMap<string, SimulatedFileStatus>;
+  },
+  testPaths: readonly string[],
+) {
+  const productDir = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
+  const runner = createRecordingCommandRunner({
+    present: true,
+    ...options,
+    resolveRealPath: async (path) => path,
+  });
+  return typescriptTestingLanguage.runTests(
+    { productDir, testPaths, excludedNodePaths: [] },
+    runner,
+  );
+}
+
+const SYMLINKED_PRODUCT_LINK_NAME = "product-link";
+const SYMLINKED_REAL_DIR_NAME = "real-product";
+
+export async function runWithReportedNamesThroughSymlink(
+  options: ReportedStatusesOptions,
+  testPaths: readonly string[],
+) {
+  const base = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
+  const resolvedProductDir = posix.join(base, SYMLINKED_REAL_DIR_NAME);
+  const productDir = posix.join(base, SYMLINKED_PRODUCT_LINK_NAME);
+  const runner = createRecordingCommandRunner({
+    present: true,
+    ...options,
+    report: SIMULATED_REPORT.REPORTED_NAMES,
+    reportRoot: resolvedProductDir,
+    resolveRealPath: async (path) => (path === productDir ? resolvedProductDir : path),
+  });
+  return typescriptTestingLanguage.runTests(
+    { productDir, testPaths, excludedNodePaths: [] },
+    runner,
+  );
+}
+
+export const { runWithReportedStatuses, runWithReportedNames } = reportedStatusRunners(runWithSimulatedReport);
+
+export function twoDistinctTestPaths(): readonly [string, string] {
+  const [firstNode, secondNode] = sampleDispatchValue(TEST_DISPATCH_GENERATOR.distinctNodePaths());
+  return [
+    sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, firstNode)),
+    sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, secondNode)),
+  ];
 }

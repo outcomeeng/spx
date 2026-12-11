@@ -5,7 +5,7 @@
     "test": {
       "tests/session-start-rejection.mapping.l2.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/session-start.md",
@@ -414,13 +414,13 @@
           "testing/harnesses/with-temp-dir.ts",
           "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts",
-          "testing/harnesses/worktree/harness.ts",
+          "testing/harnesses/worktree/boundary-harness.ts",
           "testing/harnesses/worktree/process-table.ts"
         ]
       },
       "tests/session-start.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/session-start.md",
@@ -829,13 +829,13 @@
           "testing/harnesses/with-temp-dir.ts",
           "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts",
-          "testing/harnesses/worktree/harness.ts",
+          "testing/harnesses/worktree/boundary-harness.ts",
           "testing/harnesses/worktree/process-table.ts"
         ]
       },
       "tests/session-start.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/session-start.md",
@@ -1244,7 +1244,7 @@
           "testing/harnesses/with-temp-dir.ts",
           "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts",
-          "testing/harnesses/worktree/harness.ts",
+          "testing/harnesses/worktree/boundary-harness.ts",
           "testing/harnesses/worktree/process-table.ts"
         ]
       }
@@ -1252,19 +1252,22 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/session-start.md",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start-rejection.mapping.l2.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start.compliance.l2.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start.scenario.l2.test.ts",
+          "src/domains/hooks/session-start.ts",
+          "src/domains/worktree/occupancy-store.ts",
+          "src/interfaces/hooks/registry.ts",
           "testing/harnesses/hooks/session-start.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_05-05-08-349-93d49260ae8e"
+        "run": "2026-12-11_09-54-47-540-a0c50b41d6d2"
       }
     }
   }

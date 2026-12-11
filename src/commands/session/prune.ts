@@ -4,7 +4,6 @@
  * @module commands/session/prune
  */
 
-import { readdir, readFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
 
 import { parseSessionMetadata } from "@/domains/session/list";
@@ -17,6 +16,7 @@ import {
   SESSION_STATUSES,
   SessionStatus,
 } from "@/domains/session/types";
+import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
 
 export { DEFAULT_KEEP_COUNT } from "@/domains/session/prune";
@@ -43,6 +43,8 @@ export interface PruneOptions {
   cwd?: string;
   /** Receives the non-git-repo diagnostic for the descriptor to surface. */
   onWarning?: SessionWarningHandler;
+  /** The file system the sessions live in; the real one when absent. */
+  fs?: SessionFileSystem;
 }
 
 /**
@@ -74,9 +76,12 @@ export function validatePruneOptions(options: PruneOptions): void {
 /**
  * Loads sessions from the archive directory.
  */
-async function loadArchiveSessions(config: SessionDirectoryConfig): Promise<Session[]> {
+async function loadArchiveSessions(
+  config: SessionDirectoryConfig,
+  fs: SessionFileSystem,
+): Promise<Session[]> {
   try {
-    const files = await readdir(config.archiveDir);
+    const files = await fs.readdir(config.archiveDir);
     const sessions: Session[] = [];
 
     for (const file of files) {
@@ -84,7 +89,7 @@ async function loadArchiveSessions(config: SessionDirectoryConfig): Promise<Sess
 
       const id = file.replace(".md", "");
       const filePath = join(config.archiveDir, file);
-      const content = await readFile(filePath, SESSION_FILE_ENCODING);
+      const content = await fs.readFile(filePath, SESSION_FILE_ENCODING);
       const metadata = parseSessionMetadata(content);
 
       sessions.push({
@@ -117,11 +122,12 @@ export async function pruneCommand(options: PruneOptions): Promise<string> {
 
   const keep = options.keep ?? DOMAIN_DEFAULT_KEEP_COUNT;
   const dryRun = options.dryRun ?? false;
+  const fs = options.fs ?? defaultSessionFileSystem;
 
   const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, options.cwd);
 
   // Load and sort sessions
-  const sessions = await loadArchiveSessions(config);
+  const sessions = await loadArchiveSessions(config, fs);
   const toPrune = selectSessionsToDelete(sessions, { keep });
 
   if (toPrune.length === 0) {
@@ -141,7 +147,7 @@ export async function pruneCommand(options: PruneOptions): Promise<string> {
 
   // Delete sessions
   for (const session of toPrune) {
-    await unlink(session.path);
+    await fs.unlink(session.path);
   }
 
   const lines = [

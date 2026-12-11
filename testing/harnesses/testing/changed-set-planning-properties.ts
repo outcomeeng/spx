@@ -13,7 +13,7 @@ import {
   registry,
   relatedDeps,
 } from "@testing/harnesses/testing/changed-set-planning-support";
-import { withTestingTempProductDir, writeTestFileFixture } from "@testing/harnesses/testing/harness";
+import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 
 interface ChangedPathEntry {
   readonly node: string;
@@ -121,14 +121,15 @@ async function expectChangedSelectionIndependentOfOrderAndRepetition({
   const repeatedPaths = [...changedPaths, ...changedPaths].reverse();
   const language = descriptorWithRelatedTests([relatedTestPath], sourcePaths);
 
-  await withTestingTempProductDir(async (productDir) => {
+  await withInMemoryTestingProduct(async (product) => {
+    const { productDir, files } = product;
     const candidateTestPaths = [
       ...new Set([
         ...nodeEntries.map((entry) => entry.testPath),
         relatedTestPath,
       ]),
     ];
-    await Promise.all(candidateTestPaths.map((path) => writeTestFileFixture(productDir, path)));
+    await Promise.all(candidateTestPaths.map((path) => product.writeTestFile(path)));
 
     const basePlan = await planChangedTestSelection(
       { productDir },
@@ -136,6 +137,7 @@ async function expectChangedSelectionIndependentOfOrderAndRepetition({
         git: recordingGitRunner(changedPaths).git,
         registry: registry([language]),
         relatedDepsFor: () => relatedDeps(),
+        files,
       },
     );
     const repeatedPlan = await planChangedTestSelection(
@@ -144,6 +146,7 @@ async function expectChangedSelectionIndependentOfOrderAndRepetition({
         git: recordingGitRunner(repeatedPaths).git,
         registry: registry([language]),
         relatedDepsFor: () => relatedDeps(),
+        files,
       },
     );
 

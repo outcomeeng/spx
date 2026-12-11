@@ -29,13 +29,13 @@ describe("a request no recorded run satisfies", () => {
           descendantFile,
         );
         const invocationsBeforeRequest = repository.runner.calls.length;
-        const runFilesBeforeRequest = await snapshotRunDirectory(repository.productDir);
+        const runFilesBeforeRequest = await snapshotRunDirectory(repository);
 
         const result = await runTestsCommand({ productDir: repository.productDir, passing: false }, deps);
 
         expect(result.kind).toBe(TEST_RESULT_KIND.EXECUTED);
         expect(repository.runner.calls.length).toBeGreaterThan(invocationsBeforeRequest);
-        expect((await snapshotRunDirectory(repository.productDir)).size).toBe(runFilesBeforeRequest.size + 1);
+        expect((await snapshotRunDirectory(repository)).size).toBe(runFilesBeforeRequest.size + 1);
       });
     },
   );

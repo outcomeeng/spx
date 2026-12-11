@@ -171,9 +171,12 @@ function pathVerdictsFromReport(
 }
 
 /** The product directory as supplied and as the filesystem resolves it, the spellings Vitest may report. */
-async function reportedProductRoots(productDir: string): Promise<readonly string[]> {
+async function reportedProductRoots(
+  productDir: string,
+  deps: Pick<TestRunnerDependencies, "resolveRealPath">,
+): Promise<readonly string[]> {
   try {
-    const resolved = await realpath(productDir);
+    const resolved = await (deps.resolveRealPath ?? realpath)(productDir);
     return resolved === productDir ? [productDir] : [productDir, resolved];
   } catch {
     return [productDir];
@@ -211,7 +214,7 @@ async function runTests(request: TestRunRequest, deps: TestRunnerDependencies): 
   const result = await deps.runCommand(PACKAGE_MANAGER_COMMAND, args);
   const pathVerdicts = pathVerdictsFromReport(
     await readReportText(reportPath, deps),
-    await reportedProductRoots(request.productDir),
+    await reportedProductRoots(request.productDir, deps),
     request.testPaths,
   );
   await (deps.removeReport ?? ((path) => rm(path, { force: true })))(reportPath);
@@ -534,7 +537,12 @@ async function relatedTestPaths(
  */
 export async function runTestsStreaming(
   request: JournalRunRequest,
-  deps: JournalStreamRunDependencies & { readonly starter?: VitestRunStarter },
+  deps: JournalStreamRunDependencies & {
+    readonly starter?: VitestRunStarter;
+    readonly findLockfile?: (productDir: string) => string | undefined;
+    readonly findVitestEntry?: (productDir: string) => string | undefined;
+    readonly resolveRealRoot?: (productRoot: string) => string;
+  },
 ): Promise<JournalRunInvocation> {
   if (!detect(request.productDir, deps)) {
     return { invoked: false };
@@ -542,6 +550,9 @@ export async function runTestsStreaming(
   const outcome = await reporterRunTestsStreaming(request, {
     sink: deps.sink,
     starter: deps.starter ?? createVitestRunStarter(productVitestNodeApiLoader),
+    ...(deps.findLockfile === undefined ? {} : { findLockfile: deps.findLockfile }),
+    ...(deps.findVitestEntry === undefined ? {} : { findVitestEntry: deps.findVitestEntry }),
+    ...(deps.resolveRealRoot === undefined ? {} : { resolveRealRoot: deps.resolveRealRoot }),
   });
   if (!outcome.started) {
     return { invoked: false, unresolvedRunner: { productDir: outcome.unresolvedProductDir } };

@@ -14,7 +14,7 @@ import {
   TEST_DISPATCH_GENERATOR,
 } from "@testing/generators/testing/dispatch";
 import { recordedTestRun, runTestingCli, type TestingCliCall, testingCliDeps } from "@testing/harnesses/testing/cli";
-import { withTestingTempProductDir, writeTestFileFixture } from "@testing/harnesses/testing/harness";
+import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 describe("targeted execution operand resolution", () => {
@@ -173,11 +173,16 @@ describe("targeted execution operand resolution", () => {
     const fileA = sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, nodeA));
     const runner = createRecordingCommandRunner({ present: true, exitCode: SUCCESS_EXIT_CODE });
 
-    await withTestingTempProductDir(async (productDir) => {
-      await writeTestFileFixture(productDir, fileA);
+    await withInMemoryTestingProduct(async (product) => {
+      await product.writeTestFile(fileA);
 
       const result = await runTests(
-        { productDir, registry: testingRegistry, targets: { operands: [nodeOperand(nodeB)], recursive: false } },
+        {
+          productDir: product.productDir,
+          registry: testingRegistry,
+          targets: { operands: [nodeOperand(nodeB)], recursive: false },
+          files: product.files,
+        },
         { runnerDepsFor: () => runner },
       );
 

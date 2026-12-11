@@ -5,7 +5,7 @@
     "test": {
       "tests/changed-set-planning.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/95-changed-set-planning.enabler/changed-set-planning.md",
@@ -97,6 +97,7 @@
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",
+          "src/test/registry.ts",
           "src/test/run-state.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
@@ -116,22 +117,23 @@
           "testing/generators/literal/snippets.ts",
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/testing/changed-set-planning.ts",
           "testing/generators/testing/dispatch.ts",
-          "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/temp-root.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
           "testing/harnesses/testing/changed-set-planning-properties.ts",
           "testing/harnesses/testing/changed-set-planning-support.ts",
-          "testing/harnesses/testing/harness.ts",
-          "testing/harnesses/vitest-registration.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/testing/command-support.ts",
+          "testing/harnesses/testing/in-memory-product.ts",
+          "testing/harnesses/vitest-registration.ts"
         ]
       },
       "tests/changed-set-planning.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/95-changed-set-planning.enabler/changed-set-planning.md",
@@ -223,6 +225,7 @@
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",
+          "src/test/registry.ts",
           "src/test/run-state.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
@@ -242,21 +245,22 @@
           "testing/generators/literal/snippets.ts",
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/testing/changed-set-planning.ts",
           "testing/generators/testing/dispatch.ts",
-          "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/temp-root.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
           "testing/harnesses/testing/changed-set-planning-scenarios.ts",
           "testing/harnesses/testing/changed-set-planning-support.ts",
-          "testing/harnesses/testing/harness.ts",
-          "testing/harnesses/vitest-registration.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/testing/command-support.ts",
+          "testing/harnesses/testing/in-memory-product.ts",
+          "testing/harnesses/vitest-registration.ts"
         ]
       },
       "tests/changed-set-planning.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/95-changed-set-planning.enabler/changed-set-planning.md",
@@ -403,7 +407,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "spx/41-test.enabler/95-changed-set-planning.enabler/changed-set-planning.md",
           "spx/41-test.enabler/95-changed-set-planning.enabler/tests/changed-set-planning.property.l1.test.ts",
@@ -418,7 +422,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-30_03-21-02-912-5b2508a7315c"
+        "run": "2026-12-11_11-00-32-407-188022ef1d0e"
       }
     }
   }

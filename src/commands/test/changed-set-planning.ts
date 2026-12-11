@@ -1,4 +1,5 @@
 import { CONFIG_FILENAMES } from "@/config/filenames";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import {
   changedPathsForStagedComparison,
   changedPathsForWorktreeComparison,
@@ -71,6 +72,8 @@ export interface ChangedTestSelectionDependencies {
   readonly git?: GitDependencies;
   readonly registry: TestingRegistry;
   readonly relatedDepsFor: (languageName: string) => RelatedTestDependencies;
+  /** File tree used to discover candidate test files when planning against the worktree; defaults to the real file system. */
+  readonly files?: FileTree;
 }
 
 interface StagedSnapshotReadError extends Error {
@@ -205,10 +208,11 @@ export function changedTestProductInputPaths(registry: TestingRegistry): readonl
 async function candidateTestPaths(
   options: ChangedTestSelectionOptions,
   git?: GitDependencies,
+  files?: FileTree,
 ): Promise<readonly string[]> {
   return options.staged === true
     ? stagedCandidateTestPaths(options.productDir, git)
-    : discoverTestFiles(options.productDir);
+    : discoverTestFiles(options.productDir, files);
 }
 
 /** Resolves the changed-set operand source consumed by targeted execution. */
@@ -225,7 +229,7 @@ export async function planChangedTestSelection(
   const partition = partitionChangedPaths(paths, changedTestProductInputPaths(deps.registry));
   const testPaths = !partition.productInputChanged
       && (partition.sourceFiles.length > 0 || partition.operands.length > 0)
-    ? await candidateTestPaths(options, deps.git)
+    ? await candidateTestPaths(options, deps.git, deps.files)
     : [];
   const pathSelectedTests = partition.productInputChanged || partition.operands.length === 0
     ? []

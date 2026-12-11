@@ -1,4 +1,3 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import { collectHarnessTestCases, describe, expect, it } from "@testing/harnesses/vitest-registration";
@@ -33,12 +32,8 @@ import {
 import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
 import { relatedDeps, stagedSnapshotGit } from "@testing/harnesses/testing/changed-set-planning-support";
-import { invokedArgs, testingCommandDependencies } from "@testing/harnesses/testing/command-support";
-import {
-  withTestingTempProductDir,
-  writeTestFileFixture,
-  writeTestingConfig,
-} from "@testing/harnesses/testing/harness";
+import { invokedArgs } from "@testing/harnesses/testing/command-support";
+import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 function recordedProductInputDigest(
@@ -52,12 +47,6 @@ function expectedTestContentDigest(path: string, content: string): string {
   const digest = digestDescriptorSection([[path, content]]);
   if (!digest.ok) throw new Error(digest.error);
   return digest.value.sha256;
-}
-
-async function writeProductInputFile(productDir: string, path: string, content: string): Promise<void> {
-  const absolutePath = join(productDir, path);
-  await mkdir(dirname(absolutePath), { recursive: true });
-  await writeFile(absolutePath, content);
 }
 
 async function expectProductInputDigestChanges({
@@ -79,19 +68,20 @@ async function expectProductInputDigestChanges({
     ),
     async ([{ file: nodeFile }, [firstInputContent, secondInputContent]]) => {
       const productInputPath = productInputPathFor(nodeFile);
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, nodeFile);
-        await writeProductInputFile(productDir, productInputPath, firstInputContent);
+      await withInMemoryTestingProduct(async (product) => {
+        const { productDir } = product;
+        await product.writeTestFile(nodeFile);
+        await product.writeFile(productInputPath, firstInputContent);
 
         const firstRunner = createRecordingCommandRunner({ present: true, exitCode: 0 });
-        const first = await runTestsCommand({ productDir, passing: false }, testingCommandDependencies(firstRunner));
+        const first = await runTestsCommand({ productDir, passing: false }, product.commandDeps(firstRunner));
         const firstDigest = recordedProductInputDigest(first.recorded, descriptorId);
         expect(firstDigest).toBeDefined();
 
-        await writeProductInputFile(productDir, productInputPath, secondInputContent);
+        await product.writeFile(productInputPath, secondInputContent);
 
         const secondRunner = createRecordingCommandRunner({ present: true, exitCode: 0 });
-        const second = await runTestsCommand({ productDir, passing: false }, testingCommandDependencies(secondRunner));
+        const second = await runTestsCommand({ productDir, passing: false }, product.commandDeps(secondRunner));
         const secondDigest = recordedProductInputDigest(second.recorded, descriptorId);
         expect(secondDigest).toBeDefined();
         expect(secondDigest).not.toBe(firstDigest);
@@ -120,31 +110,34 @@ async function expectStagedProductInputDigestMatchesCurrent({
     ),
     async ([{ file: nodeFile }, [worktreeInputContent, stagedInputContent]]) => {
       const productInputPath = productInputPathFor(nodeFile);
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, nodeFile);
-        await writeProductInputFile(productDir, productInputPath, worktreeInputContent);
+      await withInMemoryTestingProduct(async (product) => {
+        const { productDir, fs, files } = product;
+        await product.writeTestFile(nodeFile);
+        await product.writeFile(productInputPath, worktreeInputContent);
 
         const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
         const recorded = await runTestsCommand(
           { productDir, passing: false, changed: { staged: true } },
-          {
-            registry: testingRegistry,
-            runnerDepsFor: () => runner,
+          product.commandDeps(runner, {
             relatedDepsFor: relatedDeps,
             git: stagedSnapshotGit({
               changedPaths: [nodeFile, productInputPath],
               stagedFiles: new Map([
-                [nodeFile, (await readFile(join(productDir, nodeFile))).toString()],
+                [nodeFile, await files.readText(join(productDir, nodeFile))],
                 [productInputPath, stagedInputContent],
               ]),
             }),
-          },
+          }),
         );
         const stagedDigest = recordedProductInputDigest(recorded.recorded, descriptorId);
         expect(stagedDigest).toBeDefined();
 
-        await writeProductInputFile(productDir, productInputPath, stagedInputContent);
-        const currentInputs = await currentStalenessInputs(productDir, [nodeFile], { registry: testingRegistry });
+        await product.writeFile(productInputPath, stagedInputContent);
+        const currentInputs = await currentStalenessInputs(productDir, [nodeFile], {
+          fs,
+          files,
+          registry: testingRegistry,
+        });
         const currentDigest = recordedProductInputDigest(currentInputs, descriptorId);
         expect(stagedDigest).toBe(currentDigest);
       });
@@ -165,12 +158,12 @@ export function registerExecutionRecordingScenarioTests(): void {
       );
       const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, excludedFile);
-        await writeTestFileFixture(productDir, includedFile);
-        await writeTestingConfig(productDir, { exclude: [`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${excludedNode}`] });
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(excludedFile);
+        await product.writeTestFile(includedFile);
+        await product.writeTestingConfig({ exclude: [`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${excludedNode}`] });
 
-        await runTestsCommand({ productDir, passing: true }, testingCommandDependencies(runner));
+        await runTestsCommand({ productDir: product.productDir, passing: true }, product.commandDeps(runner));
 
         expect(invokedArgs(runner)).not.toContain(excludedFile);
         expect(invokedArgs(runner)).toContain(includedFile);
@@ -187,12 +180,12 @@ export function registerExecutionRecordingScenarioTests(): void {
       );
       const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, excludedFile);
-        await writeTestFileFixture(productDir, includedFile);
-        await writeTestingConfig(productDir, { exclude: [`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${excludedNode}`] });
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(excludedFile);
+        await product.writeTestFile(includedFile);
+        await product.writeTestingConfig({ exclude: [`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${excludedNode}`] });
 
-        await runTestsCommand({ productDir, passing: false }, testingCommandDependencies(runner));
+        await runTestsCommand({ productDir: product.productDir, passing: false }, product.commandDeps(runner));
 
         expect(invokedArgs(runner)).toContain(excludedFile);
         expect(invokedArgs(runner)).toContain(includedFile);
@@ -207,13 +200,13 @@ export function registerExecutionRecordingScenarioTests(): void {
       );
       const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, nodeFile);
-        await writeTestFileFixture(productDir, otherFile);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(nodeFile);
+        await product.writeTestFile(otherFile);
         // A bare node path carries no product-root prefix, so it matches no discovered path.
-        await writeTestingConfig(productDir, { exclude: [node] });
+        await product.writeTestingConfig({ exclude: [node] });
 
-        await runTestsCommand({ productDir, passing: true }, testingCommandDependencies(runner));
+        await runTestsCommand({ productDir: product.productDir, passing: true }, product.commandDeps(runner));
 
         expect(invokedArgs(runner)).toContain(nodeFile);
         expect(invokedArgs(runner)).toContain(otherFile);
@@ -225,12 +218,12 @@ export function registerExecutionRecordingScenarioTests(): void {
       const nodeFile = sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, nodePath));
       const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, nodeFile);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(nodeFile);
 
-        await runTestsCommand({ productDir, passing: false }, testingCommandDependencies(runner));
+        await runTestsCommand({ productDir: product.productDir, passing: false }, product.commandDeps(runner));
 
-        const runs = await readTestingRuns(productDir);
+        const runs = await readTestingRuns(product.productDir, { fs: product.fs });
         expect(runs.ok).toBe(true);
         if (runs.ok) {
           expect(runs.value.terminalRuns).toHaveLength(1);
@@ -257,13 +250,14 @@ export function registerExecutionRecordingScenarioTests(): void {
       await assertProperty(
         fc.tuple(TEST_DISPATCH_GENERATOR.nodeWithOwnFile(typescriptTestingLanguage), arbitraryDomainLiteral()),
         async ([{ file: nodeFile }, productInputContent]) => {
-          await withTestingTempProductDir(async (productDir) => {
-            await writeTestFileFixture(productDir, nodeFile);
+          await withInMemoryTestingProduct(async (product) => {
+            const { productDir } = product;
+            await product.writeTestFile(nodeFile);
 
             const missingInputRunner = createRecordingCommandRunner({ present: true, exitCode: 0 });
             const missingInputRun = await runTestsCommand(
               { productDir, passing: false },
-              testingCommandDependencies(missingInputRunner),
+              product.commandDeps(missingInputRunner),
             );
             const missingInputDigest = recordedProductInputDigest(
               missingInputRun.recorded,
@@ -271,12 +265,12 @@ export function registerExecutionRecordingScenarioTests(): void {
             );
             expect(missingInputDigest).toBeDefined();
 
-            await writeFile(join(productDir, productInputPath), productInputContent);
+            await product.writeFile(productInputPath, productInputContent);
 
             const presentInputRunner = createRecordingCommandRunner({ present: true, exitCode: 0 });
             const presentInputRun = await runTestsCommand(
               { productDir, passing: false },
-              testingCommandDependencies(presentInputRunner),
+              product.commandDeps(presentInputRunner),
             );
             const presentInputDigest = recordedProductInputDigest(
               presentInputRun.recorded,
@@ -305,23 +299,22 @@ export function registerExecutionRecordingScenarioTests(): void {
       const nodeFile = sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, nodePath));
       const failureMessage = sampleLiteralTestValue(arbitraryDomainLiteral());
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, nodeFile);
+      await withInMemoryTestingProduct(async (product) => {
+        const { productDir, files } = product;
+        await product.writeTestFile(nodeFile);
         const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
 
         await expect(
           runTestsCommand(
             { productDir, passing: false, changed: { staged: true } },
-            {
-              registry: testingRegistry,
-              runnerDepsFor: () => runner,
+            product.commandDeps(runner, {
               relatedDepsFor: relatedDeps,
               git: stagedSnapshotGit({
                 changedPaths: [nodeFile],
-                stagedFiles: new Map([[nodeFile, (await readFile(join(productDir, nodeFile))).toString()]]),
+                stagedFiles: new Map([[nodeFile, await files.readText(join(productDir, nodeFile))]]),
                 failedStagedFiles: new Map([[CONFIG_FILENAMES.json, failureMessage]]),
               }),
-            },
+            }),
           ),
         ).rejects.toThrow(failureMessage);
       });
@@ -353,23 +346,22 @@ export function registerExecutionRecordingScenarioTests(): void {
       const [productInputPath] = CHANGED_TEST_PRODUCT_INPUT_PATHS;
       const failureMessage = sampleLiteralTestValue(arbitraryDomainLiteral());
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, nodeFile);
+      await withInMemoryTestingProduct(async (product) => {
+        const { productDir, files } = product;
+        await product.writeTestFile(nodeFile);
         const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
 
         await expect(
           runTestsCommand(
             { productDir, passing: false, changed: { staged: true } },
-            {
-              registry: testingRegistry,
-              runnerDepsFor: () => runner,
+            product.commandDeps(runner, {
               relatedDepsFor: relatedDeps,
               git: stagedSnapshotGit({
                 changedPaths: [nodeFile],
-                stagedFiles: new Map([[nodeFile, (await readFile(join(productDir, nodeFile))).toString()]]),
+                stagedFiles: new Map([[nodeFile, await files.readText(join(productDir, nodeFile))]]),
                 failedStagedFiles: new Map([[productInputPath, failureMessage]]),
               }),
-            },
+            }),
           ),
         ).rejects.toThrow(failureMessage);
       });
@@ -401,22 +393,22 @@ export function registerExecutionRecordingScenarioTests(): void {
           }),
         ),
         async ([{ file: nodeFile }, [firstContent, secondContent]]) => {
-          await withTestingTempProductDir(async (productDir) => {
-            await writeTestFileFixture(productDir, nodeFile);
-            await writeFile(join(productDir, nodeFile), firstContent);
+          await withInMemoryTestingProduct(async (product) => {
+            const { productDir, fs, files } = product;
+            await product.writeTestFile(nodeFile, firstContent);
 
             const firstRunner = createRecordingCommandRunner({ present: true, exitCode: 0 });
             const first = await runTestsCommand(
               { productDir, passing: false },
-              testingCommandDependencies(firstRunner),
+              product.commandDeps(firstRunner),
             );
 
-            await writeFile(join(productDir, nodeFile), secondContent);
+            await product.writeTestFile(nodeFile, secondContent);
 
             const secondRunner = createRecordingCommandRunner({ present: true, exitCode: 0 });
             const second = await runTestsCommand(
               { productDir, passing: false },
-              testingCommandDependencies(secondRunner),
+              product.commandDeps(secondRunner),
             );
 
             expect(first.recorded.discoveredTestContentDigest).toBe(
@@ -427,7 +419,11 @@ export function registerExecutionRecordingScenarioTests(): void {
             );
             expect(second.recorded.discoveredTestContentDigest).not.toBe(first.recorded.discoveredTestContentDigest);
 
-            const currentInputs = await currentStalenessInputs(productDir, [nodeFile], { registry: testingRegistry });
+            const currentInputs = await currentStalenessInputs(productDir, [nodeFile], {
+              fs,
+              files,
+              registry: testingRegistry,
+            });
             expect(isStalenessMatch(extractStalenessInputs(first.recorded), currentInputs)).toBe(false);
             expect(isStalenessMatch(extractStalenessInputs(second.recorded), currentInputs)).toBe(true);
           });
@@ -441,19 +437,19 @@ export function registerExecutionRecordingScenarioTests(): void {
       const nodeFile = sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, nodePath));
       const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, nodeFile);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(nodeFile);
 
         const { dispatch, recorded } = await runNodeCommand(
-          { productDir, nodePath: `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${nodePath}` },
-          testingCommandDependencies(runner),
+          { productDir: product.productDir, nodePath: `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${nodePath}` },
+          product.commandDeps(runner),
         );
 
         expect(invokedArgs(runner)).toContain(nodeFile);
         expect(dispatch.exitCode).toBe(0);
         expect(recorded.status).toBe(TEST_RUN_STATE_STATUS.PASSED);
 
-        const runs = await readTestingRuns(productDir);
+        const runs = await readTestingRuns(product.productDir, { fs: product.fs });
         expect(runs.ok).toBe(true);
         if (runs.ok) {
           expect(selectLatestTerminalTestRunForNode(runs.value.terminalRuns, [nodeFile])).toBeDefined();
@@ -467,12 +463,12 @@ export function registerExecutionRecordingScenarioTests(): void {
       const failingExitCode = sampleDispatchValue(TEST_DISPATCH_GENERATOR.nonZeroExitCode());
       const runner = createRecordingCommandRunner({ present: true, exitCode: failingExitCode });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, nodeFile);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(nodeFile);
 
         const { dispatch, recorded } = await runNodeCommand(
-          { productDir, nodePath: `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${nodePath}` },
-          testingCommandDependencies(runner),
+          { productDir: product.productDir, nodePath: `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${nodePath}` },
+          product.commandDeps(runner),
         );
 
         // The runner's non-zero exit propagates to the returned result and the
@@ -492,13 +488,13 @@ export function registerExecutionRecordingScenarioTests(): void {
       );
       const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, targetFile);
-        await writeTestFileFixture(productDir, siblingFile);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(targetFile);
+        await product.writeTestFile(siblingFile);
 
         const { recorded } = await runNodeCommand(
-          { productDir, nodePath: `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${targetNode}` },
-          testingCommandDependencies(runner),
+          { productDir: product.productDir, nodePath: `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${targetNode}` },
+          product.commandDeps(runner),
         );
 
         // The sibling file is present in the tree but neither runs nor enters the
@@ -506,7 +502,7 @@ export function registerExecutionRecordingScenarioTests(): void {
         expect(invokedArgs(runner)).not.toContain(siblingFile);
         expect(recorded.discoveredTestPathsDigest).toBe(digestTestPaths([targetFile]));
 
-        const runs = await readTestingRuns(productDir);
+        const runs = await readTestingRuns(product.productDir, { fs: product.fs });
         expect(runs.ok).toBe(true);
         if (runs.ok) {
           expect(selectLatestTerminalTestRunForNode(runs.value.terminalRuns, [targetFile])).toBeDefined();
@@ -524,12 +520,12 @@ export function registerExecutionRecordingScenarioTests(): void {
         execa: async () => ({ exitCode: 1, stdout: "", stderr: "" }),
       };
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, nodeFile);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(nodeFile);
 
         const { recorded } = await runTestsCommand(
-          { productDir, passing: false },
-          { registry: testingRegistry, runnerDepsFor: () => runner, git: unavailableGit },
+          { productDir: product.productDir, passing: false },
+          product.commandDeps(runner, { git: unavailableGit }),
         );
 
         // The recorded identity is the non-empty sentinel, so the state round-trips as
@@ -537,7 +533,7 @@ export function registerExecutionRecordingScenarioTests(): void {
         expect(recorded.branchName).toBe(NO_GIT_IDENTITY);
         expect(recorded.headSha).toBe(NO_GIT_IDENTITY);
 
-        const runs = await readTestingRuns(productDir);
+        const runs = await readTestingRuns(product.productDir, { fs: product.fs });
         expect(runs.ok).toBe(true);
         if (runs.ok) {
           expect(runs.value.terminalRuns).toHaveLength(1);

@@ -1,13 +1,16 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
+import { pythonTestingLanguage } from "@/test/languages/python";
 import { TEST_PATH_VERDICT } from "@/test/run-state";
+import { CONFIG_TEST_GENERATOR } from "@testing/generators/config/descriptors";
 import { PYTHON_RUNNER_TEST_GENERATOR, samplePythonRunnerValue } from "@testing/generators/testing/python-runner";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
 import {
-  registerPythonRunnerComplianceEvidence,
+  createRecordingCommandRunner,
   runWithReportedNames,
   runWithReportedStatuses,
-} from "@testing/harnesses/testing/python-runner";
+} from "@testing/harnesses/testing/python-recording-runner";
 import {
   runNeighbourReportScenario,
   runReportedEntriesScenario,
@@ -87,4 +90,31 @@ describe("python test runner takes a path verdict only from the report testcases
   });
 });
 
-registerPythonRunnerComplianceEvidence();
+describe("python test runner gating on Python presence", () => {
+  it("ALWAYS: invokes pytest exactly when Python is present", async () => {
+    await assertProperty(
+      fc.tuple(PYTHON_RUNNER_TEST_GENERATOR.invocationGateScenario(), CONFIG_TEST_GENERATOR.productDir()),
+      async ([{ present, exitCode }, productDir]) => {
+        const runner = createRecordingCommandRunner({ present, exitCode });
+        const result = await pythonTestingLanguage.runTests(
+          { productDir, testPaths: [], excludedNodePaths: [] },
+          runner,
+        );
+
+        expect(result.invoked).toBe(present);
+        expect(runner.calls).toHaveLength(present ? 1 : 0);
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+
+  it("ALWAYS: detect reflects the injected Python presence predicate", () => {
+    assertProperty(
+      fc.tuple(PYTHON_RUNNER_TEST_GENERATOR.present(), CONFIG_TEST_GENERATOR.productDir()),
+      ([present, productDir]) => {
+        expect(pythonTestingLanguage.detect(productDir, { isLanguagePresent: () => present })).toBe(present);
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+});

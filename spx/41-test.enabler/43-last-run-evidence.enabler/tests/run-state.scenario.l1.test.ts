@@ -22,7 +22,7 @@ import {
   sampleTestRunStateValue,
   TEST_RUN_STATE_TEST_GENERATOR,
 } from "@testing/generators/testing/run-state";
-import { withTestingTempProductDir, writeTestingStateFile } from "@testing/harnesses/testing/harness";
+import { type InMemoryTestingProduct, withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 
 // A read-failing filesystem double (Stage 5 exception 1: failure simulation) — the
 // file listing succeeds but reading the run file raises a non-ENOENT error.
@@ -52,20 +52,21 @@ function createReadFailingFileSystem(
 
 const { stateCovering, stateCoveringAcross, persistedRunFile } = TEST_RUN_STATE_TEST_GENERATOR;
 
-function writePersistedRun(productDir: string, file: PersistedRunFile): Promise<string> {
-  return writeTestingStateFile(productDir, file.name, file.content);
+function writePersistedRun(product: InMemoryTestingProduct, file: PersistedRunFile): Promise<string> {
+  return product.writeTestingStateFile(file.name, file.content);
 }
 
 describe("testing last-run state storage", () => {
   it("publishes terminal state at .spx/worktree/test/runs/{run-file}.jsonl under the worktree root", async () => {
     const state = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.testRunState());
 
-    await withTestingTempProductDir(async (productDir) => {
-      const created = await createTestRunFile(productDir);
+    await withInMemoryTestingProduct(async (product) => {
+      const { productDir, fs } = product;
+      const created = await createTestRunFile(productDir, { fs });
       expect(created.ok).toBe(true);
       if (!created.ok) throw new Error(created.error);
 
-      const written = await writeTerminalTestRunState(created.value.runFilePath, state);
+      const written = await writeTerminalTestRunState(created.value.runFilePath, state, { fs });
       expect(written.ok).toBe(true);
       if (!written.ok) throw new Error(written.error);
 
@@ -81,7 +82,7 @@ describe("testing last-run state storage", () => {
       );
       expect(written.value).toBe(expectedPath);
 
-      const runs = await readTestingRuns(productDir);
+      const runs = await readTestingRuns(productDir, { fs });
       expect(runs.ok).toBe(true);
       if (!runs.ok) throw new Error(runs.error);
       expect(runs.value.terminalRuns.map((run) => run.state)).toEqual([state]);
@@ -92,18 +93,19 @@ describe("testing last-run state storage", () => {
     const first = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.testRunState());
     const second = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.testRunState());
 
-    await withTestingTempProductDir(async (productDir) => {
-      const created = await createTestRunFile(productDir);
+    await withInMemoryTestingProduct(async (product) => {
+      const { productDir, fs } = product;
+      const created = await createTestRunFile(productDir, { fs });
       expect(created.ok).toBe(true);
       if (!created.ok) throw new Error(created.error);
 
-      const firstWrite = await writeTerminalTestRunState(created.value.runFilePath, first);
+      const firstWrite = await writeTerminalTestRunState(created.value.runFilePath, first, { fs });
       expect(firstWrite.ok).toBe(true);
 
-      const secondWrite = await writeTerminalTestRunState(created.value.runFilePath, second);
+      const secondWrite = await writeTerminalTestRunState(created.value.runFilePath, second, { fs });
       expect(secondWrite).toEqual({ ok: false, error: TESTING_RUN_STATE_ERROR.STATE_ALREADY_EXISTS });
 
-      const runs = await readTestingRuns(productDir);
+      const runs = await readTestingRuns(productDir, { fs });
       expect(runs.ok).toBe(true);
       if (!runs.ok) throw new Error(runs.error);
       expect(runs.value.terminalRuns.map((run) => run.state)).toEqual([first]);
@@ -118,26 +120,26 @@ describe("testing last-run state storage", () => {
     const laterCoveringRun = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.runFileName());
     const newestNonCoveringRun = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.runFileName());
 
-    await withTestingTempProductDir(async (productDir) => {
+    await withInMemoryTestingProduct(async (product) => {
       const olderAt = baseDate.toISOString();
       const laterAt = new Date(baseDate.getTime() + 1).toISOString();
       const newestAt = new Date(baseDate.getTime() + 2).toISOString();
 
       await writePersistedRun(
-        productDir,
+        product,
         persistedRunFile(olderCoveringRun, stateCovering(base, nodeTestPaths, olderAt, olderAt)),
       );
       await writePersistedRun(
-        productDir,
+        product,
         persistedRunFile(laterCoveringRun, stateCovering(base, nodeTestPaths, laterAt, laterAt)),
       );
       // Newest run executed no outcomes, so it does not cover the node.
       await writePersistedRun(
-        productDir,
+        product,
         persistedRunFile(newestNonCoveringRun, stateCovering(base, [], newestAt, newestAt)),
       );
 
-      const runs = await readTestingRuns(productDir);
+      const runs = await readTestingRuns(product.productDir, { fs: product.fs });
       expect(runs.ok).toBe(true);
       if (!runs.ok) throw new Error(runs.error);
 
@@ -155,22 +157,22 @@ describe("testing last-run state storage", () => {
     const coveringRun = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.runFileName());
     const newerOtherNodeRun = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.runFileName());
 
-    await withTestingTempProductDir(async (productDir) => {
+    await withInMemoryTestingProduct(async (product) => {
       const coveringAt = baseDate.toISOString();
       const newerAt = new Date(baseDate.getTime() + 1).toISOString();
 
       await writePersistedRun(
-        productDir,
+        product,
         persistedRunFile(coveringRun, stateCovering(base, nodeTestPaths, coveringAt, coveringAt)),
       );
       // Newest run covers a different node's tests, so its executed set is non-empty
       // yet contains none of this node's paths.
       await writePersistedRun(
-        productDir,
+        product,
         persistedRunFile(newerOtherNodeRun, stateCovering(base, otherNodeTestPaths, newerAt, newerAt)),
       );
 
-      const runs = await readTestingRuns(productDir);
+      const runs = await readTestingRuns(product.productDir, { fs: product.fs });
       expect(runs.ok).toBe(true);
       if (!runs.ok) throw new Error(runs.error);
 
@@ -188,16 +190,16 @@ describe("testing last-run state storage", () => {
     const nodeTestPaths = [...firstOutcomePaths, ...secondOutcomePaths];
     const splitRun = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.runFileName());
 
-    await withTestingTempProductDir(async (productDir) => {
+    await withInMemoryTestingProduct(async (product) => {
       const at = baseDate.toISOString();
       // Two outcomes each cover a disjoint half of the node's paths; neither alone
       // covers the node, but their union across outcomes does.
       await writePersistedRun(
-        productDir,
+        product,
         persistedRunFile(splitRun, stateCoveringAcross(base, [firstOutcomePaths, secondOutcomePaths], at, at)),
       );
 
-      const runs = await readTestingRuns(productDir);
+      const runs = await readTestingRuns(product.productDir, { fs: product.fs });
       expect(runs.ok).toBe(true);
       if (!runs.ok) throw new Error(runs.error);
 
@@ -214,16 +216,16 @@ describe("testing last-run state storage", () => {
     );
     const supersetRun = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.runFileName());
 
-    await withTestingTempProductDir(async (productDir) => {
+    await withInMemoryTestingProduct(async (product) => {
       const at = baseDate.toISOString();
       // The run executes the node's paths and additional other-node paths; covering
       // a superset of the node still covers the node.
       await writePersistedRun(
-        productDir,
+        product,
         persistedRunFile(supersetRun, stateCovering(base, [...nodeTestPaths, ...otherNodeTestPaths], at, at)),
       );
 
-      const runs = await readTestingRuns(productDir);
+      const runs = await readTestingRuns(product.productDir, { fs: product.fs });
       expect(runs.ok).toBe(true);
       if (!runs.ok) throw new Error(runs.error);
 
@@ -239,7 +241,7 @@ describe("testing last-run state storage", () => {
     const earlierCompletedRun = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.runFileName());
     const laterCompletedRun = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.runFileName());
 
-    await withTestingTempProductDir(async (productDir) => {
+    await withInMemoryTestingProduct(async (product) => {
       // Both runs share startedAt; only completedAt distinguishes them, isolating
       // the primary sort key from the startedAt and file-name tie-breakers.
       const sharedStartedAt = baseDate.toISOString();
@@ -247,15 +249,15 @@ describe("testing last-run state storage", () => {
       const laterCompletedAt = new Date(baseDate.getTime() + 2).toISOString();
 
       await writePersistedRun(
-        productDir,
+        product,
         persistedRunFile(earlierCompletedRun, stateCovering(base, nodeTestPaths, earlierCompletedAt, sharedStartedAt)),
       );
       await writePersistedRun(
-        productDir,
+        product,
         persistedRunFile(laterCompletedRun, stateCovering(base, nodeTestPaths, laterCompletedAt, sharedStartedAt)),
       );
 
-      const runs = await readTestingRuns(productDir);
+      const runs = await readTestingRuns(product.productDir, { fs: product.fs });
       expect(runs.ok).toBe(true);
       if (!runs.ok) throw new Error(runs.error);
 
@@ -271,21 +273,21 @@ describe("testing last-run state storage", () => {
     const earlierStartedRun = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.runFileName());
     const laterStartedRun = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.runFileName());
 
-    await withTestingTempProductDir(async (productDir) => {
+    await withInMemoryTestingProduct(async (product) => {
       const sharedCompletedAt = new Date(baseDate.getTime() + 10).toISOString();
       const earlierStartedAt = baseDate.toISOString();
       const laterStartedAt = new Date(baseDate.getTime() + 1).toISOString();
 
       await writePersistedRun(
-        productDir,
+        product,
         persistedRunFile(earlierStartedRun, stateCovering(base, nodeTestPaths, sharedCompletedAt, earlierStartedAt)),
       );
       await writePersistedRun(
-        productDir,
+        product,
         persistedRunFile(laterStartedRun, stateCovering(base, nodeTestPaths, sharedCompletedAt, laterStartedAt)),
       );
 
-      const runs = await readTestingRuns(productDir);
+      const runs = await readTestingRuns(product.productDir, { fs: product.fs });
       expect(runs.ok).toBe(true);
       if (!runs.ok) throw new Error(runs.error);
 
@@ -303,11 +305,11 @@ describe("testing last-run state storage", () => {
     const [, lexicographicallyLaterRun] = [runOne, runTwo].sort(compareAsciiStrings);
     const tiedState = stateCovering(base, nodeTestPaths, sharedStamp, sharedStamp);
 
-    await withTestingTempProductDir(async (productDir) => {
-      await writePersistedRun(productDir, persistedRunFile(runOne, tiedState));
-      await writePersistedRun(productDir, persistedRunFile(runTwo, tiedState));
+    await withInMemoryTestingProduct(async (product) => {
+      await writePersistedRun(product, persistedRunFile(runOne, tiedState));
+      await writePersistedRun(product, persistedRunFile(runTwo, tiedState));
 
-      const runs = await readTestingRuns(productDir);
+      const runs = await readTestingRuns(product.productDir, { fs: product.fs });
       expect(runs.ok).toBe(true);
       if (!runs.ok) throw new Error(runs.error);
 
@@ -330,8 +332,8 @@ describe("testing last-run state storage", () => {
       status: sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.headSha()),
     };
 
-    await withTestingTempProductDir(async (productDir) => {
-      const runs = await readTestingRuns(productDir, {
+    await withInMemoryTestingProduct(async (product) => {
+      const runs = await readTestingRuns(product.productDir, {
         fs: {
           readdir: async () => [
             { name: missingRun, isFile: () => true },
@@ -372,10 +374,10 @@ describe("testing last-run state storage", () => {
       runnerOutcomes: [TEST_RUN_STATE_TEST_GENERATOR.outcomeCovering(runnerOutcome, [emptyTestPath])],
     };
 
-    await withTestingTempProductDir(async (productDir) => {
-      await writeTestingStateFile(productDir, runFileName, JSON.stringify(stateWithEmptyTestPath));
+    await withInMemoryTestingProduct(async (product) => {
+      await product.writeTestingStateFile(runFileName, JSON.stringify(stateWithEmptyTestPath));
 
-      const runs = await readTestingRuns(productDir);
+      const runs = await readTestingRuns(product.productDir, { fs: product.fs });
       expect(runs.ok).toBe(true);
       if (!runs.ok) throw new Error(runs.error);
       expect(runs.value.terminalRuns).toEqual([]);
@@ -394,10 +396,10 @@ describe("testing last-run state storage", () => {
       runnerOutcomes: [{ ...runnerOutcome, pathVerdicts: runnerOutcome.pathVerdicts.slice(1) }],
     };
 
-    await withTestingTempProductDir(async (productDir) => {
-      await writeTestingStateFile(productDir, runFileName, JSON.stringify(stateMissingAVerdict));
+    await withInMemoryTestingProduct(async (product) => {
+      await product.writeTestingStateFile(runFileName, JSON.stringify(stateMissingAVerdict));
 
-      const runs = await readTestingRuns(productDir);
+      const runs = await readTestingRuns(product.productDir, { fs: product.fs });
       expect(runs.ok).toBe(true);
       if (!runs.ok) throw new Error(runs.error);
       expect(runs.value.terminalRuns).toEqual([]);
@@ -421,10 +423,10 @@ describe("testing last-run state storage", () => {
       }],
     };
 
-    await withTestingTempProductDir(async (productDir) => {
-      await writeTestingStateFile(productDir, runFileName, JSON.stringify(stateWithUnrecordedVerdict));
+    await withInMemoryTestingProduct(async (product) => {
+      await product.writeTestingStateFile(runFileName, JSON.stringify(stateWithUnrecordedVerdict));
 
-      const runs = await readTestingRuns(productDir);
+      const runs = await readTestingRuns(product.productDir, { fs: product.fs });
       expect(runs.ok).toBe(true);
       if (!runs.ok) throw new Error(runs.error);
       expect(runs.value.terminalRuns).toEqual([]);

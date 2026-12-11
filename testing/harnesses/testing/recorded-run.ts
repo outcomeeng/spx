@@ -1,5 +1,4 @@
-import { appendFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 import {
   RECORDED_RUN_UNSATISFIED_REASON,
@@ -9,51 +8,61 @@ import {
   type TestsCommandResult,
 } from "@/commands/test";
 import type { TestingCliDependencies } from "@/interfaces/cli/test";
-import { GIT_ROOT_COMMAND, type GitDependencies } from "@/lib/git/root";
-import { compareAsciiStrings, STATE_STORE_SCOPE_PATH } from "@/lib/state-store";
+import {
+  GIT_CURRENT_BRANCH_ARGS,
+  GIT_HEAD_SHA_ARGS,
+  GIT_STATUS_PORCELAIN_ARGS,
+  type GitDependencies,
+} from "@/lib/git/root";
+import { compareAsciiStrings, hasErrorCode } from "@/lib/state-store";
 import type { TargetSelection } from "@/lib/test-targeting";
-import { testingRegistry } from "@/test/registry";
 import {
   createTestRunFile,
-  defaultTestRunStateFileSystem,
   formatTestRunTimestamp,
   TEST_RUN_STATE_STATUS,
   TESTING_RUN_STATE_ERROR_CODE,
   testingRunsDir,
   writeTerminalTestRunState,
 } from "@/test/run-state";
-import { GIT_TEST_CONFIG, GIT_TEST_FLAGS, GIT_TEST_SUBCOMMANDS, runGit } from "@testing/harnesses/git-test-constants";
-import { withTestingTempProductDir } from "@testing/harnesses/testing/harness";
+import { sampleTestRunStateValue, TEST_RUN_STATE_TEST_GENERATOR } from "@testing/generators/testing/run-state";
+import { createDelegatingStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
+import {
+  createInMemoryTestingProduct,
+  type InMemoryTestingProduct,
+} from "@testing/harnesses/testing/in-memory-product";
 import { SIMULATED_REPORT } from "@testing/harnesses/testing/simulated-report";
 import {
   createRecordingCommandRunner,
   type RecordingCommandRunner,
 } from "@testing/harnesses/testing/typescript-recording-runner";
-import { realVerifyGitDependencies } from "@testing/harnesses/verify/repository";
 
-const STATE_DIRECTORY_IGNORE_ENTRY = `${STATE_STORE_SCOPE_PATH.SPX_DIR}/\n`;
-const GITIGNORE_FILENAME = ".gitignore";
-const FIXTURE_COMMIT_MESSAGE = "Record the test file fixture";
-const CHANGE_COMMIT_MESSAGE = "Change the test file fixture";
-const EMPTY_COMMIT_MESSAGE = "Move the head commit without changing a file";
-const GIT_EXCLUDE_FILE_PATH = join(".git", "info", "exclude");
 const UNTRACKED_FILENAME = "untracked-change.txt";
 const FILE_ENCODING = "utf8";
-const ASSUME_UNCHANGED_FLAG = "--assume-unchanged";
 const PASSING_RUNNER_EXIT_CODE = 0;
 const FAILING_RUNNER_EXIT_CODE = 1;
 const GIT_UNRESOLVED_EXIT_CODE = 128;
 const CLOCK_STEP_MILLIS = 1000;
 
-/** A real git checkout holding one committed test file, with the run state directory ignored. */
+interface MutableGitState {
+  branchName: string;
+  headSha: string;
+  dirty: boolean;
+}
+
+/** An in-memory checkout holding one committed test file, with scripted git answers. */
 export interface RecordedRunRepository {
   readonly productDir: string;
   readonly testFile: string;
+  readonly product: InMemoryTestingProduct;
   readonly deps: TestCommandDependencies;
   /** The strictly increasing clock `deps` records runs by. */
   readonly now: () => Date;
   /** The recording runner every dispatch through `deps` reaches; its calls show whether a runner was invoked. */
   readonly runner: RecordingCommandRunner;
+  /** Advances the scripted head commit and marks the worktree clean. */
+  readonly advanceCommit: () => void;
+  /** Marks the scripted worktree dirty. */
+  readonly markDirty: () => void;
 }
 
 /**
@@ -79,32 +88,68 @@ export type UnsatisfiedRequestCase = (typeof UNSATISFIED_REQUEST_CASE)[keyof typ
 /** Run file name to run file content for every file under the run directory. */
 export type RunDirectorySnapshot = ReadonlyMap<string, string>;
 
-/** Provides a real git checkout that holds `testFile` committed at its head, removed after the callback settles. */
-export function withRecordedRunRepository(
+function argsMatch(actual: readonly string[], expected: readonly string[]): boolean {
+  return actual.length === expected.length && actual.every((arg, index) => arg === expected[index]);
+}
+
+function nextDistinctHeadSha(current: string): string {
+  let candidate = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.headSha());
+  while (candidate === current) {
+    candidate = sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.headSha());
+  }
+  return candidate;
+}
+
+function createScriptedGitDependencies(state: MutableGitState): GitDependencies {
+  return {
+    execa: async (_command, args) => {
+      if (argsMatch(args, GIT_CURRENT_BRANCH_ARGS)) {
+        return { exitCode: PASSING_RUNNER_EXIT_CODE, stdout: state.branchName, stderr: "" };
+      }
+      if (argsMatch(args, GIT_HEAD_SHA_ARGS)) {
+        return { exitCode: PASSING_RUNNER_EXIT_CODE, stdout: state.headSha, stderr: "" };
+      }
+      if (argsMatch(args, GIT_STATUS_PORCELAIN_ARGS)) {
+        return {
+          exitCode: PASSING_RUNNER_EXIT_CODE,
+          stdout: state.dirty ? `?? ${UNTRACKED_FILENAME}\n` : "",
+          stderr: "",
+        };
+      }
+      throw new Error(`Unexpected git invocation in recorded-run harness: git ${args.join(" ")}`);
+    },
+  };
+}
+
+/** Provides an in-memory checkout that holds `testFile` committed at its scripted head. */
+export async function withRecordedRunRepository(
   testFile: string,
   callback: (repository: RecordedRunRepository) => Promise<void>,
 ): Promise<void> {
-  return withTestingTempProductDir(async (productDir) => {
-    await runGit(productDir, [GIT_TEST_SUBCOMMANDS.INIT]);
-    await runGit(productDir, [GIT_ROOT_COMMAND.CONFIG, GIT_TEST_CONFIG.EMAIL_KEY, GIT_TEST_CONFIG.EMAIL]);
-    await runGit(productDir, [GIT_ROOT_COMMAND.CONFIG, GIT_TEST_CONFIG.USER_NAME_KEY, GIT_TEST_CONFIG.USER_NAME]);
-    await writeFile(join(productDir, GITIGNORE_FILENAME), STATE_DIRECTORY_IGNORE_ENTRY);
-    await writeProductFile(productDir, testFile, "");
-    await commitAll(productDir, FIXTURE_COMMIT_MESSAGE);
-    const runner = createRecordingCommandRunner({ present: true, exitCode: PASSING_RUNNER_EXIT_CODE });
-    const now = strictlyIncreasingClock();
-    await callback({
-      productDir,
-      testFile,
-      deps: {
-        registry: testingRegistry,
-        runnerDepsFor: () => runner,
-        git: realVerifyGitDependencies(),
-        now,
-      },
-      now,
-      runner,
-    });
+  const product = await createInMemoryTestingProduct();
+  await product.writeTestFile(testFile, "");
+  const gitState: MutableGitState = {
+    branchName: sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.branchName()),
+    headSha: sampleTestRunStateValue(TEST_RUN_STATE_TEST_GENERATOR.headSha()),
+    dirty: false,
+  };
+  const runner = createRecordingCommandRunner({ present: true, exitCode: PASSING_RUNNER_EXIT_CODE });
+  const now = strictlyIncreasingClock();
+  const git = createScriptedGitDependencies(gitState);
+  await callback({
+    productDir: product.productDir,
+    testFile,
+    product,
+    deps: product.commandDeps(runner, { git, now }),
+    now,
+    runner,
+    advanceCommit: () => {
+      gitState.headSha = nextDistinctHeadSha(gitState.headSha);
+      gitState.dirty = false;
+    },
+    markDirty: () => {
+      gitState.dirty = true;
+    },
   });
 }
 
@@ -120,8 +165,8 @@ function strictlyIncreasingClock(): () => Date {
 
 /** Commits one more empty test file, so a later recorded run covers it beside the repository's test file. */
 export async function commitAdditionalTestFile(repository: RecordedRunRepository, testFile: string): Promise<void> {
-  await writeProductFile(repository.productDir, testFile, "");
-  await commitAll(repository.productDir, FIXTURE_COMMIT_MESSAGE);
+  await repository.product.writeTestFile(testFile, "");
+  repository.advanceCommit();
 }
 
 /** Executes the checkout's tests through the command, which records one passed run. */
@@ -181,20 +226,30 @@ async function recordRunWithOmittedVerdicts(repository: RecordedRunRepository): 
 async function recordInterruptedRun(repository: RecordedRunRepository): Promise<void> {
   const executed = await recordPassedRun(repository);
   if (executed.kind !== TEST_RESULT_KIND.EXECUTED) throw new Error("Expected the required execution to run");
-  const runFile = await createTestRunFile(repository.productDir, { now: repository.now });
-  if (!runFile.ok) throw new Error(runFile.error);
-  const written = await writeTerminalTestRunState(runFile.value.runFilePath, {
-    ...executed.recorded,
-    startedAt: runFile.value.startedAt,
-    completedAt: formatTestRunTimestamp(repository.now()),
-    status: TEST_RUN_STATE_STATUS.INTERRUPTED,
+  const runFile = await createTestRunFile(repository.productDir, {
+    fs: repository.product.fs,
+    now: repository.now,
   });
+  if (!runFile.ok) throw new Error(runFile.error);
+  const written = await writeTerminalTestRunState(
+    runFile.value.runFilePath,
+    {
+      ...executed.recorded,
+      startedAt: runFile.value.startedAt,
+      completedAt: formatTestRunTimestamp(repository.now()),
+      status: TEST_RUN_STATE_STATUS.INTERRUPTED,
+    },
+    { fs: repository.product.fs },
+  );
   if (!written.ok) throw new Error(written.error);
 }
 
 /** Leaves a run file that no terminal state was ever written to, as a run that ended before it completed. */
 async function recordIncompleteRun(repository: RecordedRunRepository): Promise<void> {
-  const runFile = await createTestRunFile(repository.productDir, { now: repository.now });
+  const runFile = await createTestRunFile(repository.productDir, {
+    fs: repository.product.fs,
+    now: repository.now,
+  });
   if (!runFile.ok) throw new Error(runFile.error);
 }
 
@@ -213,10 +268,9 @@ function unresolvedGitDependencies(): GitDependencies {
   return { execa: async () => ({ exitCode: GIT_UNRESOLVED_EXIT_CODE, stdout: "", stderr: "" }) };
 }
 
-/** Changes the test file's content while the index records it unchanged, so git reports a clean worktree. */
+/** Changes the test file's content while the scripted git state still reports a clean worktree. */
 async function changeTestFileHiddenFromGit(repository: RecordedRunRepository, content: string): Promise<void> {
-  await runGit(repository.productDir, [GIT_TEST_SUBCOMMANDS.UPDATE_INDEX, ASSUME_UNCHANGED_FLAG, repository.testFile]);
-  await writeProductFile(repository.productDir, repository.testFile, content);
+  await repository.product.writeTestFile(repository.testFile, content);
 }
 
 /**
@@ -272,78 +326,60 @@ export async function arrangeUnsatisfiedRequest(
 
 /** Leaves an untracked, git-visible file in the worktree. */
 export async function leaveUntrackedFile(repository: RecordedRunRepository): Promise<void> {
-  await writeProductFile(repository.productDir, UNTRACKED_FILENAME, "");
+  await repository.product.writeFile(UNTRACKED_FILENAME, "");
+  repository.markDirty();
 }
 
 /** Commits a content change to the test file, moving the head commit. */
 export async function commitTestFileChange(repository: RecordedRunRepository, content: string): Promise<void> {
-  await writeProductFile(repository.productDir, repository.testFile, content);
-  await commitAll(repository.productDir, CHANGE_COMMIT_MESSAGE);
+  await repository.product.writeTestFile(repository.testFile, content);
+  repository.advanceCommit();
 }
 
-/** Moves the head commit by an empty commit, so no file the four staleness digests read changes. */
-export async function commitWithoutFileChange(repository: RecordedRunRepository): Promise<void> {
-  await runGit(repository.productDir, [
-    GIT_TEST_SUBCOMMANDS.COMMIT,
-    GIT_TEST_FLAGS.ALLOW_EMPTY,
-    GIT_TEST_FLAGS.COMMIT_MESSAGE,
-    EMPTY_COMMIT_MESSAGE,
-  ]);
+/** Moves the head commit without changing any file, so no file the four staleness digests read changes. */
+export function commitWithoutFileChange(repository: RecordedRunRepository): Promise<void> {
+  repository.advanceCommit();
+  return Promise.resolve();
 }
 
 /**
  * Returns the dependencies of a request during which `lateFile` appears in the spec tree once the
  * request first reads the recorded runs, which follows the discovery that selected the request's files.
- * The file is excluded from git, so the worktree stays clean for the request. A second discovery within
- * the request lists the file; a single discovery never does. Every read and write reaches the real
- * filesystem.
+ * The scripted worktree stays clean for the request. A second discovery within the request lists the
+ * file; a single discovery never does.
  */
-export async function arrangeLateArrivingTestFile(
+export function arrangeLateArrivingTestFile(
   repository: RecordedRunRepository,
   lateFile: string,
 ): Promise<TestCommandDependencies> {
-  const excludeFile = join(repository.productDir, GIT_EXCLUDE_FILE_PATH);
-  await mkdir(dirname(excludeFile), { recursive: true });
-  await appendFile(excludeFile, `${lateFile}\n`);
   const runsDir = testingRunsDir(repository.productDir);
   let arrived = false;
-  return {
+  return Promise.resolve({
     ...repository.deps,
-    fs: {
-      ...defaultTestRunStateFileSystem,
+    fs: createDelegatingStateStoreFileSystem(repository.product.fs, {
       readdir: async (path, options) => {
         if (!arrived && path === runsDir) {
           arrived = true;
-          await writeProductFile(repository.productDir, lateFile, "");
+          await repository.product.writeTestFile(lateFile, "");
         }
-        return await defaultTestRunStateFileSystem.readdir(path, options);
+        return await repository.product.fs.readdir(path, options);
       },
-    },
-  };
+    }),
+  });
 }
 
 /** Reads every file under the run directory, keyed by file name; a run directory not yet created holds none. */
-export async function snapshotRunDirectory(productDir: string): Promise<RunDirectorySnapshot> {
-  const runsDir = testingRunsDir(productDir);
-  const names = await readdir(runsDir).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === TESTING_RUN_STATE_ERROR_CODE.NOT_FOUND) return [];
+export async function snapshotRunDirectory(repository: RecordedRunRepository): Promise<RunDirectorySnapshot> {
+  const runsDir = testingRunsDir(repository.productDir);
+  const dirents = await repository.product.fs.readdir(runsDir, { withFileTypes: true }).catch((error: unknown) => {
+    if (hasErrorCode(error, TESTING_RUN_STATE_ERROR_CODE.NOT_FOUND)) return [];
     throw error;
   });
+  const names = dirents.filter((entry) => entry.isFile()).map((entry) => entry.name).sort(compareAsciiStrings);
   const entries = await Promise.all(
-    [...names].sort(compareAsciiStrings).map(async (name) =>
-      [name, await readFile(join(runsDir, name), FILE_ENCODING)] as const
+    names.map(async (name) =>
+      [name, await repository.product.fs.readFile(join(runsDir, name), FILE_ENCODING)] as const
     ),
   );
   return new Map(entries);
-}
-
-async function writeProductFile(productDir: string, relativePath: string, content: string): Promise<void> {
-  const absolute = join(productDir, relativePath);
-  await mkdir(dirname(absolute), { recursive: true });
-  await writeFile(absolute, content);
-}
-
-async function commitAll(productDir: string, message: string): Promise<void> {
-  await runGit(productDir, [GIT_TEST_SUBCOMMANDS.ADD, "."]);
-  await runGit(productDir, [GIT_TEST_SUBCOMMANDS.COMMIT, "-m", message]);
 }

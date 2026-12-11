@@ -5,8 +5,7 @@ import { runTestsCommand } from "@/commands/test";
 import { typescriptTestingLanguage } from "@/test/languages/typescript";
 import { readTestingRuns, TEST_PATH_VERDICT } from "@/test/run-state";
 import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
-import { testingCommandDependencies } from "@testing/harnesses/testing/command-support";
-import { withTestingTempProductDir, writeTestFileFixture } from "@testing/harnesses/testing/harness";
+import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 import { SIMULATED_REPORT, type SimulatedFileStatus } from "@testing/harnesses/testing/simulated-report";
 import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
@@ -31,13 +30,13 @@ describe("per-file verdicts in the recorded run", () => {
       ]),
     });
 
-    await withTestingTempProductDir(async (productDir) => {
-      await writeTestFileFixture(productDir, failingFile);
-      await writeTestFileFixture(productDir, passingFile);
+    await withInMemoryTestingProduct(async (product) => {
+      await product.writeTestFile(failingFile);
+      await product.writeTestFile(passingFile);
 
-      await runTestsCommand({ productDir, passing: false }, testingCommandDependencies(runner));
+      await runTestsCommand({ productDir: product.productDir, passing: false }, product.commandDeps(runner));
 
-      const runs = await readTestingRuns(productDir);
+      const runs = await readTestingRuns(product.productDir, { fs: product.fs });
       expect(runs.ok).toBe(true);
       if (runs.ok) {
         expect(runs.value.terminalRuns).toHaveLength(1);

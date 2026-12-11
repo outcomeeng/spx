@@ -16,10 +16,8 @@
  * - P2: prune --keep N >= total → deletes nothing
  */
 
-import { existsSync } from "node:fs";
-import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { archiveCommand, SESSION_ARCHIVE_OUTPUT } from "@/commands/session/archive";
 import { pruneCommand, SESSION_PRUNE_OUTPUT, validatePruneOptions } from "@/commands/session/prune";
@@ -33,8 +31,7 @@ import {
   sampleSessionContent,
   sampleSessionId,
 } from "@testing/generators/session/session";
-import type { SessionHarness } from "@testing/harnesses/session/temp-harness";
-import { createSessionHarness } from "@testing/harnesses/session/temp-harness";
+import { createInMemorySessionHarness, type InMemorySessionHarness } from "@testing/harnesses/session/harness";
 
 const [TODO, DOING, ARCHIVE] = SESSION_STATUSES;
 
@@ -179,17 +176,13 @@ describe("findSessionForArchive", () => {
   });
 });
 
-// -- Filesystem tests via harness --
+// -- In-memory session store tests via harness --
 
-describe("pruneCommand with real filesystem", () => {
-  let harness: SessionHarness;
+describe("pruneCommand with in-memory session store", () => {
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
-  });
-
-  afterEach(async () => {
-    await harness.cleanup();
+    harness = await createInMemorySessionHarness();
   });
 
   it("S1: GIVEN 10 archived sessions WHEN prune --keep 5 THEN 5 oldest deleted", async () => {
@@ -200,16 +193,16 @@ describe("pruneCommand with real filesystem", () => {
       await harness.writeSession(ARCHIVE, id);
     }
 
-    const output = await pruneCommand({ keep: 5, sessionsDir: harness.sessionsDir });
+    const output = await pruneCommand({ keep: 5, sessionsDir: harness.sessionsDir, fs: harness.fs });
 
     expect(output).toContain(`${SESSION_PRUNE_OUTPUT.DELETED} 5 sessions`);
-    const remaining = await readdir(harness.statusDir(ARCHIVE));
+    const remaining = await harness.fs.readdir(harness.statusDir(ARCHIVE));
     const remainingMarkdownFiles = remaining.filter((f) => f.endsWith(".md")).sort((left, right) =>
       left.localeCompare(right)
     );
     expect(remainingMarkdownFiles).toEqual(newestIds.map((id) => `${id}.md`));
     for (const id of oldestIds) {
-      expect(existsSync(join(harness.statusDir(ARCHIVE), `${id}.md`))).toBe(false);
+      expect(await harness.isInStatus(ARCHIVE, id)).toBe(false);
     }
   });
 
@@ -219,10 +212,10 @@ describe("pruneCommand with real filesystem", () => {
       await harness.writeSession(ARCHIVE, id);
     }
 
-    const output = await pruneCommand({ sessionsDir: harness.sessionsDir });
+    const output = await pruneCommand({ sessionsDir: harness.sessionsDir, fs: harness.fs });
 
     expect(output).toContain(`Deleted ${sessionCount - DEFAULT_KEEP_COUNT} sessions`);
-    const remaining = await readdir(harness.statusDir(ARCHIVE));
+    const remaining = await harness.fs.readdir(harness.statusDir(ARCHIVE));
     expect(remaining.filter((f) => f.endsWith(".md"))).toHaveLength(DEFAULT_KEEP_COUNT);
   });
 
@@ -231,11 +224,11 @@ describe("pruneCommand with real filesystem", () => {
       await harness.writeSession(ARCHIVE, id);
     }
 
-    const output = await pruneCommand({ keep: 5, dryRun: true, sessionsDir: harness.sessionsDir });
+    const output = await pruneCommand({ keep: 5, dryRun: true, sessionsDir: harness.sessionsDir, fs: harness.fs });
 
     expect(output).toContain(SESSION_PRUNE_OUTPUT.WOULD_DELETE);
     // All sessions still exist
-    const remaining = await readdir(harness.statusDir(ARCHIVE));
+    const remaining = await harness.fs.readdir(harness.statusDir(ARCHIVE));
     expect(remaining.filter((f) => f.endsWith(".md"))).toHaveLength(8);
   });
 
@@ -247,47 +240,43 @@ describe("pruneCommand with real filesystem", () => {
       await harness.writeSession(ARCHIVE, id);
     }
 
-    await pruneCommand({ keep: 3, sessionsDir: harness.sessionsDir });
+    await pruneCommand({ keep: 3, sessionsDir: harness.sessionsDir, fs: harness.fs });
 
     // Active queues are untouched.
-    const todoFiles = await readdir(harness.statusDir(TODO));
-    const doingFiles = await readdir(harness.statusDir(DOING));
+    const todoFiles = await harness.fs.readdir(harness.statusDir(TODO));
+    const doingFiles = await harness.fs.readdir(harness.statusDir(DOING));
     expect(todoFiles.filter((f) => f.endsWith(".md"))).toHaveLength(1);
     expect(doingFiles.filter((f) => f.endsWith(".md"))).toHaveLength(1);
   });
 });
 
-describe("archiveCommand with real filesystem", () => {
-  let harness: SessionHarness;
+describe("archiveCommand with in-memory session store", () => {
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
-  });
-
-  afterEach(async () => {
-    await harness.cleanup();
+    harness = await createInMemorySessionHarness();
   });
 
   it("S3: GIVEN session in todo WHEN archive THEN moves to archive dir", async () => {
     const sessionId = sampleSessionId();
     await harness.writeSession(TODO, sessionId);
 
-    const output = await archiveCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir });
+    const output = await archiveCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir, fs: harness.fs });
 
     expect(output).toContain(SESSION_ARCHIVE_OUTPUT.ARCHIVED);
-    expect(existsSync(join(harness.statusDir(ARCHIVE), `${sessionId}.md`))).toBe(true);
-    expect(existsSync(join(harness.statusDir(TODO), `${sessionId}.md`))).toBe(false);
+    expect(await harness.isInStatus(ARCHIVE, sessionId)).toBe(true);
+    expect(await harness.isInStatus(TODO, sessionId)).toBe(false);
   });
 
   it("S3: GIVEN session in doing WHEN archive THEN moves to archive dir", async () => {
     const sessionId = sampleSessionId();
     await harness.writeSession(DOING, sessionId);
 
-    const output = await archiveCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir });
+    const output = await archiveCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir, fs: harness.fs });
 
     expect(output).toContain(SESSION_ARCHIVE_OUTPUT.ARCHIVED);
-    expect(existsSync(join(harness.statusDir(ARCHIVE), `${sessionId}.md`))).toBe(true);
-    expect(existsSync(join(harness.statusDir(DOING), `${sessionId}.md`))).toBe(false);
+    expect(await harness.isInStatus(ARCHIVE, sessionId)).toBe(true);
+    expect(await harness.isInStatus(DOING, sessionId)).toBe(false);
   });
 
   it("S4: GIVEN session already in archive WHEN archive THEN throws with already-archived message", async () => {
@@ -295,7 +284,7 @@ describe("archiveCommand with real filesystem", () => {
     await harness.writeSession(ARCHIVE, sessionId);
 
     await expect(
-      archiveCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir }),
+      archiveCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir, fs: harness.fs }),
     ).rejects.toThrow(/already archived/i);
   });
 
@@ -303,20 +292,20 @@ describe("archiveCommand with real filesystem", () => {
     const sessionId = sampleSessionId();
     await harness.writeRawSession(TODO, sessionId, sampleSessionContent());
 
-    const output = await archiveCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir });
+    const output = await archiveCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir, fs: harness.fs });
 
     expect(output).toContain(SESSION_ARCHIVE_OUTPUT.ARCHIVED);
-    expect(existsSync(join(harness.statusDir(ARCHIVE), `${sessionId}.md`))).toBe(true);
-    expect(existsSync(join(harness.statusDir(TODO), `${sessionId}.md`))).toBe(false);
+    expect(await harness.isInStatus(ARCHIVE, sessionId)).toBe(true);
+    expect(await harness.isInStatus(TODO, sessionId)).toBe(false);
   });
 
   it("GIVEN a session carrying a key outside the declared shape WHEN archive THEN moves unchanged", async () => {
     const sessionId = sampleSessionId();
     await harness.writeSession(TODO, sessionId, { extraYaml: ["tags:", "  - rust"] });
 
-    await archiveCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir });
+    await archiveCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir, fs: harness.fs });
 
-    expect(existsSync(join(harness.statusDir(ARCHIVE), `${sessionId}.md`))).toBe(true);
-    expect(existsSync(join(harness.statusDir(TODO), `${sessionId}.md`))).toBe(false);
+    expect(await harness.isInStatus(ARCHIVE, sessionId)).toBe(true);
+    expect(await harness.isInStatus(TODO, sessionId)).toBe(false);
   });
 });

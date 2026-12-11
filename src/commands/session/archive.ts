@@ -4,7 +4,6 @@
  * @module commands/session/archive
  */
 
-import { mkdir, rename, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import {
@@ -16,6 +15,7 @@ import {
 import { processBatch } from "@/domains/session/batch";
 import { SessionNotFoundError } from "@/domains/session/errors";
 import { SessionDirectoryConfig } from "@/domains/session/show";
+import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
 
 export const SESSION_ARCHIVE_OUTPUT = {
@@ -35,6 +35,8 @@ export interface ArchiveOptions {
   cwd?: string;
   /** Receives the non-git-repo diagnostic for the descriptor to surface. */
   onWarning?: SessionWarningHandler;
+  /** The file system the sessions live in; the real one when absent. */
+  fs?: SessionFileSystem;
 }
 
 /**
@@ -54,9 +56,9 @@ export class SessionAlreadyArchivedError extends Error {
 /**
  * Checks whether a path exists as a file.
  */
-async function fileExists(path: string): Promise<boolean> {
+async function fileExists(path: string, fs: SessionFileSystem): Promise<boolean> {
   try {
-    const stats = await stat(path);
+    const stats = await fs.stat(path);
     return stats.isFile();
   } catch {
     return false;
@@ -69,11 +71,13 @@ async function fileExists(path: string): Promise<boolean> {
  *
  * @param sessionId - Session ID to locate
  * @param config - Directory configuration
+ * @param fs - File system to probe
  * @returns Map of existing paths (null for directories where file is absent)
  */
 async function probeSessionPaths(
   sessionId: string,
   config: SessionDirectoryConfig,
+  fs: SessionFileSystem,
 ): Promise<ExistingPathsMap> {
   const filename = `${sessionId}${SESSION_FILE_EXTENSION}`;
   const todoPath = join(config.todoDir, filename);
@@ -81,9 +85,9 @@ async function probeSessionPaths(
   const archivePath = join(config.archiveDir, filename);
 
   return {
-    todo: await fileExists(todoPath) ? todoPath : null,
-    doing: await fileExists(doingPath) ? doingPath : null,
-    archive: await fileExists(archivePath) ? archivePath : null,
+    todo: await fileExists(todoPath, fs) ? todoPath : null,
+    doing: await fileExists(doingPath, fs) ? doingPath : null,
+    archive: await fileExists(archivePath, fs) ? archivePath : null,
   };
 }
 
@@ -92,6 +96,7 @@ async function probeSessionPaths(
  *
  * @param sessionId - Session ID to archive
  * @param config - Directory configuration
+ * @param fs - File system to probe
  * @returns Source and target paths for the archive rename
  * @throws {SessionNotFoundError} When session is not found in todo or doing
  * @throws {SessionAlreadyArchivedError} When session is already in archive
@@ -99,8 +104,9 @@ async function probeSessionPaths(
 export async function resolveArchivePaths(
   sessionId: string,
   config: SessionDirectoryConfig,
+  fs: SessionFileSystem = defaultSessionFileSystem,
 ): Promise<{ source: string; target: string }> {
-  const existingPaths = await probeSessionPaths(sessionId, config);
+  const existingPaths = await probeSessionPaths(sessionId, config, fs);
 
   if (existingPaths.archive !== null) {
     throw new SessionAlreadyArchivedError(sessionId);
@@ -123,11 +129,12 @@ export async function resolveArchivePaths(
 async function archiveSingle(
   sessionId: string,
   config: SessionDirectoryConfig,
+  fs: SessionFileSystem,
 ): Promise<string> {
-  const { source, target } = await resolveArchivePaths(sessionId, config);
+  const { source, target } = await resolveArchivePaths(sessionId, config, fs);
 
-  await mkdir(dirname(target), { recursive: true });
-  await rename(source, target);
+  await fs.mkdir(dirname(target), { recursive: true });
+  await fs.rename(source, target);
   return `${SESSION_ARCHIVE_OUTPUT.ARCHIVED}: ${sessionId}\n${SESSION_ARCHIVE_OUTPUT.ARCHIVE_LOCATION}: ${target}`;
 }
 
@@ -142,6 +149,7 @@ async function archiveSingle(
  */
 export async function archiveCommand(options: ArchiveOptions): Promise<string> {
   const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, options.cwd);
+  const fs = options.fs ?? defaultSessionFileSystem;
 
-  return processBatch(options.sessionIds, (id) => archiveSingle(id, config));
+  return processBatch(options.sessionIds, (id) => archiveSingle(id, config, fs));
 }

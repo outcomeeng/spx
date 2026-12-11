@@ -5,8 +5,9 @@
     "test": {
       "tests/targeted-execution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
+          "package.json",
           "pnpm-lock.yaml",
           "spx/41-test.enabler/90-targeted-execution.enabler/targeted-execution.md",
           "spx/41-test.enabler/90-targeted-execution.enabler/tests/targeted-execution.compliance.l1.test.ts",
@@ -123,18 +124,21 @@
           "testing/generators/literal/snippets.ts",
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/testing/dispatch.ts",
-          "testing/harnesses/temp-root.ts",
+          "testing/generators/testing/runner-paths.ts",
+          "testing/generators/testing/typescript-runner.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
           "testing/harnesses/testing/command-support.ts",
-          "testing/harnesses/testing/harness.ts",
+          "testing/harnesses/testing/in-memory-product.ts",
           "testing/harnesses/testing/simulated-report.ts",
-          "testing/harnesses/testing/typescript-recording-runner.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/testing/typescript-recording-runner.ts"
         ]
       },
       "tests/targeted-execution.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/90-targeted-execution.enabler/targeted-execution.md",
@@ -220,8 +224,9 @@
       },
       "tests/targeted-execution.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
+          "package.json",
           "pnpm-lock.yaml",
           "spx/41-test.enabler/90-targeted-execution.enabler/targeted-execution.md",
           "spx/41-test.enabler/90-targeted-execution.enabler/tests/targeted-execution.scenario.l1.test.ts",
@@ -613,37 +618,49 @@
           "testing/generators/literal/snippets.ts",
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/testing/dispatch.ts",
-          "testing/harnesses/temp-root.ts",
+          "testing/generators/testing/runner-paths.ts",
+          "testing/generators/testing/typescript-runner.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
           "testing/harnesses/testing/cli.ts",
-          "testing/harnesses/testing/harness.ts",
+          "testing/harnesses/testing/command-support.ts",
+          "testing/harnesses/testing/in-memory-product.ts",
           "testing/harnesses/testing/simulated-report.ts",
-          "testing/harnesses/testing/typescript-recording-runner.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/testing/typescript-recording-runner.ts"
         ]
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "spx/41-test.enabler/90-targeted-execution.enabler/targeted-execution.md",
           "spx/41-test.enabler/90-targeted-execution.enabler/tests/targeted-execution.compliance.l1.test.ts",
           "spx/41-test.enabler/90-targeted-execution.enabler/tests/targeted-execution.property.l1.test.ts",
           "spx/41-test.enabler/90-targeted-execution.enabler/tests/targeted-execution.scenario.l1.test.ts",
+          "src/commands/test/index.ts",
+          "src/domains/test/index.ts",
+          "src/interfaces/cli/test.ts",
+          "src/lib/test-targeting/index.ts",
+          "src/test/languages/typescript.ts",
+          "src/test/registry.ts",
           "testing/generators/config/descriptors.ts",
           "testing/generators/testing/dispatch.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/testing/cli.ts",
           "testing/harnesses/testing/command-support.ts",
-          "testing/harnesses/testing/harness.ts"
+          "testing/harnesses/testing/harness.ts",
+          "testing/harnesses/testing/in-memory-product.ts",
+          "testing/harnesses/testing/typescript-recording-runner.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_05-28-23-478-43392aea62ce"
+        "run": "2026-12-11_10-58-15-064-ba7199b1f716"
       }
     }
   }

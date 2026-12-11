@@ -45,3 +45,10 @@ CAN answer `spx worktree status`, acquire a claim for `spx worktree claim`, and 
 - ALWAYS: a claim with an arbitrarily old start time whose process is alive on the same host reads `running` — occupancy never ages out, per [`spx/38-worktree.enabler/21-occupancy-claim.adr.md`](spx/38-worktree.enabler/21-occupancy-claim.adr.md) ([test](tests/occupancy-store.compliance.l1.test.ts))
 - NEVER: occupancy I/O composes `.spx/worktrees/` paths itself — addressing comes from the state scope-addressing API, per [`spx/17-state.adr.md`](spx/17-state.adr.md) ([audit])
 - ALWAYS: a claim diagnostic reporting a failed filesystem operation escapes the caught error's message where the store joins it to the store's own error code, so the code survives verbatim and the message reaches no terminal as the bytes it carried ([test](tests/occupancy-store.compliance.l1.test.ts))
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-file-system:
+  - Given a worktree with no claim, one with the claim of a dead holder, and one with the claim of a live holder, once in the in-memory claim store and once in a temporary directory, each with a controlled process probe
+  - When another claimant attempts acquisition of every worktree
+  - Then both give the first two to that claimant, refuse the third, and leave its claim unchanged ([test](tests/occupancy-store.scenario.l2.test.ts))

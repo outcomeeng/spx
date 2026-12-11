@@ -17,7 +17,7 @@ import {
   observeJournalReporterWithUnavailableDiagnostic,
   observeProductLockfileLookup,
   withSymlinkedProductRoot,
-} from "@testing/harnesses/testing/journal-reporter";
+} from "@testing/harnesses/testing/journal-reporter-memory";
 
 describe("journal reporter hook-to-evidence mapping", () => {
   // Every member of the source-owned terminal-status domain is enumerated, and every driven scenario

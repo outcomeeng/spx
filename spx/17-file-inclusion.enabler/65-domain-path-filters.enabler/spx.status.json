@@ -5,7 +5,7 @@
     "test": {
       "tests/domain-path-filters.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/65-domain-path-filters.enabler/domain-path-filters.md",
@@ -111,8 +111,9 @@
       },
       "tests/domain-path-filters.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
+          "package.json",
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/65-domain-path-filters.enabler/domain-path-filters.md",
           "spx/17-file-inclusion.enabler/65-domain-path-filters.enabler/tests/domain-path-filters.compliance.l2.test.ts",
@@ -229,7 +230,10 @@
           "testing/generators/literal/snippets.ts",
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/testing/dispatch.ts",
+          "testing/generators/testing/runner-paths.ts",
+          "testing/generators/testing/typescript-runner.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/harness.ts",
           "testing/harnesses/testing/simulated-report.ts",
@@ -241,12 +245,26 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "spx/17-file-inclusion.enabler/65-domain-path-filters.enabler/domain-path-filters.md",
           "spx/17-file-inclusion.enabler/65-domain-path-filters.enabler/tests/domain-path-filters.compliance.l1.test.ts",
           "spx/17-file-inclusion.enabler/65-domain-path-filters.enabler/tests/domain-path-filters.compliance.l2.test.ts",
+          "src/commands/test/index.ts",
+          "src/config/index.ts",
+          "src/lib/file-inclusion/ignore-source.ts",
+          "src/lib/file-inclusion/pipeline.ts",
+          "src/lib/file-inclusion/predicates/domain-path-filter.ts",
+          "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/git/root.ts",
+          "src/lib/spec-tree/index.ts",
+          "src/test/config.ts",
+          "src/test/languages/typescript.ts",
+          "src/test/registry.ts",
+          "src/validation/config/descriptor.ts",
           "testing/generators/literal/literal.ts",
+          "testing/generators/sample.ts",
+          "testing/generators/testing/dispatch.ts",
           "testing/harnesses/file-inclusion/scope-resolver.ts",
           "testing/harnesses/testing/harness.ts",
           "testing/harnesses/testing/typescript-recording-runner.ts"
@@ -255,7 +273,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_03-43-42-634-bb6b211fac43"
+        "run": "2026-12-11_11-21-58-190-bf9a5c0e32d3"
       }
     }
   }
