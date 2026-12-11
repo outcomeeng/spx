@@ -3,12 +3,12 @@
   "malleability": "implementation",
   "verification": {
     "test": {
-      "tests/worktree-layout.scenario.l1.test.ts": {
+      "tests/worktree-layout.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
-          "spx/22-test-environment.enabler/32-worktree-layout.enabler/tests/worktree-layout.scenario.l1.test.ts",
+          "spx/22-test-environment.enabler/32-worktree-layout.enabler/tests/worktree-layout.scenario.l2.test.ts",
           "spx/22-test-environment.enabler/32-worktree-layout.enabler/worktree-layout.md",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
@@ -75,8 +75,11 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/process-env/process-env.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/worktree-layout-observations.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]
       }
@@ -84,17 +87,18 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
-          "spx/22-test-environment.enabler/32-worktree-layout.enabler/tests/worktree-layout.scenario.l1.test.ts",
+          "spx/22-test-environment.enabler/32-worktree-layout.enabler/tests/worktree-layout.scenario.l2.test.ts",
           "spx/22-test-environment.enabler/32-worktree-layout.enabler/worktree-layout.md",
+          "testing/harnesses/worktree-layout/worktree-layout-observations.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_01-03-36-902-e4eb2d86764f"
+        "run": "2026-12-11_02-30-59-086-455552ab314d"
       }
     }
   }

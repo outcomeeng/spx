@@ -79,7 +79,7 @@
       },
       "tests/upsert.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/21-result-delivery.enabler/result-delivery.md",
@@ -99,6 +99,7 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/result-delivery.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       }

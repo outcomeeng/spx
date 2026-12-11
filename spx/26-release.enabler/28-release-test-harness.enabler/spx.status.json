@@ -1,5 +1,46 @@
 {
   "state": "declared",
   "malleability": "spec",
-  "verification": {}
+  "verification": {
+    "audit": {
+      "release-environments": {
+        "verdict": "passed",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "read": [
+          "spx/26-release.enabler/28-release-test-harness.enabler/release-test-harness.md",
+          "testing/harnesses/release/documentation-sync-boundary.ts",
+          "testing/harnesses/release/in-memory-files.ts",
+          "testing/harnesses/release/publication-boundary.ts",
+          "testing/harnesses/release/release-context-boundary.ts",
+          "testing/harnesses/release/release-data-boundary.ts",
+          "testing/harnesses/release/release-notes-boundary.ts",
+          "testing/harnesses/release/release-notes-env.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_02-07-18-712-66f490f0d713"
+      },
+      "success-paths": {
+        "verdict": "passed",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "read": [
+          "spx/26-release.enabler/28-release-test-harness.enabler/release-test-harness.md",
+          "testing/harnesses/release/documentation-sync-boundary.ts",
+          "testing/harnesses/release/in-memory-files.ts",
+          "testing/harnesses/release/publication-boundary.ts",
+          "testing/harnesses/release/release-context-boundary.ts",
+          "testing/harnesses/release/release-data-boundary.ts",
+          "testing/harnesses/release/release-notes-boundary.ts",
+          "testing/harnesses/release/release-notes-env.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_02-07-18-712-66f490f0d713"
+      }
+    }
+  }
 }

@@ -35,7 +35,7 @@
       },
       "tests/recording-process-runner.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-recording-process-runner.enabler/recording-process-runner.md",
@@ -54,6 +54,7 @@
           "src/test/languages/read-recorder.ts",
           "testing/generators/sample.ts",
           "testing/generators/test-environment/recording-process-runner.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/test-environment/process-boundary.ts",
           "testing/harnesses/test-environment/recording-process-runner.ts",
           "testing/harnesses/with-temp-dir.ts"

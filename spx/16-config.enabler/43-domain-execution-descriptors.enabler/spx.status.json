@@ -5,7 +5,7 @@
     "test": {
       "tests/domain-execution-descriptors.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-domain-execution-descriptors.enabler/domain-execution-descriptors.md",
@@ -74,13 +74,14 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/harnesses/config/in-memory-config.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/test-environment/in-memory-file-tree.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/testing-descriptor.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-domain-execution-descriptors.enabler/domain-execution-descriptors.md",
@@ -155,7 +156,7 @@
       },
       "tests/testing-descriptor.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-domain-execution-descriptors.enabler/domain-execution-descriptors.md",
@@ -248,7 +249,7 @@
       },
       "no-raw-config-parsing": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "spx/16-config.enabler/43-domain-execution-descriptors.enabler/domain-execution-descriptors.md",
           "src/commands/test/run-command.ts",
@@ -267,7 +268,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_00-53-40-326-937d333c37aa"
+        "run": "2026-12-11_02-30-59-086-455599df39e6"
       },
       "shared-primitives-imported": {
         "verdict": "passed",

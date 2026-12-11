@@ -5,7 +5,7 @@
     "test": {
       "tests/test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler/test-harness.md",
@@ -106,6 +106,7 @@
           "testing/generators/testing/recording-command-runner.ts",
           "testing/generators/testing/runner-paths.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/harness.ts",
           "testing/harnesses/testing/python-runner.ts",
           "testing/harnesses/testing/recording-command-runner.ts",
@@ -116,7 +117,7 @@
       },
       "tests/test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler/test-harness.md",
@@ -216,6 +217,7 @@
           "testing/generators/testing/python-runner.ts",
           "testing/generators/testing/runner-paths.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/harness.ts",
           "testing/harnesses/testing/python-runner.ts",
           "testing/harnesses/testing/simulated-report.ts",
