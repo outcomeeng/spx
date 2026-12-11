@@ -9,13 +9,14 @@ import {
   createExecuteRunBoundaryFixture,
   type ExecuteRunBoundaryFixture,
 } from "@testing/harnesses/verify/execute-run-boundary";
+import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
 describe("execute run real boundary", () => {
   let fixture: ExecuteRunBoundaryFixture;
 
   beforeAll(async () => {
     fixture = await createExecuteRunBoundaryFixture();
-  });
+  }, VITEST_TEST_TIMEOUT);
 
   afterAll(async () => {
     await fixture?.dispose();

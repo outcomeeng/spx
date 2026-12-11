@@ -20,6 +20,7 @@ import {
   type RealProductContextFixture,
 } from "@testing/harnesses/product-context/compliance";
 import { observeDirtyCallerProductContextInMemory } from "@testing/harnesses/product-context/in-memory";
+import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
 describe("Scenario L2: product context against real worktrees", () => {
   const scenario = sampleGeneratedValue(arbitraryProductContextCase());
@@ -27,7 +28,7 @@ describe("Scenario L2: product context against real worktrees", () => {
 
   beforeAll(async () => {
     fixture = await createRealProductContextFixture(scenario);
-  });
+  }, VITEST_TEST_TIMEOUT);
 
   afterAll(async () => {
     await fixture?.cleanup();

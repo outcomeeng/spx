@@ -13,6 +13,7 @@ import {
   createWorktreeLayoutEnv,
   type DisposableWorktreeLayoutEnv,
 } from "@testing/harnesses/worktree-layout/worktree-layout";
+import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
 function sortedPaths(paths: Iterable<string>): string[] {
   return [...paths].sort(compareAsciiStrings);
@@ -31,7 +32,7 @@ describe("Scenario L2: detectMainCheckout against real git layouts", () => {
   beforeAll(async () => {
     singleTreeEnv = await createWorktreeLayoutEnv(singleTreeLayout.spec);
     barePoolEnv = await createWorktreeLayoutEnv(barePoolLayout.spec);
-  });
+  }, VITEST_TEST_TIMEOUT);
 
   afterAll(async () => {
     await barePoolEnv?.cleanup();

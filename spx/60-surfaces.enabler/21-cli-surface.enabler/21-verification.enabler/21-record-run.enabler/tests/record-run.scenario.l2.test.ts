@@ -67,6 +67,7 @@ import { isDirectory, withReadOnlyDirectory } from "@testing/harnesses/verify/pa
 import { samplePayloadFileName } from "@testing/harnesses/verify/payload-run";
 import { observeVerificationInvocation } from "@testing/harnesses/verify/rejected-invocation";
 import { REPOSITORY_STATE_ENTRY_KIND, type RepositoryStateEntry } from "@testing/harnesses/verify/repository";
+import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
 const pathsOf = (kind: string, state: readonly RepositoryStateEntry[]): string[] =>
   state.filter((entry) => entry.kind === kind).map((entry) => entry.path);
@@ -124,7 +125,7 @@ describe("record-run lifecycle through the built executable", () => {
 
   beforeAll(async () => {
     fixture = await createBuiltRecordRunFixture();
-  });
+  }, VITEST_TEST_TIMEOUT);
 
   afterAll(async () => {
     await fixture?.dispose();

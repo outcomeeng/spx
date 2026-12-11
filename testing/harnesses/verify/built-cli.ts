@@ -316,57 +316,78 @@ export async function createBuiltVerificationRunsFixture(): Promise<BuiltVerific
   await mkdir(repoDir);
   await mkdir(headlessProductDir, { recursive: true });
 
-  // 1. Main single-branch repo with four runs for list, compare, and lookup conformance checks.
-  const initial = await initializeVerifyRepository(repoDir, scenario.filePath);
-  const firstHead = await commitRepositoryFiles(repoDir, comparison.files);
-  const secondHead = await commitRepositoryFiles(repoDir, [comparison.revision]);
+  // 1. Build main repo and headless checkout in parallel; start the four main-repo runs in parallel.
+  const [
+    { firstHead, secondHead, firstRun, secondRun, otherChangeRun, changelessRun, storeRoot, storeBefore },
+    { headlessFirstRun, headlessSecondRun, headlessStoreBefore },
+  ] = await Promise.all([
+    (async () => {
+      const initial = await initializeVerifyRepository(repoDir, scenario.filePath);
+      const firstHeadCommit = await commitRepositoryFiles(repoDir, comparison.files);
+      const secondHeadCommit = await commitRepositoryFiles(repoDir, [comparison.revision]);
 
-  const firstRun = await startJudgedBuiltReviewRun(
-    repoDir,
-    initial.baseCommit,
-    firstHead,
-    comparison.firstJudgedPaths,
-    scenario.change,
-  );
-  const secondRun = await startJudgedBuiltReviewRun(
-    repoDir,
-    initial.baseCommit,
-    secondHead,
-    comparison.secondJudgedPaths,
-    scenario.change,
-  );
-  const otherChangeRun = await startJudgedBuiltReviewRun(
-    repoDir,
-    initial.baseCommit,
-    secondHead,
-    comparison.secondJudgedPaths,
-    scenario.otherChange,
-  );
-  const changelessRun = await startJudgedBuiltReviewRun(
-    repoDir,
-    initial.baseCommit,
-    secondHead,
-    comparison.secondJudgedPaths,
-  );
-  const storeRoot = branchScopesDir(repoDir);
-  const storeBefore = await readBranchScopesSnapshot(repoDir);
-
-  // 2. Companion checkout with a headless run started outside git before repository init.
-  const headlessSecondRun = startedRunReport(
-    await startBuiltRun(headlessProductDir, fileReviewSelectors(scenario.filePath), scenario.change, headlessRoot),
-    "file-scoped start outside a repository",
-  );
-  const headlessCommits = await initializeVerifyRepository(headlessProductDir, scenario.filePath);
-  const headlessFirstRun = startedRunReport(
-    await startBuiltRun(
-      headlessProductDir,
-      changesetReviewSelectors({ productDir: headlessProductDir, ...headlessCommits }),
-      scenario.change,
-      headlessRoot,
-    ),
-    "changeset-scoped start in the repository",
-  );
-  const headlessStoreBefore = await readBranchScopesSnapshot(headlessProductDir);
+      const [first, second, otherChange, changeless] = await Promise.all([
+        startJudgedBuiltReviewRun(
+          repoDir,
+          initial.baseCommit,
+          firstHeadCommit,
+          comparison.firstJudgedPaths,
+          scenario.change,
+        ),
+        startJudgedBuiltReviewRun(
+          repoDir,
+          initial.baseCommit,
+          secondHeadCommit,
+          comparison.secondJudgedPaths,
+          scenario.change,
+        ),
+        startJudgedBuiltReviewRun(
+          repoDir,
+          initial.baseCommit,
+          secondHeadCommit,
+          comparison.secondJudgedPaths,
+          scenario.otherChange,
+        ),
+        startJudgedBuiltReviewRun(
+          repoDir,
+          initial.baseCommit,
+          secondHeadCommit,
+          comparison.secondJudgedPaths,
+        ),
+      ]);
+      return {
+        firstHead: firstHeadCommit,
+        secondHead: secondHeadCommit,
+        firstRun: first,
+        secondRun: second,
+        otherChangeRun: otherChange,
+        changelessRun: changeless,
+        storeRoot: branchScopesDir(repoDir),
+        storeBefore: await readBranchScopesSnapshot(repoDir),
+      };
+    })(),
+    (async () => {
+      const second = startedRunReport(
+        await startBuiltRun(headlessProductDir, fileReviewSelectors(scenario.filePath), scenario.change, headlessRoot),
+        "file-scoped start outside a repository",
+      );
+      const headlessCommits = await initializeVerifyRepository(headlessProductDir, scenario.filePath);
+      const first = startedRunReport(
+        await startBuiltRun(
+          headlessProductDir,
+          changesetReviewSelectors({ productDir: headlessProductDir, ...headlessCommits }),
+          scenario.change,
+          headlessRoot,
+        ),
+        "changeset-scoped start in the repository",
+      );
+      return {
+        headlessFirstRun: first,
+        headlessSecondRun: second,
+        headlessStoreBefore: await readBranchScopesSnapshot(headlessProductDir),
+      };
+    })(),
+  ]);
 
   return {
     scenario,
@@ -601,45 +622,65 @@ export async function createBuiltRecordRunFixture(): Promise<BuiltRecordRunFixtu
   const repoDir = join(workspaceRoot, "repo");
   await mkdir(repoDir);
 
-  // 1. Clean repo holding RUN_PAYLOAD_REPORTING_FIXTURE.filePath with no `.spx/` directory.
-  const initial = await initializeVerifyRepository(repoDir, RUN_PAYLOAD_REPORTING_FIXTURE.filePath);
-
-  // 2. Capture `--help` for every run subcommand once.
-  const helps = await Promise.all(
+  // 1. Run `--help` for all subcommands from workspaceRoot in parallel with repo setup.
+  const helpsPromise = Promise.all(
     BUILT_RUN_SUBCOMMAND_PATHS.map(async (commandPath): Promise<BuiltRunHelp> => ({
       commandPath,
-      help: await runBuiltVerificationRun(repoDir, commandPath, [HELP_FLAG]),
+      help: await runBuiltVerificationRun(workspaceRoot, commandPath, [HELP_FLAG]),
     })),
   );
 
-  // 3. Capture rejected `paths` invocations before any run creates `.spx/`.
+  // 2. Clean repo holding RUN_PAYLOAD_REPORTING_FIXTURE.filePath with no `.spx/` directory.
+  const initial = await initializeVerifyRepository(repoDir, RUN_PAYLOAD_REPORTING_FIXTURE.filePath);
+
+  // 3. Capture all 5 rejected `paths` invocations in parallel before any run creates `.spx/`.
   const drawnType = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.verificationType());
   const basePathOptions: ReadonlyArray<readonly [string, string]> = [
     [VERIFY_CLI.verificationTypeOption, drawnType],
     [VERIFY_CLI.scopeTypeOption, VERIFY_SCOPE_TYPE.FILE],
     [VERIFY_CLI.scopeOption, RUN_PAYLOAD_REPORTING_FIXTURE.filePath],
   ];
-  const pathsOmittedRejections: BuiltRunPathsRejectionObservation[] = [];
-  for (const omitted of [VERIFY_CLI.verificationTypeOption, VERIFY_CLI.scopeTypeOption, VERIFY_CLI.scopeOption]) {
-    const options = basePathOptions
-      .filter(([expression]) => expression !== omitted)
-      .flatMap(([expression, value]) => [flagOf(expression), value]);
-    const stateBefore = await snapshotRepositoryState(repoDir);
-    const run = await runBuiltVerificationRun(repoDir, [VERIFY_CLI.pathsCommandName], options);
-    const stateAfter = await snapshotRepositoryState(repoDir);
-    pathsOmittedRejections.push({ option: omitted, run, stateBefore, stateAfter });
-  }
-  const pathsForbiddenRejections: BuiltRunPathsRejectionObservation[] = [];
-  for (const forbidden of [VERIFY_CLI.runOption, VERIFY_CLI.inputOption]) {
-    const options = [
-      ...basePathOptions,
-      [forbidden, sampleVerifyTestValue(VERIFY_TEST_GENERATOR.changeIdentity())] as const,
-    ].flatMap(([expression, value]) => [flagOf(expression), value]);
-    const stateBefore = await snapshotRepositoryState(repoDir);
-    const run = await runBuiltVerificationRun(repoDir, [VERIFY_CLI.pathsCommandName], options);
-    const stateAfter = await snapshotRepositoryState(repoDir);
-    pathsForbiddenRejections.push({ option: forbidden, run, stateBefore, stateAfter });
-  }
+  const stateBeforeRejected = await snapshotRepositoryState(repoDir);
+  const omittedSpecs = [VERIFY_CLI.verificationTypeOption, VERIFY_CLI.scopeTypeOption, VERIFY_CLI.scopeOption];
+  const forbiddenSpecs = [VERIFY_CLI.runOption, VERIFY_CLI.inputOption];
+  const [omittedRuns, forbiddenRuns] = await Promise.all([
+    Promise.all(
+      omittedSpecs.map((omitted) =>
+        runBuiltVerificationRun(
+          repoDir,
+          [VERIFY_CLI.pathsCommandName],
+          basePathOptions
+            .filter(([expression]) => expression !== omitted)
+            .flatMap(([expression, value]) => [flagOf(expression), value]),
+        )
+      ),
+    ),
+    Promise.all(
+      forbiddenSpecs.map((forbidden) =>
+        runBuiltVerificationRun(
+          repoDir,
+          [VERIFY_CLI.pathsCommandName],
+          [
+            ...basePathOptions,
+            [forbidden, sampleVerifyTestValue(VERIFY_TEST_GENERATOR.changeIdentity())] as const,
+          ].flatMap(([expression, value]) => [flagOf(expression), value]),
+        )
+      ),
+    ),
+  ]);
+  const stateAfterRejected = await snapshotRepositoryState(repoDir);
+  const pathsOmittedRejections: BuiltRunPathsRejectionObservation[] = omittedSpecs.map((option, index) => ({
+    option,
+    run: omittedRuns[index],
+    stateBefore: stateBeforeRejected,
+    stateAfter: stateAfterRejected,
+  }));
+  const pathsForbiddenRejections: BuiltRunPathsRejectionObservation[] = forbiddenSpecs.map((option, index) => ({
+    option,
+    run: forbiddenRuns[index],
+    stateBefore: stateBeforeRejected,
+    stateAfter: stateAfterRejected,
+  }));
 
   // 4. Capture `paths` followed by `start` against the still-clean `.spx/`-free repository.
   const reportingSelectors = [
@@ -650,7 +691,7 @@ export async function createBuiltRecordRunFixture(): Promise<BuiltRecordRunFixtu
     flagOf(VERIFY_CLI.scopeOption),
     RUN_PAYLOAD_REPORTING_FIXTURE.filePath,
   ];
-  const stateBeforePaths = await snapshotRepositoryState(repoDir);
+  const stateBeforePaths = stateAfterRejected;
   const pathsRun = await runBuiltVerificationRun(repoDir, [VERIFY_CLI.pathsCommandName], reportingSelectors);
   const stateAfterPaths = await snapshotRepositoryState(repoDir);
   const startRun = await runBuiltVerificationRun(
@@ -684,20 +725,6 @@ export async function createBuiltRecordRunFixture(): Promise<BuiltRecordRunFixtu
     baseCommit: initial.baseCommit,
     headCommit: filesCommit,
   });
-  const startChangeRun = await startBuiltRun(repoDir, changeSelectors, change);
-  let startChange: BuiltRunStartChangeObservation = { change, start: startChangeRun };
-  if (startChangeRun.exitCode === VERIFY_CLI_EXIT_CODE.OK) {
-    const { runToken } = JSON.parse(startChangeRun.stdout) as VerifyStartReport;
-    const status = await runBuiltVerificationRun(
-      repoDir,
-      [VERIFY_CLI.statusCommandName],
-      [...changeSelectors, flagOf(VERIFY_CLI.runOption), runToken],
-    );
-    startChange = status.exitCode === VERIFY_CLI_EXIT_CODE.OK
-      ? { change, start: startChangeRun, status, statusReport: JSON.parse(status.stdout) as VerifyStatusReport }
-      : { change, start: startChangeRun, status };
-  }
-
   const expectationsFile = join(workspaceRoot, EXPECTATIONS_FILE_NAME);
   await writeFile(
     expectationsFile,
@@ -707,31 +734,50 @@ export async function createBuiltRecordRunFixture(): Promise<BuiltRecordRunFixtu
   const allAddedPaths = [RUN_PAYLOAD_REPORTING_FIXTURE.filePath, ...heldPaths];
   const unaccountedPath = comparison.secondOnlyPath;
 
-  const boundEveryChanged = await startBuiltBoundRunIn(
-    repoDir,
-    initial.baseCommit,
-    filesCommit,
-    allAddedPaths,
-    unaccountedPath,
-    expectationsFile,
-  );
-  const boundAllButOne = await startBuiltBoundRunIn(
-    repoDir,
-    initial.baseCommit,
-    filesCommit,
-    allAddedPaths.filter((path) => path !== unaccountedPath),
-    unaccountedPath,
-    expectationsFile,
-  );
-  const boundHeldAndDeleted = await startBuiltBoundRunIn(
-    repoDir,
-    initial.headCommit,
-    deletedCommit,
-    heldPaths.filter((path) => path !== unaccountedPath),
-    unaccountedPath,
-    expectationsFile,
-    RUN_PAYLOAD_REPORTING_FIXTURE.filePath,
-  );
+  // 6. Start the independent change and expectations-bound runs in parallel, awaiting `--help`.
+  const [helps, startChange, boundEveryChanged, boundAllButOne, boundHeldAndDeleted] = await Promise.all([
+    helpsPromise,
+    (async (): Promise<BuiltRunStartChangeObservation> => {
+      const startChangeRun = await startBuiltRun(repoDir, changeSelectors, change);
+      if (startChangeRun.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+        return { change, start: startChangeRun };
+      }
+      const { runToken } = JSON.parse(startChangeRun.stdout) as VerifyStartReport;
+      const status = await runBuiltVerificationRun(
+        repoDir,
+        [VERIFY_CLI.statusCommandName],
+        [...changeSelectors, flagOf(VERIFY_CLI.runOption), runToken],
+      );
+      return status.exitCode === VERIFY_CLI_EXIT_CODE.OK
+        ? { change, start: startChangeRun, status, statusReport: JSON.parse(status.stdout) as VerifyStatusReport }
+        : { change, start: startChangeRun, status };
+    })(),
+    startBuiltBoundRunIn(
+      repoDir,
+      initial.baseCommit,
+      filesCommit,
+      allAddedPaths,
+      unaccountedPath,
+      expectationsFile,
+    ),
+    startBuiltBoundRunIn(
+      repoDir,
+      initial.baseCommit,
+      filesCommit,
+      allAddedPaths.filter((path) => path !== unaccountedPath),
+      unaccountedPath,
+      expectationsFile,
+    ),
+    startBuiltBoundRunIn(
+      repoDir,
+      initial.headCommit,
+      deletedCommit,
+      heldPaths.filter((path) => path !== unaccountedPath),
+      unaccountedPath,
+      expectationsFile,
+      RUN_PAYLOAD_REPORTING_FIXTURE.filePath,
+    ),
+  ]);
 
   const payloadScopeFile = comparison.files[0].path;
 

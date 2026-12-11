@@ -11,13 +11,14 @@ import {
   GIT_TEST_SUBCOMMANDS,
 } from "@testing/harnesses/git-test-constants";
 import { createGitEnv, type DisposableGitTestEnvContext } from "@testing/harnesses/with-git-env";
+import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
 describe("Scenario L2: precommit git environment test harness", () => {
   let env: DisposableGitTestEnvContext;
 
   beforeAll(async () => {
     env = await createGitEnv();
-  });
+  }, VITEST_TEST_TIMEOUT);
 
   afterAll(async () => {
     await env?.cleanup();

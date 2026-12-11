@@ -12,13 +12,14 @@ import {
   createBuiltVerificationRunsFixture,
 } from "@testing/harnesses/verify/built-cli";
 import { parseChangeRunsReport, parseRunComparisonReport } from "@testing/harnesses/verify/change-runs";
+import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
 describe("verification run list and compare through the built executable", () => {
   let fixture: BuiltVerificationRunsFixture;
 
   beforeAll(async () => {
     fixture = await createBuiltVerificationRunsFixture();
-  });
+  }, VITEST_TEST_TIMEOUT);
 
   afterAll(async () => {
     await fixture?.dispose();
