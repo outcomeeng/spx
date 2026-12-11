@@ -1,5 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -23,6 +22,7 @@ import { runValidationSubprocess } from "@testing/harnesses/validation/cli";
 import { repositoryMarkdownProject } from "@testing/harnesses/validation/markdown";
 import { writeValidationProductDeclaration } from "@testing/harnesses/validation/product";
 import { MARKDOWN_HARNESS_TIMEOUT } from "@testing/harnesses/with-markdown-env";
+import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
 import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
 interface SharedMarkdownBoundaryFixture {
@@ -36,41 +36,51 @@ interface SharedMarkdownBoundaryFixture {
 }
 
 let fixture!: SharedMarkdownBoundaryFixture;
+let createdTempRoot: string | undefined;
 
 beforeAll(async () => {
-  const productDir = await mkdtemp(join(tmpdir(), "mdlint-boundary-"));
-  await writeValidationProductDeclaration(productDir);
-  const scenario = sampleGeneratedValue(arbitrarySpecTreeLinkScenario());
-  const validRelDir = join("spx", "valid-scope");
-  const brokenRelDir = join("spx", "broken-scope");
-  const validCase = markdownValidRelativeLink(scenario, validRelDir);
-  for (const supporting of validCase.supportingFiles) {
-    const absPath = join(productDir, supporting.path);
-    await mkdir(dirname(absPath), { recursive: true });
-    await writeFile(absPath, supporting.content);
+  const productDir = await createTempDir("mdlint-boundary-");
+  createdTempRoot = productDir;
+  try {
+    await writeValidationProductDeclaration(productDir);
+    const scenario = sampleGeneratedValue(arbitrarySpecTreeLinkScenario());
+    const validRelDir = join("spx", "valid-scope");
+    const brokenRelDir = join("spx", "broken-scope");
+    const validCase = markdownValidRelativeLink(scenario, validRelDir);
+    for (const supporting of validCase.supportingFiles) {
+      const absPath = join(productDir, supporting.path);
+      await mkdir(dirname(absPath), { recursive: true });
+      await writeFile(absPath, supporting.content);
+    }
+    const validFile = join(productDir, validCase.link.citingFile);
+    await mkdir(dirname(validFile), { recursive: true });
+    await writeFile(validFile, validCase.link.content);
+
+    const brokenLink = markdownBrokenRelativeLink(scenario, brokenRelDir);
+    const brokenFile = join(productDir, brokenLink.citingFile);
+    await mkdir(dirname(brokenFile), { recursive: true });
+    await writeFile(brokenFile, brokenLink.content);
+
+    fixture = {
+      productDir,
+      validDir: join(productDir, validRelDir),
+      validFile,
+      brokenDir: join(productDir, brokenRelDir),
+      brokenFile,
+      brokenCitingFile: brokenLink.citingFile,
+      brokenHref: brokenLink.href,
+    };
+  } catch (error) {
+    createdTempRoot = undefined;
+    await removeTempDir(productDir);
+    throw error;
   }
-  const validFile = join(productDir, validCase.link.citingFile);
-  await mkdir(dirname(validFile), { recursive: true });
-  await writeFile(validFile, validCase.link.content);
-
-  const brokenLink = markdownBrokenRelativeLink(scenario, brokenRelDir);
-  const brokenFile = join(productDir, brokenLink.citingFile);
-  await mkdir(dirname(brokenFile), { recursive: true });
-  await writeFile(brokenFile, brokenLink.content);
-
-  fixture = {
-    productDir,
-    validDir: join(productDir, validRelDir),
-    validFile,
-    brokenDir: join(productDir, brokenRelDir),
-    brokenFile,
-    brokenCitingFile: brokenLink.citingFile,
-    brokenHref: brokenLink.href,
-  };
 }, VITEST_TEST_TIMEOUT);
 
 afterAll(async () => {
-  await rm(fixture.productDir, { recursive: true, force: true });
+  if (createdTempRoot !== undefined) {
+    await removeTempDir(createdTempRoot);
+  }
 });
 
 describe("Given spx validation all runs against a real markdown product", () => {
