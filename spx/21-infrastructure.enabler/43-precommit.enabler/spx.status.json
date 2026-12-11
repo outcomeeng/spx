@@ -138,10 +138,11 @@
     "audit": {
       "default-branch-cli-refresh": {
         "verdict": "passed",
-        "commit": "60876e045cf1bd7cb56fb12f995d9ba2a9e48113",
+        "commit": "42a3c3b0e6bf535d91a5cc79a198d6da67ef75e9",
         "read": [
           "AGENTS.md",
           "CLAUDE.md",
+          "GEMINI.md",
           "lefthook.yml",
           "spx/21-infrastructure.enabler/43-precommit.enabler/precommit.md",
           "spx/local/merging.md"
@@ -150,7 +151,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-09_05-02-59-095-f9b24f759d74"
+        "run": "2026-12-11_00-54-38-620-c1ee21da6567"
       }
     },
     "evidence": {
