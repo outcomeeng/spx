@@ -5,7 +5,7 @@
     "test": {
       "tests/verification-context-cli-registry.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-cli-registry.scenario.l1.test.ts",
@@ -396,7 +396,7 @@
       },
       "tests/verification-context-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-cli.scenario.l1.test.ts",
@@ -502,7 +502,7 @@
       },
       "tests/verification-context-digest.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-digest.property.l1.test.ts",
@@ -600,7 +600,7 @@
       },
       "tests/verification-context-path.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-path.property.l1.test.ts",
@@ -707,7 +707,7 @@
       },
       "tests/verification-context-shape.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-shape.compliance.l1.test.ts",
@@ -813,7 +813,7 @@
       },
       "tests/verification-context.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context.scenario.l2.test.ts",

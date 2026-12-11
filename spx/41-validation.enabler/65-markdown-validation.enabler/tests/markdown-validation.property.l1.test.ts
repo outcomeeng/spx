@@ -4,12 +4,8 @@ import { SPEC_TREE_METHODOLOGY_LINE } from "@/lib/spec-tree";
 import { validateMarkdown } from "@/validation/steps/markdown";
 import { markdownDirectoryTarget } from "@testing/generators/validation/markdown";
 import { arbitraryIdCandidateScenario } from "@testing/generators/validation/node-spec";
-import {
-  assertProperty,
-  PROPERTY_CLASSIFICATION,
-  propertyTestEnvelopeTimeoutMs,
-} from "@testing/harnesses/property/property";
-import { withMarkdownTempProject } from "@testing/harnesses/validation/markdown";
+import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
+import { withInMemoryMarkdownProject } from "@testing/harnesses/validation/markdown-in-memory";
 
 describe("Node spec id admission", () => {
   it(
@@ -18,10 +14,13 @@ describe("Node spec id admission", () => {
       await assertProperty(
         arbitraryIdCandidateScenario(),
         async ({ spec, candidate }) => {
-          await withMarkdownTempProject(async ({ productDir, spxDir, write }) => {
+          await withInMemoryMarkdownProject(async ({ productDir, spxDir, write, validationDeps }) => {
             await write(spec.path, spec.content);
 
-            const result = await validateMarkdown({ targets: [markdownDirectoryTarget(spxDir)], productDir });
+            const result = await validateMarkdown(
+              { targets: [markdownDirectoryTarget(spxDir)], productDir },
+              validationDeps,
+            );
 
             expect(result.success).toBe(candidate.admitted);
           }, SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO);
@@ -29,6 +28,5 @@ describe("Node spec id admission", () => {
         PROPERTY_CLASSIFICATION.SMALL_L1,
       );
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 });

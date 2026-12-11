@@ -5,7 +5,7 @@
     "test": {
       "tests/test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/test-harness.md",
@@ -102,7 +102,7 @@
       },
       "tests/test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/test-harness.md",
@@ -138,19 +138,14 @@
           "src/lib/file-inclusion/adapters/vitest.ts",
           "src/lib/file-inclusion/config.ts",
           "src/lib/file-inclusion/ignore-source.ts",
-          "src/lib/file-inclusion/index.ts",
           "src/lib/file-inclusion/layer-sequence.ts",
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
           "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
-          "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
-          "src/lib/git/name-status.ts",
-          "src/lib/git/release.ts",
           "src/lib/git/root.ts",
-          "src/lib/git/tracked-paths.ts",
           "src/lib/harness-environment-section.ts",
           "src/lib/methodology/coding-agent.ts",
           "src/lib/methodology/compact-recovery.ts",
@@ -162,24 +157,6 @@
           "src/lib/methodology/provider-match.ts",
           "src/lib/methodology/tree-resource.ts",
           "src/lib/methodology/tree.ts",
-          "src/lib/node-status/claim-comparison.ts",
-          "src/lib/node-status/claim-shape.ts",
-          "src/lib/node-status/claim-state.ts",
-          "src/lib/node-status/claim.ts",
-          "src/lib/node-status/classify.ts",
-          "src/lib/node-status/currency.ts",
-          "src/lib/node-status/exclude.ts",
-          "src/lib/node-status/fold.ts",
-          "src/lib/node-status/index.ts",
-          "src/lib/node-status/link-format.ts",
-          "src/lib/node-status/lockfile.ts",
-          "src/lib/node-status/provider.ts",
-          "src/lib/node-status/read.ts",
-          "src/lib/node-status/report.ts",
-          "src/lib/node-status/spec-declaration.ts",
-          "src/lib/node-status/status-files.ts",
-          "src/lib/node-status/tree-source.ts",
-          "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
           "src/lib/spec-tree/context-manifest.ts",
@@ -212,34 +189,67 @@
           "src/validation/literal/index.ts",
           "src/validation/literal/walker.ts",
           "src/validation/types.ts",
-          "testing/generators/config/config.ts",
           "testing/generators/literal/literal.ts",
           "testing/generators/literal/snippets.ts",
           "testing/generators/sample.ts",
-          "testing/generators/spec-tree/evidence-file-name.ts",
-          "testing/generators/spec-tree/kind-grammar.ts",
-          "testing/generators/spec-tree/naming-schema-version.ts",
-          "testing/generators/spec-tree/spec-tree.ts",
           "testing/harnesses/literal-reuse/allowlist-existing.ts",
+          "testing/harnesses/literal/harness.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/spec-tree/spec-tree-env.ts",
-          "testing/harnesses/spec-tree/spec-tree.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/vitest-registration.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
+          "testing/harnesses/vitest-registration.ts"
         ]
+      }
+    },
+    "audit": {
+      "config-file-writing": {
+        "verdict": "passed",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "read": [
+          "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/test-harness.md",
+          "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/tests/test-harness.property.l1.test.ts",
+          "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
+          "testing/harnesses/literal-reuse/allowlist-existing.ts",
+          "testing/harnesses/literal/harness-boundary.ts",
+          "testing/harnesses/literal/harness.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_07-46-20-583-89519eb70adb"
+      },
+      "no-module-substitution": {
+        "verdict": "passed",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "read": [
+          "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/test-harness.md",
+          "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/tests/test-harness.property.l1.test.ts",
+          "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
+          "testing/harnesses/literal-reuse/allowlist-existing.ts",
+          "testing/harnesses/literal/harness-boundary.ts",
+          "testing/harnesses/literal/harness.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_07-46-20-583-89519eb70adb"
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/test-harness.md",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/tests/test-harness.property.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
+          "src/config/index.ts",
           "testing/generators/literal/literal.ts",
           "testing/harnesses/literal-reuse/allowlist-existing.ts",
+          "testing/harnesses/literal/harness.ts",
           "testing/harnesses/spec-tree/spec-tree-env.ts",
           "testing/harnesses/spec-tree/spec-tree.ts",
           "testing/harnesses/vitest-registration.ts"
@@ -248,7 +258,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_02-02-38-361-9ead771c6bd1"
+        "run": "2026-12-11_07-57-26-336-ab4d0f09c7c1"
       }
     }
   }

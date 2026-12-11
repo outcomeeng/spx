@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { JOURNAL_CLI_ERROR, JOURNAL_CLI_EXIT_CODE } from "@/commands/journal/cli";
-import { JOURNAL_CLI, JOURNAL_CLI_HELP } from "@/interfaces/cli/journal";
+import { createJournalDomain, JOURNAL_CLI, JOURNAL_CLI_HELP } from "@/interfaces/cli/journal";
 import { SPX_COMMANDER_PARSE_SOURCE } from "@/interfaces/cli/product-context";
 import { createCliProgram } from "@/interfaces/cli/program";
 import { CLI_DOMAINS } from "@/interfaces/cli/registry";
+import type { GitDependencies } from "@/lib/git/root";
+import type { StateStoreFileSystem } from "@/lib/state-store";
 import { arbitraryInvalidJournalLimit, arbitraryJournalRunLimit } from "@testing/generators/journal/type";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import { withJournalHarness } from "@testing/harnesses/journal/harness";
@@ -19,15 +21,17 @@ function optionName(definition: string): string {
   return definition.split(" ")[0] ?? definition;
 }
 
-async function runJournalCli(args: readonly string[], productDir: string): Promise<JournalCliRun> {
+async function runJournalCli(
+  args: readonly string[],
+  productDir: string,
+  fs: StateStoreFileSystem,
+  git: GitDependencies,
+): Promise<JournalCliRun> {
   const stdout: string[] = [];
   const stderr: string[] = [];
   const exitCodes: number[] = [];
-  const journalDomain = CLI_DOMAINS.find((domain) => domain.name === JOURNAL_CLI.commandName);
-  expect(journalDomain).toBeDefined();
-  if (journalDomain === undefined) throw new Error("journal domain missing from the CLI registry");
   const program = createCliProgram({
-    domains: [journalDomain],
+    domains: [createJournalDomain({ fs, git })],
     processCwd: () => productDir,
     setExitCode: (exitCode) => exitCodes.push(exitCode),
     writeStderr: (output) => stderr.push(output),
@@ -66,7 +70,7 @@ describe("journal CLI registry", () => {
     const limitOption = optionName(JOURNAL_CLI.limitOption);
     const eventLimitOption = optionName(JOURNAL_CLI.eventLimitOption);
 
-    await withJournalHarness(async (productDir) => {
+    await withJournalHarness(async (productDir, fs, git) => {
       const valid = await runJournalCli(
         [
           JOURNAL_CLI.readSetCommandName,
@@ -78,14 +82,20 @@ describe("journal CLI registry", () => {
           String(validLimit),
         ],
         productDir,
+        fs,
+        git,
       );
       const invalidRunLimit = await runJournalCli(
         [JOURNAL_CLI.readSetCommandName, typeOption, type, limitOption, invalidLimit],
         productDir,
+        fs,
+        git,
       );
       const invalidEventLimit = await runJournalCli(
         [JOURNAL_CLI.readSetCommandName, typeOption, type, eventLimitOption, invalidLimit],
         productDir,
+        fs,
+        git,
       );
 
       expect(valid.exitCodes).toEqual([JOURNAL_CLI_EXIT_CODE.OK]);

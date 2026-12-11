@@ -5,7 +5,7 @@
     "test": {
       "tests/backend-selection.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
@@ -18,9 +18,8 @@
       },
       "tests/github-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
-          "package.json",
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/github-cli.scenario.l1.test.ts",
@@ -31,7 +30,6 @@
           "src/domains/journal/backend-selection.ts",
           "src/domains/journal/run-scope.ts",
           "src/domains/journal/run-state.ts",
-          "src/interfaces/cli/invocation.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/agent-run-journal/index.ts",
           "src/lib/appendable-journal-store/index.ts",
@@ -55,22 +53,17 @@
           "testing/generators/github-snapshot.ts",
           "testing/generators/journal/type.ts",
           "testing/generators/state-store/state-store.ts",
-          "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/github-snapshot-client.ts",
           "testing/harnesses/journal/harness.ts",
           "testing/harnesses/restored-journal-artifacts.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-git-env.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "tsconfig.json",
-          "vitest.config.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts"
         ]
       },
       "tests/github-pr-sink.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
@@ -98,7 +91,7 @@
       },
       "tests/journal-cli-registry.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
@@ -487,16 +480,16 @@
           "src/validation/types.ts",
           "testing/generators/journal/type.ts",
           "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/journal/harness.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts"
         ]
       },
       "tests/journal-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
-          "package.json",
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/journal-cli.scenario.l1.test.ts",
@@ -507,7 +500,6 @@
           "src/domains/journal/backend-selection.ts",
           "src/domains/journal/run-scope.ts",
           "src/domains/journal/run-state.ts",
-          "src/interfaces/cli/invocation.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/agent-run-journal/index.ts",
           "src/lib/appendable-journal-store/index.ts",
@@ -529,19 +521,15 @@
           "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
           "testing/generators/state-store/state-store.ts",
-          "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/journal/harness.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-git-env.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "tsconfig.json",
-          "vitest.config.ts"
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts"
         ]
       },
       "tests/journal-environment.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
@@ -649,7 +637,7 @@
       },
       "tests/journal-inspection-namespace.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
@@ -735,15 +723,16 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/journal/harness.ts",
           "testing/harnesses/journal/terminal-state-namespace.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts"
         ]
       },
       "tests/journal-inspection.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
@@ -777,14 +766,15 @@
           "testing/generators/agent-run-journal.ts",
           "testing/generators/journal/type.ts",
           "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/journal/harness.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts"
         ]
       },
       "tests/journal-inspection.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
@@ -817,14 +807,15 @@
           "src/test/languages/read-recorder.ts",
           "testing/generators/journal/type.ts",
           "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/journal/harness.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts"
         ]
       },
       "tests/journal-inspection.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
@@ -911,15 +902,15 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/journal/harness.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts"
         ]
       },
       "tests/journal-seal-ordering.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
@@ -946,16 +937,16 @@
           "testing/generators/agent-run-journal.ts",
           "testing/generators/journal/run-ordering.ts",
           "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/journal/harness.ts",
           "testing/harnesses/journal/seal-ordering.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts"
         ]
       },
       "tests/journal-verbs.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
@@ -991,14 +982,64 @@
           "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
           "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/journal/harness.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts"
+        ]
+      },
+      "tests/journal.scenario.l2.test.ts": {
+        "verdict": "passed",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
+        "read": [
+          "package.json",
+          "pnpm-lock.yaml",
+          "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
+          "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/journal.scenario.l2.test.ts",
+          "src/commands/journal/cli.ts",
+          "src/commands/journal/github-pr-sink.ts",
+          "src/commands/journal/runtime.ts",
+          "src/config/primitives/path-filter.ts",
+          "src/domains/journal/backend-selection.ts",
+          "src/domains/journal/run-scope.ts",
+          "src/domains/journal/run-state.ts",
+          "src/interfaces/cli/invocation.ts",
+          "src/lib/agent-run-journal/config.ts",
+          "src/lib/agent-run-journal/index.ts",
+          "src/lib/appendable-journal-store/index.ts",
+          "src/lib/artifact-journal-store/index.ts",
+          "src/lib/atomic-file-write.ts",
+          "src/lib/config/cwd.ts",
+          "src/lib/error-message.ts",
+          "src/lib/git/environment.ts",
+          "src/lib/git/root.ts",
+          "src/lib/github-snapshot-sink/gh-api-runner.ts",
+          "src/lib/github-snapshot-sink/index.ts",
+          "src/lib/github-snapshot-sink/pull-request-comment-client.ts",
+          "src/lib/sanitize-cli-argument.ts",
+          "src/lib/state-store/index.ts",
+          "src/lib/terminal-text/terminal-text.ts",
+          "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "testing/generators/agent-run-journal.ts",
+          "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
+          "testing/harnesses/journal/harness.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
           "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/with-git-env.ts",
+          "testing/harnesses/with-temp-dir.ts",
+          "tsconfig.json",
+          "vitest.config.ts"
         ]
       },
       "tests/projection.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
@@ -1076,7 +1117,7 @@
       },
       "tests/run-scope.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
@@ -1109,15 +1150,15 @@
           "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
           "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/journal/harness.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts"
         ]
       },
       "tests/run-state-namespace.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
@@ -1203,15 +1244,16 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/journal/harness.ts",
           "testing/harnesses/journal/terminal-state-namespace.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts"
         ]
       },
       "tests/run-state.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
@@ -1289,7 +1331,7 @@
       },
       "tests/streaming.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
@@ -1315,16 +1357,17 @@
           "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
           "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/journal/harness.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts"
         ]
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/journal.md",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/backend-selection.mapping.l1.test.ts",
@@ -1339,11 +1382,26 @@
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/journal-inspection.scenario.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/journal-seal-ordering.scenario.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/journal-verbs.mapping.l1.test.ts",
+          "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/journal.scenario.l2.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/projection.property.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/run-scope.property.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/run-state-namespace.compliance.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/run-state.compliance.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/tests/streaming.scenario.l1.test.ts",
+          "src/commands/journal/cli.ts",
+          "src/commands/journal/github-pr-sink.ts",
+          "src/commands/journal/runtime.ts",
+          "src/domains/journal/backend-selection.ts",
+          "src/domains/journal/run-scope.ts",
+          "src/domains/journal/run-state.ts",
+          "src/interfaces/cli/journal.ts",
+          "src/interfaces/cli/product-context.ts",
+          "src/interfaces/cli/program.ts",
+          "src/interfaces/cli/registry.ts",
+          "src/lib/agent-run-journal/index.ts",
+          "src/lib/artifact-journal-store/index.ts",
+          "src/lib/git/root.ts",
+          "src/lib/state-store/index.ts",
           "testing/generators/agent-run-journal.ts",
           "testing/generators/github-snapshot.ts",
           "testing/generators/journal/environment.ts",
@@ -1357,13 +1415,14 @@
           "testing/harnesses/journal/terminal-state-namespace.ts",
           "testing/harnesses/restored-journal-artifacts.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
-          "testing/harnesses/with-git-env.ts"
+          "testing/harnesses/with-git-env.ts",
+          "testing/harnesses/with-temp-dir.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_03-02-56-316-8ae6b2aa529c"
+        "run": "2026-12-11_08-06-43-609-b7679c4fd37d"
       }
     }
   }

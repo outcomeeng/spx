@@ -5,7 +5,7 @@
     "test": {
       "tests/methodology-config.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-methodology-config.enabler/methodology-config.md",
@@ -80,7 +80,7 @@
       },
       "tests/methodology-config.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-methodology-config.enabler/methodology-config.md",
@@ -155,7 +155,7 @@
       },
       "tests/methodology-config.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-methodology-config.enabler/methodology-config.md",
@@ -230,7 +230,7 @@
       },
       "tests/methodology-config.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-methodology-config.enabler/methodology-config.md",
@@ -360,9 +360,13 @@
       },
       "no-derived-install-coordinates": {
         "verdict": "passed",
-        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "spx/16-config.enabler/43-methodology-config.enabler/methodology-config.md",
+          "spx/16-config.enabler/43-methodology-config.enabler/tests/methodology-config.compliance.l1.test.ts",
+          "spx/16-config.enabler/43-methodology-config.enabler/tests/methodology-config.mapping.l1.test.ts",
+          "spx/16-config.enabler/43-methodology-config.enabler/tests/methodology-config.scenario.l1.test.ts",
+          "spx/16-config.enabler/43-methodology-config.enabler/tests/methodology-config.scenario.l2.test.ts",
           "src/commands/diagnose/probes.ts",
           "src/commands/spec/context-show.ts",
           "src/commands/spec/context.ts",
@@ -377,7 +381,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_04-12-02-566-102bde455822"
+        "run": "2026-12-11_07-46-19-699-b82278e1d74b"
       }
     }
   }

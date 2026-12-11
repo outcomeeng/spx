@@ -12,6 +12,7 @@ import { isAbsolute, join, relative } from "node:path";
 
 import { resolveConfig } from "@/config/index";
 import { normalizePathPrefix } from "@/config/primitives/path-filter";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import {
   VALIDATION_PATH_TOOL_SUBSECTIONS,
   type ValidationConfig,
@@ -46,6 +47,9 @@ import {
 
 export interface FormattingCommandDependencies {
   readonly validateFormatting: typeof validateFormatting;
+  readonly files?: FileTree;
+  readonly pathExists?: (path: string) => boolean;
+  readonly isDirectory?: (path: string) => boolean;
 }
 
 const defaultFormattingCommandDependencies: FormattingCommandDependencies = {
@@ -78,7 +82,7 @@ export async function formattingCommand(
   const { cwd, files, json, outputStreams, quiet, streamedPipelineOutput } = options;
   const startTime = Date.now();
 
-  const loaded = await resolveConfig(cwd, [validationConfigDescriptor]);
+  const loaded = await resolveConfig(cwd, [validationConfigDescriptor], dependencies.files);
   if (!loaded.ok) {
     return {
       exitCode: 1,
@@ -91,7 +95,10 @@ export async function formattingCommand(
   // A product without a root dprint.jsonc has no formatting contract to enforce.
   // Skipping here keeps a personal global dprint config from deciding the
   // verdict — dprint's upward config discovery would otherwise reach it.
-  if (!existsSync(join(cwd, DPRINT_CONFIG_FILENAME))) {
+  const hasDprintConfig = dependencies.pathExists
+    ? dependencies.pathExists(join(cwd, DPRINT_CONFIG_FILENAME))
+    : existsSync(join(cwd, DPRINT_CONFIG_FILENAME));
+  if (!hasDprintConfig) {
     const output = quiet
       ? ""
       : `${VALIDATION_STAGE_DISPLAY_NAMES.FORMATTING}: skipped (${FORMATTING_COMMAND_OUTPUT.NO_CONFIG_SKIP_REASON})`;
@@ -108,7 +115,7 @@ export async function formattingCommand(
   // relativized to the product directory — an absolute path does not match dprint's
   // product-relative include globs.
   const hasExplicitScope = files !== undefined && files.length > 0;
-  const contexts = formattingValidationContexts(cwd, files, pathFilter);
+  const contexts = formattingValidationContexts(cwd, files, pathFilter, dependencies.isDirectory);
   const scopedFiles = contexts.flatMap((context) => context.files ?? []);
 
   if ((hasExplicitScope && scopedFiles.length === 0) || contexts.length === 0) {
@@ -144,11 +151,12 @@ function formattingValidationContexts(
   productDir: string,
   files: readonly string[] | undefined,
   pathFilter: Parameters<typeof pathPassesValidationFilter>[1],
+  isDirectory?: (path: string) => boolean,
 ): FormattingValidationContext[] {
   if (files === undefined || files.length === 0) {
     if (validationPathFilterHasNoMatchingIncludes(pathFilter)) return [];
     const automaticFiles = pathFilter.include
-      ?.map((path) => normalizeFormattingPathOperand(productDir, path));
+      ?.map((path) => normalizeFormattingPathOperand(productDir, path, isDirectory));
     return [{
       productDir,
       files: automaticFiles !== undefined && automaticFiles.length > 0 ? automaticFiles : undefined,
@@ -158,7 +166,7 @@ function formattingValidationContexts(
   const relativeFiles = files.map((filePath) => isAbsolute(filePath) ? relative(productDir, filePath) : filePath);
   return [{
     productDir,
-    files: relativeFiles.map((filePath) => normalizeFormattingPathOperand(productDir, filePath)),
+    files: relativeFiles.map((filePath) => normalizeFormattingPathOperand(productDir, filePath, isDirectory)),
     excludes: [],
   }];
 }
@@ -181,8 +189,12 @@ function formattingTerminalOutput(
     : FORMATTING_COMMAND_OUTPUT.FAILURE_SUMMARY;
 }
 
-function normalizeFormattingPathOperand(productDir: string, relativePath: string): string {
-  if (isFormattingFileOperand(productDir, relativePath)) {
+function normalizeFormattingPathOperand(
+  productDir: string,
+  relativePath: string,
+  isDirectory?: (path: string) => boolean,
+): string {
+  if (isFormattingFileOperand(productDir, relativePath, isDirectory)) {
     return relativePath;
   }
   const normalizedDirectory = normalizePathPrefix(relativePath);
@@ -192,7 +204,14 @@ function normalizeFormattingPathOperand(productDir: string, relativePath: string
   return `${normalizedDirectory}${DPRINT_RECURSIVE_DIRECTORY_GLOB_SUFFIX}`;
 }
 
-function isFormattingFileOperand(productDir: string, relativePath: string): boolean {
+function isFormattingFileOperand(
+  productDir: string,
+  relativePath: string,
+  isDirectory?: (path: string) => boolean,
+): boolean {
   const absolutePath = join(productDir, relativePath);
+  if (isDirectory !== undefined) {
+    return !isDirectory(absolutePath);
+  }
   return !existsSync(absolutePath) || !statSync(absolutePath).isDirectory();
 }

@@ -52,3 +52,10 @@ CAN open a changeset-scoped run, append one event per significant step, read the
 - ALWAYS: `append` rejects an event input missing a required CloudEvents input field, and `read` rejects a cursor that is not a whole non-negative integer, before touching the run — a malformed request reports an error rather than a success whose event never reads back ([test](tests/journal-cli.scenario.l1.test.ts))
 - NEVER: the journal command references a verification-type name (`audit`, `review`) — the run is scoped by the opaque `<type>` segment alone ([audit])
 - NEVER: a verb argument or flag selects the backend — backend binding is resolved once from the environment ([audit])
+
+### Test.Scenario: real boundary
+
+- [agrees-with-real-repository](tests/journal.scenario.l2.test.ts):
+  - Given a run scope that binds the local backend, once in the in-memory file system with scripted git answers and once in a temporary git repository, where a second run file is a symbolic link to a file outside the repository
+  - When `open`, `append`, `read --from 0`, `seal`, and `render` run in sequence in each, and `append` then names the linked run in the repository
+  - Then both read and render exactly the appended event, and the linked run is rejected and the file it names unchanged

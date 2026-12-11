@@ -5,7 +5,7 @@
     "test": {
       "tests/session-store-snapshot.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/43-session-store.enabler/session-store.md",
@@ -101,18 +101,14 @@
           "testing/generators/session/session.ts",
           "testing/generators/worktree/worktree.ts",
           "testing/harnesses/diagnose/worktree-snapshot-consumers.ts",
-          "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/hooks/in-memory-claim-store.ts",
           "testing/harnesses/worktree/process-table.ts"
         ]
       },
       "tests/session-store.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/43-session-store.enabler/session-store.md",
@@ -144,11 +140,16 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "spx/54-diagnose.enabler/43-session-store.enabler/session-store.md",
           "spx/54-diagnose.enabler/43-session-store.enabler/tests/session-store-snapshot.mapping.l1.test.ts",
           "spx/54-diagnose.enabler/43-session-store.enabler/tests/session-store.mapping.l1.test.ts",
+          "src/domains/diagnose/checks/session-store.ts",
+          "src/domains/diagnose/types.ts",
+          "src/domains/session/list.ts",
+          "src/domains/session/types.ts",
+          "src/interfaces/cli/session/definition.ts",
           "testing/generators/session/session.ts",
           "testing/harnesses/diagnose/worktree-snapshot-consumers.ts",
           "testing/harnesses/worktree/process-table.ts"
@@ -157,7 +158,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_04-26-07-876-83b109c71b72"
+        "run": "2026-12-11_08-03-43-993-dbe142e464f4"
       }
     }
   }

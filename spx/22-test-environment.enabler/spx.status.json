@@ -5,7 +5,7 @@
     "test": {
       "tests/env-generators.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/test-environment.md",
@@ -116,7 +116,7 @@
       },
       "tests/generators.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/test-environment.md",
@@ -228,7 +228,7 @@
       },
       "tests/level-one-in-memory.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/level-1-in-memory.ts",
@@ -245,7 +245,7 @@
       },
       "tests/safety.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/test-environment.md",
@@ -260,7 +260,7 @@
       },
       "tests/test-environment.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/test-environment.md",
@@ -379,10 +379,17 @@
     "audit": {
       "callback-scoped-only": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "spx/18-state.enabler/43-record-store.enabler/tests/jsonl-records.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/test-environment.md",
+          "spx/22-test-environment.enabler/tests/env-generators.property.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/generators.property.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/level-one-in-memory.compliance.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/safety.compliance.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/test-environment.scenario.l2.test.ts",
+          "spx/41-validation.enabler/65-markdown-validation.enabler/tests/markdown-validation-command.scenario.l2.test.ts",
+          "spx/41-validation.enabler/76-formatting.enabler/tests/formatting.scenario.l2.test.ts",
           "testing/harnesses/diagnose/cli.ts",
           "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
           "testing/harnesses/spec-tree/spec-tree-env.ts",
@@ -392,20 +399,28 @@
           "testing/harnesses/test-environment/git-boundary.ts",
           "testing/harnesses/test-environment/in-memory-file-tree.ts",
           "testing/harnesses/test-environment/process-boundary.ts",
+          "testing/harnesses/validation/lint-pipeline.ts",
           "testing/harnesses/with-temp-dir.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_03-41-25-640-d700334d7b33"
+        "run": "2026-12-11_08-47-21-553-312a52f94f7a"
       },
       "caller-config": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "spx/18-state.enabler/43-record-store.enabler/tests/jsonl-records.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/test-environment.md",
+          "spx/22-test-environment.enabler/tests/env-generators.property.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/generators.property.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/level-one-in-memory.compliance.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/safety.compliance.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/test-environment.scenario.l2.test.ts",
+          "spx/41-validation.enabler/65-markdown-validation.enabler/tests/markdown-validation-command.scenario.l2.test.ts",
+          "spx/41-validation.enabler/76-formatting.enabler/tests/formatting.scenario.l2.test.ts",
           "testing/harnesses/diagnose/cli.ts",
           "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
           "testing/harnesses/spec-tree/spec-tree-env.ts",
@@ -415,20 +430,28 @@
           "testing/harnesses/test-environment/git-boundary.ts",
           "testing/harnesses/test-environment/in-memory-file-tree.ts",
           "testing/harnesses/test-environment/process-boundary.ts",
+          "testing/harnesses/validation/lint-pipeline.ts",
           "testing/harnesses/with-temp-dir.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_03-41-25-640-d700334d7b33"
+        "run": "2026-12-11_08-47-21-553-312a52f94f7a"
       },
       "cleanup-in-finally": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "spx/18-state.enabler/43-record-store.enabler/tests/jsonl-records.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/test-environment.md",
+          "spx/22-test-environment.enabler/tests/env-generators.property.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/generators.property.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/level-one-in-memory.compliance.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/safety.compliance.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/test-environment.scenario.l2.test.ts",
+          "spx/41-validation.enabler/65-markdown-validation.enabler/tests/markdown-validation-command.scenario.l2.test.ts",
+          "spx/41-validation.enabler/76-formatting.enabler/tests/formatting.scenario.l2.test.ts",
           "testing/harnesses/diagnose/cli.ts",
           "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
           "testing/harnesses/spec-tree/spec-tree-env.ts",
@@ -438,20 +461,28 @@
           "testing/harnesses/test-environment/git-boundary.ts",
           "testing/harnesses/test-environment/in-memory-file-tree.ts",
           "testing/harnesses/test-environment/process-boundary.ts",
+          "testing/harnesses/validation/lint-pipeline.ts",
           "testing/harnesses/with-temp-dir.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_03-41-25-640-d700334d7b33"
+        "run": "2026-12-11_08-47-21-553-312a52f94f7a"
       },
       "no-filesystem-mocking": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "spx/18-state.enabler/43-record-store.enabler/tests/jsonl-records.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/test-environment.md",
+          "spx/22-test-environment.enabler/tests/env-generators.property.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/generators.property.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/level-one-in-memory.compliance.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/safety.compliance.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/test-environment.scenario.l2.test.ts",
+          "spx/41-validation.enabler/65-markdown-validation.enabler/tests/markdown-validation-command.scenario.l2.test.ts",
+          "spx/41-validation.enabler/76-formatting.enabler/tests/formatting.scenario.l2.test.ts",
           "testing/harnesses/diagnose/cli.ts",
           "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
           "testing/harnesses/spec-tree/spec-tree-env.ts",
@@ -461,20 +492,28 @@
           "testing/harnesses/test-environment/git-boundary.ts",
           "testing/harnesses/test-environment/in-memory-file-tree.ts",
           "testing/harnesses/test-environment/process-boundary.ts",
+          "testing/harnesses/validation/lint-pipeline.ts",
           "testing/harnesses/with-temp-dir.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_03-41-25-640-d700334d7b33"
+        "run": "2026-12-11_08-47-21-553-312a52f94f7a"
       },
       "no-production-registry": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "spx/18-state.enabler/43-record-store.enabler/tests/jsonl-records.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/test-environment.md",
+          "spx/22-test-environment.enabler/tests/env-generators.property.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/generators.property.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/level-one-in-memory.compliance.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/safety.compliance.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/test-environment.scenario.l2.test.ts",
+          "spx/41-validation.enabler/65-markdown-validation.enabler/tests/markdown-validation-command.scenario.l2.test.ts",
+          "spx/41-validation.enabler/76-formatting.enabler/tests/formatting.scenario.l2.test.ts",
           "testing/harnesses/diagnose/cli.ts",
           "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
           "testing/harnesses/spec-tree/spec-tree-env.ts",
@@ -484,20 +523,28 @@
           "testing/harnesses/test-environment/git-boundary.ts",
           "testing/harnesses/test-environment/in-memory-file-tree.ts",
           "testing/harnesses/test-environment/process-boundary.ts",
+          "testing/harnesses/validation/lint-pipeline.ts",
           "testing/harnesses/with-temp-dir.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_03-41-25-640-d700334d7b33"
+        "run": "2026-12-11_08-47-21-553-312a52f94f7a"
       },
       "shared-temp-primitive": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "spx/18-state.enabler/43-record-store.enabler/tests/jsonl-records.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/test-environment.md",
+          "spx/22-test-environment.enabler/tests/env-generators.property.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/generators.property.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/level-one-in-memory.compliance.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/safety.compliance.l1.test.ts",
+          "spx/22-test-environment.enabler/tests/test-environment.scenario.l2.test.ts",
+          "spx/41-validation.enabler/65-markdown-validation.enabler/tests/markdown-validation-command.scenario.l2.test.ts",
+          "spx/41-validation.enabler/76-formatting.enabler/tests/formatting.scenario.l2.test.ts",
           "testing/harnesses/diagnose/cli.ts",
           "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
           "testing/harnesses/spec-tree/spec-tree-env.ts",
@@ -507,13 +554,14 @@
           "testing/harnesses/test-environment/git-boundary.ts",
           "testing/harnesses/test-environment/in-memory-file-tree.ts",
           "testing/harnesses/test-environment/process-boundary.ts",
+          "testing/harnesses/validation/lint-pipeline.ts",
           "testing/harnesses/with-temp-dir.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_03-41-25-640-d700334d7b33"
+        "run": "2026-12-11_08-47-21-553-312a52f94f7a"
       }
     },
     "evidence": {

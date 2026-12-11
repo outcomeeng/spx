@@ -8,8 +8,8 @@ CAN surface security, maintainability, and reliability issues before they reach 
 
 - Given a product with no violations, when `spx validation all` runs, then the pipeline completes successfully and exits 0 ([test](tests/validation.scenario.l2.test.ts))
 - Given a product with a failing step, when `spx validation all` runs, then the pipeline reports the failure with step name and details ([test](tests/validation.scenario.l2.test.ts))
-- Given `--scope production`, when `spx validation all` is dispatched, then the full-pipeline handler receives production scope ([test](tests/validation-cli.scenario.l2.test.ts))
-- Given a source directory or file positional operand, when `spx validation all` is dispatched, then the full-pipeline handler receives that file scope ([test](tests/validation-cli.scenario.l2.test.ts))
+- Given `--scope production`, when `spx validation all` is dispatched, then the full-pipeline handler receives production scope ([test](tests/validation.scenario.l2.test.ts))
+- Given a source directory or file positional operand, when `spx validation all` is dispatched, then the full-pipeline handler receives that file scope ([test](tests/validation.scenario.l2.test.ts))
 - Given all validation steps complete, when pipeline output is read, then step results appear in execution order ([test](tests/validation.scenario.l2.test.ts))
 
 ### Properties
@@ -19,10 +19,10 @@ CAN surface security, maintainability, and reliability issues before they reach 
 
 ### Compliance
 
-- ALWAYS: validation runs all configured steps regardless of earlier failures — no short-circuit ([test](tests/validation.compliance.l2.test.ts))
-- ALWAYS: validation exit code is non-zero when any participating stage configured to fail the pipeline returns non-zero ([test](tests/validation.compliance.l2.test.ts))
-- ALWAYS: each step uses "problem" as the canonical term for an item requiring developer attention ([test](tests/validation.compliance.l2.test.ts))
-- ALWAYS: each step reports its own duration ([test](tests/validation.compliance.l2.test.ts))
+- ALWAYS: validation runs all configured steps regardless of earlier failures — no short-circuit ([test](tests/validation.scenario.l2.test.ts))
+- ALWAYS: validation exit code is non-zero when any participating stage configured to fail the pipeline returns non-zero ([test](tests/validation.scenario.l2.test.ts))
+- ALWAYS: each step uses "problem" as the canonical term for an item requiring developer attention ([test](tests/validation.scenario.l2.test.ts))
+- ALWAYS: each step reports its own duration ([test](tests/validation.scenario.l2.test.ts))
 - ALWAYS: TypeScript-derived scope discovery reads product tool configuration and directories from the requested product root ([test](tests/scope-resolution.compliance.l1.test.ts))
 - ALWAYS: the temporary `tsconfig.json` generated for scope-filtered or file-specific TypeScript validation is written under the product's `node_modules/` directory and declares no `typeRoots` or `types` — it inherits type resolution from the base config through `extends`, so the temporary file never appears in the product's tracked working tree, per [`spx/41-validation.enabler/21-validation-configuration.adr.md`](spx/41-validation.enabler/21-validation-configuration.adr.md) ([test](tests/scope-resolution.compliance.l1.test.ts))
 - ALWAYS: validation stages compose through the language registry exported by `src/validation/registry.ts` ([test](tests/registry.compliance.l1.test.ts))

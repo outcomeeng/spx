@@ -19,7 +19,7 @@ import {
 } from "@testing/generators/literal/literal";
 import { buildStringDeclaration } from "@testing/generators/literal/snippets";
 import { sampleGeneratedValue } from "@testing/generators/sample";
-import { withGitWorktreeEnv } from "@testing/harnesses/git-worktree/git-worktree";
+import { withLiteralFixtureEnv } from "@testing/harnesses/literal/harness";
 
 import { collectFromSource } from "@testing/harnesses/literal-reuse/detection";
 
@@ -54,19 +54,19 @@ describe("ALWAYS: AST traversal descends only into fields the injected visitor-k
 
 describe("ALWAYS: domain path filters narrow literal reuse indexing", () => {
   it("skips files excluded through pathConfig while indexing other git-visible files", async () => {
-    await withGitWorktreeEnv(async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       const [excludedLiteral, activeLiteral] = sampleLiteralPair();
       const [excludedRelativePath, activeRelativePath] = sampleGeneratedValue(
         LITERAL_TEST_GENERATOR.sourceFilePathPair(),
       );
 
-      await env.writeTracked(excludedRelativePath, buildStringDeclaration(excludedLiteral));
-      await env.writeTracked(activeRelativePath, buildStringDeclaration(activeLiteral));
+      await env.writeSourceFile(excludedRelativePath, excludedLiteral);
+      await env.writeSourceFile(activeRelativePath, activeLiteral);
 
       const result = await validateLiteralReuse({
         productDir: env.productDir,
         pathConfig: { exclude: [excludedRelativePath] },
-      });
+      }, env.validateLiteralReuseDeps);
 
       const indexedValues = new Set<string>();
       for (const occurrences of result.indexedOccurrencesByFile.values()) {

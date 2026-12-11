@@ -1,6 +1,3 @@
-import { existsSync } from "node:fs";
-import { join as joinPath } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import { LITERAL_EXIT_CODES, literalCommand } from "@/commands/validation/literal";
@@ -15,14 +12,14 @@ import {
   sampleLiteralTestValue,
 } from "@testing/generators/literal/literal";
 import { buildStringAssertion, buildStringDeclaration } from "@testing/generators/literal/snippets";
-import { withLiteralFixtureEnv } from "@testing/harnesses/literal/harness";
+import { type LiteralFixtureEnv, withLiteralFixtureEnv } from "@testing/harnesses/literal/harness";
 
 describe("withLiteralFixtureEnv", () => {
-  it("materializes a temp project and provides productDir to the callback", async () => {
+  it("materializes an in-memory project and provides productDir to the callback", async () => {
     let captured = "";
     await withLiteralFixtureEnv(literalEmptyConfig(), async (env) => {
       captured = env.productDir;
-      expect(existsSync(env.productDir)).toBe(true);
+      expect(env.exists()).toBe(true);
     });
     expect(captured.length).toBeGreaterThan(LITERAL_TEST_GENERATOR_COUNTS.none);
   });
@@ -30,7 +27,7 @@ describe("withLiteralFixtureEnv", () => {
   it("writeTsConfigMarker creates the discovery marker so detectTypeScript reports present", async () => {
     await withLiteralFixtureEnv(literalEmptyConfig(), async (env) => {
       await env.writeTsConfigMarker();
-      const detection = detectTypeScript(env.productDir);
+      const detection = detectTypeScript(env.productDir, env.languageDetectionDeps);
       expect(detection.present).toBe(true);
     });
   });
@@ -65,7 +62,7 @@ describe("withLiteralFixtureEnv", () => {
         cwd: env.productDir,
         config: LITERAL_DEFAULTS,
         json: true,
-      });
+      }, env.literalCommandDeps);
       const parsed = parseLiteralReuseResult(JSON.parse(result.output));
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.FINDINGS);
       expect(parsed.srcReuse).toHaveLength(LITERAL_TEST_GENERATOR_COUNTS.one);
@@ -86,7 +83,7 @@ describe("withLiteralFixtureEnv", () => {
         cwd: env.productDir,
         config: LITERAL_DEFAULTS,
         json: true,
-      });
+      }, env.literalCommandDeps);
       const parsed = parseLiteralReuseResult(JSON.parse(result.output));
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.FINDINGS);
       expect(parsed.srcReuse).toHaveLength(LITERAL_TEST_GENERATOR_COUNTS.one);
@@ -110,25 +107,25 @@ describe("withLiteralFixtureEnv", () => {
     });
   });
 
-  it("removes the temp directory when the callback returns normally", async () => {
-    let productDir = "";
+  it("disposes the project state when the callback returns normally", async () => {
+    let capturedEnv: LiteralFixtureEnv | undefined;
     await withLiteralFixtureEnv(literalEmptyConfig(), async (env) => {
-      productDir = env.productDir;
-      expect(existsSync(productDir)).toBe(true);
+      capturedEnv = env;
+      expect(env.exists()).toBe(true);
     });
-    expect(existsSync(productDir)).toBe(false);
+    expect(capturedEnv?.exists()).toBe(false);
   });
 
-  it("removes the temp directory and rethrows when the callback throws", async () => {
-    let productDir = "";
+  it("disposes the project state and rethrows when the callback throws", async () => {
+    let capturedEnv: LiteralFixtureEnv | undefined;
     const thrownMessage = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.domainLiteral());
     await expect(
       withLiteralFixtureEnv(literalEmptyConfig(), async (env) => {
-        productDir = env.productDir;
+        capturedEnv = env;
         throw new Error(thrownMessage);
       }),
     ).rejects.toThrow(thrownMessage);
-    expect(existsSync(productDir)).toBe(false);
+    expect(capturedEnv?.exists()).toBe(false);
   });
 
   it("concurrent invocations receive distinct productDirs and isolated filesystem state", async () => {
@@ -140,13 +137,13 @@ describe("withLiteralFixtureEnv", () => {
         await env.writeTestFile(sentinelPath, sentinelValue);
         observations.push({
           productDir: env.productDir,
-          sentinelExists: existsSync(joinPath(env.productDir, sentinelPath)),
+          sentinelExists: env.exists(sentinelPath),
         });
       }),
       withLiteralFixtureEnv(literalEmptyConfig(), async (env) => {
         observations.push({
           productDir: env.productDir,
-          sentinelExists: existsSync(joinPath(env.productDir, sentinelPath)),
+          sentinelExists: env.exists(sentinelPath),
         });
       }),
     ]);

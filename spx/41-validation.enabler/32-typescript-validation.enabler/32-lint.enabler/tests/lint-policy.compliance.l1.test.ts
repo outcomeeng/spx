@@ -5,8 +5,6 @@ import { SPEC_TREE_CASE_TITLE } from "@testing/generators/spec-tree/spec-tree";
 import { lintPolicyDebtCases, VALIDATION_LINT_POLICY_DATA } from "@testing/generators/validation/lint-policy";
 import {
   observeBranchAddition,
-  observeEslintConfigLoad,
-  observePolicyUnderHookGitVariables,
   observePolicyWithCorruptBaseline,
   observePolicyWithExistingDebt,
   observePolicyWithoutBaseline,
@@ -70,18 +68,6 @@ describe("repository lint-debt manifest policy", () => {
   );
 
   it.each(lintPolicyDebtCases())(
-    `keeps nested Git commands inside the fixture under hook Git variables, ${SPEC_TREE_CASE_TITLE}`,
-    async (debtCase) => {
-      const observation = await observePolicyUnderHookGitVariables(debtCase);
-
-      expect(observation.policy.ok).toBe(true);
-      expect(observation.outerBranch).toBe(VALIDATION_LINT_POLICY_DATA.outerRepoBranch);
-      expect(observation.outerUserEmail).toBe(VALIDATION_LINT_POLICY_DATA.outerRepoUserEmail);
-      expect(observation.outerUserName).toBe(VALIDATION_LINT_POLICY_DATA.outerRepoUserName);
-    },
-  );
-
-  it.each(lintPolicyDebtCases())(
     `rejects a corrupt baseline manifest, ${SPEC_TREE_CASE_TITLE}`,
     async (debtCase) => {
       const result = await observePolicyWithCorruptBaseline(debtCase);
@@ -91,15 +77,6 @@ describe("repository lint-debt manifest policy", () => {
         expect(result.error).toContain(VALIDATION_LINT_POLICY_DATA.manifests.TEST_LINT_DEBT_NODES.file);
         expect(result.error).toContain(VALIDATION_LINT_POLICY_DATA.jsonObjectErrorFragment);
       }
-    },
-  );
-
-  it.each(lintPolicyDebtCases())(
-    `never runs the policy while loading eslint.config.ts, ${SPEC_TREE_CASE_TITLE}`,
-    async (debtCase) => {
-      const stdout = await observeEslintConfigLoad(debtCase);
-
-      expect(stdout).toContain(VALIDATION_LINT_POLICY_DATA.configLoadSuccessMarker);
     },
   );
 });

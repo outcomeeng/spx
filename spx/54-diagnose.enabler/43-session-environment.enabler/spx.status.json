@@ -5,7 +5,7 @@
     "test": {
       "tests/session-environment-probe.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/43-session-environment.enabler/session-environment.md",
@@ -91,15 +91,14 @@
           "src/validation/config/descriptor.ts",
           "src/validation/literal/config.ts",
           "testing/generators/worktree/worktree.ts",
+          "testing/harnesses/hooks/in-memory-claim-store.ts",
           "testing/harnesses/session-environment/harness.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
           "testing/harnesses/worktree/process-table.ts"
         ]
       },
       "tests/session-environment-snapshot.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/43-session-environment.enabler/session-environment.md",
@@ -195,18 +194,14 @@
           "testing/generators/session/session.ts",
           "testing/generators/worktree/worktree.ts",
           "testing/harnesses/diagnose/worktree-snapshot-consumers.ts",
-          "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/hooks/in-memory-claim-store.ts",
           "testing/harnesses/worktree/process-table.ts"
         ]
       },
       "tests/session-environment.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/43-session-environment.enabler/session-environment.md",
@@ -234,12 +229,16 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "spx/54-diagnose.enabler/43-session-environment.enabler/session-environment.md",
           "spx/54-diagnose.enabler/43-session-environment.enabler/tests/session-environment-probe.mapping.l1.test.ts",
           "spx/54-diagnose.enabler/43-session-environment.enabler/tests/session-environment-snapshot.mapping.l1.test.ts",
           "spx/54-diagnose.enabler/43-session-environment.enabler/tests/session-environment.mapping.l1.test.ts",
+          "src/commands/diagnose/probes.ts",
+          "src/domains/diagnose/checks/session-environment.ts",
+          "src/domains/diagnose/types.ts",
+          "src/domains/hooks/session-start.ts",
           "testing/harnesses/diagnose/worktree-snapshot-consumers.ts",
           "testing/harnesses/session-environment/harness.ts",
           "testing/harnesses/worktree/process-table.ts"
@@ -248,7 +247,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_02-05-02-628-3a727fd29404"
+        "run": "2026-12-11_08-03-43-991-ea71450aa994"
       }
     }
   }

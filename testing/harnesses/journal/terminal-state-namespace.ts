@@ -17,15 +17,19 @@ import {
   type JournalRunStateStatus,
 } from "@/domains/journal/run-state";
 import { JOURNAL_SEQ_BASE, type JournalEvent } from "@/lib/agent-run-journal";
+import type { GitDependencies } from "@/lib/git/root";
+import type { StateStoreFileSystem } from "@/lib/state-store";
 import { arbitraryJournalEventInput, sampleAgentRunJournalValue } from "@testing/generators/agent-run-journal";
 import { JOURNAL_RUN_STATE_TEST_GENERATOR } from "@testing/generators/journal/run-state";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import { RecordingJournalStreamSink, withJournalHarness } from "@testing/harnesses/journal/harness";
 
-function localDeps(productDir: string): JournalCliDeps {
+function localDeps(productDir: string, fs: StateStoreFileSystem, git: GitDependencies): JournalCliDeps {
   return {
     cwd: productDir,
     env: { backendOverride: JOURNAL_BACKEND.LOCAL, continuousIntegration: false, githubPullRequest: false },
+    fs,
+    git,
     processEnv: {},
   };
 }
@@ -74,18 +78,19 @@ export async function assertListAndRenderShareNonDefaultTerminalState(): Promise
     })),
   );
 
-  await withJournalHarness(async (productDir) => {
-    const opened = await openJournalRun({ productDir, branchSlug, type });
+  await withJournalHarness(async (productDir, fs, git) => {
+    const opened = await openJournalRun({ productDir, branchSlug, type }, { fs });
     expect(opened.ok).toBe(true);
     if (!opened.ok) return;
 
-    await appendJournalEvent(opened.value.ref, input, new RecordingJournalStreamSink());
+    await appendJournalEvent(opened.value.ref, input, new RecordingJournalStreamSink(), { fs });
     await appendJournalEvent(
       opened.value.ref,
       journalRunEventInput(expectedCompletedType(namespace), terminalState, input),
       new RecordingJournalStreamSink(),
+      { fs },
     );
-    await sealJournalRun(opened.value.ref);
+    await sealJournalRun(opened.value.ref, { fs });
 
     const listed = await journalListCommand(
       {
@@ -93,11 +98,11 @@ export async function assertListAndRenderShareNonDefaultTerminalState(): Promise
         type,
         terminalState: JOURNAL_RUN_STATE_STATUS.APPROVED,
       },
-      localDeps(productDir),
+      localDeps(productDir, fs, git),
     );
     const rendered = await journalRenderCommand(
       { branchSlug, type, runToken: opened.value.ref.runToken },
-      localDeps(productDir),
+      localDeps(productDir, fs, git),
     );
 
     expect(listed.exitCode).toBe(JOURNAL_CLI_EXIT_CODE.OK);

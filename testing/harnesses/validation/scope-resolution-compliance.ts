@@ -1,11 +1,15 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 import { stringify } from "yaml";
 
 import { VALIDATION_EXIT_CODES } from "@/commands/validation/messages";
-import { TYPESCRIPT_VALIDATION_MESSAGES, typescriptCommand } from "@/commands/validation/typescript";
+import {
+  TYPESCRIPT_TOOL_DISCOVERY,
+  TYPESCRIPT_VALIDATION_MESSAGES,
+  typescriptCommand,
+  type TypeScriptCommandDeps,
+} from "@/commands/validation/typescript";
 import {
   VALIDATION_PATH_TOOL_SUBSECTIONS,
   VALIDATION_PATHS_SUBSECTION,
@@ -14,7 +18,6 @@ import {
 import { validationPathFilterForTool } from "@/validation/config/path-filter";
 import {
   constrainTypeScriptScopeToExplicitTargets,
-  defaultScopeDeps,
   EXPLICIT_TYPESCRIPT_SCOPE_TARGET_KIND,
   getTypeScriptScope,
   pathPassesTypeScriptScope,
@@ -25,11 +28,11 @@ import {
   TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX,
   typeScriptScopePatternTargetsTypeScriptSource,
 } from "@/validation/config/scope";
+import { detectTypeScript, TOOL_DISCOVERY } from "@/validation/discovery";
 import {
   CIRCULAR_DEPS_KEYS,
   type CircularDependencyGraphRunner,
   type CircularDeps,
-  defaultCircularDeps,
   DEPENDENCY_CRUISER_MODULE_SYSTEMS,
   DEPENDENCY_CRUISER_PACKAGE_EXCLUDE_PATTERN,
   DEPENDENCY_CRUISER_PATH_PREFIX_PATTERN,
@@ -41,40 +44,45 @@ import {
   validateCircularDependencies,
 } from "@/validation/steps/circular";
 import { KNIP_COMMAND_TOKENS, type KnipDeps, validateKnip } from "@/validation/steps/knip";
-import {
-  defaultTypeScriptDeps,
-  formatTypeScriptExitCodeError,
-  type TypeScriptDeps,
-  validateTypeScript,
-} from "@/validation/steps/typescript";
+import { type TypeScriptDeps, validateTypeScript } from "@/validation/steps/typescript";
 import { VALIDATION_SCOPES } from "@/validation/types";
 import { LITERAL_TEST_GENERATOR, sampleLiteralTestValue } from "@testing/generators/literal/literal";
 import { VALIDATION_PIPELINE_DATA } from "@testing/generators/validation/validation";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { type LiteralFixtureEnv, withLiteralFixtureEnv } from "@testing/harnesses/literal/harness";
 import { RecordingSpawnOptionsRunner } from "@testing/harnesses/validation/subprocess";
-import {
-  PROJECT_FIXTURES,
-  VALIDATION_FIXTURE_TEXT_ENCODING,
-  withValidationEnv,
-} from "@testing/harnesses/with-validation-env";
+
+function createInMemoryTypeScriptDeps(
+  options: {
+    readonly existsSync?: TypeScriptDeps["existsSync"];
+    readonly onWrite?: (path: string, data: string) => void;
+  } = {},
+): TypeScriptDeps {
+  let tempSeq = 0;
+  return {
+    mkdtemp: (async (prefix: string) => `${prefix}${++tempSeq}`) as unknown as TypeScriptDeps["mkdtemp"],
+    mkdirSync: () => undefined,
+    writeFileSync: (path, data) => {
+      options.onWrite?.(path.toString(), data.toString());
+    },
+    rmSync: () => undefined,
+    existsSync: options.existsSync ?? (() => false),
+  };
+}
 
 function createRootRecordingDeps(
   productDir: string,
   checkedPaths: string[],
 ): TypeScriptDeps {
-  return {
-    ...defaultTypeScriptDeps,
-    existsSync(path) {
+  return createInMemoryTypeScriptDeps({
+    existsSync: (path) => {
       const checkedPath = path.toString();
       checkedPaths.push(checkedPath);
       return checkedPath.startsWith(productDir);
     },
-  };
+  });
 }
 
-function createDependencyGraphResult(): Awaited<
-  ReturnType<CircularDependencyGraphRunner>
-> {
+function createDependencyGraphResult(): Awaited<ReturnType<CircularDependencyGraphRunner>> {
   return {
     output: {
       modules: [],
@@ -116,13 +124,14 @@ interface RecordingTypeScriptDepsContext {
 function createRecordingKnipDeps(): RecordingKnipDepsContext {
   const writtenConfigs: string[] = [];
   const writtenConfigPaths: string[] = [];
+  let tempSeq = 0;
   return {
     writtenConfigs,
     writtenConfigPaths,
     deps: {
       existsSync: () => false,
-      mkdir,
-      mkdtemp: defaultTypeScriptDeps.mkdtemp,
+      mkdir: async () => undefined,
+      mkdtemp: (async (prefix: string) => `${prefix}${++tempSeq}`) as unknown as KnipDeps["mkdtemp"],
       rm: async () => {},
       writeFile: async (path, data) => {
         writtenConfigPaths.push(path.toString());
@@ -138,14 +147,12 @@ function createRecordingTypeScriptDeps(): RecordingTypeScriptDepsContext {
   return {
     writtenConfigs,
     writtenConfigPaths,
-    deps: {
-      ...defaultTypeScriptDeps,
-      writeFileSync(path, data) {
-        writtenConfigPaths.push(path.toString());
-        writtenConfigs.push(data.toString());
-        defaultTypeScriptDeps.writeFileSync(path, data);
+    deps: createInMemoryTypeScriptDeps({
+      onWrite: (path, data) => {
+        writtenConfigPaths.push(path);
+        writtenConfigs.push(data);
       },
-    },
+    }),
   };
 }
 
@@ -161,6 +168,47 @@ function expectTemporaryConfigPathInsideNodeModules(
   ).toBe(true);
 }
 
+async function withCleanTypeScriptProject(
+  callback: (env: LiteralFixtureEnv) => Promise<void>,
+): Promise<void> {
+  await withLiteralFixtureEnv({}, async (env) => {
+    await env.writeRaw(
+      TSCONFIG_FILES.full,
+      JSON.stringify({
+        compilerOptions: {
+          target: "ES2020",
+          module: "commonjs",
+          strict: true,
+        },
+        include: [VALIDATION_PIPELINE_DATA.productionScopeFilePattern],
+      }),
+    );
+    await env.writeRaw(
+      join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
+      "export const clean = true;\n",
+    );
+    await callback(env);
+  });
+}
+
+function createInMemoryTypeScriptCommandDeps(
+  env: LiteralFixtureEnv,
+  runner: RecordingSpawnOptionsRunner,
+  tsDeps: TypeScriptDeps,
+): TypeScriptCommandDeps {
+  const toolPath = join(env.productDir, ...TYPESCRIPT_TOOL_DISCOVERY.PRODUCT_EXECUTABLE_SEGMENTS);
+  return {
+    detectTypeScript: (dir) => detectTypeScript(dir, env.languageDetectionDeps),
+    discoverTool: async (tool) => ({
+      found: true,
+      location: { tool, path: toolPath, source: TOOL_DISCOVERY.SOURCES.PROJECT },
+    }),
+    validateTypeScript: (context, options) => validateTypeScript(context, { ...options, runner, deps: tsDeps }),
+    files: env.files,
+    scopeDeps: env.scopeDeps,
+  };
+}
+
 type TypeScriptValidationRequest = Parameters<typeof validateTypeScript>[0];
 
 interface ProductDirValidationRun {
@@ -173,7 +221,7 @@ interface ProductDirValidationRun {
 async function runTypeScriptValidationFromProductDir(
   request: Omit<TypeScriptValidationRequest, "productDir">,
 ): Promise<ProductDirValidationRun> {
-  return await withTestEnv({}, async (env) => {
+  return await withLiteralFixtureEnv({}, async (env) => {
     const runner = new RecordingSpawnOptionsRunner();
     const checkedPaths: string[] = [];
     const deps = createRootRecordingDeps(env.productDir, checkedPaths);
@@ -197,7 +245,7 @@ interface TemporaryTypeScriptConfigRun {
 async function runTypeScriptValidationWithRecordedConfig(
   request: Omit<TypeScriptValidationRequest, "productDir">,
 ): Promise<TemporaryTypeScriptConfigRun> {
-  return await withTestEnv({}, async (env) => {
+  return await withLiteralFixtureEnv({}, async (env) => {
     const runner = new RecordingSpawnOptionsRunner();
     const { deps, writtenConfigs, writtenConfigPaths } = createRecordingTypeScriptDeps();
 
@@ -238,27 +286,19 @@ const extensionlessNestedPath = join(
 
 describe("ALWAYS: TypeScript scope resolution uses the requested product directory", () => {
   it("discovers TypeScript directories under the requested product directory", async () => {
-    await withTestEnv({}, async (env) => {
-      await env.writeRaw(
-        VALIDATION_PIPELINE_DATA.scopeResolutionSourceFile,
-        "",
-      );
+    await withLiteralFixtureEnv({}, async (env) => {
+      await env.writeRaw(VALIDATION_PIPELINE_DATA.scopeResolutionSourceFile, "");
 
-      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir);
+      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir, env.scopeDeps);
 
-      expect(scope.directories).toContain(
-        VALIDATION_PIPELINE_DATA.scopeResolutionDirectoryName,
-      );
+      expect(scope.directories).toContain(VALIDATION_PIPELINE_DATA.scopeResolutionDirectoryName);
     });
   });
 
   it("resolves array-based TypeScript config extends without crashing", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       await env.writeRaw(
-        join(
-          VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-          VALIDATION_PIPELINE_DATA.cleanSourceFileName,
-        ),
+        join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
         "",
       );
       await env.writeRaw(
@@ -281,27 +321,17 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
         }),
       );
 
-      const scope = getTypeScriptScope(
-        VALIDATION_SCOPES.PRODUCTION,
-        env.productDir,
-      );
+      const scope = getTypeScriptScope(VALIDATION_SCOPES.PRODUCTION, env.productDir, env.scopeDeps);
 
-      expect(scope.filePatterns).toEqual([
-        VALIDATION_PIPELINE_DATA.productionScopeFilePattern,
-      ]);
-      expect(scope.excludePatterns).toEqual([
-        VALIDATION_PIPELINE_DATA.productionScopeExcludePattern,
-      ]);
+      expect(scope.filePatterns).toEqual([VALIDATION_PIPELINE_DATA.productionScopeFilePattern]);
+      expect(scope.excludePatterns).toEqual([VALIDATION_PIPELINE_DATA.productionScopeExcludePattern]);
     });
   });
 
   it("filters TypeScript include patterns whose target is absent or wholly excluded", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       await env.writeRaw(
-        join(
-          VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-          VALIDATION_PIPELINE_DATA.cleanSourceFileName,
-        ),
+        join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
         "",
       );
       await env.writeRaw(
@@ -316,36 +346,26 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
         }),
       );
 
-      const scope = getTypeScriptScope(
-        VALIDATION_SCOPES.PRODUCTION,
-        env.productDir,
-      );
+      const scope = getTypeScriptScope(VALIDATION_SCOPES.PRODUCTION, env.productDir, env.scopeDeps);
 
-      expect(scope.filePatterns).toEqual([
-        VALIDATION_PIPELINE_DATA.productionScopeFilePattern,
-      ]);
+      expect(scope.filePatterns).toEqual([VALIDATION_PIPELINE_DATA.productionScopeFilePattern]);
     });
   });
 
   it("ignores non-TypeScript include patterns when resolving TypeScript scope", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       await env.writeRaw(
-        join(
-          VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-          VALIDATION_PIPELINE_DATA.markdownOnlyFileName,
-        ),
+        join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, VALIDATION_PIPELINE_DATA.markdownOnlyFileName),
         "",
       );
       await env.writeRaw(
         TSCONFIG_FILES.full,
         JSON.stringify({
-          include: [
-            VALIDATION_PIPELINE_DATA.recursiveMarkdownSourceFilePattern,
-          ],
+          include: [VALIDATION_PIPELINE_DATA.recursiveMarkdownSourceFilePattern],
         }),
       );
 
-      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir);
+      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir, env.scopeDeps);
 
       expect(scope.directories).toEqual([]);
       expect(scope.filePatterns).toEqual([]);
@@ -353,49 +373,28 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
   });
 
   it("classifies TypeScript source include patterns without widening extensionless files", () => {
+    expect(typeScriptScopePatternTargetsTypeScriptSource(VALIDATION_PIPELINE_DATA.sourceDirectoryName)).toBe(false);
+    expect(typeScriptScopePatternTargetsTypeScriptSource(VALIDATION_PIPELINE_DATA.productionScopeFilePattern)).toBe(
+      true,
+    );
+    expect(typeScriptScopePatternTargetsTypeScriptSource(VALIDATION_PIPELINE_DATA.typeScriptOnlySourceFilePattern))
+      .toBe(true);
+    expect(typeScriptScopePatternTargetsTypeScriptSource(topLevelSourceFile)).toBe(true);
+    expect(typeScriptScopePatternTargetsTypeScriptSource(extensionlessNestedPath)).toBe(false);
     expect(
-      typeScriptScopePatternTargetsTypeScriptSource(
-        VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-      ),
+      typeScriptScopePatternTargetsTypeScriptSource(`**/${VALIDATION_PIPELINE_DATA.extensionlessSourceFileName}`),
     ).toBe(false);
-    expect(
-      typeScriptScopePatternTargetsTypeScriptSource(
-        VALIDATION_PIPELINE_DATA.productionScopeFilePattern,
-      ),
-    ).toBe(true);
-    expect(
-      typeScriptScopePatternTargetsTypeScriptSource(
-        VALIDATION_PIPELINE_DATA.typeScriptOnlySourceFilePattern,
-      ),
-    ).toBe(true);
-    expect(
-      typeScriptScopePatternTargetsTypeScriptSource(topLevelSourceFile),
-    ).toBe(true);
-    expect(
-      typeScriptScopePatternTargetsTypeScriptSource(extensionlessNestedPath),
-    ).toBe(false);
-    expect(
-      typeScriptScopePatternTargetsTypeScriptSource(
-        `**/${VALIDATION_PIPELINE_DATA.extensionlessSourceFileName}`,
-      ),
-    ).toBe(false);
-    expect(
-      typeScriptScopePatternTargetsTypeScriptSource(
-        VALIDATION_PIPELINE_DATA.recursiveMarkdownSourceFilePattern,
-      ),
-    ).toBe(false);
+    expect(typeScriptScopePatternTargetsTypeScriptSource(VALIDATION_PIPELINE_DATA.recursiveMarkdownSourceFilePattern))
+      .toBe(false);
   });
 
   it("keeps literal nested directory includes scoped to their TypeScript subtree", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       await env.writeRaw(nestedSourceFile, "");
       await env.writeRaw(topLevelSourceFile, "");
-      await env.writeRaw(
-        TSCONFIG_FILES.full,
-        JSON.stringify({ include: [narrowSourceDirectory] }),
-      );
+      await env.writeRaw(TSCONFIG_FILES.full, JSON.stringify({ include: [narrowSourceDirectory] }));
 
-      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir);
+      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir, env.scopeDeps);
 
       expect(scope.filePatterns).toEqual([
         `${narrowSourceDirectory}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
@@ -406,14 +405,11 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
   });
 
   it("keeps literal directory includes recursive without probing subtree depth", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       await env.writeRaw(deepSourceFile, "");
-      await env.writeRaw(
-        TSCONFIG_FILES.full,
-        JSON.stringify({ include: [narrowSourceDirectory] }),
-      );
+      await env.writeRaw(TSCONFIG_FILES.full, JSON.stringify({ include: [narrowSourceDirectory] }));
 
-      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir);
+      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir, env.scopeDeps);
 
       expect(scope.filePatterns).toEqual([
         `${narrowSourceDirectory}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
@@ -423,7 +419,7 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
   });
 
   it("keeps literal directory includes whose final segment has a TypeScript suffix", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       const modernNamedDirectorySourceFile = join(
         VALIDATION_PIPELINE_DATA.modernSourceFileName,
         VALIDATION_PIPELINE_DATA.cleanSourceFileName,
@@ -436,26 +432,21 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
         }),
       );
 
-      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir);
+      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir, env.scopeDeps);
 
       expect(scope.filePatterns).toEqual([
         `${VALIDATION_PIPELINE_DATA.modernSourceFileName}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
       ]);
-      expect(
-        pathPassesTypeScriptScope(modernNamedDirectorySourceFile, scope),
-      ).toBe(true);
+      expect(pathPassesTypeScriptScope(modernNamedDirectorySourceFile, scope)).toBe(true);
     });
   });
 
   it("does not widen scope for dotless literal file includes", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       await env.writeRaw(extensionlessNestedPath, "");
-      await env.writeRaw(
-        TSCONFIG_FILES.full,
-        JSON.stringify({ include: [extensionlessNestedPath] }),
-      );
+      await env.writeRaw(TSCONFIG_FILES.full, JSON.stringify({ include: [extensionlessNestedPath] }));
 
-      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir);
+      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir, env.scopeDeps);
 
       expect(scope.directories).toEqual([]);
       expect(scope.filePatterns).toEqual([]);
@@ -463,62 +454,42 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
   });
 
   it("uses fallback TypeScript config patterns that include modern module files", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       await env.writeRaw(
-        join(
-          VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-          VALIDATION_PIPELINE_DATA.modernSourceFileName,
-        ),
+        join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, VALIDATION_PIPELINE_DATA.modernSourceFileName),
         "",
       );
 
       const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir, {
-        ...defaultScopeDeps,
+        ...env.scopeDeps,
         readFileSync: () => {
           throw new Error("unreadable fixture tsconfig");
         },
       });
 
-      expect(scope.directories).toEqual([
-        VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-      ]);
-      expect(scope.filePatterns).toEqual([
-        ...TYPESCRIPT_FALLBACK_INCLUDE_PATTERNS,
-      ]);
+      expect(scope.directories).toEqual([VALIDATION_PIPELINE_DATA.sourceDirectoryName]);
+      expect(scope.filePatterns).toEqual([...TYPESCRIPT_FALLBACK_INCLUDE_PATTERNS]);
     });
   });
 
   it.each(VALIDATION_PIPELINE_DATA.extensionSpecificExcludeScenarios)(
     "ignores directories whose only TypeScript source matches $excludePattern",
     async ({ excludePattern, sourceFileName }) => {
-      const excludedSourceFile = join(
-        VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-        sourceFileName,
-      );
-      await withTestEnv({}, async (env) => {
+      const excludedSourceFile = join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, sourceFileName);
+      await withLiteralFixtureEnv({}, async (env) => {
         await env.writeRaw(excludedSourceFile, "");
-        await env.writeRaw(
-          TSCONFIG_FILES.full,
-          JSON.stringify({ exclude: [excludePattern] }),
-        );
+        await env.writeRaw(TSCONFIG_FILES.full, JSON.stringify({ exclude: [excludePattern] }));
 
-        const scope = getTypeScriptScope(
-          VALIDATION_SCOPES.FULL,
-          env.productDir,
-        );
+        const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir, env.scopeDeps);
 
-        expect(scope.directories).not.toContain(
-          VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-        );
-        expect(pathPassesTypeScriptScope(excludedSourceFile, scope)).toBe(
-          false,
-        );
+        expect(scope.directories).not.toContain(VALIDATION_PIPELINE_DATA.sourceDirectoryName);
+        expect(pathPassesTypeScriptScope(excludedSourceFile, scope)).toBe(false);
       });
     },
   );
 
   it("keeps directories that contain TypeScript sources not matched by an extension-specific exclude", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       const excludedSourceFile = join(
         VALIDATION_PIPELINE_DATA.sourceDirectoryName,
         VALIDATION_PIPELINE_DATA.typeScriptJsxSourceFileName,
@@ -532,23 +503,18 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
         }),
       );
 
-      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir);
+      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir, env.scopeDeps);
 
-      expect(scope.directories).toContain(
-        VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-      );
+      expect(scope.directories).toContain(VALIDATION_PIPELINE_DATA.sourceDirectoryName);
       expect(pathPassesTypeScriptScope(excludedSourceFile, scope)).toBe(false);
       expect(pathPassesTypeScriptScope(topLevelSourceFile, scope)).toBe(true);
     });
   });
 
   it("does not discover directories outside explicit TypeScript include patterns", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       await env.writeRaw(
-        join(
-          VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-          VALIDATION_PIPELINE_DATA.cleanSourceFileName,
-        ),
+        join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
         "",
       );
       await env.writeRaw(
@@ -565,31 +531,20 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
         }),
       );
 
-      const scope = getTypeScriptScope(
-        VALIDATION_SCOPES.PRODUCTION,
-        env.productDir,
-      );
+      const scope = getTypeScriptScope(VALIDATION_SCOPES.PRODUCTION, env.productDir, env.scopeDeps);
 
-      expect(scope.directories).toEqual([
-        VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-      ]);
+      expect(scope.directories).toEqual([VALIDATION_PIPELINE_DATA.sourceDirectoryName]);
     });
   });
 
   it("keeps catch-all TypeScript include globs from narrowing top-level discovery", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       await env.writeRaw(
-        join(
-          VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-          VALIDATION_PIPELINE_DATA.cleanSourceFileName,
-        ),
+        join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
         "",
       );
       await env.writeRaw(
-        join(
-          VALIDATION_PIPELINE_DATA.scriptSourceDirectoryName,
-          VALIDATION_PIPELINE_DATA.cleanSourceFileName,
-        ),
+        join(VALIDATION_PIPELINE_DATA.scriptSourceDirectoryName, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
         "",
       );
       await env.writeRaw(
@@ -602,7 +557,7 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
         }),
       );
 
-      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir);
+      const scope = getTypeScriptScope(VALIDATION_SCOPES.FULL, env.productDir, env.scopeDeps);
 
       expect(scope.directories).toEqual([
         VALIDATION_PIPELINE_DATA.scriptSourceDirectoryName,
@@ -612,12 +567,9 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
   });
 
   it("lets child TypeScript exclude replace inherited excludes", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       await env.writeRaw(
-        join(
-          VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-          VALIDATION_PIPELINE_DATA.cleanSourceFileName,
-        ),
+        join(VALIDATION_PIPELINE_DATA.sourceDirectoryName, VALIDATION_PIPELINE_DATA.cleanSourceFileName),
         "",
       );
       await env.writeRaw(
@@ -635,17 +587,10 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
         }),
       );
 
-      const scope = getTypeScriptScope(
-        VALIDATION_SCOPES.PRODUCTION,
-        env.productDir,
-      );
+      const scope = getTypeScriptScope(VALIDATION_SCOPES.PRODUCTION, env.productDir, env.scopeDeps);
 
-      expect(scope.filePatterns).toEqual([
-        VALIDATION_PIPELINE_DATA.productionScopeFilePattern,
-      ]);
-      expect(scope.excludePatterns).toEqual([
-        VALIDATION_PIPELINE_DATA.productionScopeExcludePattern,
-      ]);
+      expect(scope.filePatterns).toEqual([VALIDATION_PIPELINE_DATA.productionScopeFilePattern]);
+      expect(scope.excludePatterns).toEqual([VALIDATION_PIPELINE_DATA.productionScopeExcludePattern]);
     });
   });
 
@@ -673,18 +618,9 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
   });
 
   it("runs config-filtered TypeScript validation through a scoped temporary config", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       const runner = new RecordingSpawnOptionsRunner();
-      const writtenConfigs: string[] = [];
-      let writtenConfigPath = "";
-      const deps: TypeScriptDeps = {
-        ...defaultTypeScriptDeps,
-        writeFileSync(path, data) {
-          writtenConfigPath = path.toString();
-          writtenConfigs.push(data.toString());
-          defaultTypeScriptDeps.writeFileSync(path, data);
-        },
-      };
+      const { deps, writtenConfigs, writtenConfigPaths } = createRecordingTypeScriptDeps();
 
       const result = await validateTypeScript(
         {
@@ -693,9 +629,7 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
           scopeConfig: {
             directories: [VALIDATION_PIPELINE_DATA.sourceDirectoryName],
             filePatterns: [VALIDATION_PIPELINE_DATA.productionScopeFilePattern],
-            excludePatterns: [
-              VALIDATION_PIPELINE_DATA.productionScopeExcludePattern,
-            ],
+            excludePatterns: [VALIDATION_PIPELINE_DATA.productionScopeExcludePattern],
             filteredByValidationPaths: true,
           },
         },
@@ -703,32 +637,22 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
       );
 
       expect(result.success).toBe(true);
-      expect(
-        runner.options.every((options) => options.cwd === env.productDir),
-      ).toBe(true);
+      expect(runner.options.every((options) => options.cwd === env.productDir)).toBe(true);
       expect(writtenConfigs).toHaveLength(1);
       const writtenConfig = JSON.parse(writtenConfigs[0] ?? "{}");
       const configRelativePath = (pattern: string): string =>
-        relative(dirname(writtenConfigPath), join(env.productDir, pattern));
+        relative(dirname(writtenConfigPaths[0] ?? ""), join(env.productDir, pattern));
       expect(writtenConfig).toMatchObject({
         extends: join(env.productDir, TSCONFIG_FILES.full),
-        include: [
-          configRelativePath(
-            VALIDATION_PIPELINE_DATA.productionScopeFilePattern,
-          ),
-        ],
-        exclude: [
-          configRelativePath(
-            VALIDATION_PIPELINE_DATA.productionScopeExcludePattern,
-          ),
-        ],
+        include: [configRelativePath(VALIDATION_PIPELINE_DATA.productionScopeFilePattern)],
+        exclude: [configRelativePath(VALIDATION_PIPELINE_DATA.productionScopeExcludePattern)],
       });
       expect(writtenConfig.compilerOptions).toEqual({ noEmit: true });
     });
   });
 
   it("skips config-filtered TypeScript validation when validation paths match no targets", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       const runner = new RecordingSpawnOptionsRunner();
 
       const result = await validateTypeScript(
@@ -744,7 +668,7 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
             filteredByValidationPathNoMatches: true,
           },
         },
-        { runner, deps: defaultTypeScriptDeps },
+        { runner, deps: createInMemoryTypeScriptDeps() },
       );
 
       expect(result.success).toBe(true);
@@ -754,10 +678,8 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
   });
 
   it("preserves file-scoped TypeScript validation through validation paths", async () => {
-    const testFilePath = sampleLiteralTestValue(
-      LITERAL_TEST_GENERATOR.testFilePath(),
-    );
-    await withTestEnv(
+    const testFilePath = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.testFilePath());
+    await withLiteralFixtureEnv(
       {
         [validationConfigDescriptor.section]: {
           [VALIDATION_PATHS_SUBSECTION]: {
@@ -769,10 +691,7 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
         await env.writeRaw(
           TSCONFIG_FILES.full,
           JSON.stringify({
-            include: [
-              VALIDATION_PIPELINE_DATA.productionScopeFilePattern,
-              testFilePath,
-            ],
+            include: [VALIDATION_PIPELINE_DATA.productionScopeFilePattern, testFilePath],
           }),
         );
         await env.writeRaw(testFilePath, "expect(true).toBe(true);\n");
@@ -781,13 +700,11 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
           scope: VALIDATION_SCOPES.FULL,
           paths: [testFilePath],
           validationPathFilter: validationPathFilterForTool(
-            {
-              include: [VALIDATION_PIPELINE_DATA.sourceDirectoryName],
-            },
+            { include: [VALIDATION_PIPELINE_DATA.sourceDirectoryName] },
             VALIDATION_PATH_TOOL_SUBSECTIONS.TYPESCRIPT,
           ),
           markExplicitPathsAsValidationFilter: true,
-        });
+        }, env.scopeDeps);
 
         expect(scopeConfig.filteredByValidationPathNoMatches).not.toBe(true);
         expect(scopeConfig.filePatterns).toContain(testFilePath);
@@ -796,278 +713,218 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
   });
 
   it("expands TypeScript directory path operands through a scoped temporary config", async () => {
-    await withValidationEnv(
-      { fixture: PROJECT_FIXTURES.CLEAN_PROJECT },
-      async ({ path }) => {
-        const result = await typescriptCommand({
-          cwd: path,
-          files: [VALIDATION_PIPELINE_DATA.sourceDirectoryName],
-        });
+    await withCleanTypeScriptProject(async (env) => {
+      const runner = new RecordingSpawnOptionsRunner();
+      const { deps, writtenConfigs, writtenConfigPaths } = createRecordingTypeScriptDeps();
 
-        expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
-        expect(result.output).toBe(TYPESCRIPT_VALIDATION_MESSAGES.SUCCESS);
-      },
-    );
+      const result = await typescriptCommand(
+        { cwd: env.productDir, files: [VALIDATION_PIPELINE_DATA.sourceDirectoryName] },
+        createInMemoryTypeScriptCommandDeps(env, runner, deps),
+      );
+
+      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
+      expect(result.output).toBe(TYPESCRIPT_VALIDATION_MESSAGES.SUCCESS);
+      expect(writtenConfigs).toHaveLength(1);
+      expectTemporaryConfigPathInsideNodeModules(env.productDir, writtenConfigPaths[0]);
+      const writtenConfig = JSON.parse(writtenConfigs[0] ?? "{}") as { include?: string[] };
+      expect(writtenConfig.include).toEqual([
+        relative(
+          dirname(writtenConfigPaths[0] ?? ""),
+          join(env.productDir, VALIDATION_PIPELINE_DATA.productionScopeFilePattern),
+        ),
+      ]);
+    });
   });
 
   it("preserves TypeScript root directory operands through validation include paths", async () => {
-    await withValidationEnv(
-      { fixture: PROJECT_FIXTURES.CLEAN_PROJECT },
-      async ({ path }) => {
-        const secondarySourceDirectory = join(
-          path,
-          VALIDATION_PIPELINE_DATA.secondarySourceDirectoryName,
-        );
-        await mkdir(secondarySourceDirectory);
-        await writeFile(
+    await withCleanTypeScriptProject(async (env) => {
+      await env.writeRaw(
+        join(VALIDATION_PIPELINE_DATA.secondarySourceDirectoryName, VALIDATION_PIPELINE_DATA.secondarySourceFileName),
+        VALIDATION_PIPELINE_DATA.secondaryTypeErrorSourceContent,
+      );
+      await env.writeRaw(
+        TSCONFIG_FILES.full,
+        JSON.stringify({
+          include: [
+            `${VALIDATION_PIPELINE_DATA.sourceDirectoryName}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
+            `${VALIDATION_PIPELINE_DATA.secondarySourceDirectoryName}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
+          ],
+        }),
+      );
+      await env.writeRaw(
+        VALIDATION_PIPELINE_DATA.validationConfigFilename,
+        stringify({
+          validation: {
+            paths: { include: [VALIDATION_PIPELINE_DATA.sourceDirectoryName] },
+          },
+        }),
+      );
+      const runner = new RecordingSpawnOptionsRunner();
+      const { deps, writtenConfigs, writtenConfigPaths } = createRecordingTypeScriptDeps();
+
+      const result = await typescriptCommand(
+        { cwd: env.productDir, files: ["."] },
+        createInMemoryTypeScriptCommandDeps(env, runner, deps),
+      );
+
+      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
+      const writtenConfig = JSON.parse(writtenConfigs[0] ?? "{}") as { include?: string[] };
+      expect(writtenConfig.include).toContain(
+        relative(
+          dirname(writtenConfigPaths[0] ?? ""),
           join(
-            secondarySourceDirectory,
-            VALIDATION_PIPELINE_DATA.secondarySourceFileName,
+            env.productDir,
+            `${VALIDATION_PIPELINE_DATA.secondarySourceDirectoryName}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
           ),
-          VALIDATION_PIPELINE_DATA.secondaryTypeErrorSourceContent,
-        );
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
-          JSON.stringify({
-            ...JSON.parse(
-              await readFile(
-                join(path, TSCONFIG_FILES.full),
-                VALIDATION_FIXTURE_TEXT_ENCODING,
-              ),
-            ),
-            include: [
-              `${VALIDATION_PIPELINE_DATA.sourceDirectoryName}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
-              `${VALIDATION_PIPELINE_DATA.secondarySourceDirectoryName}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
-            ],
-          }),
-        );
-        await writeFile(
-          join(path, VALIDATION_PIPELINE_DATA.validationConfigFilename),
-          stringify({
-            validation: {
-              paths: {
-                include: [VALIDATION_PIPELINE_DATA.sourceDirectoryName],
-              },
-            },
-          }),
-        );
-
-        const result = await typescriptCommand({
-          cwd: path,
-          files: ["."],
-        });
-
-        expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
-        expect(result.output).toContain(VALIDATION_PIPELINE_DATA.secondarySourceFileName);
-        expect(result.output).toContain(formatTypeScriptExitCodeError(2));
-      },
-    );
+        ),
+      );
+    });
   });
 
   it("intersects TypeScript directory operands with validation include paths", async () => {
-    await withValidationEnv(
-      { fixture: PROJECT_FIXTURES.CLEAN_PROJECT },
-      async ({ path }) => {
-        const secondarySourceDirectory = join(
-          path,
-          VALIDATION_PIPELINE_DATA.secondarySourceDirectoryName,
-        );
-        await mkdir(secondarySourceDirectory);
-        await writeFile(
-          join(
-            secondarySourceDirectory,
-            VALIDATION_PIPELINE_DATA.secondarySourceFileName,
-          ),
-          VALIDATION_PIPELINE_DATA.secondarySourceContent,
-        );
-        await writeFile(
-          join(path, TSCONFIG_FILES.full),
-          JSON.stringify({
-            ...JSON.parse(
-              await readFile(
-                join(path, TSCONFIG_FILES.full),
-                VALIDATION_FIXTURE_TEXT_ENCODING,
-              ),
-            ),
+    await withCleanTypeScriptProject(async (env) => {
+      await env.writeRaw(
+        join(VALIDATION_PIPELINE_DATA.secondarySourceDirectoryName, VALIDATION_PIPELINE_DATA.secondarySourceFileName),
+        VALIDATION_PIPELINE_DATA.secondarySourceContent,
+      );
+      await env.writeRaw(
+        TSCONFIG_FILES.full,
+        JSON.stringify({
+          include: [
+            `${VALIDATION_PIPELINE_DATA.sourceDirectoryName}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
+            `${VALIDATION_PIPELINE_DATA.secondarySourceDirectoryName}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
+          ],
+        }),
+      );
+
+      const scopeConfig = resolveTypeScriptValidationScope({
+        productDir: env.productDir,
+        scope: VALIDATION_SCOPES.FULL,
+        paths: [VALIDATION_PIPELINE_DATA.sourceDirectoryName],
+        validationPathFilter: validationPathFilterForTool(
+          {
             include: [
-              `${VALIDATION_PIPELINE_DATA.sourceDirectoryName}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
-              `${VALIDATION_PIPELINE_DATA.secondarySourceDirectoryName}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
+              VALIDATION_PIPELINE_DATA.sourceDirectoryName,
+              VALIDATION_PIPELINE_DATA.secondarySourceDirectoryName,
             ],
-          }),
-        );
+          },
+          VALIDATION_PATH_TOOL_SUBSECTIONS.TYPESCRIPT,
+        ),
+        markExplicitPathsAsValidationFilter: true,
+      }, env.scopeDeps);
 
-        const scopeConfig = resolveTypeScriptValidationScope({
-          productDir: path,
-          scope: VALIDATION_SCOPES.FULL,
-          paths: [VALIDATION_PIPELINE_DATA.sourceDirectoryName],
-          validationPathFilter: validationPathFilterForTool(
-            {
-              include: [
-                VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-                VALIDATION_PIPELINE_DATA.secondarySourceDirectoryName,
-              ],
-            },
-            VALIDATION_PATH_TOOL_SUBSECTIONS.TYPESCRIPT,
-          ),
-          markExplicitPathsAsValidationFilter: true,
-        });
-
-        expect(scopeConfig.filteredByValidationPathNoMatches).not.toBe(true);
-        expect(
-          scopeConfig.filePatterns.length + scopeConfig.directories.length,
-        ).toBeGreaterThan(0);
-        expect(scopeConfig.filePatterns.join("\n")).not.toContain(
-          VALIDATION_PIPELINE_DATA.secondarySourceDirectoryName,
-        );
-        expect(scopeConfig.directories).not.toContain(
-          VALIDATION_PIPELINE_DATA.secondarySourceDirectoryName,
-        );
-      },
-    );
+      expect(scopeConfig.filteredByValidationPathNoMatches).not.toBe(true);
+      expect(scopeConfig.filePatterns.length + scopeConfig.directories.length).toBeGreaterThan(0);
+      expect(scopeConfig.filePatterns.join("\n")).not.toContain(
+        VALIDATION_PIPELINE_DATA.secondarySourceDirectoryName,
+      );
+      expect(scopeConfig.directories).not.toContain(VALIDATION_PIPELINE_DATA.secondarySourceDirectoryName);
+    });
   });
 
   it("preserves TypeScript descendants below directory path operands through validation excludes", async () => {
-    await withValidationEnv(
-      { fixture: PROJECT_FIXTURES.CLEAN_PROJECT },
-      async ({ path }) => {
-        const excludedSourceDirectory = join(
-          path,
-          VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-          VALIDATION_PIPELINE_DATA.excludedSourceDirectoryName,
-        );
-        await mkdir(excludedSourceDirectory);
-        await writeFile(
-          join(
-            excludedSourceDirectory,
-            VALIDATION_PIPELINE_DATA.excludedSourceFileName,
-          ),
-          VALIDATION_PIPELINE_DATA.secondaryTypeErrorSourceContent,
-        );
-        await writeFile(
-          join(path, VALIDATION_PIPELINE_DATA.validationConfigFilename),
-          stringify({
-            validation: {
-              paths: {
-                include: [VALIDATION_PIPELINE_DATA.sourceDirectoryName],
-                exclude: [
-                  `${VALIDATION_PIPELINE_DATA.sourceDirectoryName}/${VALIDATION_PIPELINE_DATA.excludedSourceDirectoryName}`,
-                ],
-              },
+    await withCleanTypeScriptProject(async (env) => {
+      const excludedPath =
+        `${VALIDATION_PIPELINE_DATA.sourceDirectoryName}/${VALIDATION_PIPELINE_DATA.excludedSourceDirectoryName}`;
+      await env.writeRaw(
+        join(excludedPath, VALIDATION_PIPELINE_DATA.excludedSourceFileName),
+        VALIDATION_PIPELINE_DATA.secondaryTypeErrorSourceContent,
+      );
+      await env.writeRaw(
+        VALIDATION_PIPELINE_DATA.validationConfigFilename,
+        stringify({
+          validation: {
+            paths: {
+              include: [VALIDATION_PIPELINE_DATA.sourceDirectoryName],
+              exclude: [excludedPath],
             },
-          }),
-        );
+          },
+        }),
+      );
+      const runner = new RecordingSpawnOptionsRunner();
+      const { deps, writtenConfigs } = createRecordingTypeScriptDeps();
 
-        const result = await typescriptCommand({
-          cwd: path,
-          files: [VALIDATION_PIPELINE_DATA.sourceDirectoryName],
-        });
+      const result = await typescriptCommand(
+        { cwd: env.productDir, files: [VALIDATION_PIPELINE_DATA.sourceDirectoryName] },
+        createInMemoryTypeScriptCommandDeps(env, runner, deps),
+      );
 
-        expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
-        expect(result.output).toContain(VALIDATION_PIPELINE_DATA.excludedSourceFileName);
-        expect(result.output).toContain(formatTypeScriptExitCodeError(2));
-      },
-    );
+      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
+      const writtenConfig = JSON.parse(writtenConfigs[0] ?? "{}") as { exclude?: string[] };
+      expect(writtenConfig.exclude ?? []).toEqual([]);
+    });
   });
 
   it("bypasses nested validation includes for explicit TypeScript directory operands", async () => {
-    await withValidationEnv(
-      { fixture: PROJECT_FIXTURES.CLEAN_PROJECT },
-      async ({ path }) => {
-        const narrowedSourceDirectory = join(
-          path,
-          VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-          VALIDATION_PIPELINE_DATA.narrowedSourceDirectoryName,
-        );
-        await mkdir(narrowedSourceDirectory);
-        await writeFile(
-          join(
-            narrowedSourceDirectory,
-            VALIDATION_PIPELINE_DATA.narrowedSourceFileName,
-          ),
-          VALIDATION_PIPELINE_DATA.secondaryTypeErrorSourceContent,
-        );
-        await writeFile(
-          join(path, VALIDATION_PIPELINE_DATA.validationConfigFilename),
-          stringify({
-            validation: {
-              paths: {
-                include: [
-                  `${VALIDATION_PIPELINE_DATA.sourceDirectoryName}/${VALIDATION_PIPELINE_DATA.narrowedSourceDirectoryName}`,
-                ],
-              },
-            },
-          }),
-        );
+    await withCleanTypeScriptProject(async (env) => {
+      const narrowedPath =
+        `${VALIDATION_PIPELINE_DATA.sourceDirectoryName}/${VALIDATION_PIPELINE_DATA.narrowedSourceDirectoryName}`;
+      await env.writeRaw(
+        join(narrowedPath, VALIDATION_PIPELINE_DATA.narrowedSourceFileName),
+        VALIDATION_PIPELINE_DATA.secondaryTypeErrorSourceContent,
+      );
+      await env.writeRaw(
+        VALIDATION_PIPELINE_DATA.validationConfigFilename,
+        stringify({
+          validation: {
+            paths: { include: [narrowedPath] },
+          },
+        }),
+      );
 
-        const scopeConfig = resolveTypeScriptValidationScope({
-          productDir: path,
-          scope: VALIDATION_SCOPES.FULL,
-          paths: [VALIDATION_PIPELINE_DATA.sourceDirectoryName],
-          validationPathFilter: validationPathFilterForTool(
-            {
-              include: [
-                `${VALIDATION_PIPELINE_DATA.sourceDirectoryName}/${VALIDATION_PIPELINE_DATA.narrowedSourceDirectoryName}`,
-              ],
-            },
-            VALIDATION_PATH_TOOL_SUBSECTIONS.TYPESCRIPT,
-          ),
-          markExplicitPathsAsValidationFilter: true,
-        });
+      const scopeConfig = resolveTypeScriptValidationScope({
+        productDir: env.productDir,
+        scope: VALIDATION_SCOPES.FULL,
+        paths: [VALIDATION_PIPELINE_DATA.sourceDirectoryName],
+        validationPathFilter: validationPathFilterForTool(
+          { include: [narrowedPath] },
+          VALIDATION_PATH_TOOL_SUBSECTIONS.TYPESCRIPT,
+        ),
+        markExplicitPathsAsValidationFilter: true,
+      }, env.scopeDeps);
 
-        expect(scopeConfig.filePatterns).toContain(
-          `${VALIDATION_PIPELINE_DATA.sourceDirectoryName}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
-        );
-        expect(scopeConfig.filePatterns).not.toContain(
-          `${VALIDATION_PIPELINE_DATA.sourceDirectoryName}/${VALIDATION_PIPELINE_DATA.narrowedSourceDirectoryName}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
-        );
-      },
-    );
+      expect(scopeConfig.filePatterns).toContain(
+        `${VALIDATION_PIPELINE_DATA.sourceDirectoryName}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
+      );
+      expect(scopeConfig.filePatterns).not.toContain(
+        `${narrowedPath}${TYPESCRIPT_SCOPE_DIRECTORY_PATTERN_SUFFIX}`,
+      );
+    });
   });
 
   it("does not expand TypeScript validation scope to include paths outside tsconfig scope", async () => {
-    const testFilePath = sampleLiteralTestValue(
-      LITERAL_TEST_GENERATOR.testFilePath(),
-    );
-    await withTestEnv(
+    const testFilePath = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.testFilePath());
+    await withLiteralFixtureEnv(
       {
         [validationConfigDescriptor.section]: {
-          [VALIDATION_PATHS_SUBSECTION]: {
-            include: [testFilePath],
-          },
+          [VALIDATION_PATHS_SUBSECTION]: { include: [testFilePath] },
         },
       },
       async (env) => {
         await env.writeRaw(
           TSCONFIG_FILES.full,
-          JSON.stringify({
-            include: [VALIDATION_PIPELINE_DATA.productionScopeFilePattern],
-          }),
+          JSON.stringify({ include: [VALIDATION_PIPELINE_DATA.productionScopeFilePattern] }),
         );
-        await env.writeRaw(
-          VALIDATION_PIPELINE_DATA.scopeResolutionSourceFile,
-          "",
-        );
+        await env.writeRaw(VALIDATION_PIPELINE_DATA.scopeResolutionSourceFile, "");
+        const runner = new RecordingSpawnOptionsRunner();
 
-        const result = await typescriptCommand({ cwd: env.productDir });
+        const result = await typescriptCommand(
+          { cwd: env.productDir },
+          createInMemoryTypeScriptCommandDeps(env, runner, createInMemoryTypeScriptDeps()),
+        );
 
         expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
-        expect(result.output).toBe(
-          TYPESCRIPT_VALIDATION_MESSAGES.NO_VALIDATION_PATH_TARGETS,
-        );
+        expect(result.output).toBe(TYPESCRIPT_VALIDATION_MESSAGES.NO_VALIDATION_PATH_TARGETS);
       },
     );
   });
 
   it("records explicit tool-scope misses separately from validation path misses", async () => {
-    const testFilePath = sampleLiteralTestValue(
-      LITERAL_TEST_GENERATOR.testFilePath(),
-    );
-    await withTestEnv({}, async (env) => {
+    const testFilePath = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.testFilePath());
+    await withLiteralFixtureEnv({}, async (env) => {
       await env.writeRaw(
         TSCONFIG_FILES.full,
-        JSON.stringify({
-          include: [VALIDATION_PIPELINE_DATA.productionScopeFilePattern],
-        }),
+        JSON.stringify({ include: [VALIDATION_PIPELINE_DATA.productionScopeFilePattern] }),
       );
       await env.writeRaw(testFilePath, "expect(true).toBe(true);\n");
 
@@ -1079,7 +936,7 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
           { include: [VALIDATION_PIPELINE_DATA.sourceDirectoryName] },
           VALIDATION_PATH_TOOL_SUBSECTIONS.TYPESCRIPT,
         ),
-      });
+      }, env.scopeDeps);
 
       expect(scopeConfig.explicitPathNoMatches).toBe(true);
       expect(scopeConfig.filteredByValidationPaths).not.toBe(true);
@@ -1122,7 +979,7 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
   });
 
   it("runs config-filtered Knip validation through a scoped temporary config", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       const runner = new RecordingSpawnOptionsRunner();
       const { deps, writtenConfigs, writtenConfigPaths } = createRecordingKnipDeps();
 
@@ -1132,9 +989,7 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
           typescriptScope: {
             directories: [VALIDATION_PIPELINE_DATA.sourceDirectoryName],
             filePatterns: [VALIDATION_PIPELINE_DATA.productionScopeFilePattern],
-            excludePatterns: [
-              VALIDATION_PIPELINE_DATA.productionScopeExcludePattern,
-            ],
+            excludePatterns: [VALIDATION_PIPELINE_DATA.productionScopeExcludePattern],
             filteredByValidationPaths: true,
           },
         },
@@ -1143,53 +998,38 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
       );
 
       expect(result.success).toBe(true);
-      expect(
-        runner.options.every((options) => options.cwd === env.productDir),
-      ).toBe(true);
+      expect(runner.options.every((options) => options.cwd === env.productDir)).toBe(true);
       expect(runner.args[0]?.slice(0, 3)).toEqual([
         KNIP_COMMAND_TOKENS.COMMAND,
         KNIP_COMMAND_TOKENS.USE_TSCONFIG_FILES_FLAG,
         KNIP_COMMAND_TOKENS.TSCONFIG_FLAG,
       ]);
-      expectTemporaryConfigPathInsideNodeModules(
-        env.productDir,
-        writtenConfigPaths[0],
-      );
+      expectTemporaryConfigPathInsideNodeModules(env.productDir, writtenConfigPaths[0]);
       expect(writtenConfigs).toHaveLength(1);
       expect(JSON.parse(writtenConfigs[0] ?? "{}")).toEqual({
         extends: join(env.productDir, TSCONFIG_FILES.full),
         include: [
-          ...expectedKnipDirectorySourcePatterns(
-            VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-          ).map((pattern) => join(env.productDir, pattern)),
-          join(
-            env.productDir,
-            VALIDATION_PIPELINE_DATA.productionScopeFilePattern,
-          ),
+          ...expectedKnipDirectorySourcePatterns(VALIDATION_PIPELINE_DATA.sourceDirectoryName)
+            .map((pattern) => join(env.productDir, pattern)),
+          join(env.productDir, VALIDATION_PIPELINE_DATA.productionScopeFilePattern),
         ],
-        exclude: [
-          join(
-            env.productDir,
-            VALIDATION_PIPELINE_DATA.productionScopeExcludePattern,
-          ),
-        ],
+        exclude: [join(env.productDir, VALIDATION_PIPELINE_DATA.productionScopeExcludePattern)],
       });
     });
   });
 
   it("cleans config-filtered Knip temporary config once when error and close both fire", async () => {
-    const errorMessage = sampleLiteralTestValue(
-      LITERAL_TEST_GENERATOR.domainLiteral(),
-    );
-    await withTestEnv({}, async (env) => {
+    const errorMessage = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.domainLiteral());
+    await withLiteralFixtureEnv({}, async (env) => {
       const runner = new RecordingSpawnOptionsRunner({
         script: { errorMessage, closeCode: VALIDATION_EXIT_CODES.FAILURE },
       });
       const cleanupTargets: string[] = [];
+      let tempSeq = 0;
       const deps: KnipDeps = {
         existsSync: () => false,
-        mkdir,
-        mkdtemp: defaultTypeScriptDeps.mkdtemp,
+        mkdir: async () => undefined,
+        mkdtemp: (async (prefix: string) => `${prefix}${++tempSeq}`) as unknown as KnipDeps["mkdtemp"],
         rm: async (path) => {
           cleanupTargets.push(path.toString());
         },
@@ -1202,9 +1042,7 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
           typescriptScope: {
             directories: [VALIDATION_PIPELINE_DATA.sourceDirectoryName],
             filePatterns: [VALIDATION_PIPELINE_DATA.productionScopeFilePattern],
-            excludePatterns: [
-              VALIDATION_PIPELINE_DATA.productionScopeExcludePattern,
-            ],
+            excludePatterns: [VALIDATION_PIPELINE_DATA.productionScopeExcludePattern],
             filteredByValidationPaths: true,
           },
         },
@@ -1214,14 +1052,12 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
 
       expect(result).toEqual({ success: false, error: errorMessage });
       expect(cleanupTargets).toHaveLength(1);
-      expect(
-        runner.options.every((options) => options.cwd === env.productDir),
-      ).toBe(true);
+      expect(runner.options.every((options) => options.cwd === env.productDir)).toBe(true);
     });
   });
 
   it("runs file-scoped Knip validation through a scoped temporary config", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       const runner = new RecordingSpawnOptionsRunner();
       const { deps, writtenConfigs } = createRecordingKnipDeps();
 
@@ -1231,9 +1067,7 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
           typescriptScope: {
             directories: [],
             filePatterns: [VALIDATION_PIPELINE_DATA.scopeResolutionSourceFile],
-            excludePatterns: [
-              VALIDATION_PIPELINE_DATA.productionScopeExcludePattern,
-            ],
+            excludePatterns: [VALIDATION_PIPELINE_DATA.productionScopeExcludePattern],
             filteredByValidationPaths: true,
           },
         },
@@ -1253,24 +1087,14 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
       ]);
       expect(JSON.parse(writtenConfigs[0] ?? "{}")).toEqual({
         extends: join(env.productDir, TSCONFIG_FILES.full),
-        include: [
-          join(
-            env.productDir,
-            VALIDATION_PIPELINE_DATA.scopeResolutionSourceFile,
-          ),
-        ],
-        exclude: [
-          join(
-            env.productDir,
-            VALIDATION_PIPELINE_DATA.productionScopeExcludePattern,
-          ),
-        ],
+        include: [join(env.productDir, VALIDATION_PIPELINE_DATA.scopeResolutionSourceFile)],
+        exclude: [join(env.productDir, VALIDATION_PIPELINE_DATA.productionScopeExcludePattern)],
       });
     });
   });
 
   it("runs directory-scoped Knip validation with fallback patterns and retained literal file patterns", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       const runner = new RecordingSpawnOptionsRunner();
       const { deps, writtenConfigs, writtenConfigPaths } = createRecordingKnipDeps();
 
@@ -1289,16 +1113,12 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
       );
 
       expect(result).toEqual({ success: true, output: "" });
-      expectTemporaryConfigPathInsideNodeModules(
-        env.productDir,
-        writtenConfigPaths[0],
-      );
+      expectTemporaryConfigPathInsideNodeModules(env.productDir, writtenConfigPaths[0]);
       expect(JSON.parse(writtenConfigs[0] ?? "{}")).toEqual({
         extends: join(env.productDir, TSCONFIG_FILES.full),
         include: [
-          ...expectedKnipDirectorySourcePatterns(
-            VALIDATION_PIPELINE_DATA.sourceDirectoryName,
-          ).map((pattern) => join(env.productDir, pattern)),
+          ...expectedKnipDirectorySourcePatterns(VALIDATION_PIPELINE_DATA.sourceDirectoryName)
+            .map((pattern) => join(env.productDir, pattern)),
           join(env.productDir, nestedSourceFile),
         ],
         exclude: [],
@@ -1307,7 +1127,7 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
   });
 
   it("runs circular validation with project-root-anchored dependency-cruiser inputs", async () => {
-    await withTestEnv({}, async (env) => {
+    await withLiteralFixtureEnv({}, async (env) => {
       const tsconfigExcludePatternWithGlob = "dist+(cache)/**/*";
       const dependencyCruiserExcludePattern = [
         DEPENDENCY_CRUISER_PATH_PREFIX_PATTERN,
@@ -1320,10 +1140,7 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
           include: [VALIDATION_PIPELINE_DATA.scopeResolutionSourceFile],
         }),
       );
-      await env.writeRaw(
-        VALIDATION_PIPELINE_DATA.scopeResolutionSourceFile,
-        "",
-      );
+      await env.writeRaw(VALIDATION_PIPELINE_DATA.scopeResolutionSourceFile, "");
       const dependencyGraphCalls: Parameters<CircularDependencyGraphRunner>[] = [];
       const extractedTypeScriptConfigFiles: string[] = [];
       const deps: CircularDeps = {
@@ -1333,9 +1150,7 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
         },
         [CIRCULAR_DEPS_KEYS.EXTRACT_TYPESCRIPT_CONFIG]: (tsConfigFile) => {
           extractedTypeScriptConfigFiles.push(tsConfigFile);
-          return defaultCircularDeps[
-            CIRCULAR_DEPS_KEYS.EXTRACT_TYPESCRIPT_CONFIG
-          ](tsConfigFile);
+          return { options: {}, fileNames: [], errors: [] };
         },
       };
 
@@ -1354,57 +1169,22 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
       expect(dependencyGraphCalls).toHaveLength(1);
       const [paths, config, resolveOptions, transpileOptions] = dependencyGraphCalls[0] ?? [];
       expect(paths).toEqual(
-        expectedDependencyCruiserSourcePatterns(
-          VALIDATION_PIPELINE_DATA.scopeResolutionDirectoryName,
-        ),
+        expectedDependencyCruiserSourcePatterns(VALIDATION_PIPELINE_DATA.scopeResolutionDirectoryName),
       );
       expect(config?.baseDir).toBe(env.productDir);
-      expect(config?.tsConfig?.fileName).toBe(
-        join(env.productDir, TSCONFIG_FILES.full),
+      expect(config?.tsConfig?.fileName).toBe(join(env.productDir, TSCONFIG_FILES.full));
+      expect(config?.tsPreCompilationDeps).toBe(DEPENDENCY_CRUISER_TS_PRE_COMPILATION_DEPS);
+      expect(config?.moduleSystems).toEqual([...DEPENDENCY_CRUISER_MODULE_SYSTEMS]);
+      expect(config?.includeOnly).toEqual({ path: DEPENDENCY_CRUISER_TYPESCRIPT_SOURCE_PATTERN });
+      const dependencyCruiserSourceMatcher = new RegExp(DEPENDENCY_CRUISER_TYPESCRIPT_SOURCE_PATTERN, "u");
+      expect(dependencyCruiserSourceMatcher.test(VALIDATION_PIPELINE_DATA.cleanSourceFileName)).toBe(true);
+      expect(dependencyCruiserSourceMatcher.test(VALIDATION_PIPELINE_DATA.modernSourceFileName)).toBe(true);
+      expect(dependencyCruiserSourceMatcher.test(VALIDATION_PIPELINE_DATA.commonjsSourceFileName)).toBe(true);
+      expect(dependencyCruiserSourceMatcher.test(VALIDATION_PIPELINE_DATA.declarationSourceFileName)).toBe(false);
+      expect(dependencyCruiserSourceMatcher.test(VALIDATION_PIPELINE_DATA.modernDeclarationSourceFileName)).toBe(false);
+      expect(dependencyCruiserSourceMatcher.test(VALIDATION_PIPELINE_DATA.commonjsDeclarationSourceFileName)).toBe(
+        false,
       );
-      expect(config?.tsPreCompilationDeps).toBe(
-        DEPENDENCY_CRUISER_TS_PRE_COMPILATION_DEPS,
-      );
-      expect(config?.moduleSystems).toEqual([
-        ...DEPENDENCY_CRUISER_MODULE_SYSTEMS,
-      ]);
-      expect(config?.includeOnly).toEqual({
-        path: DEPENDENCY_CRUISER_TYPESCRIPT_SOURCE_PATTERN,
-      });
-      const dependencyCruiserSourceMatcher = new RegExp(
-        DEPENDENCY_CRUISER_TYPESCRIPT_SOURCE_PATTERN,
-        "u",
-      );
-      expect(
-        dependencyCruiserSourceMatcher.test(
-          VALIDATION_PIPELINE_DATA.cleanSourceFileName,
-        ),
-      ).toBe(true);
-      expect(
-        dependencyCruiserSourceMatcher.test(
-          VALIDATION_PIPELINE_DATA.modernSourceFileName,
-        ),
-      ).toBe(true);
-      expect(
-        dependencyCruiserSourceMatcher.test(
-          VALIDATION_PIPELINE_DATA.commonjsSourceFileName,
-        ),
-      ).toBe(true);
-      expect(
-        dependencyCruiserSourceMatcher.test(
-          VALIDATION_PIPELINE_DATA.declarationSourceFileName,
-        ),
-      ).toBe(false);
-      expect(
-        dependencyCruiserSourceMatcher.test(
-          VALIDATION_PIPELINE_DATA.modernDeclarationSourceFileName,
-        ),
-      ).toBe(false);
-      expect(
-        dependencyCruiserSourceMatcher.test(
-          VALIDATION_PIPELINE_DATA.commonjsDeclarationSourceFileName,
-        ),
-      ).toBe(false);
       expect(config?.enhancedResolveOptions?.extensions).toEqual([
         ...DEPENDENCY_CRUISER_TYPESCRIPT_RESOLVE_EXTENSIONS,
       ]);
@@ -1416,9 +1196,7 @@ describe("ALWAYS: TypeScript scope resolution uses the requested product directo
       });
       expect(resolveOptions).toBeUndefined();
       expect(transpileOptions?.tsConfig).toBeDefined();
-      expect(extractedTypeScriptConfigFiles).toEqual([
-        join(env.productDir, TSCONFIG_FILES.full),
-      ]);
+      expect(extractedTypeScriptConfigFiles).toEqual([join(env.productDir, TSCONFIG_FILES.full)]);
     });
   });
 });

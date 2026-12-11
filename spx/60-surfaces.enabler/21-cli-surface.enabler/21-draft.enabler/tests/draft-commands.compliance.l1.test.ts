@@ -10,7 +10,7 @@ import {
   arbitraryDraftKind,
   arbitraryInvalidDraftCommand,
 } from "@testing/generators/change-drafts";
-import { withChangeDraftEnv } from "@testing/harnesses/change-drafts-cli";
+import { withInMemoryChangeDraftCliEnv } from "@testing/harnesses/change-drafts-cli-in-memory";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
 
 const { name, operations, kindOption } = DRAFT_COMMAND;
@@ -18,7 +18,7 @@ const { name, operations, kindOption } = DRAFT_COMMAND;
 describe("draft commands", () => {
   it("draft-delete-result: delete removes only the named kind's draft and emits one JSON deletion result", async () => {
     await assertProperty(fc.tuple(arbitraryDraftKind(), arbitraryDraftKind()), async ([kind, otherKind]) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftCliEnv(async (env) => {
         const target = await env.store.create(kind);
         const kept = await env.store.create(kind);
         const other = await env.store.create(otherKind);
@@ -39,7 +39,7 @@ describe("draft commands", () => {
 
   it("delete-absent: deleting a UUIDv7 that names no draft fails with a diagnostic and changes no draft", async () => {
     await assertProperty(fc.tuple(arbitraryDraftKind(), arbitraryDraftId()), async ([kind, absentId]) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftCliEnv(async (env) => {
         const retained = await env.store.create(kind);
         fc.pre(absentId !== retained.draftId);
         const result = await env.runCli([name, operations.delete, kindOption, kind, absentId]);
@@ -56,7 +56,7 @@ describe("draft commands", () => {
     await assertProperty(
       fc.tuple(arbitraryDraftKind(), arbitraryInvalidDraftCommand(), arbitraryCliInvalidDraftId()),
       async ([kind, command, invalidId]) => {
-        await withChangeDraftEnv(async (env) => {
+        await withInMemoryChangeDraftCliEnv(async (env) => {
           const retained = await env.store.create(kind);
           for (const args of [command.args, [name, operations.delete, kindOption, kind, invalidId]]) {
             const result = await env.runCli(args);
@@ -72,7 +72,7 @@ describe("draft commands", () => {
 
   it("content-untouched: no draft command reads, parses, or changes what a caller wrote", async () => {
     await assertProperty(fc.tuple(arbitraryDraftKind(), arbitraryDraftContent()), async ([kind, content]) => {
-      await withChangeDraftEnv(async (env) => {
+      await withInMemoryChangeDraftCliEnv(async (env) => {
         const draft = await env.store.create(kind);
         await env.write(draft, content);
         await env.runCli([name, operations.list]);

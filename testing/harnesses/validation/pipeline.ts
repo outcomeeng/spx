@@ -39,13 +39,12 @@ import {
   expectValidationSubprocessResult,
   runValidationInProcess,
   runValidationSubprocess,
-  VALIDATION_PIPELINE_SUBPROCESS_TIMEOUT,
-  VALIDATION_REPEATED_PIPELINE_TIMEOUT,
   validationCliEmptyOutput,
   type ValidationCliResult,
 } from "@testing/harnesses/validation/cli";
 import { collectHarnessTestCases, describe, it } from "@testing/harnesses/vitest-registration";
 import {
+  HARNESS_TIMEOUT,
   PROJECT_FIXTURES,
   VALIDATION_FIXTURE_TEXT_ENCODING,
   withValidationEnv,
@@ -68,11 +67,8 @@ const UNSUPPORTED_OVERRIDE_METADATA_FLAGS = [
   "--overrideMetadataTest",
 ] as const;
 const COLLIDING_OVERRIDE_METADATA_TEST_FLAG = "--overrideMetadata-test";
-function validationPipelineScenarioTimeout(kind: ValidationPipelineScenario["kind"]): number {
-  return kind === VALIDATION_PIPELINE_SCENARIO_KIND.STABLE_VERDICT
-      || kind === VALIDATION_PIPELINE_SCENARIO_KIND.ADDITIVE_VERDICTS
-    ? VALIDATION_REPEATED_PIPELINE_TIMEOUT
-    : VALIDATION_PIPELINE_SUBPROCESS_TIMEOUT;
+function validationPipelineScenarioTimeout(_kind: ValidationPipelineScenario["kind"]): number {
+  return HARNESS_TIMEOUT;
 }
 
 interface Deferred {
@@ -124,7 +120,7 @@ export async function runValidationPipelineScenario(
   }
 }
 
-const VALIDATION_SCENARIO_KINDS = new Set([
+const VALIDATION_SCENARIO_KINDS: ReadonlySet<ValidationPipelineScenario["kind"]> = new Set([
   VALIDATION_PIPELINE_SCENARIO_KIND.CLEAN_PROJECT,
   VALIDATION_PIPELINE_SCENARIO_KIND.FAILURE_IDENTIFIES_STEP,
   VALIDATION_PIPELINE_SCENARIO_KIND.PRODUCTION_SCOPE,
@@ -132,16 +128,16 @@ const VALIDATION_SCENARIO_KINDS = new Set([
   VALIDATION_PIPELINE_SCENARIO_KIND.PATH_FILE_SCOPE,
   VALIDATION_PIPELINE_SCENARIO_KIND.STEP_ORDER,
 ]);
-const VALIDATION_PROPERTY_KINDS = new Set([
+const VALIDATION_PROPERTY_KINDS: ReadonlySet<ValidationPipelineScenario["kind"]> = new Set([
   VALIDATION_PIPELINE_SCENARIO_KIND.STABLE_VERDICT,
   VALIDATION_PIPELINE_SCENARIO_KIND.ADDITIVE_VERDICTS,
 ]);
-const VALIDATION_COMPLIANCE_KINDS = new Set([
+const VALIDATION_COMPLIANCE_KINDS: ReadonlySet<ValidationPipelineScenario["kind"]> = new Set([
   VALIDATION_PIPELINE_SCENARIO_KIND.NO_SHORT_CIRCUIT,
   VALIDATION_PIPELINE_SCENARIO_KIND.FAILURE_EXIT_CODE,
   VALIDATION_PIPELINE_SCENARIO_KIND.STEP_DURATION,
 ]);
-const VALIDATION_SKIP_KINDS = new Set([
+const VALIDATION_SKIP_KINDS: ReadonlySet<ValidationPipelineScenario["kind"]> = new Set([
   VALIDATION_PIPELINE_SCENARIO_KIND.SKIP_CIRCULAR,
   VALIDATION_PIPELINE_SCENARIO_KIND.SKIP_LITERAL,
 ]);
@@ -265,7 +261,7 @@ export const validationPipelineJsonComplianceCases = collectHarnessTestCases(
       it(
         "emits one complete JSON document with and without quiet mode",
         runJsonDocumentComplianceScenario,
-        VALIDATION_REPEATED_PIPELINE_TIMEOUT,
+        HARNESS_TIMEOUT,
       );
     });
   },
@@ -283,7 +279,7 @@ async function runAll(
     [validationCliDefinition.subcommands.all.commandName, ...args],
     {
       cwd,
-      timeout: VALIDATION_PIPELINE_SUBPROCESS_TIMEOUT,
+      timeout: HARNESS_TIMEOUT,
     },
   );
 }

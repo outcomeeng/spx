@@ -9,6 +9,7 @@ import {
   journalReadSetCommand,
 } from "@/commands/journal/cli";
 import { JOURNAL_BACKEND } from "@/domains/journal/backend-selection";
+import type { GitDependencies } from "@/lib/git/root";
 import type { StateStoreFileSystem } from "@/lib/state-store";
 import { arbitraryInvalidJournalLimit } from "@testing/generators/journal/type";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
@@ -52,11 +53,12 @@ class FailingPersistedRunInspectionFileSystem implements StateStoreFileSystem {
   }
 }
 
-function localDeps(productDir: string, fs?: StateStoreFileSystem): JournalCliDeps {
+function localDeps(productDir: string, git: GitDependencies, fs?: StateStoreFileSystem): JournalCliDeps {
   return {
     cwd: productDir,
     env: { backendOverride: JOURNAL_BACKEND.LOCAL, continuousIntegration: false, githubPullRequest: false },
     ...(fs === undefined ? {} : { fs }),
+    git,
     processEnv: {},
   };
 }
@@ -68,16 +70,19 @@ describe("journal inspection properties", () => {
 
     await fc.assert(
       fc.asyncProperty(arbitraryInvalidJournalLimit(), async (invalidLimit) => {
-        await withJournalHarness(async (productDir) => {
+        await withJournalHarness(async (productDir, _fs, git) => {
           const fs = new FailingPersistedRunInspectionFileSystem();
-          const listed = await journalListCommand({ branchSlug, type, limit: invalidLimit }, localDeps(productDir, fs));
+          const listed = await journalListCommand(
+            { branchSlug, type, limit: invalidLimit },
+            localDeps(productDir, git, fs),
+          );
           const readSetWithInvalidRunLimit = await journalReadSetCommand(
             { branchSlug, type, limit: invalidLimit },
-            localDeps(productDir, fs),
+            localDeps(productDir, git, fs),
           );
           const readSetWithInvalidEventLimit = await journalReadSetCommand(
             { branchSlug, type, eventLimit: invalidLimit },
-            localDeps(productDir, fs),
+            localDeps(productDir, git, fs),
           );
 
           expect(listed).toEqual({

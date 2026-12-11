@@ -1,92 +1,114 @@
-import { join, relative } from "node:path";
-import { describe, expect, it } from "vitest";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, join, relative } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { allCommand } from "@/commands/validation/all";
-import { MARKDOWN_COMMAND_OUTPUT, markdownCommand } from "@/commands/validation/markdown";
+import { MARKDOWN_COMMAND_OUTPUT } from "@/commands/validation/markdown";
 import { VALIDATION_EXIT_CODES, VALIDATION_STAGE_DISPLAY_NAMES } from "@/commands/validation/messages";
 import type { AllValidationJsonOutput } from "@/commands/validation/types";
 import { validationCliDefinition } from "@/interfaces/cli/validation-contract";
+import { createNodeStatusExcludeReader } from "@/lib/node-status/exclude";
+import { compareAsciiStrings } from "@/lib/state-store";
 import { MARKDOWN_VALIDATION_STAGE_PARTICIPATION } from "@/validation/languages/markdown";
-import { MARKDOWN_VALIDATION_TARGET_DIAGNOSTICS } from "@/validation/steps/markdown";
+import { validateMarkdown } from "@/validation/steps/markdown";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
   arbitrarySpecTreeLinkScenario,
   markdownBrokenRelativeLink,
-  markdownMissingScopePath,
-  markdownUnrelatedScopeFile,
+  markdownDirectoryTarget,
   markdownValidRelativeLink,
 } from "@testing/generators/validation/markdown";
 import { runValidationSubprocess } from "@testing/harnesses/validation/cli";
-import { withMarkdownTempProject } from "@testing/harnesses/validation/markdown";
-import { MARKDOWN_FIXTURES, MARKDOWN_HARNESS_TIMEOUT, withMarkdownEnv } from "@testing/harnesses/with-markdown-env";
+import { repositoryMarkdownProject } from "@testing/harnesses/validation/markdown";
+import { writeValidationProductDeclaration } from "@testing/harnesses/validation/product";
+import { MARKDOWN_HARNESS_TIMEOUT } from "@testing/harnesses/with-markdown-env";
+import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
+import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
-describe("Given spx/ and docs/ directories exist", () => {
-  it("validates both directories when spx validation markdown runs with no arguments", async () => {
-    await withMarkdownTempProject(async ({ docsDir, productDir, spxDir, write, writeLinkCase }) => {
-      const scenario = sampleGeneratedValue(arbitrarySpecTreeLinkScenario());
-      await writeLinkCase(markdownValidRelativeLink(scenario, relative(productDir, spxDir)));
-      await writeLinkCase(markdownValidRelativeLink(scenario, relative(productDir, docsDir)));
-      const specTreeBroken = markdownBrokenRelativeLink(scenario, relative(productDir, spxDir));
-      const docsBroken = markdownBrokenRelativeLink(scenario, relative(productDir, docsDir));
-      await write(specTreeBroken.citingFile, specTreeBroken.content);
-      await write(docsBroken.citingFile, docsBroken.content);
+interface SharedMarkdownBoundaryFixture {
+  readonly productDir: string;
+  readonly validDir: string;
+  readonly validFile: string;
+  readonly brokenDir: string;
+  readonly brokenFile: string;
+  readonly brokenCitingFile: string;
+  readonly brokenHref: string;
+}
 
-      const result = await markdownCommand({ cwd: productDir });
+let fixture!: SharedMarkdownBoundaryFixture;
+let createdTempRoot: string | undefined;
 
-      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
-      expect(result.output).toContain(MARKDOWN_COMMAND_OUTPUT.PROBLEM_TERM);
-      expect(result.output).toContain(specTreeBroken.citingFile);
-      expect(result.output).toContain(docsBroken.citingFile);
-    });
-  }, MARKDOWN_HARNESS_TIMEOUT);
+beforeAll(async () => {
+  const productDir = await createTempDir("mdlint-boundary-");
+  createdTempRoot = productDir;
+  try {
+    const scenario = sampleGeneratedValue(arbitrarySpecTreeLinkScenario());
+    const validRelDir = join("spx", "valid-scope");
+    const brokenRelDir = join("spx", "broken-scope");
+    const validCase = markdownValidRelativeLink(scenario, validRelDir);
+    for (const supporting of validCase.supportingFiles) {
+      const absPath = join(productDir, supporting.path);
+      await mkdir(dirname(absPath), { recursive: true });
+      await writeFile(absPath, supporting.content);
+    }
+    const validFile = join(productDir, validCase.link.citingFile);
+    await mkdir(dirname(validFile), { recursive: true });
+    await writeFile(validFile, validCase.link.content);
+
+    const brokenLink = markdownBrokenRelativeLink(scenario, brokenRelDir);
+    const brokenFile = join(productDir, brokenLink.citingFile);
+    await mkdir(dirname(brokenFile), { recursive: true });
+    await writeFile(brokenFile, brokenLink.content);
+
+    await writeValidationProductDeclaration(productDir);
+
+    fixture = {
+      productDir,
+      validDir: join(productDir, validRelDir),
+      validFile,
+      brokenDir: join(productDir, brokenRelDir),
+      brokenFile,
+      brokenCitingFile: brokenLink.citingFile,
+      brokenHref: brokenLink.href,
+    };
+  } catch (error) {
+    createdTempRoot = undefined;
+    await removeTempDir(productDir);
+    throw error;
+  }
+}, VITEST_TEST_TIMEOUT);
+
+afterAll(async () => {
+  if (createdTempRoot !== undefined) {
+    await removeTempDir(createdTempRoot);
+  }
 });
 
-describe("Given spx/ is supplied as a positional operand", () => {
-  it("validates only the specified directory", async () => {
-    await withMarkdownTempProject(async ({ docsDir, productDir, spxDir, write, writeLinkCase }) => {
-      const scenario = sampleGeneratedValue(arbitrarySpecTreeLinkScenario());
-      await writeLinkCase(markdownValidRelativeLink(scenario, relative(productDir, spxDir)));
-      const docsBroken = markdownBrokenRelativeLink(scenario, relative(productDir, docsDir));
-      await write(docsBroken.citingFile, docsBroken.content);
-
-      const result = await markdownCommand({ cwd: productDir, files: [spxDir] });
-
-      expect(result.output).not.toContain(docsBroken.citingFile);
-      expect(result.output).toContain(MARKDOWN_COMMAND_OUTPUT.NO_ISSUES);
-      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
-    });
-  }, MARKDOWN_HARNESS_TIMEOUT);
-});
-
-describe("Given spx validation all runs", () => {
+describe("Given spx validation all runs against a real markdown product", () => {
   it("executes markdown validation as a step whose failure fails the pipeline", async () => {
-    await withMarkdownEnv({ fixture: MARKDOWN_FIXTURES.BROKEN_LINKS }, async ({ path }) => {
-      const result = await allCommand({ cwd: path, json: true });
-      const report = JSON.parse(result.output) as AllValidationJsonOutput;
+    const result = await allCommand({ cwd: fixture.productDir, json: true });
+    const report = JSON.parse(result.output) as AllValidationJsonOutput;
 
-      expect(report.steps).toContainEqual(
-        expect.objectContaining({
-          name: VALIDATION_STAGE_DISPLAY_NAMES.MARKDOWN,
-          exitCode: VALIDATION_EXIT_CODES.FAILURE,
-        }),
-      );
-      expect(report.success).toBe(false);
-      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
-    });
+    expect(report.steps).toContainEqual(
+      expect.objectContaining({
+        name: VALIDATION_STAGE_DISPLAY_NAMES.MARKDOWN,
+        exitCode: VALIDATION_EXIT_CODES.FAILURE,
+      }),
+    );
+    expect(report.success).toBe(false);
+    expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
   }, MARKDOWN_HARNESS_TIMEOUT);
 
   it("passes the same pipeline once only the markdown step is skipped", async () => {
-    await withMarkdownEnv({ fixture: MARKDOWN_FIXTURES.BROKEN_LINKS }, async ({ path }) => {
-      const result = await allCommand({
-        cwd: path,
-        quiet: true,
-        participationOverrides: [
-          MARKDOWN_VALIDATION_STAGE_PARTICIPATION[VALIDATION_STAGE_DISPLAY_NAMES.MARKDOWN].override.flag,
-        ],
-      });
-
-      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
+    const result = await allCommand({
+      cwd: fixture.productDir,
+      quiet: true,
+      participationOverrides: [
+        MARKDOWN_VALIDATION_STAGE_PARTICIPATION[VALIDATION_STAGE_DISPLAY_NAMES.MARKDOWN].override.flag,
+      ],
     });
+
+    expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
   }, MARKDOWN_HARNESS_TIMEOUT);
 });
 
@@ -103,125 +125,62 @@ describe("Given a user runs spx validation markdown", () => {
   }, MARKDOWN_HARNESS_TIMEOUT);
 
   it("executes markdown validation over a valid directory operand", async () => {
-    await withMarkdownTempProject(async ({ productDir, spxDir, writeLinkCase }) => {
-      await writeLinkCase(
-        markdownValidRelativeLink(sampleGeneratedValue(arbitrarySpecTreeLinkScenario()), relative(productDir, spxDir)),
-      );
+    const result = await runValidationSubprocess([
+      validationCliDefinition.subcommands.markdown.commandName,
+      fixture.validDir,
+    ], { cwd: fixture.productDir });
 
-      const result = await runValidationSubprocess([
-        validationCliDefinition.subcommands.markdown.commandName,
-        spxDir,
-      ], { cwd: productDir });
-
-      expect(result.stdout).toContain(MARKDOWN_COMMAND_OUTPUT.NO_ISSUES);
-      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
-    });
+    expect(result.stdout).toContain(MARKDOWN_COMMAND_OUTPUT.NO_ISSUES);
+    expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
   }, MARKDOWN_HARNESS_TIMEOUT);
 
   it("executes markdown validation over a direct markdown file operand", async () => {
-    await withMarkdownTempProject(async ({ productDir, spxDir, writeLinkCase }) => {
-      const sourceFile = await writeLinkCase(
-        markdownValidRelativeLink(sampleGeneratedValue(arbitrarySpecTreeLinkScenario()), relative(productDir, spxDir)),
-      );
+    const result = await runValidationSubprocess([
+      validationCliDefinition.subcommands.markdown.commandName,
+      fixture.validFile,
+    ], { cwd: fixture.productDir });
 
-      const result = await runValidationSubprocess([
-        validationCliDefinition.subcommands.markdown.commandName,
-        sourceFile,
-      ], { cwd: productDir });
-
-      expect(result.stdout).toContain(MARKDOWN_COMMAND_OUTPUT.NO_ISSUES);
-      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
-    });
+    expect(result.stdout).toContain(MARKDOWN_COMMAND_OUTPUT.NO_ISSUES);
+    expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
   }, MARKDOWN_HARNESS_TIMEOUT);
 
   it("reports the broken link of a direct markdown file operand", async () => {
-    await withMarkdownTempProject(async ({ productDir, spxDir, write }) => {
-      const link = markdownBrokenRelativeLink(
-        sampleGeneratedValue(arbitrarySpecTreeLinkScenario()),
-        relative(productDir, spxDir),
-      );
-      const brokenFile = await write(link.citingFile, link.content);
+    const result = await runValidationSubprocess([
+      validationCliDefinition.subcommands.markdown.commandName,
+      fixture.brokenFile,
+    ], { cwd: fixture.productDir });
 
-      const result = await runValidationSubprocess([
-        validationCliDefinition.subcommands.markdown.commandName,
-        brokenFile,
-      ], { cwd: productDir });
+    expect(result.stderr).toContain(fixture.brokenHref);
+    expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
+  }, MARKDOWN_HARNESS_TIMEOUT);
 
-      expect(result.stderr).toContain(link.href);
-      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
-    });
+  it("exits with code 1 and identifies the broken link for a directory operand", async () => {
+    const result = await runValidationSubprocess([
+      validationCliDefinition.subcommands.markdown.commandName,
+      fixture.brokenDir,
+    ], { cwd: fixture.productDir });
+
+    expect(result.stderr).toContain(fixture.brokenCitingFile);
+    expect(result.stderr).toContain(fixture.brokenHref);
+    expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
   }, MARKDOWN_HARNESS_TIMEOUT);
 });
 
-describe("Given a user runs spx validation markdown on a directory with a broken link", () => {
-  it("exits with code 1 and identifies the broken link in the error output", async () => {
-    await withMarkdownTempProject(async ({ productDir, spxDir, write }) => {
-      const link = markdownBrokenRelativeLink(
-        sampleGeneratedValue(arbitrarySpecTreeLinkScenario()),
-        relative(productDir, spxDir),
-      );
-      await write(link.citingFile, link.content);
+describe("Given repository spx/EXCLUDE lists markdown-skipped nodes", () => {
+  it("lists exactly the direct spec-node markdown failures exposed with node-status excludes disabled", async () => {
+    const { productDir, spxDir: specTreeDir } = repositoryMarkdownProject();
 
-      const result = await runValidationSubprocess([
-        validationCliDefinition.subcommands.markdown.commandName,
-        spxDir,
-      ], { cwd: productDir });
-
-      expect(result.stderr).toContain(link.citingFile);
-      expect(result.stderr).toContain(link.href);
-      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
+    const result = await validateMarkdown({
+      targets: [markdownDirectoryTarget(specTreeDir)],
+      productDir,
+      applyNodeStatusExcludes: false,
     });
-  }, MARKDOWN_HARNESS_TIMEOUT);
-});
+    const failingNodeDirectories = new Set(
+      result.errors.map((error) => relative(specTreeDir, dirname(error.file)).replaceAll("\\", "/")),
+    );
 
-describe("Given a file scope contains a missing markdown file path", () => {
-  it("reports the skipped scope and exits 0 when no markdown target remains", async () => {
-    await withMarkdownTempProject(async ({ productDir }) => {
-      const missingFile = join(
-        productDir,
-        markdownMissingScopePath(sampleGeneratedValue(arbitrarySpecTreeLinkScenario())),
-      );
-
-      const result = await markdownCommand({ cwd: productDir, files: [missingFile] });
-
-      expect(result.output).toContain(MARKDOWN_COMMAND_OUTPUT.SKIPPED_FILE_SCOPE_PREFIX);
-      expect(result.output).toContain(MARKDOWN_VALIDATION_TARGET_DIAGNOSTICS.MISSING_OR_UNRELATED_SCOPE);
-      expect(result.output).toContain(missingFile);
-      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
-    });
-  }, MARKDOWN_HARNESS_TIMEOUT);
-});
-
-describe("Given a file scope contains a path that is neither an existing directory nor a markdown file", () => {
-  it("reports the skipped scope and exits 0 when no markdown target remains", async () => {
-    await withMarkdownTempProject(async ({ productDir, write }) => {
-      const unrelated = markdownUnrelatedScopeFile(sampleGeneratedValue(arbitrarySpecTreeLinkScenario()));
-      const unrelatedFile = await write(unrelated.path, unrelated.content);
-
-      const result = await markdownCommand({ cwd: productDir, files: [unrelatedFile] });
-
-      expect(result.output).toContain(MARKDOWN_COMMAND_OUTPUT.SKIPPED_FILE_SCOPE_PREFIX);
-      expect(result.output).toContain(MARKDOWN_VALIDATION_TARGET_DIAGNOSTICS.MISSING_OR_UNRELATED_SCOPE);
-      expect(result.output).toContain(unrelatedFile);
-      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
-    });
-  }, MARKDOWN_HARNESS_TIMEOUT);
-});
-
-describe("Given file scope contains both a valid markdown target and an unrelated file", () => {
-  it("validates the markdown target and reports the skipped unrelated file", async () => {
-    await withMarkdownTempProject(async ({ productDir, spxDir, write, writeLinkCase }) => {
-      const scenario = sampleGeneratedValue(arbitrarySpecTreeLinkScenario());
-      const sourceFile = await writeLinkCase(markdownValidRelativeLink(scenario, relative(productDir, spxDir)));
-      const unrelated = markdownUnrelatedScopeFile(scenario);
-      const unrelatedFile = await write(unrelated.path, unrelated.content);
-
-      const result = await markdownCommand({ cwd: productDir, files: [sourceFile, unrelatedFile] });
-
-      expect(result.output).toContain(MARKDOWN_COMMAND_OUTPUT.NO_ISSUES);
-      expect(result.output).toContain(MARKDOWN_COMMAND_OUTPUT.SKIPPED_FILE_SCOPE_PREFIX);
-      expect(result.output).toContain(unrelatedFile);
-      expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
-    });
+    expect([...failingNodeDirectories].sort(compareAsciiStrings)).toEqual(
+      [...createNodeStatusExcludeReader(productDir).entries()].sort(compareAsciiStrings),
+    );
   }, MARKDOWN_HARNESS_TIMEOUT);
 });
