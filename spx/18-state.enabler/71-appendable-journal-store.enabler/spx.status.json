@@ -5,7 +5,7 @@
     "test": {
       "tests/appendable-journal-store-concurrency.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -31,7 +31,7 @@
       },
       "tests/appendable-journal-store-creation-marker.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -56,7 +56,7 @@
       },
       "tests/appendable-journal-store-interruption.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -81,7 +81,7 @@
       },
       "tests/appendable-journal-store-read-reuse.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -106,7 +106,7 @@
       },
       "tests/appendable-journal-store-sealing-race.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -132,7 +132,7 @@
       },
       "tests/appendable-journal-store.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -157,7 +157,7 @@
       },
       "tests/appendable-journal-store.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -183,7 +183,7 @@
       },
       "tests/appendable-journal-store.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "ebf22eac7e9345486a4b5a59d3f900408b0e161c",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
