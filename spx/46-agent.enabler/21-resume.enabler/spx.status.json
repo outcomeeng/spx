@@ -5,7 +5,7 @@
     "test": {
       "tests/pi-resume.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -403,7 +403,7 @@
       },
       "tests/pi-resume.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -798,7 +798,7 @@
       },
       "tests/pi-resume.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -1193,7 +1193,7 @@
       },
       "tests/record-scope.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -1587,7 +1587,7 @@
       },
       "tests/record-scope.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -1982,7 +1982,7 @@
       },
       "tests/record-scope.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -2376,7 +2376,7 @@
       },
       "tests/resume-cli.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -2770,7 +2770,7 @@
       },
       "tests/resume.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -3163,7 +3163,7 @@
       },
       "tests/resume.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
@@ -3557,7 +3557,7 @@
       },
       "tests/resume.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/21-resume.enabler/resume.md",
