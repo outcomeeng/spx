@@ -17,41 +17,9 @@ const BARE_REPO_SUFFIX = ".git";
 const DEFAULT_BARE_NAME = "repo";
 /** Commit message for the harness's seed commit — a fixture value, not a git CLI token. */
 const INITIAL_COMMIT_MESSAGE = "init";
-/**
- * The source repository's initial branch, fixed so it does not depend on the
- * machine's `init.defaultBranch`. Generators that add branch-bearing worktrees
- * (`git worktree add -b`) must keep their generated branch names distinct from
- * this, or `-b` fails creating a branch that already exists.
- */
-export const SEED_BRANCH = "trunk";
+import { SEED_BRANCH, type WorktreeLayoutSpec } from "@testing/harnesses/worktree-layout/types";
 
-/** One worktree to provision under the layout's container. */
-export type WorktreeSpec = {
-  /** Directory basename of the worktree under the container. */
-  readonly name: string;
-  /** Branch to check out; omitted means detached at the base commit. */
-  readonly branch?: string;
-};
-
-/**
- * A git worktree layout to provision for real against the filesystem, modeling
- * git directly: bareness, an optional `origin` URL, and the worktrees that exist.
- * The three layouts the main-checkout detector classifies are configurations of
- * this one shape — a single-tree non-bare repository is `{ bare: false, worktrees:
- * [main] }`, a non-bare repository with linked worktrees adds more entries, and a
- * bare-repository pool is `{ bare: true, ... }`. Negative cases fall out: omit
- * `origin`, or omit the repository-named worktree.
- */
-export type WorktreeLayoutSpec = {
-  /** Bare-repository pool (`true`) or non-bare repository (`false`). */
-  readonly bare: boolean;
-  /** The bare repository's directory name (pool only); defaults to `repo`. */
-  readonly bareName?: string;
-  /** The `origin` remote URL set on the repository; omitted leaves `origin` unset. */
-  readonly origin?: string;
-  /** Worktrees to provision. For a non-bare repository the first entry is the main working tree. */
-  readonly worktrees: readonly WorktreeSpec[];
-};
+export { SEED_BRANCH, type WorktreeLayoutSpec, type WorktreeSpec } from "@testing/harnesses/worktree-layout/types";
 
 /** The provisioned layout: the container and each worktree's absolute path by name. */
 export type WorktreeLayoutEnv = {

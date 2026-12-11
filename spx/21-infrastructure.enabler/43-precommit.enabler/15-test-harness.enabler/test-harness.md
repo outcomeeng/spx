@@ -8,5 +8,5 @@ CAN drive real git, lefthook, and `spx test` behavior against the actual product
 
 ### Scenarios
 
-- Given a provisioned git environment, when the callback writes a file through `writeFile` and runs both a zero-exit command and a command whose process exits non-zero through `exec`, then `writeFile` creates the file under the environment root and each `exec` call returns an `ExecResult` carrying the command's exit code, stdout, and stderr — a non-zero process exit reported through the returned result rather than thrown ([test](tests/test-harness.scenario.l1.test.ts))
-- Given a provisioned git environment, when `exec` runs a command that cannot be spawned, then the error propagates to the caller rather than being reported as an `ExecResult` ([test](tests/test-harness.scenario.l1.test.ts))
+- Given a provisioned git environment, when the callback writes a file through `writeFile` and runs both a zero-exit command and a command whose process exits non-zero through `exec`, then `writeFile` creates the file under the environment root and each `exec` call returns an `ExecResult` carrying the command's exit code, stdout, and stderr — a non-zero process exit reported through the returned result rather than thrown ([test](tests/test-harness.scenario.l2.test.ts))
+- Given a provisioned git environment, when `exec` runs a command that cannot be spawned, then the error propagates to the caller rather than being reported as an `ExecResult` ([test](tests/test-harness.scenario.l2.test.ts))

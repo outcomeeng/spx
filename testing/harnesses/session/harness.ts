@@ -21,24 +21,23 @@ import {
   type SessionPriority,
   type SessionStatus,
 } from "@/domains/session/types";
-import {
-  GIT_COMMON_DIR_ARGS,
-  GIT_CORE_BARE_ARGS,
-  GIT_CURRENT_BRANCH_ARGS,
-  GIT_HEAD_SHA_ARGS,
-  GIT_ORIGIN_HEAD_REF_ARGS,
-  GIT_REMOTE_GET_URL_ORIGIN_ARGS,
-  GIT_ROOT_COMMAND,
-  GIT_SHOW_TOPLEVEL_ARGS,
-  GIT_STATUS_PORCELAIN_ARGS,
-  type GitDependencies,
-  REMOTE_ORIGIN_REF_PREFIX,
-} from "@/lib/git/root";
 import { sessionsScopeDir } from "@/lib/state-store";
 import type { HandoffHeaderFixture } from "@testing/generators/session/session";
-import { GIT_TEST_FLAGS, GIT_TEST_SUBCOMMANDS, gitArgsEqual } from "@testing/harnesses/git-test-constants";
+import { GIT_TEST_FLAGS, GIT_TEST_SUBCOMMANDS } from "@testing/harnesses/git-test-constants";
 import { withGitWorktreeEnv } from "@testing/harnesses/git-worktree/git-worktree";
+import { DEFAULT_GIT_DEPS_BRANCH } from "@testing/harnesses/session/git-deps";
 import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
+
+export {
+  createSessionGitDeps,
+  DEFAULT_GIT_DEPS_BRANCH,
+  HEAD_SHA,
+  ORIGIN_DEFAULT_SHA,
+  SESSION_GIT_DEPS_PATHS,
+  type SessionGitDepsOverrides,
+  WORKTREE_KIND,
+  type WorktreeKind,
+} from "@testing/harnesses/session/git-deps";
 
 const { statusDirs } = DEFAULT_CONFIG.sessions;
 
@@ -122,140 +121,6 @@ export function buildSessionMarkdownBody(title: string): string {
  */
 export function buildHandoffStdin(header: HandoffHeaderFixture, body: string): string {
   return `${JSON.stringify(header)}\n${body}`;
-}
-
-/** Worktree kind the handoff git-context double simulates. */
-export const WORKTREE_KIND = {
-  MAIN_CHECKOUT: "main-checkout",
-  NON_MAIN: "non-main",
-} as const;
-
-export type WorktreeKind = (typeof WORKTREE_KIND)[keyof typeof WORKTREE_KIND];
-
-/**
- * Caller-overridable git state for the handoff git-context double.
- *
- * The double simulates the worktree kind, HEAD state, default branch, and
- * working-tree cleanliness that `spx session handoff` reads when it resolves
- * `git_ref` and applies the handoff-base gate. Defaults represent the common
- * case: the main checkout on `main` with a clean tree.
- */
-export interface SessionGitDepsOverrides {
-  /** Main checkout (working tree at the Git common-dir product root) or non-main checkout. Default main checkout. */
-  readonly worktreeKind?: WorktreeKind;
-  /** Checked-out branch name, or `null` when HEAD is detached. Default "main". */
-  readonly branch?: string | null;
-  /** Working tree clean (empty `git status --porcelain`). Default `true`. */
-  readonly clean?: boolean;
-  /** Default branch name resolved from `origin/HEAD`. Default "main". */
-  readonly defaultBranch?: string;
-  /** When HEAD is detached, whether it sits at the tip of `origin/<defaultBranch>`. Default `false`. */
-  readonly detachedAtDefaultTip?: boolean;
-  /**
-   * Exact remote-branch names (no `origin/` prefix) that exist on `origin` — the
-   * double answers `show-ref --verify --quiet refs/remotes/origin/<name>` with
-   * exit 0 for each. Any other ref — including a revision expression like
-   * `<name>~1` — falls through to a non-zero exit, modeling a branch the
-   * handoff's explicit-ref verification cannot find on `origin`. Default empty.
-   */
-  readonly originWorkBranches?: readonly string[];
-}
-
-// Toplevel + common-dir pairs for a non-bare repository: `dirname(commonDir) ===
-// toplevel` holds only for the main working tree (`/repo`), so it is the main
-// checkout and the linked worktree is not.
-const MAIN_CHECKOUT_TOPLEVEL = "/repo";
-const NON_MAIN_TOPLEVEL = "/repo/.worktrees/wt";
-const SHARED_COMMON_DIR = "/repo/.git";
-/** `core.bare` for the non-bare repository the double simulates. */
-const NON_BARE_CORE_BARE = "false";
-/** The `origin` URL the double returns; a non-bare repository's designation ignores it. */
-const SIMULATED_ORIGIN_URL = "https://github.com/example/repo.git";
-
-export const SESSION_GIT_DEPS_PATHS = {
-  MAIN_CHECKOUT_TOPLEVEL,
-  NON_MAIN_TOPLEVEL,
-  SHARED_COMMON_DIR,
-} as const;
-
-/** Distinct 40-hex SHAs so "HEAD is at the default tip" is decided by equality, not coincidence. */
-export const HEAD_SHA = "1111111111111111111111111111111111111111";
-export const ORIGIN_DEFAULT_SHA = "2222222222222222222222222222222222222222";
-
-export const DEFAULT_GIT_DEPS_BRANCH = "main";
-const DEFAULT_GIT_DEPS_DEFAULT_BRANCH = "main";
-const DIRTY_PORCELAIN_LINE = " M file.txt";
-const DETACHED_HEAD_REF = "HEAD";
-
-/**
- * Builds a `GitDependencies` double that returns canned `git` output for the
- * command set the handoff-base resolution consults:
- *
- * - `rev-parse --show-toplevel` / `rev-parse --git-common-dir` — worktree kind
- * - `rev-parse --abbrev-ref HEAD` — branch name, or `HEAD` when detached
- * - `rev-parse HEAD` — the HEAD commit SHA
- * - `symbolic-ref --short refs/remotes/origin/HEAD` — `origin/<default>`
- * - `rev-parse origin/<default>` — the default branch's tip SHA
- * - `status --porcelain` — empty when the working tree is clean
- *
- * This is the canonical Stage-5 Exception-1 (external-system) substitute used
- * by the session handoff tests under `tests/`. Any other `git` invocation
- * returns a non-zero exit code so unexpected git calls surface as test failures
- * rather than silent success.
- */
-export function createSessionGitDeps(overrides: SessionGitDepsOverrides = {}): GitDependencies {
-  const worktreeKind = overrides.worktreeKind ?? WORKTREE_KIND.MAIN_CHECKOUT;
-  let branch: string | null = DEFAULT_GIT_DEPS_BRANCH;
-  if (overrides.branch !== undefined) {
-    branch = overrides.branch;
-  }
-  const clean = overrides.clean ?? true;
-  const defaultBranch = overrides.defaultBranch ?? DEFAULT_GIT_DEPS_DEFAULT_BRANCH;
-  const detachedAtDefaultTip = overrides.detachedAtDefaultTip ?? false;
-  const originWorkRefs = new Set(
-    (overrides.originWorkBranches ?? []).map((name) => `${REMOTE_ORIGIN_REF_PREFIX}${name}`),
-  );
-
-  const toplevel = worktreeKind === WORKTREE_KIND.MAIN_CHECKOUT ? MAIN_CHECKOUT_TOPLEVEL : NON_MAIN_TOPLEVEL;
-  const headSha = branch === null && detachedAtDefaultTip ? ORIGIN_DEFAULT_SHA : HEAD_SHA;
-  const originDefaultRef = `origin/${defaultBranch}`;
-
-  return {
-    execa: async (_command, args) => {
-      const ok = (stdout: string): { exitCode: number; stdout: string; stderr: string } => ({
-        exitCode: 0,
-        stdout,
-        stderr: "",
-      });
-
-      // Each branch matches the exact production arg vector from `@/lib/git/root`,
-      // so the double tracks the pinned command set rather than substrings and
-      // the three-arg `--abbrev-ref HEAD` form cannot collide with `rev-parse HEAD`.
-      if (gitArgsEqual(args, GIT_SHOW_TOPLEVEL_ARGS)) return ok(toplevel);
-      if (gitArgsEqual(args, GIT_COMMON_DIR_ARGS)) return ok(SHARED_COMMON_DIR);
-      if (gitArgsEqual(args, GIT_CURRENT_BRANCH_ARGS)) return ok(branch ?? DETACHED_HEAD_REF);
-      if (gitArgsEqual(args, GIT_ORIGIN_HEAD_REF_ARGS)) return ok(originDefaultRef);
-      if (gitArgsEqual(args, GIT_STATUS_PORCELAIN_ARGS)) return ok(clean ? "" : DIRTY_PORCELAIN_LINE);
-      if (gitArgsEqual(args, [GIT_ROOT_COMMAND.REV_PARSE, originDefaultRef])) return ok(ORIGIN_DEFAULT_SHA);
-      // Exact remote-branch existence probe: `show-ref --verify --quiet refs/remotes/origin/<branch>`.
-      // Members exit 0 (no stdout); non-members fall through to the exit-1 catch-all, so a
-      // revision expression like `<branch>~1` — never an exact ref — is correctly rejected.
-      if (
-        args.length === 4
-        && args[0] === GIT_ROOT_COMMAND.SHOW_REF
-        && args[1] === GIT_ROOT_COMMAND.VERIFY
-        && args[2] === GIT_ROOT_COMMAND.QUIET
-        && originWorkRefs.has(args[3])
-      ) {
-        return ok("");
-      }
-      if (gitArgsEqual(args, GIT_HEAD_SHA_ARGS)) return ok(headSha);
-      if (gitArgsEqual(args, GIT_REMOTE_GET_URL_ORIGIN_ARGS)) return ok(SIMULATED_ORIGIN_URL);
-      if (gitArgsEqual(args, GIT_CORE_BARE_ARGS)) return ok(NON_BARE_CORE_BARE);
-
-      return { exitCode: 1, stdout: "", stderr: "" };
-    },
-  };
 }
 
 /**

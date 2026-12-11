@@ -1,18 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveConfig } from "@/config/index";
-import { RESULT_VALUE_KEY } from "@/config/types";
+import { type Config, RESULT_VALUE_KEY } from "@/config/types";
 import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generators/config/descriptors";
-import type { Config } from "@testing/harnesses/spec-tree/spec-tree";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withInMemoryConfig } from "@testing/harnesses/config/in-memory-config";
 
 describe("resolveConfig — typed-or-error invariant (C4)", () => {
   it("returns ok:true with a fully-typed Config or ok:false with a descriptor-qualified error — never a partial result", async () => {
     const generated = sampleConfigTestValue(CONFIG_TEST_GENERATOR.modeDescriptor());
     const rejectingConfig: Config = { [generated.section]: generated.invalid };
 
-    await withTestEnv(rejectingConfig, async ({ productDir }) => {
-      const result = await resolveConfig(productDir, [generated.descriptor]);
+    await withInMemoryConfig(rejectingConfig, async ({ resolveConfig }) => {
+      const result = await resolveConfig([generated.descriptor]);
 
       expect(result.ok).toBe(false);
       if (!result.ok) {
@@ -31,8 +29,8 @@ describe("resolveConfig — typed-or-error invariant (C4)", () => {
       [unregistered.section]: { [unregisteredField]: unregisteredValue },
     };
 
-    await withTestEnv(projectConfig, async ({ productDir }) => {
-      const result = await resolveConfig(productDir, [registered.descriptor]);
+    await withInMemoryConfig(projectConfig, async ({ resolveConfig }) => {
+      const result = await resolveConfig([registered.descriptor]);
 
       expect(result.ok).toBe(true);
       if (result.ok) {

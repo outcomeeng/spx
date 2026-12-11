@@ -1,39 +1,71 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { copyFile, mkdir, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 
-import { CONFIG_CLI } from "@/interfaces/cli/config";
-import { SPX_GLOBAL_OPTIONS } from "@/interfaces/cli/product-context";
+import { DEFAULT_CONFIG } from "@/config/defaults";
+import { configFileForFormat, DEFAULT_CONFIG_FILE_FORMAT, serializeConfigFileSections } from "@/config/index";
+import { SESSION_STATUSES } from "@/domains/session/types";
+import { sessionsScopeDir } from "@/lib/state-store";
+import { TSCONFIG_FILES } from "@/validation/config/scope";
 import type { GeneratedProductContextCase } from "@testing/generators/config/product-context";
 import { GIT_TEST_FLAGS, GIT_TEST_SUBCOMMANDS, runGit } from "@testing/harnesses/git-test-constants";
-import { type ProductContextCliRun, runProductContextCli } from "@testing/harnesses/product-context/cli";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
+import { createSessionHarness } from "@testing/harnesses/session/harness";
+import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
 
-const DIRTY_CALLER_TEMP_PREFIX = "spx-dirty-product-caller-";
+const PRODUCT_CONTEXT_BOUNDARY_PREFIX = "spx-product-context-boundary-";
 
-export async function observeDirtyCallerProductContext(scenario: GeneratedProductContextCase): Promise<{
+export type RealProductContextFixture = {
   readonly productDir: string;
-  readonly result: ProductContextCliRun;
-}> {
-  return withTempDir(DIRTY_CALLER_TEMP_PREFIX, async (callerRoot) => {
-    const callerDir = join(callerRoot, scenario.caller.productDirectory, scenario.caller.nestedDirectory);
+  readonly nestedProductDir: string;
+  readonly callerDir: string;
+  readonly cleanup: () => Promise<void>;
+};
+
+export async function createRealProductContextFixture(
+  scenario: GeneratedProductContextCase,
+): Promise<RealProductContextFixture> {
+  const root = await createTempDir(PRODUCT_CONTEXT_BOUNDARY_PREFIX);
+  const sessionEnv = await createSessionHarness();
+  try {
+    const productDir = join(root, scenario.target.productDirectory);
+    const nestedProductDir = join(productDir, scenario.target.nestedDirectory);
+    const callerDir = join(root, scenario.caller.productDirectory, scenario.caller.nestedDirectory);
+    await mkdir(nestedProductDir, { recursive: true });
     await mkdir(callerDir, { recursive: true });
+
+    await runGit(productDir, [GIT_TEST_SUBCOMMANDS.INIT, GIT_TEST_FLAGS.QUIET]);
     await runGit(callerDir, [GIT_TEST_SUBCOMMANDS.INIT, GIT_TEST_FLAGS.QUIET]);
     await writeFile(join(callerDir, scenario.source.filename), scenario.source.contents);
 
-    return withTestEnv(scenario.testing.config, async ({ productDir }) => {
-      await runGit(productDir, [GIT_TEST_SUBCOMMANDS.INIT, GIT_TEST_FLAGS.QUIET]);
-      const result = await runProductContextCli(
-        [
-          SPX_GLOBAL_OPTIONS.directory.short,
-          productDir,
-          CONFIG_CLI.commandName,
-          CONFIG_CLI.commands.show,
-          CONFIG_CLI.flags.json,
-        ],
-        { processCwd: callerDir },
-      );
-      return { productDir, result };
-    });
-  });
+    const configFile = configFileForFormat(productDir, DEFAULT_CONFIG_FILE_FORMAT);
+    const serialized = serializeConfigFileSections(configFile.format, scenario.testing.config);
+    if (!serialized.ok) throw new Error(serialized.error);
+    await writeFile(join(productDir, configFile.filename), serialized.value);
+    await writeFile(join(productDir, scenario.source.filename), scenario.source.contents);
+    await writeFile(
+      join(productDir, TSCONFIG_FILES.full),
+      JSON.stringify({ compilerOptions: { noEmit: true, strict: true }, files: [scenario.source.filename] }),
+    );
+
+    const sessionFile = await sessionEnv.writeSession(SESSION_STATUSES[0], scenario.sessionId);
+    const sharedStatusDir = join(
+      sessionsScopeDir(productDir),
+      DEFAULT_CONFIG.sessions.statusDirs[SESSION_STATUSES[0]],
+    );
+    await mkdir(sharedStatusDir, { recursive: true });
+    await copyFile(sessionFile, join(sharedStatusDir, basename(sessionFile)));
+
+    return {
+      productDir,
+      nestedProductDir,
+      callerDir,
+      cleanup: async () => {
+        await sessionEnv.cleanup();
+        await removeTempDir(root);
+      },
+    };
+  } catch (error) {
+    await sessionEnv.cleanup();
+    await removeTempDir(root);
+    throw error;
+  }
 }

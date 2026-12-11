@@ -1,19 +1,15 @@
 /**
- * Test harness for the `spx verification <type> run` command surface.
+ * In-memory test harness for the `spx verification <type> run` command surface.
  *
- * The command tree is inspected on the real CLI program. The handler is driven over a temp product
- * holding generated spec-tree test files — a real git repository by default, or a bare directory
- * outside any repository — so the production worktree-root resolver is exercised, not injected;
- * the real verify recorder is wired to an in-memory state store, and a controlled streaming runner
- * yields a configured invocation (Stage 5 exception 7, a contract probe at the runner boundary) — no
- * real Vitest run at `l1`. The descriptor's process boundary is observed through recording standard
- * streams, with a handler that either returns a configured result or fails with a configured error.
- * Every function returns observations; the linked test owns every predicate.
+ * The command tree is inspected on the real CLI program. The handler is driven over a synthetic
+ * in-memory spec-tree layout with the production worktree-root resolver backed by a recording git
+ * runner, the real verify recorder wired to an in-memory state store, and a controlled streaming
+ * runner yielding a configured invocation — no filesystem, no subprocesses, and no Vitest at `l1`.
+ * The descriptor's process boundary is observed through recording standard streams, with a handler
+ * that either returns a configured result or fails with a configured error. Every function returns
+ * observations; the linked test owns every predicate.
  */
-import { realpath, writeFile } from "node:fs/promises";
 import { join, posix } from "node:path";
-
-import { execa } from "execa";
 
 import {
   EXECUTABLE_VERIFICATION_TYPES,
@@ -30,17 +26,12 @@ import { VERIFY_SCOPE_TYPE, VERIFY_VERIFICATION_TYPE, type VerifyVerificationTyp
 import type { Domain } from "@/interfaces/cli/domain";
 import { SPX_COMMANDER_PARSE_SOURCE } from "@/interfaces/cli/product-context";
 import { createCliProgram } from "@/interfaces/cli/program";
-import {
-  EXECUTE_RUN_CLI_SURFACE,
-  registerVerifyCommands,
-  VERIFICATION_RUN_CLI_SURFACE,
-  verifyDomain,
-} from "@/interfaces/cli/verify";
+import { EXECUTE_RUN_CLI_SURFACE, registerVerifyCommands, VERIFICATION_RUN_CLI_SURFACE } from "@/interfaces/cli/verify";
 import { appendableJournalSealMarkerPath } from "@/lib/appendable-journal-store";
-import { GIT_SHOW_TOPLEVEL_ARGS, type GitDependencies } from "@/lib/git/root";
+import { detectWorktreeProductRoot, GIT_SHOW_TOPLEVEL_ARGS, type GitDependencies } from "@/lib/git/root";
 import { SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
 import {
-  defaultStateStoreFileSystem,
+  compareAsciiStrings,
   runTokenFromRunFileName,
   type StateStoreFileEntry,
   type StateStoreFileSystem,
@@ -48,12 +39,10 @@ import {
 import type { TerminalText } from "@/lib/terminal-text/terminal-text";
 import { JOURNAL_RUN_TERMINAL_STATUS, type JournalRunInvocation, type JournalRunRequest } from "@/test/languages/types";
 import { typescriptTestingLanguage } from "@/test/languages/typescript";
-import { TYPESCRIPT_MARKER } from "@/validation/discovery/language-finder";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
-import { GIT_TEST_COMMAND, GIT_TEST_FLAGS, GIT_TEST_SUBCOMMANDS } from "@testing/harnesses/git-test-constants";
 import { createInMemoryStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
-import { withTestingTempProductDir, writeTestFileFixture } from "@testing/harnesses/testing/harness";
+import { createRecordingGitRunner } from "@testing/harnesses/test-environment/recording-git-runner";
 import {
   createVerifyRunContextScenario,
   verifyDeps,
@@ -127,15 +116,14 @@ export interface GeneratedTestProduct {
 
 const PATH_SEPARATOR = SPEC_TREE_GRAMMAR.PATH_SEPARATOR;
 
-function productRootNodePath(nodePath: string): string {
+export function productRootNodePath(nodePath: string): string {
   return `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}${PATH_SEPARATOR}${nodePath}`;
 }
 
-// Initializes the temp directory as a git repository when asked, so the production worktree-root
-// resolver finds it, and materializes the generated test files under its spec tree.
-async function materializeTestProduct(tempDir: string, gitRepository: boolean): Promise<GeneratedTestProduct> {
-  if (gitRepository) await execa(GIT_TEST_COMMAND, [GIT_TEST_SUBCOMMANDS.INIT, GIT_TEST_FLAGS.QUIET], { cwd: tempDir });
-  const productDir = await realpath(tempDir);
+const NOT_A_GIT_REPO_EXIT_CODE = 128;
+
+// Synthesizes a product's spec-tree paths wholly in memory — no temp directory, no git init.
+function createInMemoryTestProduct(productDir: string, gitRepository: boolean): GeneratedTestProduct {
   const [firstNode, secondNode] = sampleGeneratedValue(TEST_DISPATCH_GENERATOR.distinctNodePaths());
   const descendantNode = sampleGeneratedValue(TEST_DISPATCH_GENERATOR.descendantOf(secondNode));
   const firstTest = sampleGeneratedValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, firstNode));
@@ -145,9 +133,6 @@ async function materializeTestProduct(tempDir: string, gitRepository: boolean): 
   const descendantTest = sampleGeneratedValue(
     TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, descendantNode),
   );
-  await writeTestFileFixture(productDir, firstTest);
-  await writeTestFileFixture(productDir, secondTest);
-  await writeTestFileFixture(productDir, descendantTest);
   return {
     productDir,
     gitRepository,
@@ -155,6 +140,19 @@ async function materializeTestProduct(tempDir: string, gitRepository: boolean): 
     descendantNodePath: productRootNodePath(descendantNode),
     testPaths: [firstTest, secondTest, descendantTest],
   };
+}
+
+// Recording git runner backing production `detectWorktreeProductRoot`: answers `--show-toplevel`
+// with the product root inside a repository, and fails outside one.
+function createWorktreeGitDeps(product: GeneratedTestProduct): GitDependencies {
+  return createRecordingGitRunner({
+    commands: [{
+      args: [...GIT_SHOW_TOPLEVEL_ARGS],
+      exitCode: product.gitRepository ? 0 : NOT_A_GIT_REPO_EXIT_CODE,
+      stdout: product.gitRepository ? `${product.productDir}\n` : "",
+      stderr: "",
+    }],
+  });
 }
 
 /** A controlled runner yielding a configured invocation and recording the request it received. */
@@ -200,10 +198,10 @@ export interface RecordedRunObservation {
   readonly sealed: boolean;
 }
 
-// Walks the in-memory store and reports every run file the recorder wrote, sealed or not — the
+// Walks the store and reports every run file the recorder wrote, sealed or not — the
 // observation behind "opens no run" and "after the run seals", read from the store rather than
 // from the handler's own return value.
-async function recordedRuns(fs: StateStoreFileSystem, root: string): Promise<readonly RecordedRunObservation[]> {
+export async function recordedRuns(fs: StateStoreFileSystem, root: string): Promise<readonly RecordedRunObservation[]> {
   const files = await listStoreFiles(fs, root);
   const present = new Set(files);
   return files.flatMap((path) => {
@@ -374,12 +372,13 @@ interface PreparedDrive {
   recordedRuns(): Promise<readonly RecordedRunObservation[]>;
 }
 
-// Materializes the product and wires the real recorder over an in-memory store, the production
-// worktree-root resolver, and the drive's controlled runner — the one setup every drive shares.
-async function prepareDrive(tempDir: string, drive: ExecuteRunDrive): Promise<PreparedDrive> {
-  const product = await materializeTestProduct(tempDir, drive.gitRepository);
+// Builds the in-memory product and wires the real recorder over an in-memory store, the production
+// worktree-root resolver backed by a recording git runner, and the drive's controlled runner.
+function prepareDrive(drive: ExecuteRunDrive): PreparedDrive {
+  const baseScenario = createVerifyRunContextScenario();
+  const product = createInMemoryTestProduct(baseScenario.productDir, drive.gitRepository);
   const scenario = withVerificationType(
-    { ...createVerifyRunContextScenario(), productDir: product.productDir },
+    { ...baseScenario, productDir: product.productDir },
     drive.verificationType,
   );
   const fs = createInMemoryStateStoreFileSystem();
@@ -388,12 +387,20 @@ async function prepareDrive(tempDir: string, drive: ExecuteRunDrive): Promise<Pr
   const recorderDeps = { ...verifyDeps(scenario, recorderStore), git: probes.git };
   const controlled = controlledRunner(drive.invocation, drive.runnerFailure);
   const invocationDir = drive.selectInvocationDir(product);
+  const worktreeGitDeps = createWorktreeGitDeps(product);
+  const sortedTestPaths = [...product.testPaths].sort(compareAsciiStrings);
   return {
     product,
     operands: drive.selectOperands(product),
     invocationDir,
     scenario,
-    handlerDeps: { cwd: invocationDir, resolveRunner: drive.resolveRunner(controlled), recorder: recorderDeps },
+    handlerDeps: {
+      cwd: invocationDir,
+      resolveProductDir: (cwd) => detectWorktreeProductRoot(cwd, worktreeGitDeps),
+      discoverTestFiles: (dir) => Promise.resolve(dir === product.productDir ? sortedTestPaths : []),
+      resolveRunner: drive.resolveRunner(controlled),
+      recorder: recorderDeps,
+    },
     recorderDeps,
     controlled,
     probeCwds: () => [...probes.probeCwds()],
@@ -402,43 +409,38 @@ async function prepareDrive(tempDir: string, drive: ExecuteRunDrive): Promise<Pr
 }
 
 async function driveExecuteRun(drive: ExecuteRunDrive): Promise<ExecuteRunHandlerObservation> {
-  let observation: ExecuteRunHandlerObservation | undefined;
-  await withTestingTempProductDir(async (tempDir) => {
-    const prepared = await prepareDrive(tempDir, drive);
-    const result = await executeRunCommand(
-      { verificationType: drive.verificationType, operands: prepared.operands, recursive: drive.recursive },
-      prepared.handlerDeps,
-    );
-    const recordedInput = result.report === undefined
-      ? undefined
-      : JSON.parse(
-        (await verifyInputCommand(
-          {
-            ...verifyInputOptions(prepared.scenario, result.report.runToken),
-            scopeType: VERIFY_SCOPE_TYPE.FILE,
-            scope: result.report.locator.scopeIdentity,
-          },
-          prepared.recorderDeps,
-        )).output,
-      ) as VerifyInputReport;
-    observation = {
-      product: prepared.product,
-      invocationDir: prepared.invocationDir,
-      recorderProbeCwds: prepared.probeCwds(),
-      operands: prepared.operands,
-      recursive: drive.recursive,
-      invocation: drive.invocation,
-      exitCode: result.exitCode,
-      report: result.report,
-      diagnostic: result.diagnostic,
-      warning: result.warning,
-      drivenRequest: prepared.controlled.request(),
-      recordedInput,
-      recordedRuns: await prepared.recordedRuns(),
-    };
-  });
-  if (observation === undefined) throw new Error("execute-run harness produced no observation");
-  return observation;
+  const prepared = prepareDrive(drive);
+  const result = await executeRunCommand(
+    { verificationType: drive.verificationType, operands: prepared.operands, recursive: drive.recursive },
+    prepared.handlerDeps,
+  );
+  const recordedInput = result.report === undefined
+    ? undefined
+    : JSON.parse(
+      (await verifyInputCommand(
+        {
+          ...verifyInputOptions(prepared.scenario, result.report.runToken),
+          scopeType: VERIFY_SCOPE_TYPE.FILE,
+          scope: result.report.locator.scopeIdentity,
+        },
+        prepared.recorderDeps,
+      )).output,
+    ) as VerifyInputReport;
+  return {
+    product: prepared.product,
+    invocationDir: prepared.invocationDir,
+    recorderProbeCwds: prepared.probeCwds(),
+    operands: prepared.operands,
+    recursive: drive.recursive,
+    invocation: drive.invocation,
+    exitCode: result.exitCode,
+    report: result.report,
+    diagnostic: result.diagnostic,
+    warning: result.warning,
+    drivenRequest: prepared.controlled.request(),
+    recordedInput,
+    recordedRuns: await prepared.recordedRuns(),
+  };
 }
 
 /** What a handler invocation whose runner fails exposes: the propagated rejection and the store. */
@@ -466,32 +468,27 @@ export interface ExecuteRunFailureOrigin {
 export async function observeExecuteRunHandlerFailure(
   origin: ExecuteRunFailureOrigin,
 ): Promise<ExecuteRunHandlerFailureObservation> {
-  let observation: ExecuteRunHandlerFailureObservation | undefined;
   const drive: ExecuteRunDrive = {
     ...resolvedDrive(origin),
     verificationType: VERIFY_VERIFICATION_TYPE.TEST,
     resolveRunner: (controlled) => () => controlled.runner,
   };
-  await withTestingTempProductDir(async (tempDir) => {
-    const prepared = await prepareDrive(tempDir, drive);
-    let rejection: unknown;
-    try {
-      await executeRunCommand(
-        { verificationType: drive.verificationType, operands: prepared.operands, recursive: drive.recursive },
-        prepared.handlerDeps,
-      );
-    } catch (error: unknown) {
-      rejection = error;
-    }
-    observation = {
-      product: prepared.product,
-      drivenRequest: prepared.controlled.request(),
-      rejection,
-      recordedRuns: await prepared.recordedRuns(),
-    };
-  });
-  if (observation === undefined) throw new Error("execute-run harness produced no failure observation");
-  return observation;
+  const prepared = prepareDrive(drive);
+  let rejection: unknown;
+  try {
+    await executeRunCommand(
+      { verificationType: drive.verificationType, operands: prepared.operands, recursive: drive.recursive },
+      prepared.handlerDeps,
+    );
+  } catch (error: unknown) {
+    rejection = error;
+  }
+  return {
+    product: prepared.product,
+    drivenRequest: prepared.controlled.request(),
+    rejection,
+    recordedRuns: await prepared.recordedRuns(),
+  };
 }
 
 /** Every invoked terminal status the runner vocabulary declares, as an invocation each. */
@@ -559,211 +556,65 @@ export async function observeExecuteRunDescriptorThroughFailure(
     verificationType: VERIFY_VERIFICATION_TYPE.TEST,
     resolveRunner: (controlled) => () => controlled.runner,
   };
-  let prepared: PreparedDrive | undefined;
-  const observation = await parseExecuteRunCommandLine([], async (options, tempDir) => {
-    prepared ??= await prepareDrive(tempDir, drive);
-    return executeRunCommand(options, prepared.handlerDeps);
-  });
-  return { ...observation, recordedRuns: prepared === undefined ? [] : await prepared.recordedRuns() };
-}
-
-/** What the whole production command path wrote and recorded for one parsed command line. */
-export interface ExecuteRunProductionObservation {
-  readonly product: GeneratedTestProduct;
-  /** The directory the program was started from. */
-  readonly invocationDir: string;
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly exitCode: number | undefined;
-  /** The structured result parsed from standard output, or `undefined` when nothing was written there. */
-  readonly report: ExecuteRunReport | undefined;
-  /** Every run the recorder opened in the product's own store, with its sealed state. */
-  readonly recordedRuns: readonly RecordedRunObservation[];
-}
-
-const EMPTY_TYPESCRIPT_MARKER = "{}";
-
-/**
- * Parses `spx verification test run` on a program carrying the production verify domain — its
- * default handler map, its own dependency composition, the real recorder over the product's own
- * store, and the production runner registry — started from the given directory of a generated
- * product that declares TypeScript but installs no runner. Nothing beneath the program is
- * injected: the descriptor forwards the invocation directory it resolves, the handler resolves the
- * product root from it, and the registry's `test` runner resolves no Vitest in that product, so
- * the run seals as unresolved and the result names the root the command settled on.
- */
-export async function observeExecuteRunThroughProduction(
-  selectInvocationDir: (product: GeneratedTestProduct) => string,
-): Promise<ExecuteRunProductionObservation> {
-  const stdout: string[] = [];
-  const stderr: string[] = [];
-  let exitCode: number | undefined;
-  let observation: ExecuteRunProductionObservation | undefined;
-  await withTestingTempProductDir(async (tempDir) => {
-    const product = await materializeTestProduct(tempDir, true);
-    await writeFile(join(product.productDir, TYPESCRIPT_MARKER), EMPTY_TYPESCRIPT_MARKER);
-    const invocationDir = selectInvocationDir(product);
-    const program = createCliProgram({
-      domains: [verifyDomain],
-      processCwd: () => invocationDir,
-      writeStdout: (output) => stdout.push(output),
-      writeStderr: (output) => stderr.push(output),
-      setExitCode: (code) => {
-        exitCode = code;
-      },
-    });
-    await program.parseAsync(
-      [
-        VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
-        VERIFY_VERIFICATION_TYPE.TEST,
-        EXECUTE_RUN_CLI_SURFACE.runVerbName,
-      ],
-      { from: SPX_COMMANDER_PARSE_SOURCE },
-    );
-    const written = stdout.join("");
-    observation = {
-      product,
-      invocationDir,
-      stdout: written,
-      stderr: stderr.join(""),
-      exitCode,
-      report: written.length === 0 ? undefined : JSON.parse(written) as ExecuteRunReport,
-      recordedRuns: await recordedRuns(defaultStateStoreFileSystem, product.productDir),
-    };
-  });
-  if (observation === undefined) throw new Error("execute-run harness produced no production observation");
-  return observation;
-}
-
-/** What the production command path wrote and recorded when started inside a linked worktree. */
-export interface ExecuteRunLinkedWorktreeObservation {
-  /** The main checkout's root — the Git common-dir product root the linked worktree shares. */
-  readonly mainDir: string;
-  /** The linked worktree's root — the local worktree root the invocation directory resolves to. */
-  readonly linkedDir: string;
-  /** The directory the program was started from, inside the linked worktree. */
-  readonly invocationDir: string;
-  /** The structured result parsed from standard output, or `undefined` when nothing was written there. */
-  readonly report: ExecuteRunReport | undefined;
-  /** Every run the recorder opened under the main checkout's store, with its sealed state. */
-  readonly mainRecordedRuns: readonly RecordedRunObservation[];
-  /** Every run the recorder opened under the linked worktree's own store, with its sealed state. */
-  readonly linkedRecordedRuns: readonly RecordedRunObservation[];
-}
-
-const LINKED_WORKTREE_DIRECTORY = "linked";
-const INITIAL_COMMIT_MESSAGE = "initial";
-const GIT_IDENTITY_OVERRIDES = ["user.name=spx", "user.email=spx@example.invalid"] as const;
-
-/**
- * Parses `spx verification test run` on a program carrying the production verify domain, started
- * from a nested directory of a linked worktree of a generated product that declares TypeScript and
- * installs no runner. Discovery and the runner root at the linked worktree, while the recorder's
- * branch-scoped store resolves to the Git common-dir product root the worktrees share, so the run
- * file lands under the main checkout and not under the linked one.
- */
-export async function observeExecuteRunThroughLinkedWorktree(): Promise<ExecuteRunLinkedWorktreeObservation> {
-  let observation: ExecuteRunLinkedWorktreeObservation | undefined;
-  await withTestingTempProductDir(async (mainTempDir) => {
-    const product = await materializeTestProduct(mainTempDir, true);
-    await writeFile(join(product.productDir, TYPESCRIPT_MARKER), EMPTY_TYPESCRIPT_MARKER);
-    const git = (args: readonly string[]) => execa(GIT_TEST_COMMAND, [...args], { cwd: product.productDir });
-    await git([GIT_TEST_SUBCOMMANDS.ADD, GIT_TEST_FLAGS.ALL]);
-    await git([
-      ...GIT_IDENTITY_OVERRIDES.flatMap((override) => [GIT_TEST_FLAGS.CONFIG_OVERRIDE, override]),
-      GIT_TEST_SUBCOMMANDS.COMMIT,
-      GIT_TEST_FLAGS.QUIET,
-      GIT_TEST_FLAGS.COMMIT_MESSAGE,
-      INITIAL_COMMIT_MESSAGE,
-    ]);
-    await withTestingTempProductDir(async (linkedParent) => {
-      const linkedTarget = join(await realpath(linkedParent), LINKED_WORKTREE_DIRECTORY);
-      await git([GIT_TEST_SUBCOMMANDS.WORKTREE, GIT_TEST_SUBCOMMANDS.ADD, GIT_TEST_FLAGS.DETACH, linkedTarget]);
-      const linkedDir = await realpath(linkedTarget);
-      const invocationDir = join(linkedDir, posix.dirname(product.testPaths[0]));
-      const stdout: string[] = [];
-      const program = createCliProgram({
-        domains: [verifyDomain],
-        processCwd: () => invocationDir,
-        writeStdout: (output) => stdout.push(output),
-        writeStderr: () => undefined,
-        setExitCode: () => undefined,
-      });
-      await program.parseAsync(
-        [
-          VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
-          VERIFY_VERIFICATION_TYPE.TEST,
-          EXECUTE_RUN_CLI_SURFACE.runVerbName,
-        ],
-        { from: SPX_COMMANDER_PARSE_SOURCE },
-      );
-      const written = stdout.join("");
-      observation = {
-        mainDir: product.productDir,
-        linkedDir,
-        invocationDir,
-        report: written.length === 0 ? undefined : JSON.parse(written) as ExecuteRunReport,
-        mainRecordedRuns: await recordedRuns(defaultStateStoreFileSystem, product.productDir),
-        linkedRecordedRuns: await recordedRuns(defaultStateStoreFileSystem, linkedDir),
-      };
-    });
-  });
-  if (observation === undefined) throw new Error("execute-run harness produced no linked-worktree observation");
-  return observation;
+  const prepared = prepareDrive(drive);
+  const observation = await parseExecuteRunCommandLine(
+    [],
+    (options) => executeRunCommand(options, prepared.handlerDeps),
+  );
+  return { ...observation, recordedRuns: await prepared.recordedRuns() };
 }
 
 // Parses one `spx verification test run <operands…>` command line on the real descriptor with the
 // given execute-run handler beneath it, and observes what reached the process streams.
 async function parseExecuteRunCommandLine(
   operands: readonly string[],
-  executeRun: (options: ExecuteRunCliOptions, tempDir: string) => Promise<ExecuteRunCommandResult>,
+  executeRun: (options: ExecuteRunCliOptions) => Promise<ExecuteRunCommandResult>,
 ): Promise<ExecuteRunDescriptorObservation> {
   const stdout: string[] = [];
   const stderr: string[] = [];
   let exitCode: number | undefined;
   const handlerOptions: ExecuteRunCliOptions[] = [];
-  await withTestingTempProductDir(async (tempDir) => {
-    const recordingDomain: Domain = {
-      name: VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
-      description: VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
-      register: (program, invocation) => {
-        registerVerifyCommands(program, invocation, {
-          appendFinding: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
-          appendScope: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
-          compare: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
-          executeRun: (options) => {
-            handlerOptions.push(options);
-            return executeRun(options, tempDir);
-          },
-          finish: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
-          input: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
-          list: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
-          paths: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
-          reconcile: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
-          render: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
-          start: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
-          status: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
-        });
-      },
-    };
-    const program = createCliProgram({
-      domains: [recordingDomain],
-      processCwd: () => tempDir,
-      writeStdout: (output) => stdout.push(output),
-      writeStderr: (output) => stderr.push(output),
-      setExitCode: (code) => {
-        exitCode = code;
-      },
-    });
-    await program.parseAsync(
-      [
-        VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
-        VERIFY_VERIFICATION_TYPE.TEST,
-        EXECUTE_RUN_CLI_SURFACE.runVerbName,
-        ...operands,
-      ],
-      { from: SPX_COMMANDER_PARSE_SOURCE },
-    );
+  const invocationDir = createVerifyRunContextScenario().productDir;
+  const recordingDomain: Domain = {
+    name: VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
+    description: VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
+    register: (program, invocation) => {
+      registerVerifyCommands(program, invocation, {
+        appendFinding: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
+        appendScope: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
+        compare: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
+        executeRun: (options) => {
+          handlerOptions.push(options);
+          return executeRun(options);
+        },
+        finish: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
+        input: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
+        list: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
+        paths: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
+        reconcile: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
+        render: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
+        start: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
+        status: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
+      });
+    },
+  };
+  const program = createCliProgram({
+    domains: [recordingDomain],
+    processCwd: () => invocationDir,
+    writeStdout: (output) => stdout.push(output),
+    writeStderr: (output) => stderr.push(output),
+    setExitCode: (code) => {
+      exitCode = code;
+    },
   });
+  await program.parseAsync(
+    [
+      VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
+      VERIFY_VERIFICATION_TYPE.TEST,
+      EXECUTE_RUN_CLI_SURFACE.runVerbName,
+      ...operands,
+    ],
+    { from: SPX_COMMANDER_PARSE_SOURCE },
+  );
   return { stdout: stdout.join(""), stderr: stderr.join(""), exitCode, handlerOptions };
 }

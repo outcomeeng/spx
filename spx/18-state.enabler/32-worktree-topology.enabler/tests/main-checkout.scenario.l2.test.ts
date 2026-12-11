@@ -34,7 +34,7 @@ async function assertDetection(layout: WorktreeLayoutCase): Promise<void> {
   });
 }
 
-describe("detectMainCheckout — single-tree layout", () => {
+describe("Scenario L2: detectMainCheckout against real git layouts", () => {
   it("treats the lone working tree as the main checkout across checked-out branch states", async () => {
     await assertDetection(sampleMainCheckoutTestValue(arbitrarySingleTreeLayoutCase()));
     const mainCheckoutName = sampleMainCheckoutTestValue(arbitraryRepositoryName());
@@ -50,15 +50,11 @@ describe("detectMainCheckout — single-tree layout", () => {
       otherNames: [],
     });
   });
-});
 
-describe("detectMainCheckout — non-bare repository with a linked worktree", () => {
   it("treats the main working tree as the main checkout and the linked worktree as not", async () => {
     await assertDetection(sampleMainCheckoutTestValue(arbitraryNonBareLinkedLayoutCase()));
   });
-});
 
-describe("detectMainCheckout — bare-repository pool", () => {
   it("treats the origin-repository-named worktree as the main checkout and a feature worktree as not across checked-out branch states", async () => {
     await assertDetection(sampleMainCheckoutTestValue(arbitraryBarePoolLayoutCase()));
     const repoName = "repo-main";

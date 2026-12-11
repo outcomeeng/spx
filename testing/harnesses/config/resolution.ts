@@ -1,4 +1,3 @@
-import { rm } from "node:fs/promises";
 import { join } from "node:path";
 
 import {
@@ -7,8 +6,8 @@ import {
   CONFIG_FILE_READ_KIND,
   type ConfigFileFormat,
   parseConfigFileSections,
-  readProductConfigFile,
-  resolveConfig,
+  type readProductConfigFile,
+  type resolveConfig,
   serializeConfigFileSections,
 } from "@/config/index";
 import type { Config } from "@/config/types";
@@ -17,7 +16,8 @@ import {
   CONFIG_TEST_GENERATOR,
   sampleConfigTestValue,
 } from "@testing/generators/config/descriptors";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { readConfigFileInTree, resolveConfigInTree, writeConfigFile } from "@testing/harnesses/config/in-memory-config";
+import { createInMemoryFileTree } from "@testing/harnesses/test-environment/in-memory-file-tree";
 
 function serializeConfig(format: ConfigFileFormat, config: Config): string {
   const serialized = serializeConfigFileSections(format, config);
@@ -56,41 +56,42 @@ export async function forEachResolutionScopeObservation(
   const tokenSection = (token: string): Config => ({ [section]: { [CONFIG_TEST_FIELDS.TOKEN]: token } });
 
   for (const format of CONFIG_FILE_FORMAT_ORDER) {
-    await withTestEnv(tokenSection(scenario.parentToken), async ({ productDir, writeRaw }) => {
-      await writeRaw(
-        join(scenario.productDirectory, scenario.unrecognizedName),
+    {
+      const tree = createInMemoryFileTree();
+      const parentDir = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
+      const targetDir = join(parentDir, scenario.productDirectory);
+      await writeConfigFile(tree, parentDir, tokenSection(scenario.parentToken));
+      await tree.writeText(
+        join(targetDir, scenario.unrecognizedName),
         serializeConfig(format, tokenSection(scenario.nestedToken)),
       );
-      await writeRaw(
-        writeConfigPath(join(scenario.productDirectory, scenario.nestedDirectory), format),
+      await tree.writeText(
+        writeConfigPath(join(targetDir, scenario.nestedDirectory), format),
         serializeConfig(format, tokenSection(scenario.nestedToken)),
       );
 
-      const result = await resolveConfig(join(productDir, scenario.productDirectory), [
-        scenario.descriptor.descriptor,
-      ]);
+      const result = await resolveConfigInTree(tree)(targetDir, [scenario.descriptor.descriptor]);
       await consume({ section, expectedSection: defaults, result });
-    });
+    }
 
-    await withTestEnv(tokenSection(scenario.parentToken), async ({ productDir, writeRaw }) => {
-      await writeRaw(
-        writeConfigPath(scenario.productDirectory, format),
-        serializeConfig(format, tokenSection(scenario.rootToken)),
-      );
-      await writeRaw(
-        join(scenario.productDirectory, scenario.unrecognizedName),
+    {
+      const tree = createInMemoryFileTree();
+      const parentDir = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
+      const targetDir = join(parentDir, scenario.productDirectory);
+      await writeConfigFile(tree, parentDir, tokenSection(scenario.parentToken));
+      await writeConfigFile(tree, targetDir, tokenSection(scenario.rootToken), format);
+      await tree.writeText(
+        join(targetDir, scenario.unrecognizedName),
         serializeConfig(format, tokenSection(scenario.nestedToken)),
       );
-      await writeRaw(
-        writeConfigPath(join(scenario.productDirectory, scenario.nestedDirectory), format),
+      await tree.writeText(
+        writeConfigPath(join(targetDir, scenario.nestedDirectory), format),
         serializeConfig(format, tokenSection(scenario.nestedToken)),
       );
 
-      const result = await resolveConfig(join(productDir, scenario.productDirectory), [
-        scenario.descriptor.descriptor,
-      ]);
+      const result = await resolveConfigInTree(tree)(targetDir, [scenario.descriptor.descriptor]);
       await consume({ section, expectedSection: tokenSection(scenario.rootToken)[section], result });
-    });
+    }
   }
 }
 
@@ -100,23 +101,20 @@ export async function forEachConfigFormatObservation(
   const scenario = sampleConfigTestValue(CONFIG_TEST_GENERATOR.configFormatScenario());
 
   for (const format of CONFIG_FILE_FORMAT_ORDER) {
-    await withTestEnv({}, async ({ productDir, writeRaw }) => {
-      for (const registeredFormat of CONFIG_FILE_FORMAT_ORDER) {
-        await rm(join(productDir, CONFIG_FILE_DEFINITIONS[registeredFormat].filename), { force: true });
-      }
-      await writeRaw(CONFIG_FILE_DEFINITIONS[format].filename, serializeConfig(format, scenario.config));
+    const tree = createInMemoryFileTree();
+    const productDir = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
+    await writeConfigFile(tree, productDir, scenario.config, format);
 
-      const read = await readProductConfigFile(productDir);
-      const parsed = read.ok && read.value.kind === CONFIG_FILE_READ_KIND.OK
-        ? parseConfigFileSections(read.value.file)
-        : null;
-      const serialized = parsed?.ok === true && read.ok && read.value.kind === CONFIG_FILE_READ_KIND.OK
-        ? serializeConfigFileSections(read.value.file.format, parsed.value)
-        : null;
-      const reparsed = serialized?.ok === true && read.ok && read.value.kind === CONFIG_FILE_READ_KIND.OK
-        ? parseConfigFileSections({ ...read.value.file, raw: serialized.value })
-        : null;
-      await consume({ expectedConfig: scenario.config, format, parsed, read, reparsed, serialized });
-    });
+    const read = await readConfigFileInTree(tree)(productDir);
+    const parsed = read.ok && read.value.kind === CONFIG_FILE_READ_KIND.OK
+      ? parseConfigFileSections(read.value.file)
+      : null;
+    const serialized = parsed?.ok === true && read.ok && read.value.kind === CONFIG_FILE_READ_KIND.OK
+      ? serializeConfigFileSections(read.value.file.format, parsed.value)
+      : null;
+    const reparsed = serialized?.ok === true && read.ok && read.value.kind === CONFIG_FILE_READ_KIND.OK
+      ? parseConfigFileSections({ ...read.value.file, raw: serialized.value })
+      : null;
+    await consume({ expectedConfig: scenario.config, format, parsed, read, reparsed, serialized });
   }
 }

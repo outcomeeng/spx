@@ -44,8 +44,10 @@ export const GIT_TEST_FLAGS = {
   CONFIG_OVERRIDE: "-c",
   DETACH: "--detach",
   EXCLUDE_STANDARD: "--exclude-standard",
+  FILE: "--file",
   FORCE: "--force",
   FULL_NAME: "--full-name",
+  GET: "--get",
   GIT_DIR: "--git-dir",
   IS_INSIDE_WORK_TREE: "--is-inside-work-tree",
   MOVE: "--move",
@@ -87,8 +89,12 @@ export const GIT_TEST_EXECUTABLE = {
 export const GIT_TEST_CONFIG = {
   EMAIL: "test@test.local",
   EMAIL_KEY: "user.email",
+  GITIGNORE_FILE: ".gitignore",
   ORIGIN_SECTION: "remote.origin",
   ORIGIN_URL_KEY: "remote.origin.url",
+  SUBMODULES_FILE: ".gitmodules",
+  SUBMODULE_SECTION: "submodule",
+  URL_KEY: "url",
   USER_NAME: "Test User",
   USER_NAME_KEY: "user.name",
 } as const;

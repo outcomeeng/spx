@@ -3,19 +3,18 @@ import { describe, expect, it } from "vitest";
 import { createJournalEvent, JOURNAL_ERROR, JOURNAL_SEQ_BASE } from "@/lib/agent-run-journal";
 import {
   APPENDABLE_JOURNAL_INTERRUPTION_ERROR,
-  APPENDABLE_JOURNAL_INTERRUPTION_EXIT_CODE,
   appendableJournalInterruptionObservation,
 } from "@testing/harnesses/state/appendable-journal-store";
 
 describe("appendable journal store — process interruption", () => {
   it("recovers on the correct side of the atomic sequence publication boundary", async () => {
     await appendableJournalInterruptionObservation().then(({ actual, firstInput, identity, nextInput }) => {
-      expect(actual.prePublication.exitCode).toBe(APPENDABLE_JOURNAL_INTERRUPTION_EXIT_CODE.PRE_PUBLICATION);
+      expect(actual.prePublication.interruptionError).toBe(APPENDABLE_JOURNAL_INTERRUPTION_ERROR.PRE_PUBLICATION);
       expect(actual.prePublication.appendedSequence).toBe(JOURNAL_SEQ_BASE);
       expect(actual.prePublication.replay).toEqual([
         createJournalEvent(firstInput, identity, JOURNAL_SEQ_BASE),
       ]);
-      expect(actual.postPublication.exitCode).toBe(APPENDABLE_JOURNAL_INTERRUPTION_EXIT_CODE.POST_PUBLICATION);
+      expect(actual.postPublication.interruptionError).toBe(APPENDABLE_JOURNAL_INTERRUPTION_ERROR.POST_PUBLICATION);
       expect(actual.postPublication.replay).toEqual([
         createJournalEvent(firstInput, identity, JOURNAL_SEQ_BASE),
       ]);
