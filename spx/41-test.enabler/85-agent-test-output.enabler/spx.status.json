@@ -5,7 +5,7 @@
     "test": {
       "tests/agent-test-output.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/85-agent-test-output.enabler/agent-test-output.md",
@@ -407,7 +407,7 @@
       },
       "tests/agent-test-output.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/85-agent-test-output.enabler/agent-test-output.md",

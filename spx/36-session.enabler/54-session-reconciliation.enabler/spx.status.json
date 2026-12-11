@@ -5,7 +5,7 @@
     "test": {
       "tests/session-reconciliation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/54-session-reconciliation.enabler/session-reconciliation.md",
@@ -125,7 +125,7 @@
       },
       "tests/session-reconciliation.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/54-session-reconciliation.enabler/session-reconciliation.md",
@@ -245,7 +245,7 @@
       },
       "tests/session-reconciliation.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/54-session-reconciliation.enabler/session-reconciliation.md",
@@ -366,7 +366,7 @@
       },
       "tests/session-reconciliation.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/54-session-reconciliation.enabler/session-reconciliation.md",

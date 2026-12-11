@@ -5,7 +5,7 @@
     "test": {
       "tests/detection.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler/detection.md",
@@ -95,18 +95,14 @@
           "testing/generators/literal/literal.ts",
           "testing/generators/literal/snippets.ts",
           "testing/generators/sample.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/literal-reuse/detection.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/literal/harness.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts"
         ]
       },
       "tests/detection.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler/detection.md",
@@ -201,7 +197,7 @@
       },
       "tests/detection.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler/detection.md",
@@ -297,7 +293,7 @@
       },
       "tests/detection.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler/detection.md",
@@ -387,27 +383,23 @@
           "testing/generators/literal/literal.ts",
           "testing/generators/literal/snippets.ts",
           "testing/generators/sample.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/literal-reuse/detection.ts",
           "testing/harnesses/literal/harness.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/test-environment/in-memory-file-tree.ts"
         ]
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
         "read": [
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler/detection.md",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler/tests/detection.compliance.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler/tests/detection.mapping.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler/tests/detection.property.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler/tests/detection.scenario.l1.test.ts",
+          "src/validation/literal/index.ts",
           "testing/generators/literal/literal.ts",
           "testing/generators/literal/snippets.ts",
           "testing/generators/sample.ts",
@@ -420,7 +412,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_02-02-38-359-4a18c0176e91"
+        "run": "2026-12-11_07-54-23-194-21456c3720f4"
       }
     }
   }

@@ -11,8 +11,10 @@
 import { existsSync, statSync } from "node:fs";
 import { basename, dirname, join, relative as pathRelative } from "node:path";
 
+import { resolveMethodologyConfig } from "@/config/methodology-resolution";
 import { normalizePathPrefix } from "@/config/primitives/path-filter";
 import { toMessage } from "@/lib/error-message";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import { defaultGitDependencies } from "@/lib/git/root";
 import { listTrackedPaths, TRACKED_PATH_DIRECTORY_SEPARATOR } from "@/lib/git/tracked-paths";
 import { createNodeStatusExcludeReader } from "@/lib/node-status";
@@ -29,7 +31,9 @@ import relativeLinksRule from "markdownlint-rule-relative-links";
 
 import { MARKDOWN_LEADING_SLUG_RULE_CONFIG, markdownLeadingSlugRule } from "./markdown-leading-slug-rule";
 import {
+  createMarkdownLinkShapeRule,
   MARKDOWN_LINK_SHAPE_RULE_CONFIG,
+  MARKDOWN_LINK_SHAPE_RULE_NAME,
   markdownLinkShapeRule,
   type MarkdownlintCustomRule,
 } from "./markdown-link-shape-rule";
@@ -140,6 +144,20 @@ export interface MarkdownValidationDeps {
   readonly runMarkdownlint: (options: MarkdownlintRunOptions) => Promise<void>;
   /** The product-relative paths git tracks under the product root, or `undefined` outside a git repository. */
   readonly listTrackedPaths: (productDir: string) => Promise<ReadonlySet<string> | undefined>;
+  /** Optional in-memory file tree for config, node-spec, and exclude reads. */
+  readonly files?: FileTree;
+  /** Optional relative-links custom rule implementation replacing `markdownlint-rule-relative-links`. */
+  readonly relativeLinksRule?: MarkdownlintCustomRule;
+  /** Optional target stat boundary for validation-path exclude resolution. */
+  readonly targetDeps?: MarkdownValidationTargetDeps;
+}
+
+export interface MarkdownDefaultDirectoriesDeps {
+  readonly existsSync: (path: string) => boolean;
+}
+
+export interface MarkdownlintConfigDeps {
+  readonly relativeLinksRule?: MarkdownlintCustomRule;
 }
 
 interface MarkdownTargetScope {
@@ -203,7 +221,10 @@ const defaultMarkdownValidationDeps: MarkdownValidationDeps = {
  * @param directoryName - Basename of the directory being validated (e.g. "spx", "docs")
  * @returns Configuration object for markdownlint-cli2's optionsOverride
  */
-export function buildMarkdownlintConfig(directoryName: string): {
+export function buildMarkdownlintConfig(
+  directoryName: string,
+  deps?: MarkdownlintConfigDeps,
+): {
   default: boolean;
   MD001: boolean;
   MD003: boolean;
@@ -217,6 +238,10 @@ export function buildMarkdownlintConfig(directoryName: string): {
   const md024Disabled = MD024_DISABLED_DIRECTORIES.includes(
     directoryName as (typeof MD024_DISABLED_DIRECTORIES)[number],
   );
+  const linkShapeRule = deps?.relativeLinksRule === undefined
+    ? markdownLinkShapeRule
+    : createMarkdownLinkShapeRule(deps.relativeLinksRule);
+  const docsRelativeLinksRule = deps?.relativeLinksRule ?? (relativeLinksRule as unknown as MarkdownlintRule);
 
   return {
     [MARKDOWN_CONFIG_CONTROL_KEYS.DEFAULT]: false,
@@ -224,8 +249,8 @@ export function buildMarkdownlintConfig(directoryName: string): {
     [MARKDOWN_CONFIG_CONTROL_KEYS.DUPLICATE_HEADINGS]: md024Disabled ? false : { siblings_only: true },
     [MARKDOWN_CONFIG_CONTROL_KEYS.CUSTOM_RULES]: [
       ...(directoryName === SPEC_TREE_CONFIG.ROOT_DIRECTORY
-        ? [markdownLinkShapeRule, markdownNodeSpecRule, markdownLeadingSlugRule]
-        : [relativeLinksRule]),
+        ? [linkShapeRule, markdownNodeSpecRule, markdownLeadingSlugRule]
+        : [docsRelativeLinksRule]),
     ],
   };
 }
@@ -241,12 +266,17 @@ export function buildMarkdownlintConfig(directoryName: string): {
  * within the given product directory.
  *
  * @param productDir - Absolute path to the product directory
+ * @param deps - Optional existence-check dependency defaulting to `node:fs` `existsSync`
  * @returns Array of absolute paths to existing default directories
  */
-export function getDefaultDirectories(productDir: string): string[] {
+export function getDefaultDirectories(
+  productDir: string,
+  deps?: MarkdownDefaultDirectoriesDeps,
+): string[] {
+  const pathExists = deps?.existsSync ?? existsSync;
   return MARKDOWN_DEFAULT_DIRECTORY_NAMES
     .map((name) => join(productDir, name))
-    .filter((dir) => existsSync(dir));
+    .filter((dir) => pathExists(dir));
 }
 
 export function classifyMarkdownValidationTarget(
@@ -442,44 +472,19 @@ export async function validateMarkdown(
     validationPathExcludes = [],
   } = options;
   const errors: MarkdownError[] = [];
-  const specTreeExcludeEntries = applyNodeStatusExcludes ? getExcludeEntries(productDir) : [];
-  let specTreeTrackedPaths: Promise<readonly string[] | undefined> | undefined;
-  let specTreeSelection: Promise<SpecTreeGrammarSelection | Error> | undefined;
-  let specTreeNodeSpecs: Promise<readonly NodeSpecIdentity[] | Error> | undefined;
+  const specTreeExcludeEntries = applyNodeStatusExcludes ? getExcludeEntries(productDir, deps.files) : [];
+  const specTreeCache: SpecTreeTargetCache = {};
 
   for (const target of targets) {
-    const directory = targetDirectory(target);
-    const dirName = markdownlintConfigDirectoryName(directory, productDir);
-    const config = buildMarkdownlintConfig(dirName);
-    const excludeGlobs = [
-      ...getExcludeGlobsForTarget(target, productDir, specTreeExcludeEntries),
-      ...validationPathExcludeGlobsForTarget(target, productDir, validationPathExcludes),
-    ];
-    const trackedPaths = dirName === SPEC_TREE_CONFIG.ROOT_DIRECTORY && productDir !== undefined
-      ? await (specTreeTrackedPaths ??= readSpecTreeTrackedPaths(productDir, deps))
-      : undefined;
-    const grammarSelection = dirName === SPEC_TREE_CONFIG.ROOT_DIRECTORY && productDir !== undefined
-      ? await (specTreeSelection ??= readSpecTreeGrammarSelection(productDir))
-      : undefined;
-    if (grammarSelection instanceof Error) {
-      errors.push({ file: directory, line: 1, detail: grammarSelection.message });
-      continue;
-    }
-    const nodeSpecs = grammarSelection !== undefined && productDir !== undefined
-      ? await (specTreeNodeSpecs ??= readNodeSpecs(productDir, grammarSelection))
-      : undefined;
-    if (nodeSpecs instanceof Error) {
-      errors.push({ file: directory, line: 1, detail: nodeSpecs.message });
-      continue;
-    }
-    const dirErrors = await validateTarget(target, config, deps, {
+    const targetErrors = await validateMarkdownTarget(
+      target,
       productDir,
-      ignoreGlobs: excludeGlobs,
-      trackedPaths,
-      grammarSelection,
-      nodeSpecs,
-    });
-    errors.push(...dirErrors);
+      specTreeExcludeEntries,
+      validationPathExcludes,
+      deps,
+      specTreeCache,
+    );
+    errors.push(...targetErrors);
   }
 
   return {
@@ -488,10 +493,65 @@ export async function validateMarkdown(
   };
 }
 
+interface SpecTreeTargetCache {
+  trackedPaths?: Promise<readonly string[] | undefined>;
+  selection?: Promise<SpecTreeGrammarSelection | Error>;
+  nodeSpecs?: Promise<readonly NodeSpecIdentity[] | Error>;
+}
+
+async function validateMarkdownTarget(
+  target: MarkdownValidationTarget,
+  productDir: string | undefined,
+  specTreeExcludeEntries: readonly string[],
+  validationPathExcludes: readonly string[],
+  deps: MarkdownValidationDeps,
+  cache: SpecTreeTargetCache,
+): Promise<MarkdownError[]> {
+  const directory = targetDirectory(target);
+  const dirName = markdownlintConfigDirectoryName(directory, productDir);
+  const config = buildMarkdownlintConfig(
+    dirName,
+    deps.relativeLinksRule === undefined ? undefined : { relativeLinksRule: deps.relativeLinksRule },
+  );
+  const ignoreGlobs = [
+    ...getExcludeGlobsForTarget(target, productDir, specTreeExcludeEntries),
+    ...validationPathExcludeGlobsForTarget(target, productDir, validationPathExcludes, deps.targetDeps),
+  ];
+  const isSpecTree = dirName === SPEC_TREE_CONFIG.ROOT_DIRECTORY && productDir !== undefined;
+  const trackedPaths = isSpecTree
+    ? await (cache.trackedPaths ??= readSpecTreeTrackedPaths(productDir, deps))
+    : undefined;
+  const grammarSelection = isSpecTree
+    ? await (cache.selection ??= readSpecTreeGrammarSelection(productDir, deps.files))
+    : undefined;
+  if (grammarSelection instanceof Error) {
+    return [{ file: directory, line: 1, detail: grammarSelection.message }];
+  }
+  const nodeSpecs = grammarSelection !== undefined && productDir !== undefined
+    ? await (cache.nodeSpecs ??= readNodeSpecs(productDir, grammarSelection, deps.files))
+    : undefined;
+  if (nodeSpecs instanceof Error) {
+    return [{ file: directory, line: 1, detail: nodeSpecs.message }];
+  }
+  return validateTarget(target, config, deps, {
+    productDir,
+    ignoreGlobs,
+    trackedPaths,
+    grammarSelection,
+    nodeSpecs,
+  });
+}
+
 /** The grammar selection of the product's methodology declaration, or the error that keeps the declaration from selecting one. */
-async function readSpecTreeGrammarSelection(productDir: string): Promise<SpecTreeGrammarSelection | Error> {
+async function readSpecTreeGrammarSelection(
+  productDir: string,
+  files?: FileTree,
+): Promise<SpecTreeGrammarSelection | Error> {
   try {
-    return await resolveSpecTreeGrammarSelection(productDir);
+    return await resolveSpecTreeGrammarSelection(
+      productDir,
+      files === undefined ? undefined : (dir) => resolveMethodologyConfig(dir, files),
+    );
   } catch (error) {
     return new Error(toMessage(error));
   }
@@ -515,17 +575,18 @@ async function readSpecTreeTrackedPaths(
 async function readNodeSpecs(
   productDir: string,
   selection: SpecTreeGrammarSelection,
+  files?: FileTree,
 ): Promise<readonly NodeSpecIdentity[] | Error> {
   try {
-    return await readNodeSpecIdentities(productDir, selection);
+    return await readNodeSpecIdentities(productDir, selection, files);
   } catch (error) {
     return new Error(toMessage(error));
   }
 }
 
-function getExcludeEntries(productDir: string | undefined): readonly string[] {
+function getExcludeEntries(productDir: string | undefined, files?: FileTree): readonly string[] {
   if (productDir === undefined) return [];
-  return createNodeStatusExcludeReader(productDir).entries();
+  return createNodeStatusExcludeReader(productDir, files).entries();
 }
 
 /**
@@ -569,7 +630,7 @@ async function validateTarget(
           && selectsFourZeroGrammar(grammarSelection),
       };
     }
-    if (rule !== markdownLinkShapeRule) return rootConfig;
+    if (!rule.names.includes(MARKDOWN_LINK_SHAPE_RULE_NAME)) return rootConfig;
     return {
       ...rootConfig,
       ...(trackedPaths === undefined ? {} : { [MARKDOWN_LINK_SHAPE_RULE_CONFIG.TRACKED_PATHS]: trackedPaths }),
@@ -617,6 +678,7 @@ function validationPathExcludeGlobsForTarget(
   target: MarkdownValidationTarget,
   productDir: string | undefined,
   excludes: readonly string[],
+  targetDeps: MarkdownValidationTargetDeps = defaultMarkdownValidationTargetDeps,
 ): string[] {
   if (
     productDir === undefined
@@ -640,7 +702,7 @@ function validationPathExcludeGlobsForTarget(
     }
     const absoluteExclude = join(productDir, excludedPath);
     return [
-      isExistingFile(absoluteExclude, defaultMarkdownValidationTargetDeps) ? relativeExclude : `${relativeExclude}/**`,
+      isExistingFile(absoluteExclude, targetDeps) ? relativeExclude : `${relativeExclude}/**`,
     ];
   });
 }

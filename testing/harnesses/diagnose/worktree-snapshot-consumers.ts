@@ -1,8 +1,6 @@
 /** Assertion harnesses for diagnose consumers of the shared worktree snapshot. */
 
-import { constants as fsConstants } from "node:fs";
-import { chmod, readFile, writeFile } from "node:fs/promises";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 
 import { expect } from "vitest";
 
@@ -27,79 +25,15 @@ import { DEFAULT_SESSION_METADATA, type SessionRecord } from "@/domains/session/
 import { SESSION_STATUSES } from "@/domains/session/types";
 import { OCCUPANCY_STATUS, writeClaim } from "@/domains/worktree/occupancy-store";
 import { worktreeClaimName } from "@/domains/worktree/worktree-name";
-import { GIT_URL_SUFFIX, type GitFacts } from "@/lib/git/root";
-import { defaultOccupancyFileSystem } from "@/lib/worktree-occupancy-file-system";
+import { GIT_URL_SUFFIX, type GitDependencies, type GitFacts } from "@/lib/git/root";
 import {
   sampleDistinctPathUnsafeAgentSessionIdentities,
   sampleDistinctSessionIds,
 } from "@testing/generators/session/session";
 import { sampleWorktreeTestValue, WORKTREE_TEST_GENERATOR } from "@testing/generators/worktree/worktree";
-import {
-  GIT_TEST_ENVIRONMENT_KEYS,
-  GIT_TEST_FLAGS,
-  GIT_TEST_SUBCOMMANDS,
-  type GitTestEnvironmentOverrides,
-  runTsxEval,
-} from "@testing/harnesses/git-test-constants";
-import { withGitWorktreeEnv } from "@testing/harnesses/git-worktree/git-worktree";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
+import { GIT_TEST_ENVIRONMENT_KEYS } from "@testing/harnesses/git-test-vocabulary";
+import { createInMemoryHookFileSystem } from "@testing/harnesses/hooks/in-memory-claim-store";
 import { createProcessTable } from "@testing/harnesses/worktree/process-table";
-
-const MAIN_CHECKOUT_PROBE_CWD_ENV = "SPX_DIAGNOSE_MAIN_CHECKOUT_PROBE_CWD";
-const MAIN_CHECKOUT_PROBE_BRANCH_ENV = "SPX_DIAGNOSE_MAIN_CHECKOUT_PROBE_BRANCH";
-
-interface MainCheckoutProbeResult {
-  readonly branch: string | null;
-  readonly read: boolean;
-}
-
-async function readMainCheckoutBranchInChildProcess(
-  cwd: string,
-  branch: string,
-  envOverrides: GitTestEnvironmentOverrides,
-): Promise<MainCheckoutProbeResult> {
-  const script = `
-    import { basename, dirname, join } from "node:path";
-    import { gatherWorktreePoolSnapshot } from "@/commands/diagnose/probes";
-    import { GIT_URL_SUFFIX } from "@/lib/git/root";
-    import { defaultOccupancyFileSystem } from "@/lib/worktree-occupancy-file-system";
-    import { defaultProcessTable } from "@/lib/worktree-process-table";
-
-    async function main() {
-      const cwd = process.env.${MAIN_CHECKOUT_PROBE_CWD_ENV};
-      const branch = process.env.${MAIN_CHECKOUT_PROBE_BRANCH_ENV};
-      if (cwd === undefined || branch === undefined) throw new Error("Missing main-checkout probe input");
-      const repositoryName = basename(cwd);
-      const snapshot = await gatherWorktreePoolSnapshot({
-        env: {},
-        gatherGitFacts: async () => ({
-          worktreeRoot: cwd,
-          worktreeRoots: [cwd],
-          worktreeListRead: true,
-          commonDir: join(dirname(cwd), \`\${repositoryName}\${GIT_URL_SUFFIX}\`),
-          commonDirIsBare: true,
-          originUrl: \`\${repositoryName}\${GIT_URL_SUFFIX}\`,
-        }),
-        resolveDefaultBranch: async () => branch,
-        fs: defaultOccupancyFileSystem,
-        processTable: defaultProcessTable,
-      });
-      console.log(JSON.stringify({ branch: snapshot.mainCheckoutBranch, read: snapshot.mainCheckoutBranchRead }));
-    }
-
-    main().catch((error) => {
-      console.error(error);
-      process.exitCode = 1;
-    });
-  `;
-  return JSON.parse(
-    await runTsxEval(process.cwd(), script, {
-      ...envOverrides,
-      [MAIN_CHECKOUT_PROBE_CWD_ENV]: cwd,
-      [MAIN_CHECKOUT_PROBE_BRANCH_ENV]: branch,
-    }),
-  ) as MainCheckoutProbeResult;
-}
 
 function doingSession(id: string, agentSessionId: string): SessionRecord {
   return {
@@ -208,42 +142,44 @@ export function assertSessionStoreSnapshotMapping(): void {
 }
 
 export async function assertExportedClaimBacksDoingSession(): Promise<void> {
-  await withTempDir(sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix()), async (productDir) => {
-    const worktreeName = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName());
-    const worktreeRoot = join(productDir, worktreeName);
-    const worktreesDir = join(productDir, sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName()));
-    const [doingSessionId] = sampleDistinctSessionIds(1);
-    const claim = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
-    const written = await writeClaim(worktreesDir, worktreeClaimName(worktreeRoot), claim, {
-      fs: defaultOccupancyFileSystem,
-      randomBytes: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes()),
-    });
-    if (!written.ok) throw new Error(written.error);
-
-    const facts: GitFacts = {
-      worktreeRoot,
-      worktreeRoots: [worktreeRoot],
-      worktreeListRead: true,
-      commonDir: join(productDir, `${worktreeName}${GIT_URL_SUFFIX}`),
-      commonDirIsBare: true,
-      originUrl: null,
-    };
-    const snapshot = await gatherWorktreePoolSnapshot({
-      env: { [HOOK_SESSION_START_ENV.SPX_WORKTREE_CLAIM_PATH]: written.value },
-      gatherGitFacts: async () => facts,
-      fs: defaultOccupancyFileSystem,
-      processTable: createProcessTable({
-        host: claim.host,
-        processes: new Map([[claim.pid, { alive: true, startTime: claim.startedAt }]]),
-      }),
-    });
-    const reading = sessionStoreReadingFromSnapshot(snapshot, [doingSession(doingSessionId, claim.sessionId)]);
-    const record = classifySessionStore(reading);
-
-    expect(reading).toEqual({ errored: false, orphanedClaims: 0 });
-    expect(record.verdict).toBe(SESSION_STORE_VERDICT.CONSISTENT);
-    expect(record.bucket).toBe(VERDICT_BUCKET.HEALTHY);
+  const productDir = join("/in-memory-diagnose", sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix()));
+  const fs = createInMemoryHookFileSystem().claims;
+  const worktreeName = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName());
+  const worktreeRoot = join(productDir, worktreeName);
+  const worktreesDir = join(productDir, sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName()));
+  const [doingSessionId] = sampleDistinctSessionIds(1);
+  const claim = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
+  const written = await writeClaim(worktreesDir, worktreeClaimName(worktreeRoot), claim, {
+    fs,
+    randomBytes: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes()),
   });
+  if (!written.ok) throw new Error(written.error);
+
+  const facts: GitFacts = {
+    worktreeRoot,
+    worktreeRoots: [worktreeRoot],
+    worktreeListRead: true,
+    commonDir: join(productDir, `${worktreeName}${GIT_URL_SUFFIX}`),
+    commonDirIsBare: true,
+    originUrl: null,
+  };
+  const snapshot = await gatherWorktreePoolSnapshot({
+    env: { [HOOK_SESSION_START_ENV.SPX_WORKTREE_CLAIM_PATH]: written.value },
+    gatherGitFacts: async () => facts,
+    resolveDefaultBranch: async () => worktreeName,
+    readMainCheckoutBranch: async () => ({ read: true, branch: worktreeName }),
+    fs,
+    processTable: createProcessTable({
+      host: claim.host,
+      processes: new Map([[claim.pid, { alive: true, startTime: claim.startedAt }]]),
+    }),
+  });
+  const reading = sessionStoreReadingFromSnapshot(snapshot, [doingSession(doingSessionId, claim.sessionId)]);
+  const record = classifySessionStore(reading);
+
+  expect(reading).toEqual({ errored: false, orphanedClaims: 0 });
+  expect(record.verdict).toBe(SESSION_STORE_VERDICT.CONSISTENT);
+  expect(record.bucket).toBe(VERDICT_BUCKET.HEALTHY);
 }
 
 function snapshotProvider(snapshot: WorktreePoolSnapshot): WorktreePoolSnapshotProvider {
@@ -251,62 +187,75 @@ function snapshotProvider(snapshot: WorktreePoolSnapshot): WorktreePoolSnapshotP
 }
 
 export async function assertWorktreeTouchingProbesAvoidStatus(): Promise<void> {
-  await withTempDir(sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix()), async (productDir) => {
-    const recordPath = join(productDir, sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.envFileName()));
-    const executablePath = join(productDir, DIAGNOSE_SPX_EXECUTABLE);
-    await writeFile(
-      executablePath,
-      [
-        "#!/usr/bin/env node",
-        "const { appendFileSync } = require('node:fs');",
-        "appendFileSync(process.env.SPX_DIAGNOSE_RECORD_ARGS, `${JSON.stringify(process.argv.slice(2))}\\n`);",
-      ].join("\n"),
-    );
-    await chmod(
-      executablePath,
-      fsConstants.S_IRWXU | fsConstants.S_IRGRP | fsConstants.S_IXGRP | fsConstants.S_IROTH | fsConstants.S_IXOTH,
-    );
+  const productDir = join("/in-memory-diagnose", sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix()));
+  const worktreeRoot = join(productDir, sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName()));
+  const recorded: (readonly string[])[] = [];
+  const provider = snapshotProvider(healthySnapshot(
+    worktreeRoot,
+    OCCUPANCY_STATUS.RUNNING,
+    sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId()),
+  ));
 
-    const priorPath = process.env.PATH;
-    const priorRecordPath = process.env.SPX_DIAGNOSE_RECORD_ARGS;
-    process.env.PATH = priorPath === undefined ? productDir : `${productDir}${delimiter}${priorPath}`;
-    process.env.SPX_DIAGNOSE_RECORD_ARGS = recordPath;
-    try {
-      const worktreeRoot = join(productDir, sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName()));
-      const provider = snapshotProvider(healthySnapshot(
-        worktreeRoot,
-        OCCUPANCY_STATUS.RUNNING,
-        sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId()),
-      ));
-      await worktreePoolProbeFromSnapshotProvider(provider).probe();
-      await sessionEnvironmentProbeFromSnapshotProvider(provider).probe();
-      await sessionStoreProbeFromSnapshotProvider(provider).probe();
-    } finally {
-      process.env.PATH = priorPath;
-      process.env.SPX_DIAGNOSE_RECORD_ARGS = priorRecordPath;
-    }
+  await worktreePoolProbeFromSnapshotProvider(provider).probe();
+  await sessionEnvironmentProbeFromSnapshotProvider(provider, {}).probe();
+  await sessionStoreProbeFromSnapshotProvider(provider, {
+    resolveSpx: () => DIAGNOSE_SPX_EXECUTABLE,
+    runCapture: async (_file, args) => {
+      recorded.push(args);
+      return { ok: true, stdout: JSON.stringify({ doing: [] }) };
+    },
+  }).probe();
 
-    const recorded = (await readFile(recordPath)).toString().trim().split("\n").map((line) =>
-      JSON.parse(line) as readonly string[]
-    );
-    expect(recorded).toEqual([DIAGNOSE_DOING_SESSION_ARGS]);
-  });
+  expect(recorded).toEqual([DIAGNOSE_DOING_SESSION_ARGS]);
 }
 
 export async function assertMainCheckoutBranchProbeIgnoresGitEnvironment(): Promise<void> {
-  await withGitWorktreeEnv(async (env) => {
-    const branch = await env.runGit([GIT_TEST_SUBCOMMANDS.BRANCH, GIT_TEST_FLAGS.SHOW_CURRENT]);
-    const result = await readMainCheckoutBranchInChildProcess(env.productDir, branch, {
+  const productDir = join("/in-memory-diagnose", sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix()));
+  const repositoryName = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName());
+  const mainCheckout = join(productDir, repositoryName);
+  const branch = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName());
+  const observedCalls: { readonly cwd?: string; readonly env?: Readonly<Record<string, string | undefined>> }[] = [];
+  const git: GitDependencies = {
+    execa: async (_file, _args, options) => {
+      observedCalls.push({ cwd: options?.cwd, env: options?.env });
+      return { exitCode: 0, stdout: `${branch}\n`, stderr: "" };
+    },
+  };
+
+  const snapshot = await gatherWorktreePoolSnapshot({
+    env: {
       [GIT_TEST_ENVIRONMENT_KEYS.DIR]: join(
-        env.productDir,
+        productDir,
         sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName()),
       ),
       [GIT_TEST_ENVIRONMENT_KEYS.WORK_TREE]: join(
-        env.productDir,
+        productDir,
         sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName()),
       ),
-    });
-
-    expect(result).toEqual({ branch, read: true });
+    },
+    gatherGitFacts: async () => ({
+      worktreeRoot: mainCheckout,
+      worktreeRoots: [mainCheckout],
+      worktreeListRead: true,
+      commonDir: join(productDir, `${repositoryName}${GIT_URL_SUFFIX}`),
+      commonDirIsBare: true,
+      originUrl: `${repositoryName}${GIT_URL_SUFFIX}`,
+    }),
+    resolveDefaultBranch: async () => branch,
+    git,
+    fs: createInMemoryHookFileSystem().claims,
+    processTable: createProcessTable({
+      host: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.host()),
+      processes: new Map(),
+    }),
   });
+
+  expect({ branch: snapshot.mainCheckoutBranch, read: snapshot.mainCheckoutBranchRead }).toEqual({
+    branch,
+    read: true,
+  });
+  expect(observedCalls).toHaveLength(1);
+  expect(observedCalls[0]?.cwd).toBe(mainCheckout);
+  expect(observedCalls[0]?.env?.[GIT_TEST_ENVIRONMENT_KEYS.DIR]).toBeUndefined();
+  expect(observedCalls[0]?.env?.[GIT_TEST_ENVIRONMENT_KEYS.WORK_TREE]).toBeUndefined();
 }

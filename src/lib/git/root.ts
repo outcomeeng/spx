@@ -70,7 +70,7 @@ export interface GitDependencies {
   execa: (
     command: string,
     args: string[],
-    options?: { cwd?: string; reject?: boolean; stripFinalNewline?: boolean },
+    options?: { cwd?: string; reject?: boolean; stripFinalNewline?: boolean; env?: NodeJS.ProcessEnv },
   ) => Promise<ExecResult>;
 }
 
@@ -85,7 +85,7 @@ export const defaultGitDependencies: GitDependencies = {
   execa: async (command, args, options) => {
     const result = await execa(command, args, {
       ...options,
-      env: withoutGitEnvironment(process.env),
+      env: options?.env ?? withoutGitEnvironment(process.env),
       extendEnv: false,
     });
     return {

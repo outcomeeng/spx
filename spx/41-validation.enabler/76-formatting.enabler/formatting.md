@@ -15,12 +15,10 @@ CAN catch unformatted files before they reach the repository, with one verdict r
 - Given a relative path operand from an invocation subdirectory, when `spx validation format <path>` runs, then the operand resolves from the effective invocation directory before product-relative dprint dispatch ([test](tests/formatting.scenario.l2.test.ts))
 - Given validation path filters would narrow a formatting directory operand, when `spx validation format <directory>` runs, then dprint receives the explicit directory scope without wrapper filtering ([test](tests/formatting.scenario.l2.test.ts))
 - Given validation path filters exclude an explicit formatting operand, when `spx validation format <path>` runs, then formatting validates the explicit operand without applying the wrapper filters ([test](tests/formatting.scenario.l2.test.ts))
-- Given `spx validation all` receives no formatting participation override, formatting runs by default; given the descriptor's invocation-local override, formatting follows the inverse and does not run ([test](tests/formatting.scenario.l2.test.ts))
+- Given `spx validation all` receives no formatting participation override, formatting runs by default; given the descriptor's invocation-local override, formatting follows the inverse and does not run ([test](tests/formatting.compliance.l1.test.ts))
 
 ### Mappings
 
-- For each extension in `.ts`, `.tsx`, `.js`, `.json`, `.jsonc`, `.md`, `.toml`, `.yaml`, and `.yml`, an unformatted file participates in the formatting verdict and is reported ([test](tests/formatting.mapping.l1.test.ts))
-- Unformatted files at `pnpm-lock.yaml` and below `testing/fixtures/**` do not participate in the formatting verdict ([test](tests/formatting.mapping.l1.test.ts))
 - The registered TypeScript, Markdown, and formatting language descriptors map in registry order to contiguous pipeline stage segments, with the formatting segment following the preserved TypeScript and Markdown segments ([test](tests/formatting.mapping.l1.test.ts))
 
 ### Properties
@@ -34,3 +32,7 @@ CAN catch unformatted files before they reach the repository, with one verdict r
 - ALWAYS: automatic formatting scope forwards configured validation path excludes additively as dprint `--excludes` values ([test](tests/formatting.compliance.l1.test.ts))
 - ALWAYS: the tracked dprint dependency is exact-pinned and every formatter plugin carries a sha256 checksum, so clean installs resolve an integrity-verified formatter set ([audit])
 - ALWAYS: when the product directory has no `dprint.jsonc`, `spx validation format` skips and exits 0 — a product with no formatting config has no contract to enforce, so no personal global dprint config decides the verdict ([test](tests/formatting.compliance.l1.test.ts))
+
+### Audit: participating files
+
+- formatted-files: ALWAYS: this repository's `dprint.jsonc` includes every file outside `node_modules/` whose extension is `.ts`, `.tsx`, `.js`, `.json`, `.jsonc`, `.md`, `.toml`, `.yaml`, or `.yml`, except `pnpm-lock.yaml` and each file below `testing/fixtures/`, and holds a plugin that formats each of those extensions; a missing extension, plugin or exclusion fails

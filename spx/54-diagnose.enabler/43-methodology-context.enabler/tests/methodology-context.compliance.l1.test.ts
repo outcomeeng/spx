@@ -53,7 +53,7 @@ import {
   unshippedObservation,
   withAgentHomesCarryingVersion,
 } from "@testing/harnesses/diagnose/methodology-context";
-import { withShippedTreeRoot } from "@testing/harnesses/methodology/tree-root";
+import { withInMemoryShippedTreeRoot } from "@testing/harnesses/methodology/in-memory-tree-root";
 
 describe("methodology-context diagnose compliance", () => {
   it("renders every verdict's text and Fix action from the check record, naming each declared version as methodology MAJOR.MINOR while the JSON record keeps the declared values", async () => {
@@ -117,41 +117,44 @@ describe("methodology-context diagnose compliance", () => {
     const methodology = generatedMethodology();
     const line = lineOf(methodology);
 
-    await withShippedTreeRoot({ [line]: { codingAgents: [METHODOLOGY_CODING_AGENT.CLAUDE] } }, async (treeRoot) => {
-      const observed = await probeShippedTreeForProduct(methodology, treeRoot, [AGENT.CLAUDE_CODE]);
+    await withInMemoryShippedTreeRoot(
+      { [line]: { codingAgents: [METHODOLOGY_CODING_AGENT.CLAUDE] } },
+      async (treeRoot, fs) => {
+        const observed = await probeShippedTreeForProduct(methodology, treeRoot, [AGENT.CLAUDE_CODE], fs);
 
-      expect(observed).toEqual(expect.objectContaining({
-        enabledCodingAgents: [METHODOLOGY_CODING_AGENT_BY_AGENT[AGENT.CLAUDE_CODE]],
-        shippedCodingAgents: [METHODOLOGY_CODING_AGENT.CLAUDE],
-        providerMatch: PROVIDER_MATCH.UNDECLARED,
-        errored: false,
-      }));
-    });
+        expect(observed).toEqual(expect.objectContaining({
+          enabledCodingAgents: [METHODOLOGY_CODING_AGENT_BY_AGENT[AGENT.CLAUDE_CODE]],
+          shippedCodingAgents: [METHODOLOGY_CODING_AGENT.CLAUDE],
+          providerMatch: PROVIDER_MATCH.UNDECLARED,
+          errored: false,
+        }));
+      },
+    );
   });
 
   it("never compares the declared version against a plugin version: an equal plugin version without a provider block stays undeclared, and a provider match holds under any plugin version", async () => {
     const methodology = generatedMethodology();
     const line = lineOf(methodology);
 
-    await withShippedTreeRoot({
+    await withInMemoryShippedTreeRoot({
       [line]: {
         codingAgents: [...METHODOLOGY_CODING_AGENTS],
         sourceRecord: generatedSourceRecordWithPluginVersion(methodology.version as string),
       },
-    }, async (treeRoot) => {
-      const observed = await probeShippedTree(methodology, treeRoot);
+    }, async (treeRoot, fs) => {
+      const observed = await probeShippedTree(methodology, treeRoot, fs);
 
       expect(observed.providerMatch).toBe(PROVIDER_MATCH.UNDECLARED);
       expect(observed.providerMismatch).toBeUndefined();
     });
 
-    await withShippedTreeRoot({
+    await withInMemoryShippedTreeRoot({
       [line]: {
         codingAgents: [...METHODOLOGY_CODING_AGENTS],
         sourceRecord: generatedSourceRecordProviding(methodology.version as string),
       },
-    }, async (treeRoot) => {
-      const observed = await probeShippedTree(methodology, treeRoot);
+    }, async (treeRoot, fs) => {
+      const observed = await probeShippedTree(methodology, treeRoot, fs);
 
       expect(observed.providerMatch).toBe(PROVIDER_MATCH.VERIFIED);
       expect(observed.providerMismatch).toBeUndefined();
@@ -169,18 +172,21 @@ describe("methodology-context diagnose compliance", () => {
     const methodology = generatedMethodology();
     const line = lineOf(methodology);
 
-    await withShippedTreeRoot({ [line]: { codingAgents: [METHODOLOGY_CODING_AGENT.CLAUDE] } }, async (treeRoot) => {
-      const observed = await probeShippedTree(methodology, treeRoot);
+    await withInMemoryShippedTreeRoot(
+      { [line]: { codingAgents: [METHODOLOGY_CODING_AGENT.CLAUDE] } },
+      async (treeRoot, fs) => {
+        const observed = await probeShippedTree(methodology, treeRoot, fs);
 
-      expect(observed).toEqual(expect.objectContaining({
-        line,
-        shippedLines: [line],
-        shippedCodingAgents: [METHODOLOGY_CODING_AGENT.CLAUDE],
-        enabledCodingAgents: [...METHODOLOGY_CODING_AGENTS],
-        providerMatch: PROVIDER_MATCH.UNDECLARED,
-        errored: false,
-      }));
-    });
+        expect(observed).toEqual(expect.objectContaining({
+          line,
+          shippedLines: [line],
+          shippedCodingAgents: [METHODOLOGY_CODING_AGENT.CLAUDE],
+          enabledCodingAgents: [...METHODOLOGY_CODING_AGENTS],
+          providerMatch: PROVIDER_MATCH.UNDECLARED,
+          errored: false,
+        }));
+      },
+    );
   });
 
   it("reports the provider match as undeclared when the shipped record carries no provides, and mismatched when it disagrees", async () => {
@@ -190,13 +196,13 @@ describe("methodology-context diagnose compliance", () => {
       arbitraryMethodologyVersion().filter((version) => version.text !== methodology.version),
     );
 
-    await withShippedTreeRoot({
+    await withInMemoryShippedTreeRoot({
       [line]: {
         codingAgents: [...METHODOLOGY_CODING_AGENTS],
         sourceRecord: generatedSourceRecordProviding(otherVersion.text),
       },
-    }, async (treeRoot) => {
-      const observed = await probeShippedTree(methodology, treeRoot);
+    }, async (treeRoot, fs) => {
+      const observed = await probeShippedTree(methodology, treeRoot, fs);
 
       expect(observed.providerMismatch).toBe(
         formatProvidesMismatchError(
@@ -226,13 +232,13 @@ describe("methodology-context diagnose compliance", () => {
     ];
 
     for (const supports of holding) {
-      await withShippedTreeRoot({
+      await withInMemoryShippedTreeRoot({
         [line]: {
           codingAgents: [...METHODOLOGY_CODING_AGENTS],
           sourceRecord: generatedSourceRecordProviding(version, supports),
         },
-      }, async (treeRoot) => {
-        const observed = await probeShippedTree(methodology, treeRoot);
+      }, async (treeRoot, fs) => {
+        const observed = await probeShippedTree(methodology, treeRoot, fs);
 
         expect(observed.providerMatch, supports).toBe(PROVIDER_MATCH.VERIFIED);
         expect(observed.providerMismatch, supports).toBeUndefined();
@@ -240,13 +246,13 @@ describe("methodology-context diagnose compliance", () => {
     }
 
     for (const supports of excluding) {
-      await withShippedTreeRoot({
+      await withInMemoryShippedTreeRoot({
         [line]: {
           codingAgents: [...METHODOLOGY_CODING_AGENTS],
           sourceRecord: generatedSourceRecordProviding(version, supports),
         },
-      }, async (treeRoot) => {
-        const observed = await probeShippedTree(methodology, treeRoot);
+      }, async (treeRoot, fs) => {
+        const observed = await probeShippedTree(methodology, treeRoot, fs);
 
         expect(observed.providerMatch, supports).toBeUndefined();
         expect(observed.providerMismatch, supports).toContain(migratingFrom);
@@ -285,9 +291,9 @@ describe("methodology-context diagnose compliance", () => {
   it("never reads a coding agent's home: a plugin cache carrying the declared line changes nothing the probe observes", async () => {
     const methodology = generatedMethodology();
 
-    await withShippedTreeRoot({}, async (treeRoot) => {
+    await withInMemoryShippedTreeRoot({}, async (treeRoot, fs) => {
       await withAgentHomesCarryingVersion(methodology, async () => {
-        const observed = await probeShippedTree(methodology, treeRoot);
+        const observed = await probeShippedTree(methodology, treeRoot, fs);
 
         expect(observed.shippedLines).toEqual([]);
         expect(observed.shippedCodingAgents).toEqual([]);

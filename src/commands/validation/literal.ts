@@ -8,6 +8,7 @@ import {
 } from "@/commands/validation/messages";
 import { resolveConfig } from "@/config/index";
 import { LITERAL_PROBLEM_KIND, type LiteralProblemKind } from "@/domains/validation/literal-problem-kind";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import { compareAsciiStrings } from "@/lib/state-store";
 import {
   VALIDATION_PATH_TOOL_SUBSECTIONS,
@@ -16,7 +17,7 @@ import {
   type ValidationPathConfig,
 } from "@/validation/config/descriptor";
 import { validationPathFilterForTool } from "@/validation/config/path-filter";
-import { resolveTypeScriptValidationScope } from "@/validation/config/scope";
+import { resolveTypeScriptValidationScope, type ScopeDeps } from "@/validation/config/scope";
 import { detectTypeScript } from "@/validation/discovery/index";
 import { type LiteralConfig } from "@/validation/literal/config";
 import {
@@ -26,6 +27,7 @@ import {
   type LiteralLocation,
   type ReuseFinding,
   validateLiteralReuse,
+  type ValidateLiteralReuseDeps,
   type ValidateLiteralReuseResult,
 } from "@/validation/literal/index";
 import { VALIDATION_SCOPES, type ValidationScope } from "@/validation/types";
@@ -61,6 +63,10 @@ export interface LiteralCommandOptions {
 
 export interface LiteralCommandDeps {
   readonly validateLiteralReuse: typeof validateLiteralReuse;
+  readonly detectTypeScript?: typeof detectTypeScript;
+  readonly files?: FileTree;
+  readonly scopeDeps?: ScopeDeps;
+  readonly literalDeps?: ValidateLiteralReuseDeps;
 }
 
 export const defaultLiteralCommandDeps: LiteralCommandDeps = {
@@ -103,7 +109,7 @@ export async function literalCommand(
 ): Promise<ValidationCommandResult> {
   const start = Date.now();
 
-  const tsDetection = detectTypeScript(options.cwd);
+  const tsDetection = (deps.detectTypeScript ?? detectTypeScript)(options.cwd);
   if (!tsDetection.present) {
     return {
       exitCode: LITERAL_EXIT_CODES.OK,
@@ -112,7 +118,7 @@ export async function literalCommand(
     };
   }
 
-  const resolved = await resolveLiteralCommandConfig(options);
+  const resolved = await resolveLiteralCommandConfig(options, deps.files);
   if (typeof resolved === "string") {
     return {
       exitCode: LITERAL_EXIT_CODES.CONFIG_ERROR,
@@ -139,8 +145,8 @@ export async function literalCommand(
     explicitFiles: explicitLiteralPaths(options.files),
     config: resolved.literalConfig,
     pathConfig: resolved.pathConfig,
-    scopeConfig: resolveExplicitLiteralTypeScriptScope(options, resolved.pathConfig),
-  });
+    scopeConfig: resolveExplicitLiteralTypeScriptScope(options, resolved.pathConfig, deps.scopeDeps),
+  }, deps.literalDeps);
 
   const noTargetsMessage = explicitLiteralNoTargetsSkipMessage(options, result);
   if (noTargetsMessage !== undefined) {
@@ -184,6 +190,7 @@ function explicitLiteralNoTargetsSkipMessage(
 
 async function resolveLiteralCommandConfig(
   options: LiteralCommandOptions,
+  files?: FileTree,
 ): Promise<ResolvedLiteralCommandConfig | string> {
   if (options.config !== undefined) {
     return {
@@ -193,7 +200,7 @@ async function resolveLiteralCommandConfig(
     };
   }
 
-  const loaded = await resolveConfig(options.cwd, [validationConfigDescriptor]);
+  const loaded = await resolveConfig(options.cwd, [validationConfigDescriptor], files);
   if (!loaded.ok) return loaded.error;
 
   const validationConfig = loaded.value[validationConfigDescriptor.section] as ValidationConfig;
@@ -210,6 +217,7 @@ async function resolveLiteralCommandConfig(
 function resolveExplicitLiteralTypeScriptScope(
   options: LiteralCommandOptions,
   pathConfig: ValidationPathConfig,
+  scopeDeps?: ScopeDeps,
 ) {
   if (options.files === undefined || options.files.length === 0) {
     return undefined;
@@ -220,7 +228,7 @@ function resolveExplicitLiteralTypeScriptScope(
     paths: options.files,
     validationPathFilter: pathConfig,
     markExplicitPathsAsValidationFilter: true,
-  });
+  }, scopeDeps);
 }
 
 function explicitLiteralPaths(files: readonly string[] | undefined): readonly string[] | undefined {

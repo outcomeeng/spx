@@ -4,13 +4,14 @@
  * Runs TypeScript type checking using tsc.
  */
 import { resolveConfig } from "@/config/index";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import {
   VALIDATION_PATH_TOOL_SUBSECTIONS,
   type ValidationConfig,
   validationConfigDescriptor,
 } from "@/validation/config/descriptor";
 import { validationPathFilterForTool } from "@/validation/config/path-filter";
-import { resolveTypeScriptValidationScope } from "@/validation/config/scope";
+import { resolveTypeScriptValidationScope, type ScopeDeps } from "@/validation/config/scope";
 import {
   detectTypeScript,
   discoverTool,
@@ -34,6 +35,8 @@ export interface TypeScriptCommandDeps {
   readonly detectTypeScript: typeof detectTypeScript;
   readonly discoverTool: typeof discoverTool;
   readonly validateTypeScript: typeof validateTypeScript;
+  readonly files?: FileTree;
+  readonly scopeDeps?: ScopeDeps;
 }
 
 export const defaultTypeScriptCommandDeps: TypeScriptCommandDeps = {
@@ -88,7 +91,7 @@ export async function typescriptCommand(
     };
   }
 
-  const loaded = await resolveConfig(cwd, [validationConfigDescriptor]);
+  const loaded = await resolveConfig(cwd, [validationConfigDescriptor], deps.files);
   if (!loaded.ok) {
     return {
       exitCode: 1,
@@ -106,7 +109,7 @@ export async function typescriptCommand(
       VALIDATION_PATH_TOOL_SUBSECTIONS.TYPESCRIPT,
     ),
     markExplicitPathsAsValidationFilter: true,
-  });
+  }, deps.scopeDeps);
 
   const noTargetsMessage = formatValidationScopeNoTargetsSkipMessage(
     VALIDATION_STAGE_DISPLAY_NAMES.TYPESCRIPT,

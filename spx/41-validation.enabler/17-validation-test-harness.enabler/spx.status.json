@@ -1,5 +1,48 @@
 {
   "state": "declared",
   "malleability": "implementation",
-  "verification": {}
+  "verification": {
+    "audit": {
+      "success-paths": {
+        "verdict": "passed",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "read": [
+          "spx/41-validation.enabler/17-validation-test-harness.enabler/validation-test-harness.md",
+          "testing/harnesses/validation/configuration-compliance.ts",
+          "testing/harnesses/validation/lint-pipeline.ts",
+          "testing/harnesses/validation/markdown-in-memory.ts",
+          "testing/harnesses/validation/pipeline-in-memory.ts",
+          "testing/harnesses/validation/pipeline.ts",
+          "testing/harnesses/validation/registry.ts",
+          "testing/harnesses/validation/unused-code.ts",
+          "testing/harnesses/with-validation-env.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_07-46-20-583-e0ed18d8b610"
+      },
+      "validation-environments": {
+        "verdict": "passed",
+        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "read": [
+          "spx/41-validation.enabler/17-validation-test-harness.enabler/validation-test-harness.md",
+          "testing/harnesses/validation/configuration-compliance.ts",
+          "testing/harnesses/validation/lint-pipeline.ts",
+          "testing/harnesses/validation/markdown-in-memory.ts",
+          "testing/harnesses/validation/pipeline-in-memory.ts",
+          "testing/harnesses/validation/pipeline.ts",
+          "testing/harnesses/validation/registry.ts",
+          "testing/harnesses/validation/unused-code.ts",
+          "testing/harnesses/with-validation-env.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_07-46-20-583-e0ed18d8b610"
+      }
+    }
+  }
 }
