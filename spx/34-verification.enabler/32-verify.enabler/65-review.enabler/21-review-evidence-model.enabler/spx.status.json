@@ -5,7 +5,7 @@
     "test": {
       "tests/review-evidence-validation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/21-review-evidence-model.enabler/review-evidence-model.md",
@@ -134,7 +134,6 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
-          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -173,7 +172,7 @@
       },
       "tests/review-payload.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/21-review-evidence-model.enabler/review-evidence-model.md",
@@ -302,7 +301,6 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
-          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -341,7 +339,7 @@
       },
       "tests/review-payload.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/21-review-evidence-model.enabler/review-evidence-model.md",
@@ -470,7 +468,6 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
-          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",

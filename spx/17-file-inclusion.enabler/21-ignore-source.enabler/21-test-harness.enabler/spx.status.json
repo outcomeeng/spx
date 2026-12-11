@@ -1,31 +1,63 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/21-ignore-source.enabler/21-test-harness.enabler/test-harness.md",
           "spx/17-file-inclusion.enabler/21-ignore-source.enabler/21-test-harness.enabler/tests/test-harness.property.l1.test.ts",
+          "src/lib/config/cwd.ts",
           "src/lib/executable-on-path.ts",
           "src/lib/file-inclusion/ignore-source.ts",
           "src/lib/git/environment.ts",
+          "src/lib/git/root.ts",
+          "src/lib/sanitize-cli-argument.ts",
+          "src/lib/terminal-text/terminal-text.ts",
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/git-worktree/git-worktree.ts",
           "testing/harnesses/file-inclusion/ignore-source.ts",
-          "testing/harnesses/spec-tree/generators.ts"
+          "testing/harnesses/spec-tree/generators.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts"
         ]
+      }
+    },
+    "audit": {
+      "no-module-substitution": {
+        "verdict": "passed",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "read": [
+          "spx/17-file-inclusion.enabler/21-ignore-source.enabler/21-test-harness.enabler/test-harness.md",
+          "spx/17-file-inclusion.enabler/21-ignore-source.enabler/21-test-harness.enabler/tests/test-harness.property.l1.test.ts",
+          "testing/harnesses/file-inclusion/ignore-source.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_02-47-31-138-aedc9715942b"
       }
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "read": [
+          "spx/17-file-inclusion.enabler/21-ignore-source.enabler/21-test-harness.enabler/test-harness.md",
+          "spx/17-file-inclusion.enabler/21-ignore-source.enabler/21-test-harness.enabler/tests/test-harness.property.l1.test.ts",
+          "testing/harnesses/file-inclusion/ignore-source.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_02-52-36-740-cca27b9f0186"
       }
     }
   }

@@ -41,7 +41,10 @@ Rejected: a predicate list without explicit-override short-circuit (makes the ov
 - NEVER: reimplement git's ignore-resolution logic inside spx — spx delegates ignore-source semantics to git plumbing rather than parsing `.gitignore`, `.git/info/exclude`, or `core.excludesFile` directly ([audit])
 - NEVER: introduce a tool adapter that consults the filter layers directly — adapters read `ScopeResult` and nothing else ([audit])
 - NEVER: produce a `ScopeResult` without per-path decision trails — the trail is the observable record of the pipeline's decision ([audit])
-- NEVER: `vi.mock()`, `jest.mock()`, `memfs`, or any filesystem-mocking mechanism — tests use real fixtures under temp dirs through `spx/22-test-environment.enabler/` ([audit])
 - NEVER: compose scope from any source other than git plumbing, consumer-supplied domain filters, or explicit-caller paths — there is no fourth source ([audit])
 - NEVER: read git plumbing or compose default exclusions from any module outside the file-inclusion subtree — the source-of-scope vocabulary lives here alone ([audit])
 - NEVER: introduce a second default filter layer outside the file-inclusion subtree — the default set lives in this subtree alone ([audit])
+
+### Audit: test fixtures
+
+- no-module-substitution: NEVER: `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — level-1 tests inject the recording git runner and the in-memory file tree, and a level-2 test builds a real git worktree under a temp directory, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)

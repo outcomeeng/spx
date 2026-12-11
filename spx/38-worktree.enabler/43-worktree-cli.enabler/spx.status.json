@@ -5,7 +5,7 @@
     "test": {
       "tests/output-escaping.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/output-escaping.compliance.l1.test.ts",
@@ -44,6 +44,7 @@
           "testing/harnesses/property/property.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts",
           "testing/harnesses/worktree/command-output.ts",
           "testing/harnesses/worktree/harness.ts",
@@ -52,7 +53,7 @@
       },
       "tests/worktree-cli.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/worktree-cli.compliance.l2.test.ts",
@@ -91,6 +92,7 @@
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts",
           "testing/harnesses/worktree/harness.ts",
           "testing/harnesses/worktree/process-table.ts"
@@ -98,7 +100,7 @@
       },
       "tests/worktree-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/worktree-cli.scenario.l1.test.ts",
@@ -135,16 +137,17 @@
           "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts",
-          "testing/generators/state-store/state-store.ts",
           "testing/generators/worktree/worktree.ts",
           "testing/harnesses/constants.ts",
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
+          "testing/harnesses/git-worktree/git-worktree.ts",
+          "testing/harnesses/git-worktree/process-git-env.ts",
+          "testing/harnesses/session/git-deps.ts",
           "testing/harnesses/session/harness.ts",
-          "testing/harnesses/session/in-memory-file-system.ts",
-          "testing/harnesses/state/in-memory-file-system.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts",
           "testing/harnesses/worktree/harness.ts",
           "testing/harnesses/worktree/process-table.ts"
@@ -152,7 +155,7 @@
       },
       "tests/worktree-cli.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/worktree-cli.scenario.l2.test.ts",
@@ -191,6 +194,7 @@
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts",
           "testing/harnesses/worktree/harness.ts",
           "testing/harnesses/worktree/process-table.ts"
@@ -198,7 +202,7 @@
       },
       "tests/worktree-controlling-process.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/worktree-controlling-process.scenario.l1.test.ts",
@@ -224,6 +228,7 @@
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts",
           "testing/harnesses/worktree/harness.ts",
           "testing/harnesses/worktree/process-table.ts"
@@ -231,7 +236,7 @@
       },
       "tests/worktree-name-resolution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/worktree-name-resolution.compliance.l1.test.ts",
@@ -268,6 +273,7 @@
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts",
           "testing/harnesses/worktree/harness.ts",
           "testing/harnesses/worktree/process-table.ts"
@@ -275,7 +281,7 @@
       },
       "tests/worktree-name-resolution.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/worktree-name-resolution.mapping.l1.test.ts",
@@ -312,6 +318,7 @@
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts",
           "testing/harnesses/worktree/harness.ts",
           "testing/harnesses/worktree/process-table.ts"
@@ -346,7 +353,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/output-escaping.compliance.l1.test.ts",
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/worktree-cli.compliance.l2.test.ts",
@@ -375,7 +382,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_04-23-51-022-39c3f6c4f209"
+        "run": "2026-12-11_03-48-20-005-0bdb10ba9c60"
       }
     }
   }

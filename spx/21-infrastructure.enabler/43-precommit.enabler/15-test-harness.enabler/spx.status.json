@@ -3,14 +3,14 @@
   "malleability": "implementation",
   "verification": {
     "test": {
-      "tests/test-harness.scenario.l1.test.ts": {
+      "tests/test-harness.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/43-precommit.enabler/15-test-harness.enabler/test-harness.md",
-          "spx/21-infrastructure.enabler/43-precommit.enabler/15-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
+          "spx/21-infrastructure.enabler/43-precommit.enabler/15-test-harness.enabler/tests/test-harness.scenario.l2.test.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
@@ -80,6 +80,7 @@
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-git-env.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/vitest-policy.ts",
           "tsconfig.json",
           "vitest.config.ts"
         ]
@@ -88,18 +89,20 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "spx/21-infrastructure.enabler/43-precommit.enabler/15-test-harness.enabler/test-harness.md",
-          "spx/21-infrastructure.enabler/43-precommit.enabler/15-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
+          "spx/21-infrastructure.enabler/43-precommit.enabler/15-test-harness.enabler/tests/test-harness.scenario.l2.test.ts",
           "testing/generators/config/descriptors.ts",
-          "testing/harnesses/with-git-env.ts"
+          "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/with-git-env.ts",
+          "testing/vitest-policy.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_05-01-45-365-596be274f328"
+        "run": "2026-12-11_04-28-40-830-f649285533c5"
       }
     }
   }

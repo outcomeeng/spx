@@ -1,7 +1,5 @@
 import { dirname, join } from "node:path";
 
-import { execa } from "execa";
-
 import {
   createJournal,
   createJournalEvent,
@@ -17,7 +15,7 @@ import {
   appendableJournalSequenceRecordPath,
   createAppendableJournalStore,
 } from "@/lib/appendable-journal-store";
-import { serializeJsonlRecord, type StateStoreFileSystem } from "@/lib/state-store";
+import { EXCLUSIVE_CREATE_FLAG, serializeJsonlRecord, type StateStoreFileSystem } from "@/lib/state-store";
 import {
   arbitraryJournalEventInput,
   arbitraryJournalEventInputs,
@@ -27,34 +25,14 @@ import {
   journalRunFilePath,
   sampleAgentRunJournalValue,
 } from "@testing/generators/agent-run-journal";
-import { buildGitTestEnvironment } from "@testing/harnesses/git-test-constants";
 import {
   createDelegatingStateStoreFileSystem,
   createInMemoryStateStoreFileSystem,
 } from "@testing/harnesses/state/in-memory-file-system";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
 
-const TEST_TYPESCRIPT_RUNNER_RELATIVE_PATH = [
-  "node_modules",
-  ".bin",
-  "tsx",
-] as const;
-const TEST_TYPESCRIPT_EXECUTION_ARGS = [
-  "--input-type=module",
-  "--eval",
-] as const;
-const INTERRUPTION_TEMP_DIR_PREFIX = "spx-appendable-journal-interruption-";
-export const APPENDABLE_JOURNAL_INTERRUPTION_EXIT_CODE = {
-  PRE_PUBLICATION: 73,
-  POST_PUBLICATION: 74,
-} as const;
-const INTERRUPTION_MODE_ENV = "SPX_JOURNAL_INTERRUPTION_MODE";
-const INTERRUPTION_IDENTITY_ENV = "SPX_JOURNAL_INTERRUPTION_IDENTITY";
-const INTERRUPTION_INPUT_ENV = "SPX_JOURNAL_INTERRUPTION_INPUT";
-const INTERRUPTION_RUN_FILE_ENV = "SPX_JOURNAL_INTERRUPTION_RUN_FILE";
-const PRE_PUBLICATION_MODE = "pre-publication";
-const POST_PUBLICATION_MODE = "post-publication";
 export const APPENDABLE_JOURNAL_INTERRUPTION_ERROR = {
+  PRE_PUBLICATION: "injected pre-publication interruption",
+  POST_PUBLICATION: "injected post-publication interruption",
   AGGREGATE_SEAL: "injected seal interruption",
   SEALING_BARRIER: "injected sealing barrier interruption",
 } as const;
@@ -308,13 +286,13 @@ export async function observeAppendableJournalSealingRace(
 }
 
 interface PrePublicationInterruptionResult {
-  readonly exitCode: number | undefined;
+  readonly interruptionError: string | undefined;
   readonly appendedSequence: number;
   readonly replay: readonly JournalEvent[];
 }
 
 interface PostPublicationInterruptionResult {
-  readonly exitCode: number | undefined;
+  readonly interruptionError: string | undefined;
   readonly replay: readonly JournalEvent[];
   readonly nextSequence: number;
 }
@@ -378,18 +356,31 @@ async function observePrePublicationInterruption(
   identity: JournalIdentity,
   firstInput: JournalEventInput,
 ): Promise<PrePublicationInterruptionResult> {
-  return withTempDir(INTERRUPTION_TEMP_DIR_PREFIX, async (tempDir) => {
-    const runFilePath = join(tempDir, journalRunFilePath(identity.streamid));
-    const exitCode = await runInterruptedAppend(
-      PRE_PUBLICATION_MODE,
-      runFilePath,
-      identity,
-      firstInput,
-    );
-    const reopenedStore = createAppendableJournalStore({ runFilePath });
-    const appended = await createJournal(reopenedStore, identity).append(firstInput);
-    return { exitCode, appendedSequence: appended.seq, replay: await reopenedStore.readAll() };
+  const base = createInMemoryStateStoreFileSystem();
+  const runFilePath = journalRunFilePath(identity.streamid);
+  const aborted = abortDeferred();
+  const interruptedFs = createDelegatingStateStoreFileSystem(base, {
+    writeFile: async (path, data, options) => {
+      await base.writeFile(path, data, options);
+      if (options?.flag === EXCLUSIVE_CREATE_FLAG) {
+        aborted.reject(new Error(APPENDABLE_JOURNAL_INTERRUPTION_ERROR.PRE_PUBLICATION));
+        return neverSettle();
+      }
+    },
   });
+  const outcome = await settle(
+    Promise.race([
+      createJournal(createAppendableJournalStore({ runFilePath, fs: interruptedFs }), identity).append(firstInput),
+      aborted.promise,
+    ]),
+  );
+  const reopenedStore = createAppendableJournalStore({ runFilePath, fs: base });
+  const appended = await createJournal(reopenedStore, identity).append(firstInput);
+  return {
+    interruptionError: rejectedOutcomeMessage(outcome),
+    appendedSequence: appended.seq,
+    replay: await reopenedStore.readAll(),
+  };
 }
 
 async function observePostPublicationInterruption(
@@ -397,20 +388,31 @@ async function observePostPublicationInterruption(
   firstInput: JournalEventInput,
   nextInput: JournalEventInput,
 ): Promise<PostPublicationInterruptionResult> {
-  return withTempDir(INTERRUPTION_TEMP_DIR_PREFIX, async (tempDir) => {
-    const runFilePath = join(tempDir, journalRunFilePath(identity.streamid));
-    const exitCode = await runInterruptedAppend(
-      POST_PUBLICATION_MODE,
-      runFilePath,
-      identity,
-      firstInput,
-    );
-    const reopenedStore = createAppendableJournalStore({ runFilePath });
-    const reopened = createJournal(reopenedStore, identity);
-    const replay = await reopenedStore.readAll();
-    const next = await reopened.append(nextInput);
-    return { exitCode, replay, nextSequence: next.seq };
+  const base = createInMemoryStateStoreFileSystem();
+  const runFilePath = journalRunFilePath(identity.streamid);
+  const aborted = abortDeferred();
+  const interruptedFs = createDelegatingStateStoreFileSystem(base, {
+    link: async (existingPath, newPath) => {
+      await base.link(existingPath, newPath);
+      aborted.reject(new Error(APPENDABLE_JOURNAL_INTERRUPTION_ERROR.POST_PUBLICATION));
+      return neverSettle();
+    },
   });
+  const outcome = await settle(
+    Promise.race([
+      createJournal(createAppendableJournalStore({ runFilePath, fs: interruptedFs }), identity).append(firstInput),
+      aborted.promise,
+    ]),
+  );
+  const reopenedStore = createAppendableJournalStore({ runFilePath, fs: base });
+  const reopened = createJournal(reopenedStore, identity);
+  const replay = await reopenedStore.readAll();
+  const next = await reopened.append(nextInput);
+  return {
+    interruptionError: rejectedOutcomeMessage(outcome),
+    replay,
+    nextSequence: next.seq,
+  };
 }
 
 async function observeSealingBarrierWinner(
@@ -695,6 +697,21 @@ function deferred(): {
   return { promise, resolve: resolvePromise };
 }
 
+function abortDeferred(): {
+  readonly promise: Promise<never>;
+  readonly reject: (reason: Error) => void;
+} {
+  let rejectPromise: (reason: Error) => void = () => undefined;
+  const promise = new Promise<never>((_resolve, reject) => {
+    rejectPromise = reject;
+  });
+  return { promise, reject: rejectPromise };
+}
+
+function neverSettle(): Promise<never> {
+  return new Promise<never>(() => undefined);
+}
+
 export function isFulfilledOutcome<T>(
   outcome: PromiseSettledResult<T>,
 ): outcome is PromiseFulfilledResult<T> {
@@ -713,62 +730,6 @@ export function rejectedOutcomeMessage(
   if (outcome === undefined || isFulfilledOutcome(outcome)) return undefined;
   const reason: unknown = outcome.reason;
   return reason instanceof Error ? reason.message : undefined;
-}
-
-async function runInterruptedAppend(
-  mode: typeof PRE_PUBLICATION_MODE | typeof POST_PUBLICATION_MODE,
-  runFilePath: string,
-  identity: JournalIdentity,
-  input: JournalEventInput,
-): Promise<number | undefined> {
-  const productDir = process.cwd();
-  const tsxBinary = join(productDir, ...TEST_TYPESCRIPT_RUNNER_RELATIVE_PATH);
-  const result = await execa(
-    tsxBinary,
-    [...TEST_TYPESCRIPT_EXECUTION_ARGS, interruptedAppendScript()],
-    {
-      cwd: productDir,
-      env: {
-        ...buildGitTestEnvironment(),
-        [INTERRUPTION_MODE_ENV]: mode,
-        [INTERRUPTION_IDENTITY_ENV]: JSON.stringify(identity),
-        [INTERRUPTION_INPUT_ENV]: JSON.stringify(input),
-        [INTERRUPTION_RUN_FILE_ENV]: runFilePath,
-      },
-      extendEnv: false,
-      reject: false,
-    },
-  );
-  return result.exitCode;
-}
-
-function interruptedAppendScript(): string {
-  return `
-    import { createJournal } from "@/lib/agent-run-journal";
-    import { createAppendableJournalStore } from "@/lib/appendable-journal-store";
-    import { defaultStateStoreFileSystem, EXCLUSIVE_CREATE_FLAG } from "@/lib/state-store";
-
-    const mode = process.env.${INTERRUPTION_MODE_ENV};
-    const identity = JSON.parse(process.env.${INTERRUPTION_IDENTITY_ENV});
-    const input = JSON.parse(process.env.${INTERRUPTION_INPUT_ENV});
-    const runFilePath = process.env.${INTERRUPTION_RUN_FILE_ENV};
-    const fs = {
-      ...defaultStateStoreFileSystem,
-      async writeFile(path, data, options) {
-        await defaultStateStoreFileSystem.writeFile(path, data, options);
-        if (mode === ${JSON.stringify(PRE_PUBLICATION_MODE)} && options?.flag === EXCLUSIVE_CREATE_FLAG) {
-          process.exit(${APPENDABLE_JOURNAL_INTERRUPTION_EXIT_CODE.PRE_PUBLICATION});
-        }
-      },
-      async link(existingPath, newPath) {
-        await defaultStateStoreFileSystem.link(existingPath, newPath);
-        if (mode === ${JSON.stringify(POST_PUBLICATION_MODE)}) {
-          process.exit(${APPENDABLE_JOURNAL_INTERRUPTION_EXIT_CODE.POST_PUBLICATION});
-        }
-      },
-    };
-    await createJournal(createAppendableJournalStore({ runFilePath, fs }), identity).append(input);
-  `;
 }
 
 function createInterruptedSealFileSystem(

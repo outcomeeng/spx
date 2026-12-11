@@ -105,7 +105,7 @@
       },
       "tests/diagnose-cli.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -262,7 +262,6 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
-          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -293,20 +292,27 @@
           "testing/generators/spec-tree/evidence-file-name.ts",
           "testing/generators/spec-tree/kind-grammar.ts",
           "testing/generators/spec-tree/naming-schema-version.ts",
+          "testing/generators/spec-tree/rich-context.ts",
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/generators/terminal-text/terminal-text.ts",
           "testing/generators/test-environment/test-environment.ts",
           "testing/harnesses/constants.ts",
           "testing/harnesses/diagnose/cli-scenarios.ts",
           "testing/harnesses/diagnose/cli.ts",
+          "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
+          "testing/harnesses/spec-tree/spec-tree-env.ts",
+          "testing/harnesses/spec-tree/spec-tree.ts",
           "testing/harnesses/spec/context.ts",
+          "testing/harnesses/spec/spec-cli-isolation-contract.ts",
+          "testing/harnesses/spec/spec-cli-network-guard.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/error-sanitization.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -468,7 +474,6 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
-          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -510,12 +515,19 @@
           "testing/generators/spec-tree/evidence-file-name.ts",
           "testing/generators/spec-tree/kind-grammar.ts",
           "testing/generators/spec-tree/naming-schema-version.ts",
+          "testing/generators/spec-tree/rich-context.ts",
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/generators/terminal-text/terminal-text.ts",
           "testing/generators/test-environment/test-environment.ts",
           "testing/harnesses/constants.ts",
           "testing/harnesses/diagnose/cli.ts",
+          "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
+          "testing/harnesses/spec-tree/spec-tree-env.ts",
+          "testing/harnesses/spec-tree/spec-tree.ts",
           "testing/harnesses/spec/context.ts",
+          "testing/harnesses/spec/spec-cli-isolation-contract.ts",
+          "testing/harnesses/spec/spec-cli-network-guard.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
@@ -588,7 +600,7 @@
       },
       "tests/reading-escaping.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -661,12 +673,8 @@
           "testing/generators/terminal-text/terminal-text.ts",
           "testing/generators/worktree/worktree.ts",
           "testing/harnesses/diagnose/report.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts"
+          "testing/harnesses/worktree-layout/types.ts"
         ]
       },
       "tests/report.conformance.l1.test.ts": {
@@ -739,7 +747,7 @@
       },
       "tests/resolve.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -877,7 +885,6 @@
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
-          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -906,15 +913,25 @@
           "testing/generators/spec-tree/evidence-file-name.ts",
           "testing/generators/spec-tree/kind-grammar.ts",
           "testing/generators/spec-tree/naming-schema-version.ts",
+          "testing/generators/spec-tree/rich-context.ts",
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/generators/terminal-text/terminal-text.ts",
           "testing/generators/test-environment/test-environment.ts",
-          "testing/harnesses/spec/context.ts"
+          "testing/harnesses/constants.ts",
+          "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
+          "testing/harnesses/spec-tree/spec-tree-env.ts",
+          "testing/harnesses/spec-tree/spec-tree.ts",
+          "testing/harnesses/spec/context.ts",
+          "testing/harnesses/spec/spec-cli-isolation-contract.ts",
+          "testing/harnesses/spec/spec-cli-network-guard.ts",
+          "testing/harnesses/temp-root.ts",
+          "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/text-report.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -987,17 +1004,13 @@
           "testing/generators/terminal-text/terminal-text.ts",
           "testing/generators/worktree/worktree.ts",
           "testing/harnesses/diagnose/report.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree-layout/worktree-layout.ts"
+          "testing/harnesses/worktree-layout/types.ts"
         ]
       },
       "tests/worktree-status-probe.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -1106,7 +1119,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "spx/54-diagnose.enabler/diagnose.md",
           "spx/54-diagnose.enabler/tests/check-selection.mapping.l1.test.ts",
@@ -1142,7 +1155,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_04-26-07-875-fa346964f518"
+        "run": "2026-12-11_02-02-38-359-f5444f3f88f2"
       }
     }
   }
