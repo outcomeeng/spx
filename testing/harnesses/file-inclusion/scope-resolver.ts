@@ -99,13 +99,18 @@ export async function createInMemoryScopeResolverEnv(
     ...(model.globalExcluded ?? []),
     ...(model.ignoreFileExcluded ?? []),
   ];
+  const extraEntries = Object.entries(model.extraFiles ?? {});
+  const allPaths = [...allFiles, ...extraEntries.map(([path]) => path)];
   for (const relativePath of allFiles) {
-    await tree.writeText(join(productDir, relativePath), content);
-  }
-  if (model.extraFiles !== undefined) {
-    for (const [relativePath, text] of Object.entries(model.extraFiles)) {
-      await tree.writeText(join(productDir, relativePath), text);
+    const hasChild = allPaths.some((candidate) => candidate.startsWith(`${relativePath}/`));
+    if (hasChild) {
+      tree.writeDirectory(join(productDir, relativePath));
+    } else {
+      await tree.writeText(join(productDir, relativePath), content);
     }
+  }
+  for (const [relativePath, text] of extraEntries) {
+    await tree.writeText(join(productDir, relativePath), text);
   }
   const { deps: ignoreSource } = createScriptedWorktreeIgnoreSource({
     ...model,

@@ -358,18 +358,21 @@ async function observePrePublicationInterruption(
 ): Promise<PrePublicationInterruptionResult> {
   const base = createInMemoryStateStoreFileSystem();
   const runFilePath = journalRunFilePath(identity.streamid);
-  let interruptTempWrite = true;
+  const aborted = abortDeferred();
   const interruptedFs = createDelegatingStateStoreFileSystem(base, {
     writeFile: async (path, data, options) => {
       await base.writeFile(path, data, options);
-      if (options?.flag === EXCLUSIVE_CREATE_FLAG && interruptTempWrite) {
-        interruptTempWrite = false;
-        throw new Error(APPENDABLE_JOURNAL_INTERRUPTION_ERROR.PRE_PUBLICATION);
+      if (options?.flag === EXCLUSIVE_CREATE_FLAG) {
+        aborted.reject(new Error(APPENDABLE_JOURNAL_INTERRUPTION_ERROR.PRE_PUBLICATION));
+        return neverSettle();
       }
     },
   });
   const outcome = await settle(
-    createJournal(createAppendableJournalStore({ runFilePath, fs: interruptedFs }), identity).append(firstInput),
+    Promise.race([
+      createJournal(createAppendableJournalStore({ runFilePath, fs: interruptedFs }), identity).append(firstInput),
+      aborted.promise,
+    ]),
   );
   const reopenedStore = createAppendableJournalStore({ runFilePath, fs: base });
   const appended = await createJournal(reopenedStore, identity).append(firstInput);
@@ -387,18 +390,19 @@ async function observePostPublicationInterruption(
 ): Promise<PostPublicationInterruptionResult> {
   const base = createInMemoryStateStoreFileSystem();
   const runFilePath = journalRunFilePath(identity.streamid);
-  let interruptAfterLink = true;
+  const aborted = abortDeferred();
   const interruptedFs = createDelegatingStateStoreFileSystem(base, {
     link: async (existingPath, newPath) => {
       await base.link(existingPath, newPath);
-      if (interruptAfterLink) {
-        interruptAfterLink = false;
-        throw new Error(APPENDABLE_JOURNAL_INTERRUPTION_ERROR.POST_PUBLICATION);
-      }
+      aborted.reject(new Error(APPENDABLE_JOURNAL_INTERRUPTION_ERROR.POST_PUBLICATION));
+      return neverSettle();
     },
   });
   const outcome = await settle(
-    createJournal(createAppendableJournalStore({ runFilePath, fs: interruptedFs }), identity).append(firstInput),
+    Promise.race([
+      createJournal(createAppendableJournalStore({ runFilePath, fs: interruptedFs }), identity).append(firstInput),
+      aborted.promise,
+    ]),
   );
   const reopenedStore = createAppendableJournalStore({ runFilePath, fs: base });
   const reopened = createJournal(reopenedStore, identity);
@@ -691,6 +695,21 @@ function deferred(): {
     resolvePromise = resolve;
   });
   return { promise, resolve: resolvePromise };
+}
+
+function abortDeferred(): {
+  readonly promise: Promise<never>;
+  readonly reject: (reason: Error) => void;
+} {
+  let rejectPromise: (reason: Error) => void = () => undefined;
+  const promise = new Promise<never>((_resolve, reject) => {
+    rejectPromise = reject;
+  });
+  return { promise, reject: rejectPromise };
+}
+
+function neverSettle(): Promise<never> {
+  return new Promise<never>(() => undefined);
 }
 
 export function isFulfilledOutcome<T>(
