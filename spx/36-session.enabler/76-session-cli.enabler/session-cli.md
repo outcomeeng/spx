@@ -38,7 +38,7 @@ CAN invoke session operations from the command line with predictable output and 
 
 ### Properties
 
-- For every input list of session IDs `[id_1, ..., id_n]`, the order of per-ID result outputs in stdout and stderr matches the order of `id_1, ..., id_n` on the command line ([test](tests/session-cli.property.l2.test.ts))
+- For every input list of session IDs `[id_1, ..., id_n]`, the order of per-ID result outputs in stdout and stderr matches the order of `id_1, ..., id_n` on the command line ([test](tests/session-cli.property.l1.test.ts))
 - For every session list and every terminal width at or above the formatter's documented minimum, every line the text formatter renders has an escape-stripped display width no greater than that width ([test](tests/list-text.property.l1.test.ts))
 - For every non-empty session list, the text formatter renders no ANSI escape sequence when color is disabled and renders ANSI styling escapes when color is enabled ([test](tests/list-text.property.l1.test.ts))
 - For every `HandoffBaseChecklist`, `renderHandoffBaseChecklist` emits a header line naming `SessionHandoffBaseError`, a git-facts section with exactly five resolved-fact lines, a checks-status section, and one numbered line per base prerequisite per [`spx/36-session.enabler/76-session-cli.enabler/21-handoff-base-rendering.adr.md`](21-handoff-base-rendering.adr.md) ([test](tests/handoff-base-render.property.l1.test.ts))
@@ -49,7 +49,7 @@ CAN invoke session operations from the command line with predictable output and 
 ### Compliance
 
 - ALWAYS: every variadic subcommand processes all provided IDs even when an earlier ID fails — partial failures do not halt processing ([test](tests/session-cli.compliance.l2.test.ts))
-- ALWAYS: per-ID success and failure outputs identify the ID so the caller can map results back to inputs ([test](tests/session-cli.property.l2.test.ts))
+- ALWAYS: per-ID success and failure outputs identify the ID so the caller can map results back to inputs ([test](tests/session-cli.property.l1.test.ts))
 - ALWAYS: the process exits with a non-zero code when any ID fails — partial success is still a failure exit code ([test](tests/session-cli.compliance.l2.test.ts))
 - ALWAYS: diagnostic lines for `SessionInvalidContentError`, `SessionInvalidGoalError`, `SessionInvalidNextStepError`, `SessionWorkBranchNotOnOriginError`, `SessionLegacyFrontmatterInputError`, and `SessionInvalidJsonHeaderError` per [`spx/36-session.enabler/11-session-frontmatter.pdr.md`](spx/36-session.enabler/11-session-frontmatter.pdr.md) include the error name and the offending session ID (when applicable) ([test](tests/session-cli.compliance.l2.test.ts))
 - NEVER: a variadic subcommand silently drops IDs beyond the first — every argument is processed ([test](tests/session-cli.compliance.l2.test.ts))
@@ -74,4 +74,4 @@ CAN invoke session operations from the command line with predictable output and 
 
 ### Test.Property: variadic results
 
-- batch-result-counts: For every input list of session IDs `[id_1, ..., id_n]` produced by `arbitraryBatchInputs(n, validCount)` (with `n >= 1` and `0 <= validCount <= n`), running the variadic subcommand through the CLI program produces exactly `validCount` success outputs and `n - validCount` error lines on stderr
+- batch-result-counts: For every input list of session IDs `[id_1, ..., id_n]` produced by `arbitraryBatchInputs(n, validCount)` (with `n >= 1` and `0 <= validCount <= n`), running the variadic subcommand through the CLI program produces exactly `validCount` success outputs and `n - validCount` error lines on stderr ([test](tests/session-cli.property.l1.test.ts))

@@ -10,6 +10,7 @@
  */
 
 import type { Session } from "@/domains/session/types";
+import type { SessionFileSystem } from "./file-system";
 import { loadTodoSessions } from "./pickup";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
 
@@ -23,6 +24,8 @@ export interface PickCandidatesOptions {
   cwd?: string;
   /** Receives the non-git-repo diagnostic for the descriptor to surface. */
   onWarning?: SessionWarningHandler;
+  /** The file system the sessions live in; the real one when absent. */
+  fs?: SessionFileSystem;
 }
 
 /**
@@ -35,5 +38,5 @@ export interface PickCandidatesOptions {
  */
 export async function loadPickCandidates(options: PickCandidatesOptions): Promise<Session[]> {
   const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, options.cwd);
-  return loadTodoSessions(config);
+  return loadTodoSessions(config, options.fs);
 }

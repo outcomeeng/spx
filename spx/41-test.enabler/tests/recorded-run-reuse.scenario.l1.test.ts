@@ -67,7 +67,7 @@ describe("reusing a recorded passed run", () => {
 
     await withRecordedRunRepository(file, async (repository) => {
       const recordedRun = await recordPassedRun(repository);
-      const runFilesAfterRecording = await snapshotRunDirectory(repository.productDir);
+      const runFilesAfterRecording = await snapshotRunDirectory(repository);
 
       const result = await runTestsCommand({ productDir: repository.productDir, passing: false }, repository.deps);
       const printed = await runTestingCli(
@@ -77,7 +77,7 @@ describe("reusing a recorded passed run", () => {
 
       expect(result.runFile.runFilePath).toBe(recordedRun.runFile.runFilePath);
       expect(printed.stdout).toContain(recordedRun.runFile.runFilePath);
-      expect(await snapshotRunDirectory(repository.productDir)).toEqual(runFilesAfterRecording);
+      expect(await snapshotRunDirectory(repository)).toEqual(runFilesAfterRecording);
     });
   });
 
@@ -116,7 +116,7 @@ describe("reusing a recorded passed run", () => {
     await withRecordedRunRepository(file, async (repository) => {
       await recordPassedRun(repository);
       const invocationsAfterRecording = repository.runner.calls.length;
-      const runFilesAfterRecording = await snapshotRunDirectory(repository.productDir);
+      const runFilesAfterRecording = await snapshotRunDirectory(repository);
 
       const result = await runTestsCommand(
         { productDir: repository.productDir, passing: false, requireExecution: true },
@@ -125,7 +125,7 @@ describe("reusing a recorded passed run", () => {
 
       expect(result.kind).toBe(TEST_RESULT_KIND.EXECUTED);
       expect(repository.runner.calls.length).toBeGreaterThan(invocationsAfterRecording);
-      expect((await snapshotRunDirectory(repository.productDir)).size).toBe(runFilesAfterRecording.size + 1);
+      expect((await snapshotRunDirectory(repository)).size).toBe(runFilesAfterRecording.size + 1);
     });
   });
 
@@ -135,7 +135,7 @@ describe("reusing a recorded passed run", () => {
     await withRecordedRunRepository(file, async (repository) => {
       const recordedRun = await recordPassedRun(repository);
       const invocationsAfterRecording = repository.runner.calls.length;
-      const runFilesAfterRecording = await snapshotRunDirectory(repository.productDir);
+      const runFilesAfterRecording = await snapshotRunDirectory(repository);
 
       const printed = await runTestingCli(
         [TESTING_CLI.commandName, TESTING_CLI.agentOption],
@@ -146,7 +146,7 @@ describe("reusing a recorded passed run", () => {
       expect(printed.stdout).toContain(`${AGENT_TEST_OUTPUT_TEXT.REUSED_RUN}: ${recordedRun.runFile.runFilePath}`);
       expect(printed.stdout).toContain(`${AGENT_TEST_OUTPUT_TEXT.TESTS}: 1`);
       expect(printed.exitCodes).toEqual([SUCCESS_EXIT_CODE]);
-      expect(await snapshotRunDirectory(repository.productDir)).toEqual(runFilesAfterRecording);
+      expect(await snapshotRunDirectory(repository)).toEqual(runFilesAfterRecording);
     });
   });
 });

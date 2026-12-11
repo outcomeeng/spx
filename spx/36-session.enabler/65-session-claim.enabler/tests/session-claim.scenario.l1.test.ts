@@ -15,9 +15,7 @@
  */
 
 import fc from "fast-check";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { pickupCommand } from "@/commands/session/pickup";
 import { releaseCommand, SESSION_RELEASE_OUTPUT } from "@/commands/session/release";
@@ -40,8 +38,7 @@ import {
   samplePathUnsafeAgentSessionIdentity,
   sampleSessionId,
 } from "@testing/generators/session/session";
-import type { SessionHarness } from "@testing/harnesses/session/temp-harness";
-import { createSessionHarness } from "@testing/harnesses/session/temp-harness";
+import { createInMemorySessionHarness, type InMemorySessionHarness } from "@testing/harnesses/session/harness";
 
 const [TODO, DOING] = SESSION_STATUSES;
 const invalidTimestampSessionId = samplePathUnsafeAgentSessionIdentity();
@@ -240,17 +237,13 @@ describe("findCurrentSession", () => {
   });
 });
 
-// -- Filesystem tests via harness (S1, S2, S3) --
+// -- In-memory session store tests via harness (S1, S2, S3) --
 
-describe("pickupCommand with real filesystem", () => {
-  let harness: SessionHarness;
+describe("pickupCommand with in-memory session store", () => {
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
-  });
-
-  afterEach(async () => {
-    await harness.cleanup();
+    harness = await createInMemorySessionHarness();
   });
 
   it("S1: GIVEN session in todo WHEN pickup THEN file moves to doing", async () => {
@@ -260,12 +253,13 @@ describe("pickupCommand with real filesystem", () => {
     const output = await pickupCommand({
       sessionIds: [sessionId],
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
     });
 
     expect(output).toContain(formatSessionOutputMarker(SESSION_OUTPUT_MARKER.PICKUP_ID, sessionId));
     // File should be in the claimed queue, not the claimable queue.
-    expect(existsSync(join(harness.statusDir(DOING), `${sessionId}.md`))).toBe(true);
-    expect(existsSync(join(harness.statusDir(TODO), `${sessionId}.md`))).toBe(false);
+    expect(await harness.isInStatus(DOING, sessionId)).toBe(true);
+    expect(await harness.isInStatus(TODO, sessionId)).toBe(false);
   });
 
   it("S3: GIVEN sessions with different priorities WHEN pickup --auto THEN claims highest priority", async () => {
@@ -277,6 +271,7 @@ describe("pickupCommand with real filesystem", () => {
       sessionIds: [],
       auto: true,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
     });
 
     expect(output).toContain(formatSessionOutputMarker(SESSION_OUTPUT_MARKER.PICKUP_ID, highPrioritySessionId));
@@ -287,24 +282,20 @@ describe("pickupCommand with real filesystem", () => {
     await harness.writeSession(TODO, sessionId);
 
     // First pickup succeeds
-    await pickupCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir });
+    await pickupCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir, fs: harness.fs });
 
     // Second pickup fails
     await expect(
-      pickupCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir }),
+      pickupCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir, fs: harness.fs }),
     ).rejects.toThrow(SessionNotAvailableError);
   });
 });
 
-describe("releaseCommand with real filesystem", () => {
-  let harness: SessionHarness;
+describe("releaseCommand with in-memory session store", () => {
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
-  });
-
-  afterEach(async () => {
-    await harness.cleanup();
+    harness = await createInMemorySessionHarness();
   });
 
   it("S2: GIVEN claimed session in doing WHEN release THEN file moves back to todo", async () => {
@@ -315,11 +306,12 @@ describe("releaseCommand with real filesystem", () => {
     const output = await releaseCommand({
       sessionIds: [sessionId],
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
     });
 
     expect(output).toContain(SESSION_RELEASE_OUTPUT.RELEASED);
     // File should be in the claimable queue, not the claimed queue.
-    expect(existsSync(join(harness.statusDir(TODO), `${sessionId}.md`))).toBe(true);
-    expect(existsSync(join(harness.statusDir(DOING), `${sessionId}.md`))).toBe(false);
+    expect(await harness.isInStatus(TODO, sessionId)).toBe(true);
+    expect(await harness.isInStatus(DOING, sessionId)).toBe(false);
   });
 });

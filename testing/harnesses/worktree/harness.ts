@@ -1,17 +1,13 @@
 /**
- * Worktree-occupancy test harness — controlled `ProcessProbe` and recording
- * `OccupancyFileSystem` doubles passed through dependency injection. The probe
- * answers liveness from caller-supplied state; the recording filesystem wraps a
- * real backing filesystem and captures the call sequence so the atomic
- * temp-then-rename write contract can be asserted without mocking.
+ * Worktree-occupancy test harness — controlled `ProcessProbe`, recording
+ * `OccupancyFileSystem`, and in-memory worktree pool doubles passed through
+ * dependency injection.
  *
  * @module testing/harnesses/worktree/harness
  */
 
 import { randomBytes as nodeRandomBytes } from "node:crypto";
-import { isAbsolute, relative } from "node:path";
-
-import { execa } from "execa";
+import { isAbsolute, join, relative } from "node:path";
 
 import type { Result } from "@/config/types";
 import {
@@ -31,50 +27,32 @@ import {
   writeClaim,
 } from "@/domains/worktree/occupancy-store";
 import type { ProcessTable } from "@/domains/worktree/process-table";
+import type { WorktreePathInfo } from "@/domains/worktree/resolve";
 import {
   GIT_COMMON_DIR_ARGS,
   GIT_CORE_BARE_ARGS,
   GIT_CORE_BARE_TRUE,
+  GIT_REMOTE_GET_URL_ORIGIN_ARGS,
   GIT_SHOW_TOPLEVEL_ARGS,
   GIT_WORKTREE_LIST_PORCELAIN_ARGS,
   GIT_WORKTREE_PORCELAIN_ROOT_PREFIX,
   type GitDependencies,
 } from "@/lib/git/root";
+import { worktreesScopeDir } from "@/lib/state-store";
 import type { TerminalText } from "@/lib/terminal-text/terminal-text";
-import { defaultOccupancyFileSystem } from "@/lib/worktree-occupancy-file-system";
+import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import { sampleWorktreeTestValue, WORKTREE_TEST_GENERATOR } from "@testing/generators/worktree/worktree";
-import { CLI_PATH, NODE_EXECUTABLE } from "@testing/harnesses/constants";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
-import { withWorktreeLayoutEnv } from "@testing/harnesses/worktree-layout/worktree-layout";
+import { gitArgsEqual } from "@testing/harnesses/git-test-vocabulary";
+import {
+  createInMemoryHookFileSystem,
+  type InMemoryHookFileSystem,
+} from "@testing/harnesses/hooks/in-memory-claim-store";
 import {
   createHolderProcessTable,
   createProcessTable,
   type ProcessTableEntry,
   type WorktreePoolHolder,
 } from "@testing/harnesses/worktree/process-table";
-
-/** The result of running the built `spx` executable in a worktree CLI test. */
-export interface SpxCliResult {
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly exitCode: number;
-}
-
-/** Runs the built `spx` executable with `args`, the given environment overlay, and working directory. */
-export async function runWorktreeCli(
-  args: readonly string[],
-  env: Readonly<Record<string, string>>,
-  cwd: string,
-  input?: string,
-): Promise<SpxCliResult> {
-  const result = await execa(NODE_EXECUTABLE, [CLI_PATH, ...args], {
-    cwd,
-    env: { ...process.env, ...env },
-    input,
-    reject: false,
-  });
-  return { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode ?? 1 };
-}
 
 export interface ProcessProbeState {
   readonly host: string;
@@ -384,48 +362,126 @@ export function createRecordingOccupancyFileSystem(backing: OccupancyFileSystem)
   };
 }
 
-/** A real pool worktree plus the controlled occupancy machinery a claim/status round-trip needs. */
-export interface WorktreePoolEnv {
-  /** Absolute path of the provisioned pool worktree. */
+/** An in-memory file-system path probe classifying files vs directories or missing paths. */
+export function createInMemoryWorktreePathInfo(files: InMemoryHookFileSystem): WorktreePathInfo {
+  return {
+    isExistingNonDirectory: async (path: string) => {
+      try {
+        await files.readText(path);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  };
+}
+
+function isPathInsideOrEqual(root: string, candidate: string): boolean {
+  const relativePath = relative(root, candidate);
+  return relativePath === "" || (!relativePath.startsWith("..") && !isAbsolute(relativePath));
+}
+
+/**
+ * A path-aware git runner for an in-memory bare-repository worktree pool whose
+ * worktrees live at `worktreeRoots` beside `commonDir`.
+ */
+export function createInMemoryPoolGitDependencies(options: {
+  readonly commonDir: string;
+  readonly worktreeRoots: readonly string[];
+  readonly files?: InMemoryHookFileSystem;
+}): GitDependencies {
+  const resolveRoot = async (cwd: string | undefined): Promise<string | undefined> => {
+    if (cwd === undefined) return options.worktreeRoots[0];
+    let resolvedCwd = cwd;
+    if (options.files !== undefined) {
+      try {
+        resolvedCwd = await options.files.transcripts.realPath(cwd);
+      } catch {
+        return undefined;
+      }
+    }
+    return options.worktreeRoots.find((root) => isPathInsideOrEqual(root, resolvedCwd));
+  };
+
+  return {
+    execa: async (_command, args, commandOptions) => {
+      const root = await resolveRoot(commandOptions?.cwd);
+      if (root === undefined) {
+        return { exitCode: 1, stdout: "", stderr: "" };
+      }
+      if (gitArgsEqual(args, GIT_SHOW_TOPLEVEL_ARGS)) {
+        return { exitCode: 0, stdout: root, stderr: "" };
+      }
+      if (gitArgsEqual(args, GIT_COMMON_DIR_ARGS)) {
+        return { exitCode: 0, stdout: options.commonDir, stderr: "" };
+      }
+      if (gitArgsEqual(args, GIT_REMOTE_GET_URL_ORIGIN_ARGS)) {
+        return { exitCode: 1, stdout: "", stderr: "" };
+      }
+      if (gitArgsEqual(args, GIT_WORKTREE_LIST_PORCELAIN_ARGS)) {
+        return {
+          exitCode: 0,
+          stdout: options.worktreeRoots.map((entry) => `${GIT_WORKTREE_PORCELAIN_ROOT_PREFIX}${entry}`).join("\n\n"),
+          stderr: "",
+        };
+      }
+      if (gitArgsEqual(args, GIT_CORE_BARE_ARGS)) {
+        return { exitCode: 0, stdout: GIT_CORE_BARE_TRUE, stderr: "" };
+      }
+      return { exitCode: 1, stdout: "", stderr: "" };
+    },
+  };
+}
+
+/** An in-memory bare-repository worktree pool with claims, git answers, and path probing. */
+export interface InMemoryWorktreePoolEnv {
   readonly worktreePath: string;
-  /** The pool container directory (parent of the worktree). */
   readonly container: string;
-  /** A temp `.spx/worktrees` scope directory the claim and status share. */
+  readonly commonDir: string;
   readonly worktreesDir: string;
-  /** A controlled process table reporting the holder alive on its host. */
+  readonly worktree: (name: string) => string;
   readonly processTable: ProcessTable;
-  /** The real filesystem adapter used by command-level occupancy tests. */
   readonly fs: OccupancyFileSystem;
-  /** The holder process the table reports alive. */
+  readonly files: InMemoryHookFileSystem;
+  readonly gitDeps: GitDependencies;
+  readonly pathInfo: WorktreePathInfo;
   readonly holder: WorktreePoolHolder;
 }
 
-const WORKTREE_POOL_WORKTREES_PREFIX = "spx-occupancy-worktrees-";
+const BARE_DIR_NAME = ".bare";
 
-/**
- * Composes a real bare-repository pool worktree (via {@link withWorktreeLayoutEnv})
- * with a temp `.spx/worktrees` directory and a controlled process table reporting
- * `holder` alive, so a claim from the worktree and a later status against it share a
- * deterministic liveness axis — isolating the worktree-name resolution under test.
- */
-export async function withWorktreePool(
-  options: { readonly worktreeName: string; readonly holder: WorktreePoolHolder },
-  callback: (env: WorktreePoolEnv) => Promise<void>,
-): Promise<void> {
-  await withWorktreeLayoutEnv(
-    { bare: true, worktrees: [{ name: options.worktreeName }] },
-    (layout) =>
-      withTempDir(WORKTREE_POOL_WORKTREES_PREFIX, async (worktreesDir) => {
-        await callback({
-          worktreePath: layout.worktree(options.worktreeName),
-          container: layout.container,
-          worktreesDir,
-          processTable: createHolderProcessTable(options.holder),
-          fs: defaultOccupancyFileSystem,
-          holder: options.holder,
-        });
-      }),
-  );
+/** Creates an in-memory bare-repository worktree pool for level-1 worktree CLI tests. */
+export async function createInMemoryWorktreePoolEnv(options: {
+  readonly worktreeName: string;
+  readonly extraWorktreeNames?: readonly string[];
+  readonly holder: WorktreePoolHolder;
+}): Promise<InMemoryWorktreePoolEnv> {
+  const container = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
+  const commonDir = join(container, BARE_DIR_NAME);
+  const worktreesDir = worktreesScopeDir(container);
+  const allNames = [options.worktreeName, ...(options.extraWorktreeNames ?? [])];
+  const worktree = (name: string): string => join(container, name);
+  const worktreeRoots = allNames.map(worktree);
+  const files = createInMemoryHookFileSystem();
+  await files.writeDirectory(container);
+  await files.writeDirectory(commonDir);
+  for (const root of worktreeRoots) {
+    await files.writeDirectory(root);
+  }
+
+  return {
+    worktreePath: worktree(options.worktreeName),
+    container,
+    commonDir,
+    worktreesDir,
+    worktree,
+    processTable: createHolderProcessTable(options.holder),
+    fs: files.claims,
+    files,
+    gitDeps: createInMemoryPoolGitDependencies({ commonDir, worktreeRoots, files }),
+    pathInfo: createInMemoryWorktreePathInfo(files),
+    holder: options.holder,
+  };
 }
 
 /**
@@ -438,13 +494,8 @@ export function poolWorktreeGitDependencies(options: {
   readonly worktreeRoot: string;
   readonly commonDir: string;
 }): GitDependencies {
-  const gitArgsEqual = (args: readonly string[], expected: readonly string[]): boolean =>
-    args.length === expected.length && args.every((arg, index) => arg === expected[index]);
-  const isInsideWorktree = (candidate: string | undefined): boolean => {
-    if (candidate === undefined) return true;
-    const relativePath = relative(options.worktreeRoot, candidate);
-    return relativePath === "" || (!relativePath.startsWith("..") && !isAbsolute(relativePath));
-  };
+  const isInsideWorktree = (candidate: string | undefined): boolean =>
+    candidate === undefined || isPathInsideOrEqual(options.worktreeRoot, candidate);
   return {
     execa: async (_command, args, commandOptions) => {
       // Only a directory inside the pool worktree resolves to it, so a caller can drive both the
@@ -472,10 +523,8 @@ export function poolWorktreeGitDependencies(options: {
   };
 }
 
-const FAILED_CLAIM_WRITE_PREFIX = "spx-failed-claim-write-";
-
 /**
- * Writes a claim into a temporary store whose filesystem fails with `failureMessage`,
+ * Writes a claim into a store whose filesystem fails with `failureMessage`,
  * and returns the store's outcome. A real filesystem cannot be made to fail with a
  * chosen message, so the boundary is a controlled implementation raising the error
  * the store then reports — the failure-simulation case. The claim name and record are
@@ -495,11 +544,10 @@ export async function failedClaimWrite(failureMessage: string): Promise<Result<s
     rm: fail,
   };
 
-  return withTempDir(FAILED_CLAIM_WRITE_PREFIX, async (worktreesDir) =>
-    writeClaim(
-      worktreesDir,
-      sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName()),
-      sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord()),
-      { fs: failingFs, randomBytes: nodeRandomBytes },
-    ));
+  return writeClaim(
+    sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot()),
+    sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName()),
+    sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord()),
+    { fs: failingFs, randomBytes: nodeRandomBytes },
+  );
 }

@@ -90,3 +90,9 @@ export function validationBuiltinRule(name: string): Rule.RuleModule {
   }
   return rule;
 }
+
+export function severityOf(ruleConfig: unknown): number | undefined {
+  if (typeof ruleConfig === "number") return ruleConfig;
+  if (Array.isArray(ruleConfig) && typeof ruleConfig[0] === "number") return ruleConfig[0];
+  return undefined;
+}

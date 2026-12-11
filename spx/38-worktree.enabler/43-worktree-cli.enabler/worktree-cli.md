@@ -50,4 +50,4 @@ CAN claim, query, and release worktree occupancy with predictable output, exit c
 - status-by-path:
   - Given a claimed pool worktree
   - When `spx worktree status` runs from inside it, against its root path, against a path within it, and against a path that is not a worktree
-  - Then the first three report the occupancy the claim gives, and the fourth exits non-zero
+  - Then the first three report the occupancy the claim gives, and the fourth exits non-zero ([test](tests/worktree-cli.scenario.l1.test.ts))

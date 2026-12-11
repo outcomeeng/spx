@@ -1,6 +1,3 @@
-import { writeFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import { collectHarnessTestCases, describe, expect, it } from "@testing/harnesses/vitest-registration";
 
 import {
@@ -40,11 +37,11 @@ import {
   specFileUnder,
   TEST_DISPATCH_GENERATOR,
 } from "@testing/generators/testing/dispatch";
-import { GIT_TEST_REF } from "@testing/harnesses/git-test-constants";
+import { GIT_TEST_REF } from "@testing/harnesses/git-test-vocabulary";
 import { relatedDeps, stagedSnapshotGit } from "@testing/harnesses/testing/changed-set-planning-support";
 import { runTestingCli, type TestingCliCall, testingCliDeps } from "@testing/harnesses/testing/cli";
 import { invokedArgs } from "@testing/harnesses/testing/command-support";
-import { withTestingTempProductDir, writeTestFileFixture } from "@testing/harnesses/testing/harness";
+import { type InMemoryTestingProduct, withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 const changedSetContent = CHANGED_SET_PLANNING_GENERATOR.content();
@@ -106,25 +103,30 @@ function rejectIfChangedSetPlanningStartsGit(): GitDependencies {
 }
 
 function stagedChangedCommandDeps(
+  product: InMemoryTestingProduct,
   runner: ReturnType<typeof createRecordingCommandRunner>,
   git: GitDependencies,
 ): TestCommandDependencies {
-  return {
-    registry: testingRegistry,
-    runnerDepsFor: () => runner,
+  return product.commandDeps(runner, {
     relatedDepsFor: relatedDeps,
     git,
-  };
+  });
 }
 
 async function runStagedChangedTestCommand(
-  request: Omit<TestCommandRequest, "changed">,
+  product: InMemoryTestingProduct,
+  request: { readonly passing: boolean; readonly targets?: TestCommandRequest["targets"] },
   runner: ReturnType<typeof createRecordingCommandRunner>,
   git: GitDependencies,
 ): Promise<RecordedTestRun> {
   return await runTestsCommand(
-    { ...request, requireExecution: true, changed: { baseRef: GIT_TEST_REF.HEAD_NAME, staged: true } },
-    stagedChangedCommandDeps(runner, git),
+    {
+      ...request,
+      productDir: product.productDir,
+      requireExecution: true,
+      changed: { baseRef: GIT_TEST_REF.HEAD_NAME, staged: true },
+    },
+    stagedChangedCommandDeps(product, runner, git),
   );
 }
 
@@ -147,13 +149,13 @@ async function expectStagedDirtySelectionRejection({
   readonly targets?: NonNullable<TestCommandRequest["targets"]>;
   readonly fixturePaths: readonly string[];
 }): Promise<void> {
-  await withTestingTempProductDir(async (productDir) => {
-    await Promise.all(fixturePaths.map((path) => writeTestFileFixture(productDir, path)));
+  await withInMemoryTestingProduct(async (product) => {
+    await Promise.all(fixturePaths.map((path) => product.writeTestFile(path)));
 
     await expect(
       runStagedChangedTestCommand(
+        product,
         {
-          productDir,
           passing: false,
           ...(targets === undefined ? {} : { targets }),
         },
@@ -181,11 +183,11 @@ export function registerTestScenarioTests(): void {
       const tsRunner = createRecordingCommandRunner({ present: true, exitCode: 0 });
       const pyRunner = createRecordingCommandRunner({ present: true, exitCode: 0 });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, tsFile);
-        await writeTestFileFixture(productDir, pyFile);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(tsFile);
+        await product.writeTestFile(pyFile);
 
-        await runTests({ productDir, registry: testingRegistry }, {
+        await runTests({ productDir: product.productDir, registry: testingRegistry, files: product.files }, {
           runnerDepsFor: (language: TestingLanguageDescriptor) =>
             language === typescriptTestingLanguage ? tsRunner : pyRunner,
         });
@@ -205,11 +207,14 @@ export function registerTestScenarioTests(): void {
       const unmatchedFile = sampleDispatchValue(TEST_DISPATCH_GENERATOR.unmatchedTestFileUnder(nodePath));
       const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, matchedFile);
-        await writeTestFileFixture(productDir, unmatchedFile);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(matchedFile);
+        await product.writeTestFile(unmatchedFile);
 
-        const result = await runTests({ productDir, registry: testingRegistry }, { runnerDepsFor: () => runner });
+        const result = await runTests(
+          { productDir: product.productDir, registry: testingRegistry, files: product.files },
+          { runnerDepsFor: () => runner },
+        );
 
         expect(result.exitCode).toBe(UNSUPPORTED_TEST_SELECTION_EXIT_CODE);
         expect(result.unmatched).toContain(unmatchedFile);
@@ -225,11 +230,14 @@ export function registerTestScenarioTests(): void {
       );
       const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, testFile);
-        await writeTestFileFixture(productDir, supportFile);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(testFile);
+        await product.writeTestFile(supportFile);
 
-        const result = await runTests({ productDir, registry: testingRegistry }, { runnerDepsFor: () => runner });
+        const result = await runTests(
+          { productDir: product.productDir, registry: testingRegistry, files: product.files },
+          { runnerDepsFor: () => runner },
+        );
 
         expect(result.unmatched).toContain(supportFile);
         expect(result.exitCode).toBe(UNSUPPORTED_TEST_SELECTION_EXIT_CODE);
@@ -246,11 +254,15 @@ export function registerTestScenarioTests(): void {
       const passingRunner = createRecordingCommandRunner({ present: true, exitCode: 0 });
       const failingRunner = createRecordingCommandRunner({ present: true, exitCode: failingExitCode });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, tsFile);
-        await writeTestFileFixture(productDir, pyFile);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(tsFile);
+        await product.writeTestFile(pyFile);
 
-        const result = await runTests({ productDir, registry: testingRegistry }, {
+        const result = await runTests({
+          productDir: product.productDir,
+          registry: testingRegistry,
+          files: product.files,
+        }, {
           runnerDepsFor: (language: TestingLanguageDescriptor) =>
             language === typescriptTestingLanguage ? passingRunner : failingRunner,
         });
@@ -269,11 +281,15 @@ export function registerTestScenarioTests(): void {
       const presentRunner = createRecordingCommandRunner({ present: true, exitCode: 0 });
       const absentRunner = createRecordingCommandRunner({ present: false, exitCode: absentExitCode });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, presentFile);
-        await writeTestFileFixture(productDir, absentFile);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(presentFile);
+        await product.writeTestFile(absentFile);
 
-        const result = await runTests({ productDir, registry: testingRegistry }, {
+        const result = await runTests({
+          productDir: product.productDir,
+          registry: testingRegistry,
+          files: product.files,
+        }, {
           runnerDepsFor: (language: TestingLanguageDescriptor) =>
             language === typescriptTestingLanguage ? presentRunner : absentRunner,
         });
@@ -292,15 +308,16 @@ export function registerTestScenarioTests(): void {
       const unresolvedSourcePath = sampleLiteralTestValue(arbitrarySourceFilePath());
       const runner = createRecordingCommandRunner({ present: true, exitCode: SUCCESS_EXIT_CODE });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, testFile);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(testFile);
 
         const result = await runTests(
           {
-            productDir,
+            productDir: product.productDir,
             registry: testingRegistry,
             targets: { operands: [testFile], recursive: false },
             unresolvedChangedSourceFiles: [unresolvedSourcePath],
+            files: product.files,
           },
           { runnerDepsFor: () => runner },
         );
@@ -318,14 +335,17 @@ export function registerTestScenarioTests(): void {
       const testPath = sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, nodePath));
       const unresolvedSourcePath = sampleLiteralTestValue(arbitrarySourceFilePath());
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, testPath);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(testPath);
 
         const run = await runTestsCommand(
-          { requireExecution: true, productDir, passing: false, changed: { baseRef: GIT_TEST_REF.HEAD_NAME } },
           {
-            registry: testingRegistry,
-            runnerDepsFor: () => runner,
+            requireExecution: true,
+            productDir: product.productDir,
+            passing: false,
+            changed: { baseRef: GIT_TEST_REF.HEAD_NAME },
+          },
+          product.commandDeps(runner, {
             relatedDepsFor: relatedDeps,
             git: stagedConfigChangeGit(
               headSha,
@@ -333,7 +353,7 @@ export function registerTestScenarioTests(): void {
               CONFIG_FILENAMES.yaml,
               [CONFIG_FILENAMES.yaml, unresolvedSourcePath],
             ),
-          },
+          }),
         );
 
         expect(run.dispatch.exitCode).toBe(SUCCESS_EXIT_CODE);
@@ -388,24 +408,22 @@ export function registerTestScenarioTests(): void {
         },
       });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeFile(join(productDir, CONFIG_FILENAMES.json), malformedTestingConfig);
-        await writeTestFileFixture(productDir, excludedTestPath);
-        await writeTestFileFixture(productDir, includedTestPath);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeFile(CONFIG_FILENAMES.json, malformedTestingConfig);
+        await product.writeTestFile(excludedTestPath);
+        await product.writeTestFile(includedTestPath);
 
         const run = await runTestsCommand(
           {
             requireExecution: true,
-            productDir,
+            productDir: product.productDir,
             passing: true,
             changed: { baseRef: GIT_TEST_REF.HEAD_NAME, staged: true },
           },
-          {
-            registry: testingRegistry,
-            runnerDepsFor: () => runner,
+          product.commandDeps(runner, {
             relatedDepsFor: relatedDeps,
             git: stagedConfigChangeGit(headSha, stagedTestingConfig, CONFIG_FILENAMES.json),
-          },
+          }),
         );
 
         expect(run.dispatch.exitCode).toBe(SUCCESS_EXIT_CODE);
@@ -432,13 +450,13 @@ export function registerTestScenarioTests(): void {
         },
       });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, excludedTestPath);
-        await writeTestFileFixture(productDir, includedTestPath);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(excludedTestPath);
+        await product.writeTestFile(includedTestPath);
 
         const run = await runStagedChangedTestCommand(
+          product,
           {
-            productDir,
             passing: true,
           },
           runner,
@@ -509,12 +527,12 @@ export function registerTestScenarioTests(): void {
       const testPath = sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, nodePath));
       const dirtyPath = sampleLiteralTestValue(arbitrarySourceFilePath());
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, testPath);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(testPath);
 
         const run = await runStagedChangedTestCommand(
+          product,
           {
-            productDir,
             passing: false,
           },
           runner,
@@ -549,12 +567,12 @@ export function registerTestScenarioTests(): void {
       const testPath = sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, nodePath));
       const dirtyPath = sampleLiteralTestValue(arbitrarySourceFilePath());
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, testPath);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(testPath);
 
         const run = await runStagedChangedTestCommand(
+          product,
           {
-            productDir,
             passing: false,
           },
           runner,
@@ -695,22 +713,20 @@ export function registerTestScenarioTests(): void {
       const nodePath = sampleDispatchValue(TEST_DISPATCH_GENERATOR.nodePath());
       const testPath = sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, nodePath));
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, testPath);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(testPath);
 
         const run = await runTestsCommand(
           {
             requireExecution: true,
-            productDir,
+            productDir: product.productDir,
             passing: false,
             changed: { baseRef: GIT_TEST_REF.HEAD_NAME, staged: true },
           },
-          {
-            registry: testingRegistry,
-            runnerDepsFor: () => runner,
+          product.commandDeps(runner, {
             relatedDepsFor: relatedDeps,
             git: stagedConfigChangeGit(headSha, EMPTY_TESTING_CONFIG, testPath),
-          },
+          }),
         );
 
         expect(run.dispatch.exitCode).toBe(SUCCESS_EXIT_CODE);
@@ -721,20 +737,18 @@ export function registerTestScenarioTests(): void {
     it("rejects missing related-test dependencies before changed-set planning starts", async () => {
       const runner = createRecordingCommandRunner({ present: true, exitCode: SUCCESS_EXIT_CODE });
 
-      await withTestingTempProductDir(async (productDir) => {
+      await withInMemoryTestingProduct(async (product) => {
         await expect(
           runTestsCommand(
             {
               requireExecution: true,
-              productDir,
+              productDir: product.productDir,
               passing: false,
               changed: { baseRef: GIT_TEST_REF.HEAD_NAME, staged: true },
             },
-            {
-              registry: testingRegistry,
-              runnerDepsFor: () => runner,
+            product.commandDeps(runner, {
               git: rejectIfChangedSetPlanningStartsGit(),
-            },
+            }),
           ),
         ).rejects.toThrow(CHANGED_TEST_RELATED_DEPS_ERROR);
       });
@@ -844,10 +858,13 @@ export function registerTestScenarioTests(): void {
       const absentExitCode = sampleDispatchValue(TEST_DISPATCH_GENERATOR.nonZeroExitCode());
       const absentRunner = createRecordingCommandRunner({ present: false, exitCode: absentExitCode });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, selectedFile);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(selectedFile);
 
-        const result = await runTests({ productDir, registry: testingRegistry }, { runnerDepsFor: () => absentRunner });
+        const result = await runTests(
+          { productDir: product.productDir, registry: testingRegistry, files: product.files },
+          { runnerDepsFor: () => absentRunner },
+        );
 
         expect(absentRunner.calls).toHaveLength(0);
         expect(result.exitCode).toBe(NO_RUNNER_INVOCATION_EXIT_CODE);
@@ -865,11 +882,14 @@ export function registerTestScenarioTests(): void {
       const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
       const passingScope = { exclude: [`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${excludedNode}`] };
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, excludedFile);
-        await writeTestFileFixture(productDir, includedFile);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(excludedFile);
+        await product.writeTestFile(includedFile);
 
-        await runTests({ productDir, registry: testingRegistry, passingScope }, { runnerDepsFor: () => runner });
+        await runTests(
+          { productDir: product.productDir, registry: testingRegistry, passingScope, files: product.files },
+          { runnerDepsFor: () => runner },
+        );
 
         expect(invokedArgs(runner)).not.toContain(excludedFile);
         expect(invokedArgs(runner)).toContain(includedFile);
@@ -886,11 +906,14 @@ export function registerTestScenarioTests(): void {
       );
       const runner = createRecordingCommandRunner({ present: true, exitCode: 0 });
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, excludedFile);
-        await writeTestFileFixture(productDir, includedFile);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(excludedFile);
+        await product.writeTestFile(includedFile);
 
-        await runTests({ productDir, registry: testingRegistry }, { runnerDepsFor: () => runner });
+        await runTests(
+          { productDir: product.productDir, registry: testingRegistry, files: product.files },
+          { runnerDepsFor: () => runner },
+        );
 
         expect(invokedArgs(runner)).toContain(excludedFile);
         expect(invokedArgs(runner)).toContain(includedFile);

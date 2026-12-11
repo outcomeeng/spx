@@ -13,7 +13,7 @@ import {
   observeReporterWithAsyncSink,
   observeStreamingRunStart,
   observeStreamingRunWithRejectingSink,
-} from "@testing/harnesses/testing/journal-reporter";
+} from "@testing/harnesses/testing/journal-reporter-memory";
 
 describe("journal reporter streaming", () => {
   it("appends each scope and finding as its hook fires, before run end rather than batched at the terminal event", async () => {

@@ -27,7 +27,7 @@ CAN detect failures from one run without streaming passing-test noise into the t
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-file-system:
+- agrees-with-real-file-system ([test](tests/agent-test-output.scenario.l2.test.ts)):
   - Given an agent-output run whose one runner writes stdout and stderr and fails, once through the recording process runner with artifacts in memory and once as a real process with artifacts in a temporary directory
   - When the run completes
   - Then both keep the runner's full stdout and stderr as artifacts, and both summaries name the failing runner and its exit code

@@ -17,7 +17,7 @@ import { HOOK_EVENT } from "@/interfaces/hooks/registry";
 import { HARNESS_ENVIRONMENT_SECTION } from "@/lib/harness-environment-section";
 import { sampleWorktreeTestValue, WORKTREE_TEST_GENERATOR } from "@testing/generators/worktree/worktree";
 import { type HookCliWorktreeEnv, withHookCliWorktreeEnv } from "@testing/harnesses/hook-cli";
-import { runWorktreeCli, type SpxCliResult } from "@testing/harnesses/worktree/harness";
+import { runWorktreeCli, type SpxCliResult } from "@testing/harnesses/worktree/boundary-harness";
 
 /**
  * Writes the payload product's config document declaring the Codex compact

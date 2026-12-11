@@ -4,12 +4,8 @@ import { runTestsCommand } from "@/commands/test";
 import { SUCCESS_EXIT_CODE } from "@/domains/test";
 import { typescriptTestingLanguage } from "@/test/languages/typescript";
 import { nodeOperand, sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
-import { invokedArgs, testingCommandDependencies } from "@testing/harnesses/testing/command-support";
-import {
-  withTestingTempProductDir,
-  writeTestFileFixture,
-  writeTestingConfig,
-} from "@testing/harnesses/testing/harness";
+import { invokedArgs } from "@testing/harnesses/testing/command-support";
+import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 describe("targeted execution passing-scope interaction", () => {
@@ -21,21 +17,22 @@ describe("targeted execution passing-scope interaction", () => {
     );
     const targets = { operands: [nodeOperand(keptNode), nodeOperand(excludedNode)], recursive: false };
 
-    await withTestingTempProductDir(async (productDir) => {
-      await writeTestFileFixture(productDir, keptFile);
-      await writeTestFileFixture(productDir, excludedFile);
-      await writeTestingConfig(productDir, { exclude: [nodeOperand(excludedNode)] });
+    await withInMemoryTestingProduct(async (product) => {
+      const { productDir } = product;
+      await product.writeTestFile(keptFile);
+      await product.writeTestFile(excludedFile);
+      await product.writeTestingConfig({ exclude: [nodeOperand(excludedNode)] });
 
       // `spx test passing` reads the exclusion from the staged config and drops the excluded
       // operand's file from the operand-selected set.
       const passingRunner = createRecordingCommandRunner({ present: true, exitCode: SUCCESS_EXIT_CODE });
-      await runTestsCommand({ productDir, passing: true, targets }, testingCommandDependencies(passingRunner));
+      await runTestsCommand({ productDir, passing: true, targets }, product.commandDeps(passingRunner));
       expect(invokedArgs(passingRunner)).toContain(keptFile);
       expect(invokedArgs(passingRunner)).not.toContain(excludedFile);
 
       // Plain `spx test` leaves the same configured exclusion unread, so both files dispatch.
       const plainRunner = createRecordingCommandRunner({ present: true, exitCode: SUCCESS_EXIT_CODE });
-      await runTestsCommand({ productDir, passing: false, targets }, testingCommandDependencies(plainRunner));
+      await runTestsCommand({ productDir, passing: false, targets }, product.commandDeps(plainRunner));
       expect(invokedArgs(plainRunner)).toContain(keptFile);
       expect(invokedArgs(plainRunner)).toContain(excludedFile);
     });

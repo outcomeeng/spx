@@ -51,4 +51,4 @@ CAN answer `spx worktree status`, acquire a claim for `spx worktree claim`, and 
 - agrees-with-real-file-system:
   - Given a worktree with no claim, one with the claim of a dead holder, and one with the claim of a live holder, once in the in-memory claim store and once in a temporary directory, each with a controlled process probe
   - When another claimant attempts acquisition of every worktree
-  - Then both give the first two to that claimant, refuse the third, and leave its claim unchanged
+  - Then both give the first two to that claimant, refuse the third, and leave its claim unchanged ([test](tests/occupancy-store.scenario.l2.test.ts))

@@ -28,7 +28,7 @@ import { sampleWorktreeTestValue, WORKTREE_TEST_GENERATOR } from "@testing/gener
 import { readGit } from "@testing/harnesses/git-test-constants";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
 import { withWorktreeLayoutEnv } from "@testing/harnesses/worktree-layout/worktree-layout";
-import { runWorktreeCli } from "@testing/harnesses/worktree/harness";
+import { runWorktreeCli } from "@testing/harnesses/worktree/boundary-harness";
 
 type JsonStatusEntry = {
   readonly worktree: string;

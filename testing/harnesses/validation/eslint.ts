@@ -1,7 +1,5 @@
 import type { Linter } from "eslint";
 import { ESLint } from "eslint";
-import { builtinRules } from "eslint/use-at-your-own-risk";
-import * as fc from "fast-check";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,31 +7,17 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { readTypeScriptExcludeGlobs } from "@/validation/eslint-config-exclusions";
 import { LINT_POLICY_MANIFESTS, parseLintPolicyManifest } from "@/validation/lint-policy-constants";
-import noBareStringUnions from "@eslint-rules/no-bare-string-unions";
-import noDeepRelativeImports from "@eslint-rules/no-deep-relative-imports";
 import { MIRROR_RULES } from "@eslint-rules/offline-mirror";
 import { MINIMAL_SPEC_TREE_CONFIG } from "@testing/generators/config/config";
 import {
-  astBareStringUnionRun,
-  astDeepRelativeImportRun,
-  astRestrictedSyntaxRuns,
   validationConfigSeverityScenarios,
   type ValidationLintDebtManifestEntries,
   validationLintScenarios,
   validationRuleRegistrationCases,
   validationTypeScriptExclusionsScenario,
 } from "@testing/generators/validation/ast-enforcement";
-import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
 import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
-import {
-  createValidationRuleTester,
-  installValidationRuleTesterHooks,
-  runValidationBuiltinRuleTester,
-  runValidationRuleTester,
-  runValidationRuleTesterWith,
-  runValidationRuleTesterWithoutParser,
-  validationBuiltinRule,
-} from "@testing/harnesses/validation/rule-tester";
+import { severityOf } from "@testing/harnesses/validation/rule-tester";
 
 // The validation harness lints virtual text through `lintText`, which cannot
 // satisfy the type-aware project service the production mirror enables. Disable
@@ -157,79 +141,6 @@ export function registerValidationEslintIntegrationTests(): void {
       });
     });
   });
-}
-
-export function registerValidationRuleTesterHarnessScenarioTests(): void {
-  installValidationRuleTesterHooks();
-  describe("eslint rule-tester harness — runners", () => {
-    it("drives parser-backed rules through fresh and explicit testers", () => {
-      const run = { ...astBareStringUnionRun(), rule: noBareStringUnions };
-      expect(() => runValidationRuleTester(run)).not.toThrow();
-      expect(() => runValidationRuleTesterWith(createValidationRuleTester(), run)).not.toThrow();
-    });
-    it("drives a parser-free rule through the parser-free tester", () => {
-      expect(() =>
-        runValidationRuleTesterWithoutParser({
-          ...astDeepRelativeImportRun(),
-          rule: noDeepRelativeImports,
-        })
-      ).not.toThrow();
-    });
-    it("drives resolved builtin rule runs through the builtin tester", () => {
-      const runs = astRestrictedSyntaxRuns();
-      expect(runs.length).toBeGreaterThan(0);
-      for (const run of runs) expect(() => runValidationBuiltinRuleTester(run)).not.toThrow();
-    });
-  });
-  describe("eslint rule-tester harness — builtin resolution", () => {
-    it("resolves registered builtins and rejects unregistered names", () => {
-      const firstRun = astRestrictedSyntaxRuns().at(0);
-      if (firstRun === undefined) throw new Error("restricted syntax runs are empty");
-      expect(validationBuiltinRule(firstRun.ruleName)).toBe(builtinRules.get(firstRun.ruleName));
-      expect(() => validationBuiltinRule(`${firstRun.ruleName}.unregistered`)).toThrow();
-    });
-  });
-}
-
-export function registerValidationRuleTesterHarnessPropertyTests(): void {
-  describe("eslint rule-tester harness — severityOf", () => {
-    it("reads every numeric rule config as its severity", () => {
-      assertProperty(
-        fc.integer(),
-        (severity) => {
-          expect(severityOf(severity)).toBe(severity);
-        },
-        { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
-      );
-    });
-    it("reads every numeric array head as its severity", () => {
-      assertProperty(
-        fc.tuple(fc.integer(), fc.array(fc.anything())),
-        ([severity, options]) => {
-          expect(severityOf([severity, ...options])).toBe(severity);
-        },
-        { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
-      );
-    });
-    it("maps every nonnumeric config to no severity", () => {
-      assertProperty(
-        fc.anything().filter((value) =>
-          typeof value !== "number"
-          && !(Array.isArray(value) && typeof value[0] === "number")
-        ),
-        (config) => {
-          expect(severityOf(config)).toBeUndefined();
-        },
-        { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
-      );
-    });
-  });
-}
-
-export function severityOf(ruleConfig: unknown): number | undefined {
-  if (typeof ruleConfig === "number") return ruleConfig;
-  if (Array.isArray(ruleConfig) && typeof ruleConfig[0] === "number") return ruleConfig[0];
-  return undefined;
 }
 
 export async function lintValidationText(

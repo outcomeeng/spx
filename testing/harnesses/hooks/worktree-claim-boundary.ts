@@ -19,7 +19,7 @@ import {
   createInMemoryWorktreePool,
   type InMemoryWorktreePool,
 } from "@testing/harnesses/hooks/in-memory-worktree-pool";
-import { withWorktreePool, type WorktreePoolEnv } from "@testing/harnesses/worktree/harness";
+import { withWorktreePool, type WorktreePoolEnv } from "@testing/harnesses/worktree/boundary-harness";
 import type { WorktreePoolHolder } from "@testing/harnesses/worktree/process-table";
 
 /** What one run of the hook left behind. */

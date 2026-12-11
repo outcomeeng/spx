@@ -1,6 +1,4 @@
 import fc from "fast-check";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { archiveCommand } from "@/commands/session/archive";
@@ -14,7 +12,7 @@ import {
   samplePathUnsafeAgentSessionIdentity,
 } from "@testing/generators/session/session";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
-import { createSessionHarness } from "@testing/harnesses/session/temp-harness";
+import { createInMemorySessionHarness } from "@testing/harnesses/session/harness";
 
 const [TODO, DOING, ARCHIVE] = SESSION_STATUSES;
 const fixtureYear = 2026;
@@ -87,15 +85,10 @@ describe("session retention properties", () => {
     await assertProperty(
       fc.tuple(arbitrarySessionContent(), arbitrarySessionId()),
       async ([content, id]) => {
-        const harness = await createSessionHarness();
-        try {
-          await harness.writeRawSession(TODO, id, content);
-          await archiveCommand({ sessionIds: [id], sessionsDir: harness.sessionsDir });
-          return existsSync(join(harness.statusDir(ARCHIVE), `${id}.md`))
-            && !existsSync(join(harness.statusDir(TODO), `${id}.md`));
-        } finally {
-          await harness.cleanup();
-        }
+        const harness = await createInMemorySessionHarness();
+        await harness.writeRawSession(TODO, id, content);
+        await archiveCommand({ sessionIds: [id], sessionsDir: harness.sessionsDir, fs: harness.fs });
+        return await harness.isInStatus(ARCHIVE, id) && !(await harness.isInStatus(TODO, id));
       },
       { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
     );

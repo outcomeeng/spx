@@ -1,20 +1,38 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
+import { runTestsCommand } from "@/commands/test";
+import { pythonTestingLanguage } from "@/test/languages/python";
+import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
+import { runTestsStreaming, typescriptTestingLanguage } from "@/test/languages/typescript";
+import { testingRegistry } from "@/test/registry";
 import { TEST_PATH_VERDICT } from "@/test/run-state";
+import { CONFIG_TEST_GENERATOR } from "@testing/generators/config/descriptors";
+import { TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
+import {
+  expectedFindingsForScenario,
+  expectedScopeForScenario,
+  JOURNAL_REPORTER_TEST_GENERATOR,
+  sampleJournalReporterValue,
+} from "@testing/generators/testing/journal-reporter";
 import { TYPESCRIPT_RUNNER_TEST_GENERATOR } from "@testing/generators/testing/typescript-runner";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
+import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
+import {
+  createRecordingEvidenceSink,
+  createScenarioDrivingVitestRunStarter,
+} from "@testing/harnesses/testing/journal-reporter-memory";
 import {
   runNeighbourReportScenario,
   runReportedEntriesScenario,
   SIMULATED_EXIT_CODE,
 } from "@testing/harnesses/testing/simulated-report";
 import {
+  createRecordingCommandRunner,
   runWithReportedNames,
   runWithReportedStatuses,
   twoDistinctTestPaths,
-  typescriptRunnerComplianceCases,
-} from "@testing/harnesses/testing/typescript-runner";
-import { registerHarnessTestCases } from "@testing/harnesses/vitest-registration";
+} from "@testing/harnesses/testing/typescript-recording-runner";
 
 describe("typescript test runner derives path verdicts from the report, never the exit code", () => {
   it("maps a TypeScript path to passed from the Vitest report despite a non-zero process exit", async () => {
@@ -89,4 +107,105 @@ describe("typescript test runner takes a path verdict only from the report entry
   });
 });
 
-registerHarnessTestCases(typescriptRunnerComplianceCases);
+describe("typescript test runner gating on TypeScript presence", () => {
+  it("invokes vitest exactly when TypeScript is present", async () => {
+    await assertProperty(
+      fc.tuple(
+        TYPESCRIPT_RUNNER_TEST_GENERATOR.present(),
+        TEST_DISPATCH_GENERATOR.nodeWithOwnFile(typescriptTestingLanguage),
+      ),
+      async ([present, { file: testPath }]) => {
+        await withInMemoryTestingProduct(async (product) => {
+          const runner = createRecordingCommandRunner({ present, exitCode: 0 });
+          await product.writeTestFile(testPath);
+
+          const result = await runTestsCommand(
+            { requireExecution: true, productDir: product.productDir, passing: false },
+            product.commandDeps(runner),
+          );
+
+          expect(result.dispatch.reports).toHaveLength(present ? 1 : 0);
+          expect(runner.calls).toHaveLength(present ? 1 : 0);
+        });
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+
+  it("detect reflects the injected presence predicate", () => {
+    assertProperty(
+      fc.tuple(TYPESCRIPT_RUNNER_TEST_GENERATOR.present(), CONFIG_TEST_GENERATOR.productDir()),
+      ([present, productDir]) => {
+        expect(
+          typescriptTestingLanguage.detect(productDir, { isLanguagePresent: () => present }),
+        ).toBe(present);
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+});
+
+describe("typescript descriptor journal-streaming run", () => {
+  it("exposes a journal-streaming run alongside its CLI-flag run, enumerated through the testing registry", () => {
+    const streamingDescriptors = testingRegistry.languages.filter(
+      (language) => language.runTestsStreaming !== undefined,
+    );
+    expect(streamingDescriptors).toContain(typescriptTestingLanguage);
+    expect(streamingDescriptors).not.toContain(pythonTestingLanguage);
+    expect(typescriptTestingLanguage.runTests).toBeDefined();
+    expect(typescriptTestingLanguage.runTestsStreaming).toBe(runTestsStreaming);
+  });
+
+  it("streams per-module scope and per-failing-case findings into the injected sink through the reporter", async () => {
+    const scenario = sampleJournalReporterValue(
+      JOURNAL_REPORTER_TEST_GENERATOR.mixedRunScenario(),
+    );
+    const request = sampleJournalReporterValue(JOURNAL_REPORTER_TEST_GENERATOR.runRequest());
+    const reason = JOURNAL_RUN_TERMINAL_STATUS.FAILED;
+    const sink = createRecordingEvidenceSink();
+    const starter = createScenarioDrivingVitestRunStarter(scenario, reason);
+
+    const descriptor = testingRegistry.languages.find(
+      (language) => language.runTestsStreaming !== undefined,
+    );
+    expect(descriptor).toBe(typescriptTestingLanguage);
+
+    const invocation = await runTestsStreaming(request, {
+      sink,
+      starter,
+      isLanguagePresent: () => true,
+      findLockfile: () => undefined,
+      findVitestEntry: () => undefined,
+      resolveRealRoot: (root) => root,
+    });
+
+    expect(starter.startedRuns).toHaveLength(1);
+    expect(starter.startedRuns[0]?.reporters).toHaveLength(1);
+    expect(sink.scopes).toEqual([expectedScopeForScenario(scenario, false)]);
+    expect(sink.findings).toEqual(expectedFindingsForScenario(scenario));
+    expect(invocation).toEqual({ invoked: true, terminalStatus: reason });
+  });
+
+  it("gates the streaming run out without starting Vitest when TypeScript is absent", async () => {
+    const request = sampleJournalReporterValue(JOURNAL_REPORTER_TEST_GENERATOR.runRequest());
+    const scenario = sampleJournalReporterValue(
+      JOURNAL_REPORTER_TEST_GENERATOR.mixedRunScenario(),
+    );
+    const sink = createRecordingEvidenceSink();
+    const starter = createScenarioDrivingVitestRunStarter(scenario, JOURNAL_RUN_TERMINAL_STATUS.FAILED);
+
+    const invocation = await runTestsStreaming(request, {
+      sink,
+      starter,
+      isLanguagePresent: () => false,
+      findLockfile: () => undefined,
+      findVitestEntry: () => undefined,
+      resolveRealRoot: (root) => root,
+    });
+
+    expect(invocation).toEqual({ invoked: false });
+    expect(starter.startedRuns).toEqual([]);
+    expect(sink.scopes).toEqual([]);
+    expect(sink.findings).toEqual([]);
+  });
+});

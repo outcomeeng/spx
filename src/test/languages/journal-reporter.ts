@@ -188,7 +188,23 @@ function nodeApiEntryFromManifest(manifestText: string): string | undefined {
  * Node's ambient fallbacks (`NODE_PATH`, the global folders) are never consulted, so a
  * harness's own install never stands in for a product that has none.
  */
-function findProductVitestPackageDir(productDir: string): string | undefined {
+/** Synchronous filesystem operations the product Vitest/lockfile lookups read through. */
+export interface JournalReporterFileSystem {
+  readonly existsSync: (path: string) => boolean;
+  readonly readFileSync: (path: string, encoding: "utf8") => string;
+  readonly realpathSync: (path: string) => string;
+}
+
+const defaultJournalReporterFileSystem: JournalReporterFileSystem = {
+  existsSync,
+  readFileSync: (path, encoding) => readFileSync(path, encoding),
+  realpathSync: (path) => realpathSync(path),
+};
+
+function findProductVitestPackageDir(
+  productDir: string,
+  fs: JournalReporterFileSystem = defaultJournalReporterFileSystem,
+): string | undefined {
   let directory = resolve(productDir);
   for (;;) {
     const manifestPath = join(
@@ -197,7 +213,7 @@ function findProductVitestPackageDir(productDir: string): string | undefined {
       VITEST_PACKAGE_NAME,
       PACKAGE_MANIFEST_FILENAME,
     );
-    if (existsSync(manifestPath)) return dirname(manifestPath);
+    if (fs.existsSync(manifestPath)) return dirname(manifestPath);
     const parent = dirname(directory);
     if (parent === directory) return undefined;
     directory = parent;
@@ -205,35 +221,31 @@ function findProductVitestPackageDir(productDir: string): string | undefined {
 }
 
 /**
- * The production loader: it locates the product's Vitest package through the product
- * directory's own `node_modules` hierarchy, resolves the Node API entry from that package's
- * `exports` map under the same import conditions the run loads it with, and imports the
- * resolved file. Anchoring at the product keeps the version the product selected in force —
- * a bare specifier would resolve against the harness's own install instead — and resolving
- * under the import conditions keeps an entry the product exposes to `import()` resolvable
- * even when its manifest exposes none to `require()`. The entry is the one the manifest's
- * `exports` map declares for the Node API subpath, through its literal key or a pattern key
- * covering it. A package whose manifest declares no such entry — no `exports` map, no key
- * covering the subpath, or no target under those conditions — or maps it to a file that does
- * not exist, is a product without the runner; a manifest that cannot be parsed is an error
- * the caller sees.
+ * Builds the product Vitest Node API loader over an injectable filesystem and module loader,
+ * defaulting to the real filesystem and native ESM `import()`.
  */
-export const productVitestNodeApiLoader: VitestNodeApiLoader = {
-  resolve(productDir: string): VitestNodeApiResolution {
-    const packageDir = findProductVitestPackageDir(productDir);
-    if (packageDir === undefined) return { resolved: false, productDir };
-    const entryTarget = nodeApiEntryFromManifest(
-      readFileSync(join(packageDir, PACKAGE_MANIFEST_FILENAME), "utf8"),
-    );
-    if (entryTarget === undefined) return { resolved: false, productDir };
-    const entryPath = resolve(packageDir, entryTarget);
-    if (!existsSync(entryPath)) return { resolved: false, productDir };
-    return { resolved: true, specifier: realpathSync(entryPath) };
-  },
-  load(specifier: string): Promise<VitestNodeApi> {
-    return import(pathToFileURL(specifier).href) as Promise<VitestNodeApi>;
-  },
-};
+export function createProductVitestNodeApiLoader(
+  fs: JournalReporterFileSystem = defaultJournalReporterFileSystem,
+  loadModule: (specifier: string) => Promise<VitestNodeApi> = (specifier) =>
+    import(pathToFileURL(specifier).href) as Promise<VitestNodeApi>,
+): VitestNodeApiLoader {
+  return {
+    resolve(productDir: string): VitestNodeApiResolution {
+      const packageDir = findProductVitestPackageDir(productDir, fs);
+      if (packageDir === undefined) return { resolved: false, productDir };
+      const entryTarget = nodeApiEntryFromManifest(
+        fs.readFileSync(join(packageDir, PACKAGE_MANIFEST_FILENAME), "utf8"),
+      );
+      if (entryTarget === undefined) return { resolved: false, productDir };
+      const entryPath = resolve(packageDir, entryTarget);
+      if (!fs.existsSync(entryPath)) return { resolved: false, productDir };
+      return { resolved: true, specifier: fs.realpathSync(entryPath) };
+    },
+    load: loadModule,
+  };
+}
+
+export const productVitestNodeApiLoader: VitestNodeApiLoader = createProductVitestNodeApiLoader();
 
 /** How a journal-streaming run starts Vitest: the scope to run and the reporters registered on it. */
 export interface VitestRunStartOptions {
@@ -309,9 +321,12 @@ export interface JournalReporterOptions {
 }
 
 /** The product root resolved through symbolic links, the form the run reports product files in; the root itself when it does not resolve. */
-export function realRootOf(productRoot: string): string {
+export function realRootOf(
+  productRoot: string,
+  fs: Pick<JournalReporterFileSystem, "realpathSync"> = defaultJournalReporterFileSystem,
+): string {
   try {
-    return realpathSync(productRoot);
+    return fs.realpathSync(productRoot);
   } catch {
     return productRoot;
   }
@@ -431,9 +446,12 @@ export function createJournalReporter(
  * holds none. The path is resolved through symbolic links, the form the run reports every other
  * product file in, so it relates to the product root the same way.
  */
-export function findProductLockfile(productDir: string): string | undefined {
-  const present = LOCKFILE_NAMES.find((name) => existsSync(join(productDir, name)));
-  return present === undefined ? undefined : realpathSync(join(productDir, present));
+export function findProductLockfile(
+  productDir: string,
+  fs: JournalReporterFileSystem = defaultJournalReporterFileSystem,
+): string | undefined {
+  const present = LOCKFILE_NAMES.find((name) => fs.existsSync(join(productDir, name)));
+  return present === undefined ? undefined : fs.realpathSync(join(productDir, present));
 }
 
 /**
@@ -462,6 +480,8 @@ export interface JournalRunDependencies {
   readonly findLockfile?: (productDir: string) => string | undefined;
   /** Resolves the product's own Vitest module once, before the run starts, for the worker setup file; defaults to the product-root lookup. */
   readonly findVitestEntry?: (productDir: string) => string | undefined;
+  /** Resolves symbolic links in the product root; defaults to `realRootOf`. */
+  readonly resolveRealRoot?: (productRoot: string) => string;
 }
 
 /** Outcome of a journal-streaming run: it started and yielded a terminal status, or the product directory supplied no runner. */
@@ -488,7 +508,7 @@ export async function runTestsStreaming(
   const lockfilePath = (deps.findLockfile ?? findProductLockfile)(request.productDir);
   const vitestEntry = (deps.findVitestEntry ?? findProductVitestEntry)(request.productDir);
   const reporter = createJournalReporter(deps.sink, {
-    realProductRoot: realRootOf(request.productDir),
+    realProductRoot: (deps.resolveRealRoot ?? realRootOf)(request.productDir),
     ...(lockfilePath === undefined ? {} : { lockfilePath }),
   });
   const start = await deps.starter.start({

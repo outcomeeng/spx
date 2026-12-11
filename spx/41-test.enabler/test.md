@@ -65,7 +65,7 @@ CAN run spec-tree tests with a single command, honor configured passing-scope ex
 
 ### Test.Scenario: real boundary
 
-- agrees-with-built-cli:
+- agrees-with-built-cli ([test](tests/test.scenario.l2.test.ts)):
   - Given a product with one passing TypeScript test file, once in the in-memory file tree with the recording process runner and once as a temporary product that the built CLI runs in
   - When `spx test` runs over each
   - Then both run exactly that file, and both exit zero

@@ -5,7 +5,7 @@ import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generator
 import { PYTHON_RUNNER_TEST_GENERATOR } from "@testing/generators/testing/python-runner";
 import { RECORDING_COMMAND_RUNNER_GENERATOR } from "@testing/generators/testing/recording-command-runner";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
-import { createRecordingCommandRunner } from "@testing/harnesses/testing/python-runner";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/python-recording-runner";
 import { observeRecordingCommandRunner } from "@testing/harnesses/testing/recording-command-runner";
 
 describe("python recording command runner", () => {

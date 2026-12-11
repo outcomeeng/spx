@@ -9,7 +9,7 @@ import {
   PROPERTY_CLASSIFICATION,
   propertyTestEnvelopeTimeoutMs,
 } from "@testing/harnesses/property/property";
-import { withTestingTempProductDir, writeTestingStateFile } from "@testing/harnesses/testing/harness";
+import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 
 describe("test-run-state generator", () => {
   it("draws every generated status from the source-owned status set", () => {
@@ -81,10 +81,10 @@ describe("test-run-state generator", () => {
           expect(file.name).toBe(runFileName);
           expect(isRunFileName(file.name)).toBe(true);
 
-          await withTestingTempProductDir(async (productDir) => {
-            await writeTestingStateFile(productDir, file.name, file.content);
+          await withInMemoryTestingProduct(async (product) => {
+            await product.writeTestingStateFile(file.name, file.content);
 
-            const runs = await readTestingRuns(productDir);
+            const runs = await readTestingRuns(product.productDir, { fs: product.fs });
             if (!runs.ok) throw new Error(runs.error);
 
             expect(runs.value.incompleteRuns).toEqual([]);

@@ -22,16 +22,16 @@ CAN append a test module's scope carrying every file the module opened, without 
 
 ### Test.Compliance: injected read functions
 
-- only-effect-metadata: NEVER: over an injected table of functions, path resolver and module-metadata object, the recorder writes a file, journal event or output, alters a value a read returns, or, once restored, leaves anything changed but its own entry of the metadata
-- restores-every-function: ALWAYS: restoring the recorder returns every function of the injected table to its original value
+- only-effect-metadata: NEVER: over an injected table of functions, path resolver and module-metadata object, the recorder writes a file, journal event or output, alters a value a read returns, or, once restored, leaves anything changed but its own entry of the metadata ([test](tests/read-recorder.compliance.l1.test.ts))
+- restores-every-function: ALWAYS: restoring the recorder returns every function of the injected table to its original value ([test](tests/read-recorder.compliance.l1.test.ts))
 
 ### Test.Scenario: real module
 
 - real-module-unaffected:
   - Given a real Vitest module that reads one data file and writes nothing
   - When it runs once without the recorder and once with it
-  - Then both runs report the same test results and output and leave the same files, and only the second holds the recorder's metadata entry
+  - Then both runs report the same test results and output and leave the same files, and only the second holds the recorder's metadata entry ([test](tests/read-recorder.scenario.l2.test.ts))
 - real-bindings-restored:
   - Given the recorder registered over the real `node:fs` module in a Vitest worker
   - When it is restored
-  - Then every `node:fs` function it wrapped and every named binding of that module holds its original value
+  - Then every `node:fs` function it wrapped and every named binding of that module holds its original value ([test](tests/read-recorder.scenario.l2.test.ts))

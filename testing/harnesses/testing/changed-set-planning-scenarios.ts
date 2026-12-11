@@ -39,7 +39,8 @@ import {
   tsconfigWithPaths,
 } from "@testing/generators/testing/changed-set-planning";
 import { nodeOperand, sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
-import { GIT_TEST_COMMAND, GIT_TEST_SUBCOMMANDS } from "@testing/harnesses/git-test-constants";
+import { GIT_TEST_COMMAND, GIT_TEST_SUBCOMMANDS } from "@testing/harnesses/git-test-vocabulary";
+import { createInMemoryFileTree } from "@testing/harnesses/test-environment/in-memory-file-tree";
 import {
   defaultBaseRef,
   defaultBaseSha,
@@ -61,7 +62,7 @@ import {
   registry,
   relatedDeps,
 } from "@testing/harnesses/testing/changed-set-planning-support";
-import { withTestingTempProductDir, writeTestFileFixture } from "@testing/harnesses/testing/harness";
+import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 
 const changedSetContent = CHANGED_SET_PLANNING_GENERATOR.content();
 
@@ -195,15 +196,16 @@ async function planWithRelatedTest({
   };
 
   let plan: Awaited<ReturnType<typeof planChangedTestSelection>> | undefined;
-  await withTestingTempProductDir(async (productDir) => {
-    await writeTestFileFixture(productDir, relatedTestPath);
+  await withInMemoryTestingProduct(async (product) => {
+    await product.writeTestFile(relatedTestPath);
 
     plan = await planChangedTestSelection(
-      { productDir },
+      { productDir: product.productDir },
       {
         git: git.git,
         registry: registry([language]),
         relatedDepsFor: () => relatedDeps(),
+        files: product.files,
       },
     );
   });
@@ -278,13 +280,14 @@ async function planProductAndSourceInputChange(
   const git = recordingGitRunner([productInputPath, sourcePath]);
   const relatedTests = recordingRelatedTestDescriptor();
   let plan: Awaited<ReturnType<typeof planChangedTestSelection>> | undefined;
-  await withTestingTempProductDir(async (productDir) => {
+  await withInMemoryTestingProduct(async (product) => {
     plan = await planChangedTestSelection(
-      { productDir },
+      { productDir: product.productDir },
       {
         git: git.git,
         registry: registry([relatedTests.language]),
         relatedDepsFor: () => relatedDeps(),
+        files: product.files,
       },
     );
   });
@@ -352,6 +355,7 @@ export function registerChangedSetPlanningScenarioTests(): void {
           git: git.git,
           registry: registry([descriptorWithoutRelatedTests()]),
           relatedDepsFor: () => relatedDeps(),
+          files: createInMemoryFileTree(),
         },
       );
 
@@ -369,6 +373,7 @@ export function registerChangedSetPlanningScenarioTests(): void {
           git: git.git,
           registry: registry([descriptorResolvingWithoutTests([sourcePath])]),
           relatedDepsFor: () => relatedDeps(),
+          files: createInMemoryFileTree(),
         },
       );
 
@@ -401,12 +406,12 @@ export function registerChangedSetPlanningScenarioTests(): void {
       const testPath = sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, nodePath));
       const git = recordingGitRunner([], [testPath]);
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, testPath);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(testPath);
 
         const plan = await planChangedTestSelection(
-          { productDir },
-          { git: git.git, registry: registry([]), relatedDepsFor: () => relatedDeps() },
+          { productDir: product.productDir },
+          { git: git.git, registry: registry([]), relatedDepsFor: () => relatedDeps(), files: product.files },
         );
 
         expect(plan.targets).toEqual({ operands: [testPath], recursive: false });
@@ -420,13 +425,13 @@ export function registerChangedSetPlanningScenarioTests(): void {
       );
       const git = recordingGitRunner(fixture.changedPaths);
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, fixture.parentTestPath);
-        await writeTestFileFixture(productDir, fixture.childTestPath);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(fixture.parentTestPath);
+        await product.writeTestFile(fixture.childTestPath);
 
         const plan = await planChangedTestSelection(
-          { productDir },
-          { git: git.git, registry: registry([]), relatedDepsFor: () => relatedDeps() },
+          { productDir: product.productDir },
+          { git: git.git, registry: registry([]), relatedDepsFor: () => relatedDeps(), files: product.files },
         );
 
         expect(plan.targets).toEqual({
@@ -450,6 +455,7 @@ export function registerChangedSetPlanningScenarioTests(): void {
           git: git.git,
           registry: registry([descriptorWithoutRelatedTests()]),
           relatedDepsFor: () => relatedDeps(),
+          files: createInMemoryFileTree(),
         },
       );
 
@@ -478,6 +484,7 @@ export function registerChangedSetPlanningScenarioTests(): void {
           git: git.git,
           registry: registry([descriptorWithoutRelatedTests()]),
           relatedDepsFor: () => relatedDeps(),
+          files: createInMemoryFileTree(),
         },
       );
 
@@ -633,15 +640,16 @@ helper;
       const failure = new Error(changedSetContent.readFailureMessage);
       const deps = relatedDeps();
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, paths.testPath);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(paths.testPath);
 
         await expect(
           planChangedTestSelection(
-            { productDir },
+            { productDir: product.productDir },
             {
               git: git.git,
               registry: registry([typescriptTestingLanguage]),
+              files: product.files,
               relatedDepsFor: () => ({
                 ...deps,
                 readFile: (path) => {
@@ -749,12 +757,12 @@ helper;
       const testPath = sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, nodePath));
       const git = unbornHeadGitRunner([testPath]);
 
-      await withTestingTempProductDir(async (productDir) => {
-        await writeTestFileFixture(productDir, testPath);
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(testPath);
 
         const plan = await planChangedTestSelection(
-          { productDir, baseRef: GIT_ROOT_COMMAND.HEAD },
-          { git: git.git, registry: registry([]), relatedDepsFor: () => relatedDeps() },
+          { productDir: product.productDir, baseRef: GIT_ROOT_COMMAND.HEAD },
+          { git: git.git, registry: registry([]), relatedDepsFor: () => relatedDeps(), files: product.files },
         );
 
         expect(plan.baseSha).toBe(EMPTY_TREE_SHA);

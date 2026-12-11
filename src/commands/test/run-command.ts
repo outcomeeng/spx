@@ -580,6 +580,7 @@ export async function planTestsRun(
       {
         git: changedGit,
         registry: deps.registry,
+        files: deps.files,
         relatedDepsFor: (languageName) => {
           const language = deps.registry.languages.find((candidate) => candidate.name === languageName);
           if (language === undefined) {

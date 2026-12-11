@@ -655,3 +655,26 @@ export function sampleDistinctSessionIds(count: number, seed: number = SESSION_I
     seed,
   })[0];
 }
+
+export interface SessionBatchInputs {
+  readonly ids: readonly string[];
+  readonly validIds: readonly string[];
+  readonly invalidIds: readonly string[];
+}
+
+/**
+ * Arbitrary variadic-subcommand batch of `totalCount` distinct session IDs:
+ * `validCount` valid timestamp IDs and `totalCount - validCount` absent IDs,
+ * arranged in an arbitrary argument order.
+ */
+export function arbitraryBatchInputs(totalCount: number, validCount: number): fc.Arbitrary<SessionBatchInputs> {
+  const invalidCount = totalCount - validCount;
+  const invalidIds = Array.from({ length: invalidCount }, (_, index) => `missing-${index}`);
+  return fc.uniqueArray(arbitrarySessionId(), { minLength: validCount, maxLength: validCount }).chain((validIds) =>
+    fc.shuffledSubarray([...validIds, ...invalidIds], { minLength: totalCount, maxLength: totalCount }).map((ids) => ({
+      ids,
+      validIds,
+      invalidIds,
+    }))
+  );
+}

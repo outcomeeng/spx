@@ -10,6 +10,7 @@ import {
   sessionOptionToken,
 } from "./session/definition";
 
+import type { SessionFileSystem } from "@/commands/session/file-system";
 import {
   archiveCommand,
   deleteCommand,
@@ -158,12 +159,20 @@ function addSessionOptions(command: Command, options: readonly SessionOptionDefi
   return command;
 }
 
+export interface SessionDomainDependencies {
+  readonly fs?: SessionFileSystem;
+}
+
 /**
  * Register session domain commands
  *
  * @param sessionCmd - Commander.js session domain command
  */
-function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation): void {
+function registerSessionCommands(
+  sessionCmd: Command,
+  invocation: CliInvocation,
+  deps: SessionDomainDependencies = {},
+): void {
   const effectiveInvocationDir = (): string => invocation.resolveEffectiveInvocationDir();
 
   // list command
@@ -185,6 +194,7 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
             sessionsDir: options.sessionsDir,
             cwd: effectiveInvocationDir(),
             onWarning: (warning) => writeInvocationWarning(invocation, warning),
+            fs: deps.fs,
           });
           writeOutput(invocation, output);
         } catch (error) {
@@ -213,6 +223,7 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
         });
         const choice = await runPicker(sessions);
         if (choice !== null) {
@@ -248,6 +259,7 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
         });
         writeOutput(invocation, output);
       } catch (error) {
@@ -270,6 +282,7 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
         });
         writeOutput(invocation, output);
       } catch (error) {
@@ -298,6 +311,7 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
         });
         writeOutput(invocation, output);
       } catch (error) {
@@ -343,6 +357,7 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
         });
         writeOutput(invocation, output);
       } catch (error) {
@@ -370,6 +385,7 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           env: process.env,
+          fs: deps.fs,
         });
         writeOutput(invocation, result.output);
       } catch (error) {
@@ -402,6 +418,7 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
         });
         writeOutput(invocation, output);
       } catch (error) {
@@ -425,6 +442,7 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
         });
         writeOutput(invocation, output);
       } catch (error) {
@@ -450,6 +468,7 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
         });
         writeOutput(invocation, output);
       } catch (error) {
@@ -463,17 +482,24 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
 }
 
 /**
+ * Builds the session CLI domain with optional injected dependencies for level-1 tests.
+ */
+export function createSessionDomain(deps: SessionDomainDependencies = {}): Domain {
+  return {
+    name: sessionCliDefinition.domain.commandName,
+    description: sessionCliDefinition.domain.description,
+    register: (program: Command, invocation: CliInvocation) => {
+      const sessionCmd = program
+        .command(sessionCliDefinition.domain.commandName)
+        .description(sessionCliDefinition.domain.description)
+        .addHelpText("after", SESSION_FORMAT_HELP);
+
+      registerSessionCommands(sessionCmd, invocation, deps);
+    },
+  };
+}
+
+/**
  * Session CLI — Commander registration descriptor for the session subcommands.
  */
-export const sessionDomain: Domain = {
-  name: sessionCliDefinition.domain.commandName,
-  description: sessionCliDefinition.domain.description,
-  register: (program: Command, invocation: CliInvocation) => {
-    const sessionCmd = program
-      .command(sessionCliDefinition.domain.commandName)
-      .description(sessionCliDefinition.domain.description)
-      .addHelpText("after", SESSION_FORMAT_HELP);
-
-    registerSessionCommands(sessionCmd, invocation);
-  },
-};
+export const sessionDomain: Domain = createSessionDomain();

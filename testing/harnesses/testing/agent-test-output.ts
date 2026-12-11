@@ -1,7 +1,7 @@
-import { readdir, readFile, realpath } from "node:fs/promises";
+import type { ChildProcess } from "node:child_process";
+import { EventEmitter } from "node:events";
 import { join } from "node:path";
-import { Writable } from "node:stream";
-import { pathToFileURL } from "node:url";
+import { PassThrough, Writable } from "node:stream";
 
 import { expect } from "vitest";
 
@@ -13,12 +13,8 @@ import {
 } from "@/domains/test";
 import { TESTING_CLI } from "@/interfaces/cli/test";
 import { AGENT_TEST_OUTPUT_TEXT, formatAgentTestOutput } from "@/interfaces/cli/test-agent-output";
-import {
-  AGENT_ARTIFACT_DIR_PREFIX,
-  createAgentOutputCommandRunner,
-  PROCESS_FAILURE_EXIT_CODE,
-} from "@/interfaces/cli/test-runner-deps";
-import { lifecycleProcessRunner, type ProcessRunner, spawnManagedSubprocess } from "@/lib/process-lifecycle";
+import { createAgentOutputCommandRunner, PROCESS_FAILURE_EXIT_CODE } from "@/interfaces/cli/test-runner-deps";
+import type { ProcessRunner } from "@/lib/process-lifecycle";
 import { pythonTestingLanguage } from "@/test/languages/python";
 import { typescriptTestingLanguage } from "@/test/languages/typescript";
 import {
@@ -28,7 +24,6 @@ import {
   type TestRunState,
   type TestRunStateStatus,
 } from "@/test/run-state";
-import { VALIDATION_SUBPROCESS_EVENTS } from "@/validation/steps/subprocess-output";
 import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generators/config/descriptors";
 import {
   arbitraryDomainLiteral,
@@ -36,25 +31,13 @@ import {
   sampleLiteralTestValue,
 } from "@testing/generators/literal/literal";
 import { nodeOperand, sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
+import { createRecordingProcessRunner } from "@testing/harnesses/test-environment/recording-process-runner";
 import { runTestingCli, type TestingCliCall, testingCliDeps } from "@testing/harnesses/testing/cli";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
 
 interface PassingAgentRunFixture {
   readonly run: RecordedTestRun;
   readonly stdoutPath: string;
   readonly stderrPath: string;
-}
-
-interface SpawnResult {
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly exitCode: number;
-}
-
-interface RecordedProcessSpawn {
-  readonly command: string;
-  readonly args: readonly string[];
-  readonly env?: NodeJS.ProcessEnv;
 }
 
 const NODE_EVAL_ARG = "-e";
@@ -538,186 +521,229 @@ export async function expectAgentOutputDependencySurface(): Promise<void> {
   expect(runnerDeps).not.toHaveProperty("AGENT_TEST_OUTPUT_TEXT_ENCODING");
 }
 
-export async function expectAgentArtifactDirectoryCreationDeferred(): Promise<void> {
-  await withTempDir(AGENT_ARTIFACT_DIR_PREFIX, async (productDir) => {
-    createAgentOutputCommandRunner(productDir, { tmpDir: productDir });
+export function createInMemoryArtifactStore(): {
+  readonly artifacts: Map<string, string>;
+  readonly createdRoots: string[];
+  readonly createArtifactRoot: (prefix: string) => Promise<string>;
+  readonly createArtifactWriteStream: (path: string) => Writable;
+} {
+  const artifacts = new Map<string, string>();
+  const createdRoots: string[] = [];
+  return {
+    artifacts,
+    createdRoots,
+    createArtifactRoot: async (prefix) => {
+      const root = `${prefix}${createdRoots.length}`;
+      createdRoots.push(root);
+      return root;
+    },
+    createArtifactWriteStream: (path) => {
+      const chunks: string[] = [];
+      return new Writable({
+        write(chunk, _encoding, callback) {
+          chunks.push(typeof chunk === "string" ? chunk : Buffer.from(chunk as Uint8Array).toString("utf8"));
+          callback();
+        },
+        final(callback) {
+          artifacts.set(path, chunks.join(""));
+          callback();
+        },
+      });
+    },
+  };
+}
 
-    expect(await readdir(productDir)).toEqual([]);
+export async function expectAgentArtifactDirectoryCreationDeferred(): Promise<void> {
+  const productDir = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
+  const store = createInMemoryArtifactStore();
+
+  createAgentOutputCommandRunner(productDir, {
+    tmpDir: productDir,
+    processRunner: createRecordingProcessRunner([]),
+    createArtifactRoot: store.createArtifactRoot,
+    createArtifactWriteStream: store.createArtifactWriteStream,
   });
+
+  expect(store.createdRoots).toEqual([]);
 }
 
 export async function expectAgentOutputCapturesStreamsAndEnv(): Promise<void> {
+  const productDir = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
+  const runnerCommand = sampleLiteralTestValue(arbitraryDomainLiteral());
+  const runnerArg = sampleLiteralTestValue(arbitraryDomainLiteral());
   const stdoutContent = sampleLiteralTestValue(arbitraryDomainLiteral());
   const stderrContent = sampleLiteralTestValue(arbitraryDomainLiteral());
   const envKey = sampleLiteralTestValue(arbitraryDomainLiteral());
   const envValue = sampleLiteralTestValue(arbitraryDomainLiteral());
+  const store = createInMemoryArtifactStore();
+  const processRunner = createRecordingProcessRunner([{
+    command: runnerCommand,
+    args: [runnerArg],
+    exitCode: SUCCESS_EXIT_CODE,
+    signal: null,
+    stdout: stdoutContent,
+    stderr: stderrContent,
+  }]);
 
-  await withTempDir(AGENT_ARTIFACT_DIR_PREFIX, async (productDir) => {
-    const runCommand = createAgentOutputCommandRunner(productDir, {
-      tmpDir: productDir,
-      env: { [envKey]: envValue },
-    });
-    const result = await runCommand(process.execPath, [
-      NODE_EVAL_ARG,
-      outputScript(stdoutContent, stderrContent, envKey),
-    ]);
-
-    expect(result.output).toBeDefined();
-    if (result.output === undefined) throw new Error("Expected captured runner output");
-    expect(String(await readFile(result.output.stdoutPath))).toBe(
-      `${stdoutContent}${await realpath(productDir)}`,
-    );
-    expect(String(await readFile(result.output.stderrPath))).toBe(
-      `${stderrContent}${envValue}`,
-    );
+  const runCommand = createAgentOutputCommandRunner(productDir, {
+    tmpDir: productDir,
+    processRunner,
+    env: { [envKey]: envValue },
+    createArtifactRoot: store.createArtifactRoot,
+    createArtifactWriteStream: store.createArtifactWriteStream,
   });
+  const result = await runCommand(runnerCommand, [runnerArg]);
+
+  expect(result.exitCode).toBe(SUCCESS_EXIT_CODE);
+  expect(result.output).toBeDefined();
+  if (result.output === undefined) throw new Error("Expected captured runner output");
+  expect(store.artifacts.get(result.output.stdoutPath)).toBe(stdoutContent);
+  expect(store.artifacts.get(result.output.stderrPath)).toBe(stderrContent);
+  expect(processRunner.received).toEqual([{
+    command: runnerCommand,
+    args: [runnerArg],
+    cwd: productDir,
+    env: { [envKey]: envValue },
+  }]);
 }
 
 export async function expectAgentOutputPreservesCommandAndArgs(): Promise<void> {
-  await withTempDir(AGENT_ARTIFACT_DIR_PREFIX, async (productDir) => {
-    const runnerCommand = sampleLiteralTestValue(arbitraryDomainLiteral());
-    const runnerArg = sampleLiteralTestValue(arbitraryDomainLiteral());
-    const envKey = sampleLiteralTestValue(arbitraryDomainLiteral());
-    const envValue = sampleLiteralTestValue(arbitraryDomainLiteral());
-    const calls: RecordedProcessSpawn[] = [];
-    const runCommand = createAgentOutputCommandRunner(productDir, {
-      tmpDir: productDir,
-      processRunner: recordingProcessRunner(calls),
-      env: { [envKey]: envValue },
-    });
-
-    const result = await runCommand(runnerCommand, [
-      NODE_EVAL_ARG,
-      runnerArg,
-    ]);
-
-    expect(result.exitCode).toBe(0);
-    expect(calls).toEqual([{
-      command: runnerCommand,
-      args: [
-        NODE_EVAL_ARG,
-        runnerArg,
-      ],
-      env: { [envKey]: envValue },
-    }]);
+  const productDir = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
+  const runnerCommand = sampleLiteralTestValue(arbitraryDomainLiteral());
+  const runnerArg = sampleLiteralTestValue(arbitraryDomainLiteral());
+  const envKey = sampleLiteralTestValue(arbitraryDomainLiteral());
+  const envValue = sampleLiteralTestValue(arbitraryDomainLiteral());
+  const store = createInMemoryArtifactStore();
+  const processRunner = createRecordingProcessRunner([{
+    command: runnerCommand,
+    args: [NODE_EVAL_ARG, runnerArg],
+    exitCode: SUCCESS_EXIT_CODE,
+    signal: null,
+    stdout: "",
+    stderr: "",
+  }]);
+  const runCommand = createAgentOutputCommandRunner(productDir, {
+    tmpDir: productDir,
+    processRunner,
+    env: { [envKey]: envValue },
+    createArtifactRoot: store.createArtifactRoot,
+    createArtifactWriteStream: store.createArtifactWriteStream,
   });
+
+  const result = await runCommand(runnerCommand, [NODE_EVAL_ARG, runnerArg]);
+
+  expect(result.exitCode).toBe(SUCCESS_EXIT_CODE);
+  expect(processRunner.received).toEqual([{
+    command: runnerCommand,
+    args: [NODE_EVAL_ARG, runnerArg],
+    cwd: productDir,
+    env: { [envKey]: envValue },
+  }]);
 }
 
 export async function expectAgentOutputArtifactWriteFailure(): Promise<void> {
+  const productDir = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
   const failureMessage = sampleLiteralTestValue(arbitraryDomainLiteral());
-
-  await withTempDir(AGENT_ARTIFACT_DIR_PREFIX, async (productDir) => {
-    const runCommand = createAgentOutputCommandRunner(productDir, {
-      tmpDir: productDir,
-      env: {},
-      processRunner: persistentProcessRunner(),
-      createArtifactWriteStream: () => failingArtifactWriteStream(failureMessage),
-    });
-
-    const result = await runCommand(
-      sampleLiteralTestValue(arbitraryDomainLiteral()),
-      [sampleLiteralTestValue(arbitraryDomainLiteral())],
-    );
-
-    expect(result).toEqual({ exitCode: PROCESS_FAILURE_EXIT_CODE });
+  const store = createInMemoryArtifactStore();
+  const runCommand = createAgentOutputCommandRunner(productDir, {
+    tmpDir: productDir,
+    env: {},
+    processRunner: persistentInMemoryProcessRunner(),
+    createArtifactRoot: store.createArtifactRoot,
+    createArtifactWriteStream: () => failingArtifactWriteStream(failureMessage),
   });
+
+  const result = await runCommand(
+    sampleLiteralTestValue(arbitraryDomainLiteral()),
+    [sampleLiteralTestValue(arbitraryDomainLiteral())],
+  );
+
+  expect(result).toEqual({ exitCode: PROCESS_FAILURE_EXIT_CODE });
 }
 
 export async function expectAgentOutputKeepsChildStreamsOffTerminal(): Promise<void> {
+  const productDir = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
+  const runnerCommand = sampleLiteralTestValue(arbitraryDomainLiteral());
+  const runnerArg = sampleLiteralTestValue(arbitraryDomainLiteral());
   const stdoutContent = sampleLiteralTestValue(arbitraryDomainLiteral());
   const stderrContent = sampleLiteralTestValue(arbitraryDomainLiteral());
-  const envKey = sampleLiteralTestValue(arbitraryDomainLiteral());
+  const store = createInMemoryArtifactStore();
+  const processRunner = createRecordingProcessRunner([{
+    command: runnerCommand,
+    args: [runnerArg],
+    exitCode: SUCCESS_EXIT_CODE,
+    signal: null,
+    stdout: stdoutContent,
+    stderr: stderrContent,
+  }]);
 
-  await withTempDir(AGENT_ARTIFACT_DIR_PREFIX, async (productDir) => {
-    const resultPath = join(productDir, AGENT_TEST_OUTPUT_TEXT.STATE_FILE);
-    const repoDir = process.cwd();
-    const moduleUrl = pathToFileURL(join(repoDir, "src/interfaces/cli/test-runner-deps.ts")).href;
-    const script = [
-      `const productDir = ${JSON.stringify(productDir)};`,
-      `const resultPath = ${JSON.stringify(resultPath)};`,
-      `const { createAgentOutputCommandRunner } = await import(${JSON.stringify(moduleUrl)});`,
-      `const { writeFile } = await import(${JSON.stringify("node:fs/promises")});`,
-      `const runCommand = createAgentOutputCommandRunner(productDir, { tmpDir: productDir, env: {} });`,
-      `const result = await runCommand(process.execPath, [${JSON.stringify(NODE_EVAL_ARG)}, ${
-        JSON.stringify(outputScript(stdoutContent, stderrContent, envKey))
-      }]);`,
-      "await writeFile(resultPath, Buffer.from(JSON.stringify(result)));",
-    ].join("");
+  const terminalStdout: string[] = [];
+  const terminalStderr: string[] = [];
+  const originalStdoutWrite = process.stdout.write.bind(process.stdout);
+  const originalStderrWrite = process.stderr.write.bind(process.stderr);
+  process.stdout.write = (chunk: string | Uint8Array): boolean => {
+    terminalStdout.push(typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8"));
+    return true;
+  };
+  process.stderr.write = (chunk: string | Uint8Array): boolean => {
+    terminalStderr.push(typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8"));
+    return true;
+  };
 
-    const result = await runNodeProcess([
-      "--import",
-      "tsx",
-      NODE_EVAL_ARG,
-      script,
-    ], repoDir);
+  try {
+    const runCommand = createAgentOutputCommandRunner(productDir, {
+      tmpDir: productDir,
+      env: {},
+      processRunner,
+      createArtifactRoot: store.createArtifactRoot,
+      createArtifactWriteStream: store.createArtifactWriteStream,
+    });
+    const result = await runCommand(runnerCommand, [runnerArg]);
 
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout).not.toContain(stdoutContent);
-    expect(result.stderr).not.toContain(stderrContent);
-    expect(String(await readFile(resultPath))).toContain(AGENT_TEST_OUTPUT_TEXT.STDOUT);
-  });
+    expect(result.exitCode).toBe(SUCCESS_EXIT_CODE);
+    expect(result.output).toBeDefined();
+    if (result.output === undefined) throw new Error("Expected captured runner output");
+    expect(store.artifacts.get(result.output.stdoutPath)).toBe(stdoutContent);
+    expect(store.artifacts.get(result.output.stderrPath)).toBe(stderrContent);
+    expect(terminalStdout.join("")).not.toContain(stdoutContent);
+    expect(terminalStderr.join("")).not.toContain(stderrContent);
+  } finally {
+    process.stdout.write = originalStdoutWrite;
+    process.stderr.write = originalStderrWrite;
+  }
 }
 
-function recordingProcessRunner(calls: RecordedProcessSpawn[]): ProcessRunner {
+function persistentInMemoryProcessRunner(): ProcessRunner {
   return {
-    spawn(command, args, options) {
-      calls.push({ command, args, env: options?.env });
-      return spawnManagedSubprocess(lifecycleProcessRunner, process.execPath, [
-        NODE_EVAL_ARG,
-        "",
-      ], { cwd: options?.cwd, env: options?.env });
+    spawn(command, args) {
+      const child = new EventEmitter() as EventEmitter & {
+        stdout: PassThrough;
+        stderr: PassThrough;
+        stdin: PassThrough;
+        pid: number | undefined;
+        exitCode: number | null;
+        signalCode: NodeJS.Signals | null;
+        killed: boolean;
+        kill: () => boolean;
+      };
+      child.stdout = new PassThrough();
+      child.stderr = new PassThrough();
+      child.stdin = new PassThrough();
+      child.pid = undefined;
+      child.exitCode = null;
+      child.signalCode = null;
+      child.killed = false;
+      child.kill = () => {
+        child.killed = true;
+        return true;
+      };
+      setImmediate(() => {
+        child.stdout.write(command);
+        child.stderr.write(args.join(""));
+      });
+      return child as unknown as ChildProcess;
     },
   };
-}
-
-function persistentProcessRunner(): ProcessRunner {
-  return {
-    spawn(command, args, options) {
-      const script = [
-        outputScript(command, args.join(""), command),
-        "setInterval(() => {}, Number.MAX_SAFE_INTEGER);",
-      ].join("");
-      return spawnManagedSubprocess(lifecycleProcessRunner, process.execPath, [
-        NODE_EVAL_ARG,
-        script,
-      ], { cwd: options?.cwd, env: options?.env });
-    },
-  };
-}
-
-function runNodeProcess(args: readonly string[], cwd: string): Promise<SpawnResult> {
-  return new Promise((resolve, reject) => {
-    const child = spawnManagedSubprocess(lifecycleProcessRunner, process.execPath, args, { cwd });
-    let stdout = "";
-    let stderr = "";
-    if (child.stdout === null || child.stderr === null) {
-      reject(new Error("managed subprocess stdio streams are required"));
-      return;
-    }
-    const childStdout = child.stdout;
-    const childStderr = child.stderr;
-    childStdout.on(VALIDATION_SUBPROCESS_EVENTS.DATA, (chunk: string) => {
-      stdout += String(chunk);
-    });
-    childStderr.on(VALIDATION_SUBPROCESS_EVENTS.DATA, (chunk: string) => {
-      stderr += String(chunk);
-    });
-    child.on(VALIDATION_SUBPROCESS_EVENTS.ERROR, reject);
-    child.on(VALIDATION_SUBPROCESS_EVENTS.CLOSE, (code) => {
-      resolve({ stdout, stderr, exitCode: code ?? 1 });
-    });
-  });
-}
-
-function outputScript(stdoutContent: string, stderrContent: string, envKey: string): string {
-  const cwdRead = ["process", "cwd()"].join(".");
-  const envRead = `process.env[${JSON.stringify(envKey)}]`;
-  return [
-    `process.${AGENT_TEST_OUTPUT_TEXT.STDOUT}.write(${JSON.stringify(stdoutContent)});`,
-    `process.${AGENT_TEST_OUTPUT_TEXT.STDERR}.write(${JSON.stringify(stderrContent)});`,
-    `process.${AGENT_TEST_OUTPUT_TEXT.STDOUT}.write(${cwdRead});`,
-    `process.${AGENT_TEST_OUTPUT_TEXT.STDERR}.write(${envRead} ?? "");`,
-  ].join("");
 }
 
 function failingArtifactWriteStream(message: string): Writable {
