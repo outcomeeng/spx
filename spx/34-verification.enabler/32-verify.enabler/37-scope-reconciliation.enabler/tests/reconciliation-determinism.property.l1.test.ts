@@ -15,12 +15,7 @@ import {
   VERIFY_CHANGESET_EVIDENCE_TYPES,
   VERIFY_TEST_GENERATOR,
 } from "@testing/generators/verify/verify";
-import {
-  assertProperty,
-  PROPERTY_CLASSIFICATION,
-  PROPERTY_LEVEL,
-  propertyTestEnvelopeTimeoutMs,
-} from "@testing/harnesses/property/property";
+import { assertProperty, PROPERTY_CLASSIFICATION, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { withInMemoryVerifyChangeInventoryRepository } from "@testing/harnesses/verify/in-memory-run-repositories";
 
 describe("verify scope reconciliation determinism", () => {
@@ -63,7 +58,6 @@ describe("verify scope reconciliation determinism", () => {
         );
       });
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 
   it("derives the same result from a run history however its scope events, coverage states, and findings are arranged", () => {
