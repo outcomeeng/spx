@@ -116,7 +116,7 @@
       },
       "tests/knowledge-probe.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/48-skill-conformance-oracle.enabler/skill-conformance-oracle.md",
@@ -450,7 +450,7 @@
       },
       "tests/skill-conformance-oracle.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/48-skill-conformance-oracle.enabler/skill-conformance-oracle.md",
@@ -675,7 +675,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/23-spec-tree.enabler/48-skill-conformance-oracle.enabler/skill-conformance-oracle.md",
           "spx/23-spec-tree.enabler/48-skill-conformance-oracle.enabler/tests/knowledge-probe.mapping.l1.test.ts",
@@ -684,6 +684,7 @@
           "spx/23-spec-tree.enabler/48-skill-conformance-oracle.enabler/tests/skill-conformance-oracle.mapping.l1.test.ts",
           "spx/23-spec-tree.enabler/48-skill-conformance-oracle.enabler/tests/skill-conformance-oracle.property.l1.test.ts",
           "spx/23-spec-tree.enabler/48-skill-conformance-oracle.enabler/tests/spec-file.mapping.l1.test.ts",
+          "src/lib/spec-tree/index.ts",
           "testing/generators/spec-tree/skill-conformance.ts",
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/harnesses/property/property.ts"
@@ -692,7 +693,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_15-56-59-067-10b1f34dea2f"
+        "run": "2026-12-11_13-58-21-134-b8089439c1bf"
       }
     }
   }

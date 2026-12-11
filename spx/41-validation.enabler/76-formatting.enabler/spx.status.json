@@ -5,7 +5,7 @@
     "test": {
       "tests/formatting.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/76-formatting.enabler/formatting.md",
@@ -163,7 +163,7 @@
       },
       "tests/formatting.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/76-formatting.enabler/formatting.md",
@@ -319,7 +319,7 @@
       },
       "tests/formatting.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/76-formatting.enabler/formatting.md",
@@ -475,7 +475,7 @@
       },
       "tests/formatting.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "dprint.jsonc",
           "pnpm-lock.yaml",
@@ -871,6 +871,7 @@
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/temp-root.ts",
+          "testing/harnesses/validation/cli-in-memory.ts",
           "testing/harnesses/validation/cli.ts",
           "testing/harnesses/validation/product.ts",
           "testing/harnesses/with-temp-dir.ts",
@@ -903,7 +904,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/41-validation.enabler/76-formatting.enabler/formatting.md",
           "spx/41-validation.enabler/76-formatting.enabler/tests/formatting.compliance.l1.test.ts",
@@ -929,7 +930,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_08-00-42-245-73aa104b72ce"
+        "run": "2026-12-11_14-02-20-387-62ae1e6664e8"
       }
     }
   }

@@ -502,7 +502,7 @@
       },
       "tests/verification-context-digest.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-digest.property.l1.test.ts",
@@ -600,7 +600,7 @@
       },
       "tests/verification-context-path.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-path.property.l1.test.ts",
@@ -928,7 +928,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-cli-registry.scenario.l1.test.ts",
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-cli.scenario.l1.test.ts",
@@ -937,6 +937,14 @@
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context-shape.compliance.l1.test.ts",
           "spx/34-verification.enabler/21-verification-context.enabler/tests/verification-context.scenario.l2.test.ts",
           "spx/34-verification.enabler/21-verification-context.enabler/verification-context.md",
+          "src/commands/verification-context/cli.ts",
+          "src/commands/verification-context/runtime.ts",
+          "src/domains/verification-context/context.ts",
+          "src/domains/verification-context/path.ts",
+          "src/interfaces/cli/program.ts",
+          "src/interfaces/cli/registry.ts",
+          "src/interfaces/cli/verification-context.ts",
+          "src/lib/state-store/index.ts",
           "testing/generators/verification-context.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/verification-context/harness.ts",
@@ -946,7 +954,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_04-16-47-885-1813d49d0462"
+        "run": "2026-12-11_13-59-00-682-9673db873f58"
       }
     }
   }

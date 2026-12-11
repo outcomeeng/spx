@@ -25,18 +25,21 @@ CAN trust that well-formed subcommands reach the correct stage and that malforme
 
 ### Properties
 
-- Dispatch safety: for every non-empty, non-option string not in the registered-subcommand set, `spx validation <string>` exits non-zero and invokes no stage handler ([test](tests/dispatch.property.l2.test.ts))
+- Dispatch safety: for every non-empty, non-option string not in the registered-subcommand set, `spx validation <string>` exits non-zero and invokes no stage handler ([test](tests/dispatch.property.l1.test.ts))
 
 ### Mappings
 
-- Literal report output modes map findings to a non-zero exit code with the report on stdout and no report content on stderr ([test](tests/dispatch.mapping.l2.test.ts))
+- Literal report output modes map findings to a non-zero exit code with the report on stdout and no report content on stderr ([test](tests/dispatch.mapping.l1.test.ts))
 
 ### Compliance
 
-- ALWAYS: route every `spx validation <subcommand>` invocation against the registered subcommand set; unknown subcommands reach the safe-error path and never enter a stage handler ([test](tests/dispatch.compliance.l2.test.ts))
-- ALWAYS: emit unknown-subcommand diagnostics to stderr with the argument passed through `sanitizeCliArgument`; exit code is non-zero ([test](tests/dispatch.compliance.l2.test.ts))
-- ALWAYS: register exactly one full-pipeline participation override flag per stage on `spx validation all` from stage descriptors and scope it to that full-pipeline invocation; standalone stage subcommands do not accept full-pipeline override flags ([test](tests/dispatch.compliance.l2.test.ts))
-- ALWAYS: reject invalid `--kind` values before literal detection, emit the sanitized kind to stderr, and exit non-zero ([test](tests/dispatch.compliance.l2.test.ts))
-- NEVER: invoke a stage handler during dispatch failure ([test](tests/dispatch.compliance.l2.test.ts))
-- NEVER: invoke a stage handler when Commander rejects an unknown option ([test](tests/dispatch.compliance.l2.test.ts))
-- NEVER: use `vi.mock()`, `jest.mock()`, or any filesystem-mocking mechanism in tests under this enabler ([audit])
+- ALWAYS: route every `spx validation <subcommand>` invocation against the registered subcommand set; unknown subcommands reach the safe-error path and never enter a stage handler ([test](tests/dispatch.scenario.l2.test.ts))
+- ALWAYS: emit unknown-subcommand diagnostics to stderr with the argument passed through `sanitizeCliArgument`; exit code is non-zero ([test](tests/dispatch.scenario.l2.test.ts))
+- ALWAYS: register exactly one full-pipeline participation override flag per stage on `spx validation all` from stage descriptors and scope it to that full-pipeline invocation; standalone stage subcommands do not accept full-pipeline override flags ([test](tests/dispatch.scenario.l2.test.ts))
+- ALWAYS: reject invalid `--kind` values before literal detection, emit the sanitized kind to stderr, and exit non-zero ([test](tests/dispatch.scenario.l2.test.ts))
+- NEVER: invoke a stage handler during dispatch failure ([test](tests/dispatch.scenario.l2.test.ts))
+- NEVER: invoke a stage handler when Commander rejects an unknown option ([test](tests/dispatch.scenario.l2.test.ts))
+
+### Audit: test boundaries
+
+- no-module-substitution: NEVER: `vi.mock()`, `jest.mock()`, or any mechanism that replaces a module, the file system included, in a test under this enabler — a level-1 test injects its stage handlers and in-memory collaborators, and the one level-2 test runs against the real ones, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)

@@ -5,7 +5,7 @@
     "test": {
       "tests/finding-identity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler/run-set-orchestration.md",
@@ -689,13 +689,15 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler/run-set-orchestration.md",
           "spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler/tests/finding-identity.property.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler/tests/run-set-boundary.compliance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler/tests/run-set-projection.mapping.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler/tests/run-set-selector.mapping.l1.test.ts",
+          "src/commands/verify/run-set.ts",
+          "src/domains/verify/run-set.ts",
           "testing/generators/verify/run-set.ts",
           "testing/harnesses/property/property.ts"
         ],
@@ -703,7 +705,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_16-19-44-168-c217a32ff9ab"
+        "run": "2026-12-11_13-59-31-956-049718903dd0"
       }
     }
   }

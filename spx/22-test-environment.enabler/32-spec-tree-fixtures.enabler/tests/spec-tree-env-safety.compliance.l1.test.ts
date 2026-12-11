@@ -6,11 +6,7 @@ import {
   SPEC_TREE_FIXTURES_TEST_GENERATOR,
 } from "@testing/generators/spec-tree/spec-tree-fixtures";
 import { listFilePaths } from "@testing/harnesses/file-tree-walk";
-import {
-  assertProperty,
-  PROPERTY_CLASSIFICATION,
-  propertyTestEnvelopeTimeoutMs,
-} from "@testing/harnesses/property/property";
+import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
 import { withInMemorySpecTreeEnv } from "@testing/harnesses/spec-tree/in-memory-spec-tree";
 import { SPEC_TREE_ENV_PATH_ESCAPE_MESSAGE } from "@testing/harnesses/spec-tree/spec-tree-env";
 
@@ -31,7 +27,6 @@ describe("withSpecTreeEnv safety", () => {
         PROPERTY_CLASSIFICATION.SMALL_L1,
       );
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 
   it.each(SPEC_TREE_FIXTURE_PATH_ROLES)(
@@ -53,6 +48,5 @@ describe("withSpecTreeEnv safety", () => {
         PROPERTY_CLASSIFICATION.SMALL_L1,
       );
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 });

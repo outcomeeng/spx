@@ -5,7 +5,7 @@
     "test": {
       "tests/assertion-audit-fold.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -217,7 +217,6 @@
           "testing/harnesses/node-status/node-status.ts",
           "testing/harnesses/node-status/sealed-audit-journal.ts",
           "testing/harnesses/node-status/status-product.ts",
-          "testing/harnesses/property/property.ts",
           "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
           "testing/harnesses/spec-tree/spec-tree-env.ts",
           "testing/harnesses/spec-tree/status-json.ts",
@@ -230,7 +229,7 @@
       },
       "tests/assertion-audit-fold.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -442,7 +441,6 @@
           "testing/harnesses/node-status/node-status.ts",
           "testing/harnesses/node-status/sealed-audit-journal.ts",
           "testing/harnesses/node-status/status-product.ts",
-          "testing/harnesses/property/property.ts",
           "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
           "testing/harnesses/spec-tree/spec-tree-env.ts",
           "testing/harnesses/spec-tree/status-json.ts",
@@ -1134,7 +1132,7 @@
       },
       "tests/node-status.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1596,7 +1594,7 @@
       },
       "tests/tracked-path-inclusion.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/21-node-status.enabler/node-status.md",
@@ -1700,7 +1698,7 @@
       },
       "tests/tracked-paths.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/21-node-status.enabler/node-status.md",
@@ -1828,7 +1826,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/31-spec-domain.enabler/21-node-status.enabler/node-status.md",
           "spx/31-spec-domain.enabler/21-node-status.enabler/tests/assertion-audit-fold.mapping.l1.test.ts",
@@ -1842,10 +1840,19 @@
           "spx/31-spec-domain.enabler/21-node-status.enabler/tests/node-status.scenario.l2.test.ts",
           "spx/31-spec-domain.enabler/21-node-status.enabler/tests/tracked-path-inclusion.property.l1.test.ts",
           "spx/31-spec-domain.enabler/21-node-status.enabler/tests/tracked-paths.mapping.l1.test.ts",
+          "src/commands/spec/status.ts",
+          "src/domains/journal/run-state.ts",
+          "src/lib/git/changed-paths.ts",
+          "src/lib/git/name-status.ts",
+          "src/lib/git/root.ts",
+          "src/lib/git/tracked-paths.ts",
+          "src/lib/node-status/index.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/index.ts",
           "src/lib/spec-tree/leading-slug.ts",
+          "src/lib/state-store/index.ts",
+          "src/test/registry.ts",
           "testing/fixtures/node-status/assertion-audit-scenario.ts",
           "testing/generators/node-status/lockfile-pin.ts",
           "testing/generators/node-status/node-status.ts",
@@ -1853,6 +1860,9 @@
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/harnesses/node-status/assertion-audit.ts",
           "testing/harnesses/node-status/lockfile-pin.ts",
+          "testing/harnesses/node-status/node-status-boundary.ts",
+          "testing/harnesses/node-status/node-status.ts",
+          "testing/harnesses/node-status/status-product.ts",
           "testing/harnesses/node-status/status-update.ts",
           "testing/harnesses/node-status/tracked-paths.ts",
           "testing/harnesses/property/property.ts"
@@ -1861,7 +1871,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_05-10-46-169-51421526ba51"
+        "run": "2026-12-11_13-58-57-170-2530879f662e"
       }
     }
   }

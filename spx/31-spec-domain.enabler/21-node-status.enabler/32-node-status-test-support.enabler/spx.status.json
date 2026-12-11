@@ -5,7 +5,7 @@
     "test": {
       "tests/node-status-test-support.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -160,7 +160,7 @@
     "audit": {
       "classification-tree-storage": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/node-status-test-support.md",
           "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/tests/node-status-test-support.property.l1.test.ts",
@@ -173,16 +173,22 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_04-12-02-567-ad0cd787cdcd"
+        "run": "2026-12-11_13-54-37-684-d1e6a2e8c6a3"
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/node-status-test-support.md",
           "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/tests/node-status-test-support.property.l1.test.ts",
+          "src/lib/git/root.ts",
+          "src/lib/git/tracked-paths.ts",
+          "src/lib/node-status/index.ts",
+          "src/lib/spec-tree/index.ts",
+          "src/lib/state-store/index.ts",
+          "src/test/run-state.ts",
           "testing/fixtures/node-status/payloads.ts",
           "testing/generators/node-status/node-status.ts",
           "testing/harnesses/node-status/in-memory-repository.ts",
@@ -196,7 +202,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_04-16-47-871-baaa9ced3632"
+        "run": "2026-12-11_13-58-53-730-a28d55732b1d"
       }
     }
   }

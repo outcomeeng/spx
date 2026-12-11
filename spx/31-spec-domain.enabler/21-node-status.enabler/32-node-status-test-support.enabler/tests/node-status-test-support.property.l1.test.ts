@@ -31,7 +31,6 @@ import {
   PROPERTY_CLASSIFICATION,
   PROPERTY_LEVEL,
   PROPERTY_SIZE,
-  propertyTestEnvelopeTimeoutMs,
 } from "@testing/harnesses/property/property";
 import { migratingRecognitionOptions } from "@testing/harnesses/spec-tree/filename-grammar";
 
@@ -228,7 +227,6 @@ describe("node-status test support", () => {
         PROPERTY_CLASSIFICATION.SMALL_L1,
       );
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 
   it("generates delegation trees that span every consultation class", () => {

@@ -3,6 +3,7 @@ import { isAbsolute, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { CLI_TIMEOUTS_MS, cliPathFor, NODE_EXECUTABLE, PRODUCT_ROOT, VERSION_FLAG } from "@testing/harnesses/constants";
+import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
 describe("CLI subprocess test harness mapping", () => {
   it("maps cli-path to the packaged executable `bin/spx.js` under the product root", () => {
@@ -20,10 +21,11 @@ describe("CLI subprocess test harness mapping", () => {
     expect(VERSION_FLAG).toMatch(/^--version$/u);
   });
 
-  it("maps timeout-tiers to the status-check average below process start, below end-to-end, below batch, below long batch", () => {
+  it("maps timeout-tiers to the status-check average below process start, below end-to-end, and none above VITEST_TEST_TIMEOUT", () => {
     expect(CLI_TIMEOUTS_MS.STATUS_CHECK_AVG).toBeLessThan(CLI_TIMEOUTS_MS.PROCESS_START);
     expect(CLI_TIMEOUTS_MS.PROCESS_START).toBeLessThan(CLI_TIMEOUTS_MS.E2E);
-    expect(CLI_TIMEOUTS_MS.E2E).toBeLessThan(CLI_TIMEOUTS_MS.E2E_BATCH);
-    expect(CLI_TIMEOUTS_MS.E2E_BATCH).toBeLessThan(CLI_TIMEOUTS_MS.E2E_LONG_BATCH);
+    for (const tier of Object.values(CLI_TIMEOUTS_MS)) {
+      expect(tier).toBeLessThanOrEqual(VITEST_TEST_TIMEOUT);
+    }
   });
 });

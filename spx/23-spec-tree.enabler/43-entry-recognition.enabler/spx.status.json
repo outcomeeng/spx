@@ -114,7 +114,7 @@
       },
       "tests/evidence-recognition.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/43-entry-recognition.enabler/entry-recognition.md",
@@ -224,7 +224,7 @@
       },
       "tests/migration-classification.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/43-entry-recognition.enabler/entry-recognition.md",
@@ -338,7 +338,7 @@
       },
       "tests/version-classification.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/43-entry-recognition.enabler/entry-recognition.md",
@@ -445,7 +445,7 @@
       },
       "tests/version-classification.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/43-entry-recognition.enabler/entry-recognition.md",
@@ -557,7 +557,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/23-spec-tree.enabler/43-entry-recognition.enabler/entry-recognition.md",
           "spx/23-spec-tree.enabler/43-entry-recognition.enabler/tests/entry-recognition.mapping.l1.test.ts",
@@ -565,6 +565,7 @@
           "spx/23-spec-tree.enabler/43-entry-recognition.enabler/tests/migration-classification.compliance.l1.test.ts",
           "spx/23-spec-tree.enabler/43-entry-recognition.enabler/tests/version-classification.compliance.l1.test.ts",
           "spx/23-spec-tree.enabler/43-entry-recognition.enabler/tests/version-classification.property.l1.test.ts",
+          "src/lib/spec-tree/index.ts",
           "testing/generators/sample.ts",
           "testing/generators/spec-tree/filename-grammar.ts",
           "testing/generators/spec-tree/migration-classification.ts",
@@ -578,7 +579,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-10_05-08-04-290-fa39486dfa66"
+        "run": "2026-12-11_13-58-17-672-7d999b3f127f"
       }
     }
   }

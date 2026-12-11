@@ -5,7 +5,7 @@
     "test": {
       "tests/signal-target-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-signal-target-harness.enabler/signal-target-harness.md",
@@ -84,11 +84,12 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/13-cli.enabler/21-signal-target-harness.enabler/signal-target-harness.md",
           "spx/13-cli.enabler/21-signal-target-harness.enabler/tests/signal-target-harness.property.l1.test.ts",
           "spx/13-cli.enabler/21-signal-target-harness.enabler/tests/signal-target-harness.scenario.l1.test.ts",
+          "src/lib/process-lifecycle/index.ts",
           "testing/generators/process-lifecycle/signal-target.ts",
           "testing/harnesses/process-lifecycle/signal-target.ts",
           "testing/harnesses/property/property.ts"
@@ -97,7 +98,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_15-43-23-773-7042cd8c469a"
+        "run": "2026-12-11_13-55-55-255-59b545866142"
       }
     }
   }

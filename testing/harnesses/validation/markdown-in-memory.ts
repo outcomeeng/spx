@@ -312,18 +312,18 @@ export async function withInMemoryMarkdownProject<T>(
     }
   };
 
-  const writeRaw = (absolutePath: string, content: string): void => {
+  const writeRaw = async (absolutePath: string, content: string): Promise<void> => {
     const normalized = posix.normalize(absolutePath);
-    files.writeText(normalized, content);
+    await files.writeText(normalized, content);
     storedFiles.set(normalized, content);
     recordParents(normalized);
   };
 
-  const ensureMethodologyDeclared = (): void => {
+  const ensureMethodologyDeclared = async (): Promise<void> => {
     if (declaredMethodology || !storedDirs.has(spxDir)) return;
     declaredMethodology = true;
     const configPath = join(productDir, CONFIG_FILE_DEFINITIONS[CONFIG_FILE_FORMAT.JSON].filename);
-    writeRaw(
+    await writeRaw(
       configPath,
       JSON.stringify({ [METHODOLOGY_SECTION]: { [METHODOLOGY_CONFIG_FIELDS.VERSION]: methodologyLine } }),
     );
@@ -332,8 +332,8 @@ export async function withInMemoryMarkdownProject<T>(
   const write = async (relativePath: string, content: string | Uint8Array): Promise<string> => {
     const absolutePath = posix.normalize(join(productDir, relativePath));
     const text = typeof content === "string" ? content : Buffer.from(content).toString("utf8");
-    writeRaw(absolutePath, text);
-    ensureMethodologyDeclared();
+    await writeRaw(absolutePath, text);
+    await ensureMethodologyDeclared();
     return absolutePath;
   };
 

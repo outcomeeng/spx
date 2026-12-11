@@ -5,12 +5,7 @@ import { WORKTREE_STATUS_FORMAT } from "@/commands/worktree/status";
 import { AGENT_HOME_ENV } from "@/domains/agent/home";
 import { AGENT_SESSION_KIND, AGENT_SESSION_STORE } from "@/domains/agent/protocol";
 import { agentSessionJsonlName } from "@/domains/agent/resume";
-import {
-  HOOK_ENV_FILE,
-  HOOK_SESSION_START_ENV,
-  HOOK_SESSION_START_PAYLOAD,
-  type PiSessionStartRejectionKind,
-} from "@/domains/hooks/session-start";
+import { HOOK_ENV_FILE, HOOK_SESSION_START_ENV, HOOK_SESSION_START_PAYLOAD } from "@/domains/hooks/session-start";
 import { CONTROLLING_PID_ENV } from "@/domains/worktree/controlling-process";
 import { OCCUPANCY_CLAIM, readClaim, type WorktreeClaimRecord } from "@/domains/worktree/occupancy-store";
 import { worktreeClaimName } from "@/domains/worktree/worktree-name";
@@ -23,13 +18,16 @@ import { arbitraryUnknownHookEvent } from "@testing/generators/hooks/session-sta
 import { sampleLiteralTestValue } from "@testing/generators/literal/literal";
 import { sampleWorktreeTestValue, WORKTREE_TEST_GENERATOR } from "@testing/generators/worktree/worktree";
 import { piTranscript } from "@testing/harnesses/agent/pi-resume";
-import { withHookCliWorktreeEnv } from "@testing/harnesses/hook-cli";
 import {
   orderedDistinctTimestamps,
-  PI_SESSION_START_REJECTION_SETUPS,
   type PiTranscriptFiles,
-  type PiTranscriptFixtureSetup,
+  untrustedPiTranscriptPath,
 } from "@testing/harnesses/hooks/pi-transcripts";
+import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
+import {
+  createWorktreeLayoutEnv,
+  type DisposableWorktreeLayoutEnv,
+} from "@testing/harnesses/worktree-layout/worktree-layout";
 import { runWorktreeCli, type SpxCliResult } from "@testing/harnesses/worktree/boundary-harness";
 
 /** Writes transcript states to the real file system. */
@@ -37,6 +35,13 @@ const nodePiTranscriptFiles: PiTranscriptFiles = {
   writeFile: (path, content) => writeFile(path, content, AGENT_SESSION_STORE.TEXT_ENCODING),
   writeLink: symlink,
 };
+
+export interface SharedSessionStartCliWorkspace {
+  readonly worktreePath: string;
+  readonly worktreesRoot: string;
+  readonly layout: DisposableWorktreeLayoutEnv;
+  dispose(): Promise<void>;
+}
 
 export interface SessionStartCliAcceptanceEvidence {
   readonly acceptedResult: SpxCliResult;
@@ -69,249 +74,234 @@ export interface PiSessionStartCliRejectionEvidence {
   readonly envContent: string;
 }
 
-export interface PiSessionStartCliRejectionMappingEvidence extends PiSessionStartCliRejectionEvidence {
-  readonly rejectionKind: PiSessionStartRejectionKind;
+/** Builds one shared bare-pool git worktree and root temp dir for all session-start L2 scenarios. */
+export async function createSharedSessionStartCliWorkspace(): Promise<SharedSessionStartCliWorkspace> {
+  const worktreeName = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName());
+  const layout = await createWorktreeLayoutEnv({ bare: true, worktrees: [{ name: worktreeName }] });
+  let worktreesRoot: string | undefined;
+  try {
+    worktreesRoot = await createTempDir(sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix()));
+    const capturedRoot = worktreesRoot;
+    return {
+      worktreePath: layout.worktree(worktreeName),
+      worktreesRoot: capturedRoot,
+      layout,
+      async dispose() {
+        await removeTempDir(capturedRoot).catch(() => {});
+        await layout.cleanup();
+      },
+    };
+  } catch (error) {
+    if (worktreesRoot !== undefined) {
+      await removeTempDir(worktreesRoot).catch(() => {});
+    }
+    await layout.cleanup();
+    throw error;
+  }
 }
 
-export async function withSessionStartCliAcceptanceEvidence(
-  callback: (evidence: SessionStartCliAcceptanceEvidence) => void | Promise<void>,
-): Promise<void> {
-  await withHookCliWorktreeEnv(
+async function createSubScope(
+  workspace: SharedSessionStartCliWorkspace,
+  scopeName: string,
+): Promise<{ readonly worktreesDir: string; readonly envFile: string }> {
+  const worktreesDir = join(workspace.worktreesRoot, scopeName);
+  await mkdir(worktreesDir, { recursive: true });
+  return {
+    worktreesDir,
+    envFile: join(worktreesDir, sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.envFileName())),
+  };
+}
+
+export async function observeSessionStartCliAcceptance(
+  workspace: SharedSessionStartCliWorkspace,
+): Promise<SessionStartCliAcceptanceEvidence> {
+  const { worktreesDir, envFile } = await createSubScope(workspace, "acceptance");
+  const cliEnv = {
+    [CONTROLLING_PID_ENV]: String(process.pid),
+    [HOOK_SESSION_START_ENV.CLAUDE_ENV_FILE]: envFile,
+  };
+  const acceptedResult = await runWorktreeCli(
+    [
+      HOOK_CLI.COMMAND,
+      HOOK_CLI.RUN,
+      HOOK_EVENT.SESSION_START,
+      HOOK_CLI.WORKTREES_DIR_FLAG,
+      worktreesDir,
+    ],
+    cliEnv,
+    workspace.worktreePath,
+    JSON.stringify({
+      [HOOK_SESSION_START_PAYLOAD.SESSION_ID]: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId()),
+      [HOOK_SESSION_START_PAYLOAD.CWD]: workspace.worktreePath,
+    }),
+  );
+  const rejectedResult = await runWorktreeCli(
+    [
+      HOOK_CLI.COMMAND,
+      HOOK_CLI.RUN,
+      sampleLiteralTestValue(arbitraryUnknownHookEvent()),
+      HOOK_CLI.WORKTREES_DIR_FLAG,
+      worktreesDir,
+    ],
+    cliEnv,
+    workspace.worktreePath,
+  );
+  return { acceptedResult, rejectedResult };
+}
+
+export async function observeSessionStartCliClaim(
+  workspace: SharedSessionStartCliWorkspace,
+): Promise<SessionStartCliClaimEvidence> {
+  const { worktreesDir, envFile } = await createSubScope(workspace, "claim");
+  const sessionId = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId());
+  const originalEnvLine = `${HOOK_ENV_FILE.EXPORT_PREFIX}${CONTROLLING_PID_ENV}=${
+    sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId())
+  }\n`;
+  await writeFile(envFile, originalEnvLine, HOOK_ENV_FILE.ENCODING);
+  const result = await runWorktreeCli(
+    [
+      HOOK_CLI.COMMAND,
+      HOOK_CLI.RUN,
+      HOOK_EVENT.SESSION_START,
+      HOOK_CLI.ENV_FILE_FLAG,
+      envFile,
+      HOOK_CLI.WORKTREES_DIR_FLAG,
+      worktreesDir,
+    ],
+    { [CONTROLLING_PID_ENV]: String(process.pid) },
+    workspace.worktreePath,
+    JSON.stringify({
+      [HOOK_SESSION_START_PAYLOAD.SESSION_ID]: sessionId,
+      [HOOK_SESSION_START_PAYLOAD.CWD]: workspace.worktreePath,
+    }),
+  );
+  const claimName = worktreeClaimName(basename(workspace.worktreePath));
+  const claimResult = await readClaim(worktreesDir, claimName, { fs: defaultOccupancyFileSystem });
+  if (!claimResult.ok) throw new Error(claimResult.error);
+  return {
+    result,
+    sessionId,
+    claim: claimResult.value,
+    envContent: await readFile(envFile, HOOK_ENV_FILE.ENCODING),
+    originalEnvLine,
+    claimPath: join(worktreesDir, `${claimName}${OCCUPANCY_CLAIM.FILE_EXTENSION}`),
+    host: defaultProcessTable.currentHost(),
+    pid: process.pid,
+    startedAt: defaultProcessTable.startTimeOf(process.pid),
+    productDir: workspace.worktreePath,
+  };
+}
+
+export async function observePiSessionStartCliClaim(
+  workspace: SharedSessionStartCliWorkspace,
+): Promise<PiSessionStartCliClaimEvidence> {
+  const { worktreesDir } = await createSubScope(workspace, "pi-claim");
+  const [sessionId, decoySessionId] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctSessionIds());
+  const [timestamp, decoyTimestamp] = orderedDistinctTimestamps();
+  const sessionStoreDir = join(
+    worktreesDir,
+    sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName()),
+  );
+  await mkdir(sessionStoreDir, { recursive: true });
+  const transcriptPath = join(sessionStoreDir, agentSessionJsonlName(sessionId));
+  await writeFile(
+    transcriptPath,
+    piTranscript({ sessionId, cwd: workspace.worktreePath, timestamp }),
+    AGENT_SESSION_STORE.TEXT_ENCODING,
+  );
+  await writeFile(
+    join(sessionStoreDir, agentSessionJsonlName(decoySessionId)),
+    piTranscript({ sessionId: decoySessionId, cwd: workspace.worktreePath, timestamp: decoyTimestamp }),
+    AGENT_SESSION_STORE.TEXT_ENCODING,
+  );
+  const hookResult = await runWorktreeCli(
+    [
+      HOOK_CLI.COMMAND,
+      HOOK_CLI.RUN,
+      HOOK_EVENT.SESSION_START,
+      HOOK_CLI.WORKTREES_DIR_FLAG,
+      worktreesDir,
+    ],
     {
-      envFileName: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.envFileName()),
-      prefix: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix()),
-      worktreeName: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName()),
+      [AGENT_HOME_ENV.PI_SESSIONS]: sessionStoreDir,
+      [CONTROLLING_PID_ENV]: String(process.pid),
     },
-    async (env) => {
-      const cliEnv = {
-        [CONTROLLING_PID_ENV]: String(process.pid),
-        [HOOK_SESSION_START_ENV.CLAUDE_ENV_FILE]: env.envFile,
-      };
-      await callback({
-        acceptedResult: await runWorktreeCli(
-          [
-            HOOK_CLI.COMMAND,
-            HOOK_CLI.RUN,
-            HOOK_EVENT.SESSION_START,
-            HOOK_CLI.WORKTREES_DIR_FLAG,
-            env.worktreesDir,
-          ],
-          cliEnv,
-          env.worktreePath,
-          JSON.stringify({
-            [HOOK_SESSION_START_PAYLOAD.SESSION_ID]: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId()),
-            [HOOK_SESSION_START_PAYLOAD.CWD]: env.worktreePath,
-          }),
-        ),
-        rejectedResult: await runWorktreeCli(
-          [
-            HOOK_CLI.COMMAND,
-            HOOK_CLI.RUN,
-            sampleLiteralTestValue(arbitraryUnknownHookEvent()),
-            HOOK_CLI.WORKTREES_DIR_FLAG,
-            env.worktreesDir,
-          ],
-          cliEnv,
-          env.worktreePath,
-        ),
-      });
-    },
+    workspace.worktreePath,
+    JSON.stringify({
+      [HOOK_SESSION_START_PAYLOAD.AGENT]: AGENT_SESSION_KIND.PI,
+      [HOOK_SESSION_START_PAYLOAD.CWD]: workspace.worktreePath,
+      [HOOK_SESSION_START_PAYLOAD.TRANSCRIPT_PATH]: transcriptPath,
+    }),
   );
+  const statusResult = await runWorktreeCli(
+    [
+      WORKTREE_CLI.COMMAND,
+      WORKTREE_CLI.STATUS,
+      WORKTREE_CLI.FORMAT_FLAG,
+      WORKTREE_STATUS_FORMAT.JSON,
+      WORKTREE_CLI.WORKTREES_DIR_FLAG,
+      worktreesDir,
+    ],
+    {},
+    workspace.worktreePath,
+  );
+  return { hookResult, statusResult, sessionId, decoySessionId };
 }
 
-export async function withSessionStartCliClaimEvidence(
-  callback: (evidence: SessionStartCliClaimEvidence) => void | Promise<void>,
-): Promise<void> {
-  await withHookCliWorktreeEnv(
+export async function observeLinkedPiTranscriptCliRejection(
+  workspace: SharedSessionStartCliWorkspace,
+): Promise<PiSessionStartCliRejectionEvidence> {
+  const { worktreesDir, envFile } = await createSubScope(workspace, "linked-pi-rejection");
+  const sessionStoreDir = join(
+    worktreesDir,
+    sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName()),
+  );
+  await mkdir(sessionStoreDir, { recursive: true });
+  const transcriptPath = await untrustedPiTranscriptPath(
     {
-      envFileName: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.envFileName()),
-      prefix: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix()),
-      worktreeName: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName()),
+      files: nodePiTranscriptFiles,
+      productDir: workspace.worktreePath,
+      sessionStoreDir,
+      untrustedDir: worktreesDir,
     },
-    async (env) => {
-      const sessionId = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId());
-      const originalEnvLine = `${HOOK_ENV_FILE.EXPORT_PREFIX}${CONTROLLING_PID_ENV}=${
-        sampleWorktreeTestValue(
-          WORKTREE_TEST_GENERATOR.sessionId(),
-        )
-      }\n`;
-      await writeFile(env.envFile, originalEnvLine, HOOK_ENV_FILE.ENCODING);
-      const result = await runWorktreeCli(
-        [
-          HOOK_CLI.COMMAND,
-          HOOK_CLI.RUN,
-          HOOK_EVENT.SESSION_START,
-          HOOK_CLI.ENV_FILE_FLAG,
-          env.envFile,
-          HOOK_CLI.WORKTREES_DIR_FLAG,
-          env.worktreesDir,
-        ],
-        { [CONTROLLING_PID_ENV]: String(process.pid) },
-        env.worktreePath,
-        JSON.stringify({
-          [HOOK_SESSION_START_PAYLOAD.SESSION_ID]: sessionId,
-          [HOOK_SESSION_START_PAYLOAD.CWD]: env.worktreePath,
-        }),
-      );
-      const claimName = worktreeClaimName(basename(env.worktreePath));
-      const claimResult = await readClaim(env.worktreesDir, claimName, { fs: defaultOccupancyFileSystem });
-      if (!claimResult.ok) throw new Error(claimResult.error);
-      await callback({
-        result,
-        sessionId,
-        claim: claimResult.value,
-        envContent: await readFile(env.envFile, HOOK_ENV_FILE.ENCODING),
-        originalEnvLine,
-        claimPath: join(env.worktreesDir, `${claimName}${OCCUPANCY_CLAIM.FILE_EXTENSION}`),
-        host: defaultProcessTable.currentHost(),
-        pid: process.pid,
-        startedAt: defaultProcessTable.startTimeOf(process.pid),
-        productDir: env.worktreePath,
-      });
-    },
+    sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId()),
   );
-}
-
-export async function withPiSessionStartCliClaimEvidence(
-  callback: (evidence: PiSessionStartCliClaimEvidence) => void | Promise<void>,
-): Promise<void> {
-  await withHookCliWorktreeEnv(
+  const hookResult = await runWorktreeCli(
+    [
+      HOOK_CLI.COMMAND,
+      HOOK_CLI.RUN,
+      HOOK_EVENT.SESSION_START,
+      HOOK_CLI.ENV_FILE_FLAG,
+      envFile,
+      HOOK_CLI.WORKTREES_DIR_FLAG,
+      worktreesDir,
+    ],
     {
-      envFileName: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.envFileName()),
-      prefix: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix()),
-      worktreeName: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName()),
+      [AGENT_HOME_ENV.PI_SESSIONS]: sessionStoreDir,
+      [CONTROLLING_PID_ENV]: String(process.pid),
     },
-    async (env) => {
-      const [sessionId, decoySessionId] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctSessionIds());
-      const [timestamp, decoyTimestamp] = orderedDistinctTimestamps();
-      const sessionStoreDir = join(
-        env.worktreesDir,
-        sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName()),
-      );
-      await mkdir(sessionStoreDir);
-      const transcriptPath = join(sessionStoreDir, agentSessionJsonlName(sessionId));
-      await writeFile(
-        transcriptPath,
-        piTranscript({ sessionId, cwd: env.worktreePath, timestamp }),
-        AGENT_SESSION_STORE.TEXT_ENCODING,
-      );
-      await writeFile(
-        join(sessionStoreDir, agentSessionJsonlName(decoySessionId)),
-        piTranscript({ sessionId: decoySessionId, cwd: env.worktreePath, timestamp: decoyTimestamp }),
-        AGENT_SESSION_STORE.TEXT_ENCODING,
-      );
-      const hookResult = await runWorktreeCli(
-        [
-          HOOK_CLI.COMMAND,
-          HOOK_CLI.RUN,
-          HOOK_EVENT.SESSION_START,
-          HOOK_CLI.WORKTREES_DIR_FLAG,
-          env.worktreesDir,
-        ],
-        {
-          [AGENT_HOME_ENV.PI_SESSIONS]: sessionStoreDir,
-          [CONTROLLING_PID_ENV]: String(process.pid),
-        },
-        env.worktreePath,
-        JSON.stringify({
-          [HOOK_SESSION_START_PAYLOAD.AGENT]: AGENT_SESSION_KIND.PI,
-          [HOOK_SESSION_START_PAYLOAD.CWD]: env.worktreePath,
-          [HOOK_SESSION_START_PAYLOAD.TRANSCRIPT_PATH]: transcriptPath,
-        }),
-      );
-      await callback({
-        hookResult,
-        statusResult: await runWorktreeCli(
-          [
-            WORKTREE_CLI.COMMAND,
-            WORKTREE_CLI.STATUS,
-            WORKTREE_CLI.FORMAT_FLAG,
-            WORKTREE_STATUS_FORMAT.JSON,
-            WORKTREE_CLI.WORKTREES_DIR_FLAG,
-            env.worktreesDir,
-          ],
-          {},
-          env.worktreePath,
-        ),
-        sessionId,
-        decoySessionId,
-      });
-    },
+    workspace.worktreePath,
+    JSON.stringify({
+      [HOOK_SESSION_START_PAYLOAD.AGENT]: AGENT_SESSION_KIND.PI,
+      [HOOK_SESSION_START_PAYLOAD.CWD]: workspace.worktreePath,
+      [HOOK_SESSION_START_PAYLOAD.TRANSCRIPT_PATH]: transcriptPath,
+    }),
   );
-}
-
-async function withPiSessionStartCliRejectionEvidence(
-  setup: PiTranscriptFixtureSetup,
-  callback: (evidence: PiSessionStartCliRejectionEvidence) => void | Promise<void>,
-): Promise<void> {
-  await withHookCliWorktreeEnv(
-    {
-      envFileName: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.envFileName()),
-      prefix: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix()),
-      worktreeName: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName()),
-    },
-    async (env) => {
-      const sessionStoreDir = join(
-        env.worktreesDir,
-        sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName()),
-      );
-      await mkdir(sessionStoreDir);
-      const transcriptPath = await setup(
-        {
-          files: nodePiTranscriptFiles,
-          productDir: env.worktreePath,
-          sessionStoreDir,
-          untrustedDir: env.worktreesDir,
-        },
-        sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId()),
-      );
-      const hookResult = await runWorktreeCli(
-        [
-          HOOK_CLI.COMMAND,
-          HOOK_CLI.RUN,
-          HOOK_EVENT.SESSION_START,
-          HOOK_CLI.ENV_FILE_FLAG,
-          env.envFile,
-          HOOK_CLI.WORKTREES_DIR_FLAG,
-          env.worktreesDir,
-        ],
-        {
-          [AGENT_HOME_ENV.PI_SESSIONS]: sessionStoreDir,
-          [CONTROLLING_PID_ENV]: String(process.pid),
-        },
-        env.worktreePath,
-        JSON.stringify({
-          [HOOK_SESSION_START_PAYLOAD.AGENT]: AGENT_SESSION_KIND.PI,
-          [HOOK_SESSION_START_PAYLOAD.CWD]: env.worktreePath,
-          ...(transcriptPath === undefined ? {} : { [HOOK_SESSION_START_PAYLOAD.TRANSCRIPT_PATH]: transcriptPath }),
-        }),
-      );
-      await callback({
-        hookResult,
-        statusResult: await runWorktreeCli(
-          [
-            WORKTREE_CLI.COMMAND,
-            WORKTREE_CLI.STATUS,
-            WORKTREE_CLI.FORMAT_FLAG,
-            WORKTREE_STATUS_FORMAT.JSON,
-            WORKTREE_CLI.WORKTREES_DIR_FLAG,
-            env.worktreesDir,
-          ],
-          {},
-          env.worktreePath,
-        ),
-        envContent: await readFile(env.envFile, HOOK_ENV_FILE.ENCODING),
-      });
-    },
+  const statusResult = await runWorktreeCli(
+    [
+      WORKTREE_CLI.COMMAND,
+      WORKTREE_CLI.STATUS,
+      WORKTREE_CLI.FORMAT_FLAG,
+      WORKTREE_STATUS_FORMAT.JSON,
+      WORKTREE_CLI.WORKTREES_DIR_FLAG,
+      worktreesDir,
+    ],
+    {},
+    workspace.worktreePath,
   );
-}
-
-export async function withPiSessionStartCliRejectionMappingEvidence(
-  rejectionKind: PiSessionStartRejectionKind,
-  callback: (evidence: PiSessionStartCliRejectionMappingEvidence) => void | Promise<void>,
-): Promise<void> {
-  await withPiSessionStartCliRejectionEvidence(
-    PI_SESSION_START_REJECTION_SETUPS[rejectionKind],
-    async (evidence) => callback({ ...evidence, rejectionKind }),
-  );
+  return {
+    hookResult,
+    statusResult,
+    envContent: await readFile(envFile, HOOK_ENV_FILE.ENCODING),
+  };
 }

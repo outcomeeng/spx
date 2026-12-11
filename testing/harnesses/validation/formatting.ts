@@ -121,7 +121,7 @@ export function registerFormattingComplianceEvidence(): void {
       const productDir = IN_MEMORY_FORMATTING_PRODUCT_DIR;
       const files = createInMemoryFileTree();
       files.writeDirectory(productDir);
-      files.writeText(
+      await files.writeText(
         join(productDir, FORMATTING_VALIDATION_DATA.validationConfigFilename),
         stringify({
           validation: {

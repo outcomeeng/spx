@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { arbitraryOrderedIndexScenario } from "@testing/generators/spec-tree/projection-contract";
-import {
-  assertProperty,
-  PROPERTY_CLASSIFICATION,
-  propertyTestEnvelopeTimeoutMs,
-} from "@testing/harnesses/property/property";
+import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
 import { observeProjection } from "@testing/harnesses/spec-tree/projection-contract";
 
 // Reads two projected orders as the spec states: segment by segment, the first differing segment
@@ -43,6 +39,5 @@ describe("spec-tree projection order", () => {
         PROPERTY_CLASSIFICATION.SMALL_L1,
       );
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 });

@@ -1,17 +1,10 @@
-import { CommanderError } from "commander";
 import { execa } from "execa";
 import { cp, mkdir, symlink } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { expect } from "vitest";
 
-import { VALIDATION_COMMAND_OUTPUT } from "@/commands/validation/messages";
-import type { Domain } from "@/interfaces/cli/domain";
-import { SPX_COMMANDER_PARSE_SOURCE } from "@/interfaces/cli/product-context";
-import { createCliProgram } from "@/interfaces/cli/program";
-import { createValidationDomain, type ValidationCommandHandlers, validationDomain } from "@/interfaces/cli/validation";
 import {
   VALIDATION_EMPTY_CLI_OPERAND,
-  VALIDATION_OPTION_OPERAND_SEPARATOR,
   validationCliDefinition,
   validationCommonCliOptions,
 } from "@/interfaces/cli/validation-contract";
@@ -22,8 +15,31 @@ import {
   VALIDATION_SUBPROCESS_SCENARIO_KIND,
   type ValidationSubprocessScenario,
 } from "@testing/generators/validation/validation";
+import {
+  createRecordingValidationDomain,
+  type RecordingValidationDomain,
+  runValidationInProcess,
+  validationCliEmptyOutput,
+  type ValidationCliOptionDefinition,
+  validationCliOptionName,
+  type ValidationCliResult,
+  type ValidationHandlerCall,
+  type ValidationInProcessOptions,
+} from "@testing/harnesses/validation/cli-in-memory";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
 import { type FixtureName, HARNESS_TIMEOUT, PROJECT_FIXTURES } from "@testing/harnesses/with-validation-env";
+
+export {
+  createRecordingValidationDomain,
+  type RecordingValidationDomain,
+  runValidationInProcess,
+  validationCliEmptyOutput,
+  type ValidationCliOptionDefinition,
+  validationCliOptionName,
+  type ValidationCliResult,
+  type ValidationHandlerCall,
+  type ValidationInProcessOptions,
+};
 
 const HEX_RADIX = 16;
 const HEX_ESCAPE_WIDTH = 2;
@@ -32,16 +48,8 @@ const DELETE_CONTROL_CODE_POINT = 0x7f;
 const CONTROL_ESCAPE_PREFIX = `${String.fromCodePoint(0x5c)}x`;
 const VALIDATION_CLI_TEMP_PREFIX = "spx-validation-cli-";
 const VALIDATION_SUBPROCESS_TIMEOUT = 15_000;
-export const VALIDATION_PIPELINE_SUBPROCESS_TIMEOUT = 120_000;
-export const VALIDATION_REPEATED_PIPELINE_TIMEOUT = VALIDATION_PIPELINE_SUBPROCESS_TIMEOUT * 2;
 const PROCESS_EXIT_UNAVAILABLE = -1;
 const PACKAGED_CLI_FILENAME = "spx.js";
-
-export interface ValidationCliResult {
-  readonly exitCode: number;
-  readonly stderr: string;
-  readonly stdout: string;
-}
 
 export interface ValidationSubprocessHarnessOptions {
   readonly fixture: FixtureName;
@@ -57,12 +65,12 @@ export function validationSubprocessHarnessOptions(
     case VALIDATION_SUBPROCESS_SCENARIO_KIND.ALL_CLEAN_PROJECT:
       return {
         fixture: PROJECT_FIXTURES.CLEAN_PROJECT,
-        timeout: VALIDATION_PIPELINE_SUBPROCESS_TIMEOUT,
+        timeout: HARNESS_TIMEOUT,
       };
     case VALIDATION_SUBPROCESS_SCENARIO_KIND.ALL_TYPE_ERROR_PROJECT:
       return {
         fixture: PROJECT_FIXTURES.WITH_TYPE_ERRORS,
-        timeout: VALIDATION_PIPELINE_SUBPROCESS_TIMEOUT,
+        timeout: HARNESS_TIMEOUT,
       };
   }
 }
@@ -71,26 +79,6 @@ export interface ValidationCliRunOptions {
   readonly cwd?: string;
   readonly executablePath?: string;
   readonly timeout?: number;
-}
-
-export interface ValidationInProcessOptions {
-  readonly domain?: Domain;
-  readonly processCwd?: () => string;
-  readonly writeStdout?: (output: string) => void;
-}
-
-export interface ValidationHandlerCall {
-  readonly commandName: string;
-  readonly options: Readonly<Record<string, unknown>>;
-}
-
-export interface RecordingValidationDomain {
-  readonly calls: readonly ValidationHandlerCall[];
-  readonly domain: Domain;
-}
-
-export interface ValidationCliOptionDefinition {
-  readonly flag: string;
 }
 
 export interface IsolatedPackagedValidationCli {
@@ -150,59 +138,6 @@ export function withIsolatedPackagedValidationCli(
   });
 }
 
-export async function runValidationInProcess(
-  args: readonly string[],
-  options: ValidationInProcessOptions = {},
-): Promise<ValidationCliResult> {
-  const stdout: string[] = [];
-  const stderr: string[] = [];
-  const program = createCliProgram({
-    domains: [options.domain ?? validationDomain],
-    processCwd: options.processCwd,
-    writeStdout: (output) => {
-      stdout.push(output);
-      options.writeStdout?.(output);
-    },
-    writeStderr: (output) => stderr.push(output),
-    setExitCode: () => undefined,
-    exit: (exitCode) => {
-      throw new CommanderError(
-        exitCode,
-        validationCliDefinition.domain.commandName,
-        validationCliEmptyOutput(),
-      );
-    },
-  });
-
-  program.exitOverride();
-  program.configureOutput({
-    writeErr: (value) => stderr.push(value),
-    writeOut: (value) => stdout.push(value),
-  });
-
-  try {
-    await program.parseAsync(
-      [validationCliDefinition.domain.commandName, ...args],
-      { from: SPX_COMMANDER_PARSE_SOURCE },
-    );
-    return {
-      exitCode: VALIDATION_EMPTY_CLI_OPERAND.length,
-      stderr: stderr.join(validationCliEmptyOutput()),
-      stdout: stdout.join(validationCliEmptyOutput()),
-    };
-  } catch (error) {
-    const exitCode = commanderExitCode(error);
-    if (exitCode !== undefined) {
-      return {
-        exitCode,
-        stderr: stderr.join(validationCliEmptyOutput()),
-        stdout: stdout.join(validationCliEmptyOutput()),
-      };
-    }
-    throw error;
-  }
-}
-
 export function withEmptyValidationProject<T>(
   testFn: (productDir: string) => Promise<T>,
 ): Promise<T> {
@@ -211,18 +146,6 @@ export function withEmptyValidationProject<T>(
 
 export function validationCliPackagedArgs(args: readonly string[], executablePath?: string): string[] {
   return [executablePath ?? packagedValidationCliPath(), validationCliDefinition.domain.commandName, ...args];
-}
-
-export function validationCliOptionName(option: ValidationCliOptionDefinition): string {
-  const name = option.flag.split(VALIDATION_OPTION_OPERAND_SEPARATOR).at(0);
-  return name ?? option.flag;
-}
-
-export function validationCliEmptyOutput(): string {
-  return validationCliDefinition.domain.commandName.slice(
-    VALIDATION_EMPTY_CLI_OPERAND.length,
-    VALIDATION_EMPTY_CLI_OPERAND.length,
-  );
 }
 
 export function expectedEscapedControlArgument(value: string): string {
@@ -246,37 +169,6 @@ export async function expectValidationDispatchFailureInvokesNoHandler(
   const result = await runValidationInProcess(args, { ...options, domain: recorder.domain });
   expect(recorder.calls).toHaveLength(VALIDATION_EMPTY_CLI_OPERAND.length);
   return result;
-}
-
-export function createRecordingValidationDomain(
-  exitCode: number,
-  output: string = VALIDATION_COMMAND_OUTPUT.TYPESCRIPT_SUCCESS,
-): RecordingValidationDomain {
-  const calls: ValidationHandlerCall[] = [];
-  const record = (
-    commandName: string,
-    options: Readonly<Record<string, unknown>>,
-  ) => {
-    calls.push({ commandName, options });
-    return Promise.resolve({ exitCode, output, durationMs: 0 });
-  };
-  const commandHandlers: ValidationCommandHandlers = {
-    all: (options) => record(validationCliDefinition.subcommands.all.commandName, { ...options }),
-    circular: (options) => record(validationCliDefinition.subcommands.circular.commandName, { ...options }),
-    format: (options) => record(validationCliDefinition.subcommands.format.commandName, { ...options }),
-    knip: (options) => record(validationCliDefinition.subcommands.knip.commandName, { ...options }),
-    lint: (options) => record(validationCliDefinition.subcommands.lint.commandName, { ...options }),
-    literal: (options) => record(validationCliDefinition.subcommands.literal.commandName, { ...options }),
-    markdown: (options) => record(validationCliDefinition.subcommands.markdown.commandName, { ...options }),
-    typescript: (options) => record(validationCliDefinition.subcommands.typescript.commandName, { ...options }),
-  };
-  return {
-    calls,
-    domain: createValidationDomain({
-      commandHandlers,
-      allowlistExisting: (options) => record(validationCliDefinition.subcommands.literal.commandName, { ...options }),
-    }),
-  };
 }
 
 /** What one `validation all` dispatch exposes: the CLI result and the handler calls it produced. */
@@ -345,16 +237,4 @@ export function expectValidationSubprocessResult(
   for (const marker of scenario.combinedExcludes) {
     expect(combinedOutput).not.toContain(marker);
   }
-}
-
-function commanderExitCode(error: unknown): number | undefined {
-  if (error instanceof CommanderError) return error.exitCode;
-  if (typeof error !== "object" || error === null) return undefined;
-  if ("exitCode" in error && typeof error.exitCode === "number") return error.exitCode;
-  if (!("message" in error) || typeof error.message !== "string") return undefined;
-
-  const match = /^process\.exit unexpectedly called with "(\d+)"$/u.exec(error.message);
-  if (match === null) return undefined;
-
-  return Number(match[1]);
 }

@@ -37,14 +37,14 @@ const IN_MEMORY_PRODUCT_DIR = "/in-memory-methodology-diagnose";
 const IN_MEMORY_CODEX_HOME = "/in-memory-agent-homes/codex";
 const IN_MEMORY_CLAUDE_HOME = "/in-memory-agent-homes/claude";
 
-function createInMemoryProductConfig(config: Record<string, unknown>): {
+async function createInMemoryProductConfig(config: Record<string, unknown>): Promise<{
   readonly productDir: string;
   readonly configFiles: FileTree;
-} {
+}> {
   const configFiles = createInMemoryFileTree();
   configFiles.writeDirectory(IN_MEMORY_PRODUCT_DIR);
   if (Object.keys(config).length > 0) {
-    configFiles.writeText(
+    await configFiles.writeText(
       join(IN_MEMORY_PRODUCT_DIR, CONFIG_FILE_DEFINITIONS[CONFIG_FILE_FORMAT.JSON].filename),
       JSON.stringify(config),
     );
@@ -152,7 +152,7 @@ export async function probeShippedTreeForProduct(
   enabledAgents: readonly Agent[],
   fs: MethodologyTreeFileSystem,
 ): Promise<MethodologyContextObservation> {
-  const { productDir, configFiles } = createInMemoryProductConfig({
+  const { productDir, configFiles } = await createInMemoryProductConfig({
     [HARNESS_ENVIRONMENT_SECTION]: {
       [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENTS]: Object.fromEntries(
         Object.values(AGENT).map((agent) => [agent, {
@@ -226,7 +226,7 @@ export async function runMethodologyDiagnoseJson(
   methodology: MethodologyConfig,
   observation: MethodologyContextObservation,
 ): Promise<Record<string, unknown>> {
-  const { productDir, configFiles } = createInMemoryProductConfig({
+  const { productDir, configFiles } = await createInMemoryProductConfig({
     [METHODOLOGY_SECTION]: methodologySection(methodology),
   });
   const result = await diagnoseCommand({
@@ -246,7 +246,7 @@ export async function runMethodologyDiagnoseText(
   methodology: MethodologyConfig,
   observation: MethodologyContextObservation,
 ): Promise<string> {
-  const { productDir, configFiles } = createInMemoryProductConfig({
+  const { productDir, configFiles } = await createInMemoryProductConfig({
     [METHODOLOGY_SECTION]: methodologySection(methodology),
   });
   const result = await diagnoseCommand({
@@ -263,7 +263,7 @@ export async function runMethodologyDiagnoseText(
 
 /** Runs a manifest-driven diagnose selecting methodology-context without methodology facts, returning the error. */
 export async function runMethodologyManifestWithoutFacts(): Promise<string> {
-  const { productDir, configFiles } = createInMemoryProductConfig({});
+  const { productDir, configFiles } = await createInMemoryProductConfig({});
   const result = await diagnoseCommand({
     productDir,
     manifestPath: "diagnose.json",
@@ -284,7 +284,7 @@ export async function runMethodologyManifestJson(
   methodology: MethodologyConfig,
   observation: MethodologyContextObservation,
 ): Promise<Record<string, unknown>> {
-  const { productDir, configFiles } = createInMemoryProductConfig({});
+  const { productDir, configFiles } = await createInMemoryProductConfig({});
   const result = await diagnoseCommand({
     productDir,
     manifestPath: "diagnose.json",
@@ -306,7 +306,7 @@ export async function runMethodologyManifestJson(
 
 /** Runs diagnose against a product whose config still carries the legacy harness methodology section. */
 export async function runDiagnoseWithLegacyMethodologySection(): Promise<string> {
-  const { productDir, configFiles } = createInMemoryProductConfig({
+  const { productDir, configFiles } = await createInMemoryProductConfig({
     [HARNESS_ENVIRONMENT_SECTION]: {
       [METHODOLOGY_SECTION]: methodologySection(generatedMethodology()),
     },
@@ -328,7 +328,7 @@ export async function runDiagnoseWithUnrelatedLegacyDefect(
   methodology: MethodologyConfig,
   observation: MethodologyContextObservation,
 ): Promise<Record<string, unknown>> {
-  const { productDir, configFiles } = createInMemoryProductConfig({
+  const { productDir, configFiles } = await createInMemoryProductConfig({
     [METHODOLOGY_SECTION]: methodologySection(methodology),
     [HARNESS_ENVIRONMENT_SECTION]: {
       unrelated: methodologySection(generatedMethodology()),
@@ -353,7 +353,7 @@ export function unavailableCheckName(): string {
 
 /** Runs diagnose whose config selects an unavailable check alongside a legacy methodology section. */
 export async function runDiagnoseWithUnavailableCheck(unavailableCheck: string): Promise<string> {
-  const { productDir, configFiles } = createInMemoryProductConfig({
+  const { productDir, configFiles } = await createInMemoryProductConfig({
     [DIAGNOSE_SECTION]: {
       [DIAGNOSE_CONFIG_FIELDS.CHECKS]: [CHECK_NAME.METHODOLOGY_CONTEXT, unavailableCheck],
     },

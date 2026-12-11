@@ -5,7 +5,7 @@
     "test": {
       "tests/property-harness.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
@@ -18,7 +18,7 @@
       },
       "tests/property-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
@@ -32,7 +32,7 @@
       },
       "tests/property-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
@@ -47,7 +47,7 @@
       },
       "tests/sampler.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
@@ -63,63 +63,99 @@
     "audit": {
       "composes-on-fast-check": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
-        "read": [
-          "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
-          "testing/generators/property/property.ts",
-          "testing/harnesses/property/property.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor"
-        },
-        "run": "2026-12-08_15-50-54-497-d8c9d4e77af8"
-      },
-      "generators-own-domains": {
-        "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
-        "read": [
-          "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
-          "testing/generators/property/property.ts",
-          "testing/harnesses/property/property.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor"
-        },
-        "run": "2026-12-08_15-52-23-260-9996f0a2d2ca"
-      },
-      "no-test-owned-policy": {
-        "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
-        "read": [
-          "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
-          "testing/generators/property/property.ts",
-          "testing/harnesses/property/property.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor"
-        },
-        "run": "2026-12-08_15-53-49-139-6b2ee3ae1b05"
-      }
-    },
-    "evidence": {
-      "test": {
-        "verdict": "passed",
-        "commit": "10355b6986e53d9111cca55633bac63baa9f3ae9",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
         "read": [
           "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
           "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.mapping.l1.test.ts",
           "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.property.l1.test.ts",
           "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.scenario.l1.test.ts",
-          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/sampler.conformance.l1.test.ts"
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/sampler.conformance.l1.test.ts",
+          "testing/generators/property/property.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/vitest-policy.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-25_08-49-27-806-e2b06fa1ffee"
+        "run": "2026-12-11_13-54-29-816-e8af5714cb44"
+      },
+      "generators-own-domains": {
+        "verdict": "passed",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "read": [
+          "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.mapping.l1.test.ts",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.property.l1.test.ts",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.scenario.l1.test.ts",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/sampler.conformance.l1.test.ts",
+          "testing/generators/property/property.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/vitest-policy.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_13-54-29-816-e8af5714cb44"
+      },
+      "no-test-owned-policy": {
+        "verdict": "passed",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "read": [
+          "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.mapping.l1.test.ts",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.property.l1.test.ts",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.scenario.l1.test.ts",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/sampler.conformance.l1.test.ts",
+          "testing/generators/property/property.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/vitest-policy.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_13-54-29-816-e8af5714cb44"
+      },
+      "test-timeout-kept": {
+        "verdict": "passed",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "read": [
+          "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.mapping.l1.test.ts",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.property.l1.test.ts",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.scenario.l1.test.ts",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/sampler.conformance.l1.test.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/vitest-policy.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_13-54-29-816-e8af5714cb44"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "read": [
+          "spx/22-test-environment.enabler/32-property-harness.enabler/property-harness.md",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.mapping.l1.test.ts",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.property.l1.test.ts",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/property-harness.scenario.l1.test.ts",
+          "spx/22-test-environment.enabler/32-property-harness.enabler/tests/sampler.conformance.l1.test.ts",
+          "testing/generators/property/property.ts",
+          "testing/generators/sample.ts",
+          "testing/harnesses/property/property.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_13-58-10-821-d4c565262824"
       }
     }
   }
