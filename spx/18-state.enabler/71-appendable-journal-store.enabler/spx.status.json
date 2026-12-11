@@ -5,7 +5,7 @@
     "test": {
       "tests/appendable-journal-store-concurrency.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -24,18 +24,14 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/state/appendable-journal-store.ts",
-          "testing/harnesses/state/in-memory-file-system.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts"
         ]
       },
       "tests/appendable-journal-store-creation-marker.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -54,17 +50,13 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/state/appendable-journal-store.ts",
-          "testing/harnesses/state/in-memory-file-system.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts"
         ]
       },
       "tests/appendable-journal-store-interruption.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -83,17 +75,13 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/state/appendable-journal-store.ts",
-          "testing/harnesses/state/in-memory-file-system.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts"
         ]
       },
       "tests/appendable-journal-store-read-reuse.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -112,17 +100,13 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/state/appendable-journal-store.ts",
-          "testing/harnesses/state/in-memory-file-system.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts"
         ]
       },
       "tests/appendable-journal-store-sealing-race.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -141,18 +125,14 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/state/appendable-journal-store.ts",
-          "testing/harnesses/state/in-memory-file-system.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts"
         ]
       },
       "tests/appendable-journal-store.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -171,17 +151,13 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/state/appendable-journal-store.ts",
-          "testing/harnesses/state/in-memory-file-system.ts",
-          "testing/harnesses/temp-root.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts"
         ]
       },
       "tests/appendable-journal-store.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
@@ -200,9 +176,32 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/state/appendable-journal-store.ts",
+          "testing/harnesses/state/in-memory-file-system.ts"
+        ]
+      },
+      "tests/appendable-journal-store.scenario.l2.test.ts": {
+        "verdict": "passed",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "read": [
+          "pnpm-lock.yaml",
+          "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
+          "spx/18-state.enabler/71-appendable-journal-store.enabler/tests/appendable-journal-store.scenario.l2.test.ts",
+          "src/lib/agent-run-journal/index.ts",
+          "src/lib/appendable-journal-store/index.ts",
+          "src/lib/atomic-file-write.ts",
+          "src/lib/config/cwd.ts",
+          "src/lib/git/environment.ts",
+          "src/lib/git/root.ts",
+          "src/lib/sanitize-cli-argument.ts",
+          "src/lib/state-store/index.ts",
+          "src/lib/terminal-text/terminal-text.ts",
+          "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "testing/generators/agent-run-journal.ts",
           "testing/harnesses/state/appendable-journal-store.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
           "testing/harnesses/temp-root.ts",
@@ -213,7 +212,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "spx/18-state.enabler/71-appendable-journal-store.enabler/appendable-journal-store.md",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/tests/appendable-journal-store-concurrency.property.l1.test.ts",
@@ -223,15 +222,18 @@
           "spx/18-state.enabler/71-appendable-journal-store.enabler/tests/appendable-journal-store-sealing-race.property.l1.test.ts",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/tests/appendable-journal-store.compliance.l1.test.ts",
           "spx/18-state.enabler/71-appendable-journal-store.enabler/tests/appendable-journal-store.property.l1.test.ts",
+          "spx/18-state.enabler/71-appendable-journal-store.enabler/tests/appendable-journal-store.scenario.l2.test.ts",
           "testing/generators/agent-run-journal.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/state/appendable-journal-store.ts"
+          "testing/harnesses/state/appendable-journal-store.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/with-temp-dir.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_23-26-16-556-669cca83345b"
+        "run": "2026-12-11_03-45-59-894-eadf32cc8d99"
       }
     }
   }

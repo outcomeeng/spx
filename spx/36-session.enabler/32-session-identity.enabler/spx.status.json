@@ -53,7 +53,7 @@
       },
       "tests/session-identity.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/32-session-identity.enabler/session-identity.md",
@@ -84,6 +84,7 @@
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/git-worktree/git-worktree.ts",
           "testing/harnesses/git-worktree/process-git-env.ts",
+          "testing/harnesses/session/git-deps.ts",
           "testing/harnesses/session/harness.ts",
           "testing/harnesses/session/session-identity-scenarios.ts",
           "testing/harnesses/temp-root.ts",

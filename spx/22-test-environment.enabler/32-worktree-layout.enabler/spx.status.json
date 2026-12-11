@@ -5,7 +5,7 @@
     "test": {
       "tests/worktree-layout.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-worktree-layout.enabler/tests/worktree-layout.scenario.l2.test.ts",
@@ -79,6 +79,7 @@
           "testing/harnesses/process-env/process-env.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts",
+          "testing/harnesses/worktree-layout/types.ts",
           "testing/harnesses/worktree-layout/worktree-layout-observations.ts",
           "testing/harnesses/worktree-layout/worktree-layout.ts"
         ]
@@ -87,7 +88,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
         "read": [
           "spx/22-test-environment.enabler/32-worktree-layout.enabler/tests/worktree-layout.scenario.l2.test.ts",
           "spx/22-test-environment.enabler/32-worktree-layout.enabler/worktree-layout.md",
@@ -98,7 +99,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_02-30-59-086-455552ab314d"
+        "run": "2026-12-11_03-45-59-888-1fb666ba8451"
       }
     }
   }
