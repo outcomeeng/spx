@@ -68,12 +68,12 @@ CAN obtain write directories before launch, start a run for the Change it serves
 
 ### Test.Scenario: batch sealing
 
-- batch-seals-and-isolates:
+- [batch-seals-and-isolates](tests/record-run.scenario.l2.test.ts):
   - Given a Git repository and a batch manifest file carrying `schemaVersion: 1`, shared `defaults`, one valid file-audit run entry, and one malformed sibling entry
   - When `spx verification run batch --manifest <file>` runs
   - Then it writes one JSON batch report on standard output carrying `schemaVersion: 1`, `total: 2`, `sealed: 1`, `failed: 1`, and ordered `results` naming the valid entry's sealed `runToken` and the malformed entry's isolated `{ index, id, status: "failed", runToken, error }`, routes local backend event streams to standard error, exits `1`, and a subsequent `spx verification run status` reports the valid entry's run token as sealed
 
 ### Test.Compliance: batch sealing
 
-- batch-command-surface: ALWAYS: native batch sealing is exposed at `spx verification run batch --manifest <file|stdin>` through the sole `src/interfaces/cli/verify.ts` descriptor, reads standard input for `stdin` or an invocation-relative file path otherwise, writes only its structured JSON batch report to standard output while routing backend event streams to standard error on execution, exits `0` when `failed === 0` and `1` when `failed > 0`, and on pre-flight manifest-read or envelope rejection opens zero runs, writes diagnostics to standard error with empty standard output, and exits `2`
-- batch-help-documents-manifest: ALWAYS: `spx verification run batch --help` documents `--manifest <file|stdin>`, the manifest envelope fields (`schemaVersion`, `defaults`, `runs`), and exit codes (`0`, `1`, `2`), and lists no option belonging only to other `spx verification run` subcommands
+- [batch-command-surface](tests/batch-sealing.compliance.l1.test.ts): ALWAYS: native batch sealing is exposed at `spx verification run batch --manifest <file|stdin>` through the sole `src/interfaces/cli/verify.ts` descriptor, reads standard input for `stdin` or an invocation-relative file path otherwise, writes only its structured JSON batch report to standard output while routing backend event streams to standard error on execution, exits `0` when `failed === 0` and `1` when `failed > 0`, and on pre-flight manifest-read or envelope rejection opens zero runs, writes diagnostics to standard error with empty standard output, and exits `2`
+- [batch-help-documents-manifest](tests/batch-sealing.compliance.l1.test.ts): ALWAYS: `spx verification run batch --help` documents `--manifest <file|stdin>`, the manifest envelope fields (`schemaVersion`, `defaults`, `runs`), and exit codes (`0`, `1`, `2`), and lists no option belonging only to other `spx verification run` subcommands

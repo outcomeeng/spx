@@ -472,6 +472,7 @@ const BUILT_RUN_SUBCOMMAND_PATHS: readonly (readonly string[])[] = [
   [VERIFY_CLI.renderCommandName],
   [VERIFY_CLI.listCommandName],
   [VERIFY_CLI.compareCommandName],
+  [VERIFY_CLI.batchCommandName],
 ];
 
 /** The built `--help` of one run subcommand, keyed by its command path. */

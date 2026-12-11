@@ -12,16 +12,16 @@ CAN submit one versioned JSON manifest with optional shared defaults, execute ev
 
 ### Test.Scenario: sequential batch sealing
 
-- seals-valid-runs-sequentially:
+- [seals-valid-runs-sequentially](tests/batch-sealing.scenario.l1.test.ts):
   - Given a batch manifest at `schemaVersion` `1` carrying shared `defaults` (`change`, `verifier`) and heterogeneous entries including a changeset review and file audits — where each entry declares optional `id` (non-empty string), `scope`, `input`, optional `expectContentSha256`, optional `contentNormalization`, optional `expectations`, optional `scopes` (defaulting to `[]`), optional `findings` (defaulting to `[]`), `terminalStatus`, and optional `terminalMetadata`, with each item in `scopes` and `findings` shaped as `{ payload, idempotencyKey? }` — in an in-memory file tree with a recording git runner
   - When batch sealing runs over the manifest
   - Then entries execute strictly sequentially in manifest order (`concurrency = 1`) through the existing `start`, `scope add`, `finding add`, and `finish` lifecycle handlers with zero child processes spawned, each valid entry seals a run inspectable through `status` and `list`, and the batch returns one structured JSON report carrying `schemaVersion: 1`, `total`, `sealed`, `failed: 0`, and ordered `results` where each sealed entry carries `{ index, id, status: "sealed", runToken, terminalStatus, findingCount, resolvedScope }` (`id` is the entry's string or `null` when omitted, and `resolvedScope` matches `start`'s `resolvedScope` array of canonical scope paths)
-- isolates-malformed-entry:
+- [isolates-malformed-entry](tests/batch-sealing.scenario.l1.test.ts):
   - Given a batch manifest containing valid entries before and after an entry whose scope, evidence payload, content expectation, or terminal status fails validation
   - When batch sealing runs over the manifest
   - Then both valid sibling entries seal normally and remain uncorrupted, the failing entry is recorded in `results` with `{ index, id, status: "failed", runToken, error }` (`id` is the entry's string or `null` when omitted, `runToken` is `null` if failure occurred before `start` opened a run or the opened run token otherwise, and `error` names the validation reason), and the report reports `failed: 1` alongside the sealed count and every sealed `runToken`
 
-### Test.Mapping: manifest-defaults-and-sources
+### Test.Mapping: [manifest-defaults-and-sources](tests/batch-sealing.mapping.l1.test.ts)
 
 Batch manifest normalization resolves shared defaults, `{ "file": "<path>" }` source references (recognized strictly as a plain JSON object whose sole own key is `"file"` with a non-empty string value), inline content, and optional idempotency keys into typed per-run lifecycle arguments before execution.
 
@@ -39,7 +39,7 @@ Batch manifest normalization resolves shared defaults, `{ "file": "<path>" }` so
 
 ### Test.Compliance: envelope and isolation
 
-- preflight-envelope-rejection: ALWAYS: malformed JSON, an unsupported or missing `schemaVersion`, a missing or empty `runs` array, an invalid `defaults` object, or duplicate non-empty entry `id` values are rejected pre-flight before any run starts, opening zero runs in storage
+- [preflight-envelope-rejection](tests/batch-sealing.compliance.l1.test.ts): ALWAYS: malformed JSON, an unsupported or missing `schemaVersion`, a missing or empty `runs` array, an invalid `defaults` object, or duplicate non-empty entry `id` values are rejected pre-flight before any run starts, opening zero runs in storage
 
 ### Audit: module boundaries
 
@@ -48,7 +48,7 @@ Batch manifest normalization resolves shared defaults, `{ "file": "<path>" }` so
 
 ### Test.Scenario: real boundary
 
-- agrees-with-real-repository:
+- [agrees-with-real-repository](tests/batch-sealing.scenario.l2.test.ts):
   - Given a multi-run batch manifest holding one valid file-audit run and one malformed sibling entry, once in the in-memory file tree against the recording git runner and once in a temporary git repository on the real file system
   - When batch sealing runs over each
   - Then both seal the valid run, isolate the malformed entry with matching `results` structure and `failed: 1`, and `status` reports the sealed run token as sealed

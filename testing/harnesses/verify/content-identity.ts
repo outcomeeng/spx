@@ -227,6 +227,7 @@ async function runInMemoryVerifyCli(
       registerVerifyCommands(program, invocation, {
         appendFinding: () => Promise.reject(new Error(NOT_UNDER_TEST)),
         appendScope: () => Promise.reject(new Error(NOT_UNDER_TEST)),
+        batch: () => Promise.reject(new Error(NOT_UNDER_TEST)),
         compare: () => Promise.reject(new Error(NOT_UNDER_TEST)),
         executeRun: () => Promise.reject(new Error(NOT_UNDER_TEST)),
         finish: () => Promise.reject(new Error(NOT_UNDER_TEST)),

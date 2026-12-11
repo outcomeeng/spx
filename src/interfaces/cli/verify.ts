@@ -13,6 +13,12 @@ import {
   executeRunFailureDiagnostic,
 } from "@/commands/verification-exec";
 import {
+  VERIFY_BATCH_EXIT_CODE,
+  type VerifyBatchSealCliOptions,
+  verifyBatchSealCommand,
+  type VerifyBatchSealDeps,
+} from "@/commands/verify/batch-seal";
+import {
   type VerifyChangeRunsCliOptions,
   verifyChangeRunsCommand,
   type VerifyChangeRunsDeps,
@@ -43,6 +49,7 @@ import {
 } from "@/commands/verify/cli";
 import { verifyInputInspectCommand } from "@/commands/verify/input-inspect";
 import type { CliCommandResult } from "@/config/types";
+import { BATCH_SEAL_MANIFEST_FIELD, BATCH_SEAL_SCHEMA_VERSION } from "@/domains/verify/batch-seal";
 import {
   EVIDENCE_FIELD_PRESENCE,
   EVIDENCE_PAYLOAD_FIELDS,
@@ -131,6 +138,11 @@ export const VERIFY_CLI = {
   renderCommandName: VERIFY_VERB.RENDER,
   listCommandName: VERIFY_VERB.LIST,
   listCommandDescription: "List the verification runs recorded for one Change, grouped by verification type",
+  batchCommandName: VERIFY_VERB.BATCH,
+  batchCommandDescription: "Seal a batch of verification runs sequentially from one structured JSON manifest",
+  manifestOption: "--manifest <file|stdin>",
+  manifestOptionDescription:
+    "Batch manifest source; stdin or a file path from the invocation directory holding a JSON batch manifest",
   verificationTypeOption: "--verification-type <type>",
   scopeTypeOption: "--scope-type <scope-type>",
   scopeOption: "--scope <scope>",
@@ -256,6 +268,23 @@ export function renderFinishAccountingHelp(): string {
   ].join(EVIDENCE_PAYLOAD_HELP.lineSeparator);
 }
 
+/** The help text after `batch`: the JSON manifest envelope fields, source shapes, and exit codes. */
+export function renderBatchManifestHelp(): string {
+  return [
+    "",
+    "Manifest envelope (JSON object):",
+    `  ${BATCH_SEAL_MANIFEST_FIELD.SCHEMA_VERSION}: ${BATCH_SEAL_SCHEMA_VERSION.toString()} (required)`,
+    `  ${BATCH_SEAL_MANIFEST_FIELD.DEFAULTS}: optional shared object (${BATCH_SEAL_MANIFEST_FIELD.CHANGE}, ${BATCH_SEAL_MANIFEST_FIELD.VERIFIER}, ${BATCH_SEAL_MANIFEST_FIELD.VERIFICATION_TYPE}, ${BATCH_SEAL_MANIFEST_FIELD.SCOPE_TYPE}, ${BATCH_SEAL_MANIFEST_FIELD.CONTENT_NORMALIZATION})`,
+    `  ${BATCH_SEAL_MANIFEST_FIELD.RUNS}: non-empty array of run entries (${BATCH_SEAL_MANIFEST_FIELD.ID}?, ${BATCH_SEAL_MANIFEST_FIELD.VERIFICATION_TYPE}, ${BATCH_SEAL_MANIFEST_FIELD.SCOPE_TYPE}, ${BATCH_SEAL_MANIFEST_FIELD.SCOPE}, ${BATCH_SEAL_MANIFEST_FIELD.INPUT}, ${BATCH_SEAL_MANIFEST_FIELD.EXPECT_CONTENT_SHA256}?, ${BATCH_SEAL_MANIFEST_FIELD.CONTENT_NORMALIZATION}?, ${BATCH_SEAL_MANIFEST_FIELD.EXPECTATIONS}?, ${BATCH_SEAL_MANIFEST_FIELD.SCOPES}?, ${BATCH_SEAL_MANIFEST_FIELD.FINDINGS}?, ${BATCH_SEAL_MANIFEST_FIELD.TERMINAL_STATUS}, ${BATCH_SEAL_MANIFEST_FIELD.TERMINAL_METADATA}?)`,
+    "  Content sources accept inline text/JSON or { \"file\": \"<path>\" } resolved relative to the invocation directory.",
+    "",
+    "Exit codes:",
+    `  ${VERIFY_BATCH_EXIT_CODE.OK.toString()}: all runs sealed (JSON report on stdout)`,
+    `  ${VERIFY_BATCH_EXIT_CODE.PARTIAL_FAILURE.toString()}: one or more runs failed while valid siblings sealed (JSON report on stdout)`,
+    `  ${VERIFY_BATCH_EXIT_CODE.PREFLIGHT_ERROR.toString()}: pre-flight manifest read or envelope rejection (zero runs opened, diagnostic on stderr, empty stdout)`,
+  ].join(EVIDENCE_PAYLOAD_HELP.lineSeparator);
+}
+
 interface VerifySharedCliOptions {
   readonly verificationType: string;
   readonly scopeType: string;
@@ -304,6 +333,10 @@ interface VerifyCompareActionOptions {
   readonly run: readonly string[];
 }
 
+interface VerifyBatchActionOptions {
+  readonly manifest: string;
+}
+
 interface ExecuteRunActionOptions {
   readonly recursive?: boolean;
 }
@@ -311,6 +344,7 @@ interface ExecuteRunActionOptions {
 export interface VerifyCliHandlers {
   readonly appendFinding: (options: VerifyAppendCliOptions, deps: VerifyCliDeps) => Promise<CliCommandResult>;
   readonly appendScope: (options: VerifyAppendCliOptions, deps: VerifyCliDeps) => Promise<CliCommandResult>;
+  readonly batch: (options: VerifyBatchSealCliOptions, deps: VerifyBatchSealDeps) => Promise<CliCommandResult>;
   readonly compare: (options: VerifyRunComparisonCliOptions, deps: VerifyChangeRunsDeps) => Promise<CliCommandResult>;
   readonly executeRun: (options: ExecuteRunCliOptions, deps: ExecuteRunCliDeps) => Promise<ExecuteRunCommandResult>;
   readonly finish: (options: VerifyFinishCliOptions, deps: VerifyCliDeps) => Promise<VerifyFinishCommandResult>;
@@ -326,6 +360,7 @@ export interface VerifyCliHandlers {
 const DEFAULT_VERIFY_CLI_HANDLERS: VerifyCliHandlers = {
   appendFinding: verifyAppendFindingCommand,
   appendScope: verifyAppendScopeCommand,
+  batch: verifyBatchSealCommand,
   compare: verifyRunComparisonCommand,
   executeRun: executeRunCommand,
   finish: verifyFinishCommand,
@@ -566,6 +601,17 @@ export function registerVerifyCommands(
         ),
         invocation.io,
       );
+    });
+
+  // Batch sealing drives each valid entry strictly sequentially in-process over the same
+  // stderr-routed journal stream binding, emitting only the structured JSON batch report on stdout.
+  runCommand
+    .command(VERIFY_CLI.batchCommandName)
+    .description(VERIFY_CLI.batchCommandDescription)
+    .addHelpText("after", renderBatchManifestHelp())
+    .requiredOption(VERIFY_CLI.manifestOption, VERIFY_CLI.manifestOptionDescription)
+    .action(async (options: VerifyBatchActionOptions) => {
+      reportCliResult(await handlers.batch(options, deps()), invocation.io);
     });
 
   // The inspection reads one product file and appends to no journal, so it takes only the
