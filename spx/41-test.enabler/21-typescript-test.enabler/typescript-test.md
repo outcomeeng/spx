@@ -37,10 +37,10 @@ CAN execute this product's TypeScript tests with exclusion flags derived from `s
 ### Test.Scenario: multi-project exclusion
 
 - multi-project-exclusion-propagation:
-  - Given a product whose `vitest.config.ts` declares inline `test.projects` separating `l1` and `l2` test files and an excluded Node listed in `spx/EXCLUDE`
-  - When `spx test passing` runs with invocation-time `--exclude=spx/{node}/**` flags
-  - Then Vitest executes zero test files under the excluded Node across every inline project while `vitest.config.ts` holds no static Node exclusion list
+  - Given a product whose `vitest.config.ts` declares inline `test.projects` separating `l1` and `l2` test files and an excluded node path in `spx.config.{toml,json,yaml}`
+  - When `typescriptTestingLanguage.runTests` (without pre-filtering the excluded node out of `testPaths`) and `spx test passing` run with invocation-time `--exclude=spx/{node}/**` flags
+  - Then Vitest executes zero test files under the excluded node across every inline project while `vitest.config.ts` holds no static node exclusion list
 
 ### Test.Compliance: bounded multi-project pools
 
-- vitest-pool-and-worker-bounds: ALWAYS: `vitest.config.ts` declares inline `test.projects` (`extends: true`) isolating `l1` (`spx/**/*.l1.test.ts`, `sequence.groupOrder: 0`, bounded `maxWorkers`, `pool: "threads"` with capped `pool: "forks"` fallback only if a `threads` incompatibility cannot be isolated) from `l2` (`spx/**/*.l2.test.ts`, `sequence.groupOrder: 1`, `pool: "forks"`, `maxWorkers <= 3`) so L1 and L2 never contend simultaneously and full runs bound host load
+- vitest-pool-and-worker-bounds: ALWAYS: this product's `vitest.config.ts` declares inline `test.projects` (`extends: true`) isolating `l1` (`spx/**/*.l1.test.ts`, `sequence.groupOrder: 0`, bounded `maxWorkers`, `pool: "threads"` with capped `pool: "forks"` fallback only if a `threads` incompatibility cannot be isolated) from `l2` (`spx/**/*.l2.test.ts`, `sequence.groupOrder: 1`, `pool: "forks"`, `maxWorkers <= 3`) so L1 and L2 never contend simultaneously and full runs bound host load
