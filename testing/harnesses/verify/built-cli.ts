@@ -9,7 +9,7 @@
 
 import { access, mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 
 import { execa } from "execa";
 
@@ -302,7 +302,8 @@ async function startJudgedBuiltReviewRun(
   if (scopeAdd.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
     throw new Error(`built-cli harness: scope add failed: ${scopeAdd.stderr}`);
   }
-  return { runToken: report.runToken, branchSlug: report.locator.storageNamespace };
+  const [branchSlug] = relative(branchScopesDir(productDir), report.locator.storageNamespace).split(sep);
+  return { runToken: report.runToken, branchSlug };
 }
 
 /** Build the shared verification-runs Level 2 fixture once per test file. */
