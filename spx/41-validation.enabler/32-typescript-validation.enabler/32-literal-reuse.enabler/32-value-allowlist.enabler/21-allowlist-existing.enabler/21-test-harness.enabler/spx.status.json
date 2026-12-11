@@ -5,7 +5,7 @@
     "test": {
       "tests/test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/test-harness.md",
@@ -102,7 +102,7 @@
       },
       "tests/test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/test-harness.md",
@@ -178,6 +178,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
@@ -221,7 +222,9 @@
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/harnesses/literal-reuse/allowlist-existing.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/spec-tree/spec-tree-env.ts",
           "testing/harnesses/spec-tree/spec-tree.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/vitest-registration.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
@@ -230,13 +233,14 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/test-harness.md",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/tests/test-harness.property.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
           "testing/generators/literal/literal.ts",
           "testing/harnesses/literal-reuse/allowlist-existing.ts",
+          "testing/harnesses/spec-tree/spec-tree-env.ts",
           "testing/harnesses/spec-tree/spec-tree.ts",
           "testing/harnesses/vitest-registration.ts"
         ],
@@ -244,7 +248,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-30_03-25-14-732-186109a5e4ab"
+        "run": "2026-12-11_02-02-38-361-9ead771c6bd1"
       }
     }
   }

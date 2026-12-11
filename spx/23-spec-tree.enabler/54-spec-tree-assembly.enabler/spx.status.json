@@ -5,7 +5,7 @@
     "test": {
       "tests/kind-containment.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/54-spec-tree-assembly.enabler/spec-tree-assembly.md",
@@ -23,7 +23,6 @@
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
           "src/domains/release/config.ts",
-          "src/domains/spec/fixture-writer-methods.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -77,6 +76,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
@@ -101,6 +101,7 @@
           "src/validation/config/descriptor.ts",
           "src/validation/discovery/language-finder.ts",
           "src/validation/literal/config.ts",
+          "testing/fixtures/spec-tree/grammar-selection.ts",
           "testing/generators/config/config.ts",
           "testing/generators/sample.ts",
           "testing/generators/spec-tree/evidence-file-name.ts",
@@ -110,14 +111,15 @@
           "testing/generators/spec-tree/naming-schema-version.ts",
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/harnesses/spec-tree/grammar-selection.ts",
+          "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
           "testing/harnesses/spec-tree/kind-containment.ts",
-          "testing/harnesses/spec-tree/spec-tree.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/spec-tree/spec-tree-env.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts"
         ]
       },
       "tests/kind-containment.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/54-spec-tree-assembly.enabler/spec-tree-assembly.md",
@@ -188,6 +190,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
@@ -223,7 +226,7 @@
       },
       "tests/kind-containment.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/54-spec-tree-assembly.enabler/spec-tree-assembly.md",
@@ -241,7 +244,6 @@
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
           "src/domains/release/config.ts",
-          "src/domains/spec/fixture-writer-methods.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -295,6 +297,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
@@ -319,6 +322,7 @@
           "src/validation/config/descriptor.ts",
           "src/validation/discovery/language-finder.ts",
           "src/validation/literal/config.ts",
+          "testing/fixtures/spec-tree/grammar-selection.ts",
           "testing/generators/config/config.ts",
           "testing/generators/sample.ts",
           "testing/generators/spec-tree/evidence-file-name.ts",
@@ -328,14 +332,15 @@
           "testing/generators/spec-tree/naming-schema-version.ts",
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/harnesses/spec-tree/grammar-selection.ts",
+          "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
           "testing/harnesses/spec-tree/kind-containment.ts",
-          "testing/harnesses/spec-tree/spec-tree.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/spec-tree/spec-tree-env.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts"
         ]
       },
       "tests/residual-snapshot.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/54-spec-tree-assembly.enabler/spec-tree-assembly.md",
@@ -353,7 +358,6 @@
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
           "src/domains/release/config.ts",
-          "src/domains/spec/fixture-writer-methods.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -407,6 +411,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
@@ -437,13 +442,14 @@
           "testing/generators/spec-tree/kind-grammar.ts",
           "testing/generators/spec-tree/naming-schema-version.ts",
           "testing/generators/spec-tree/spec-tree.ts",
-          "testing/harnesses/spec-tree/spec-tree.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
+          "testing/harnesses/spec-tree/spec-tree-env.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts"
         ]
       },
       "tests/spec-tree-assembly.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/54-spec-tree-assembly.enabler/spec-tree-assembly.md",
@@ -514,6 +520,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
@@ -551,7 +558,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "e43783b455dfbf054e4baf22eea25c5dc6bb0b51",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "spx/23-spec-tree.enabler/54-spec-tree-assembly.enabler/spec-tree-assembly.md",
           "spx/23-spec-tree.enabler/54-spec-tree-assembly.enabler/tests/kind-containment.compliance.l1.test.ts",
@@ -560,13 +567,15 @@
           "spx/23-spec-tree.enabler/54-spec-tree-assembly.enabler/tests/residual-snapshot.compliance.l1.test.ts",
           "spx/23-spec-tree.enabler/54-spec-tree-assembly.enabler/tests/spec-tree-assembly.property.l1.test.ts",
           "testing/generators/spec-tree/kind-containment.ts",
-          "testing/generators/spec-tree/kind-grammar.ts"
+          "testing/generators/spec-tree/kind-grammar.ts",
+          "testing/harnesses/spec-tree/grammar-selection.ts",
+          "testing/harnesses/spec-tree/kind-containment.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-28_05-50-05-140-df096e148838"
+        "run": "2026-12-10_05-08-04-475-264f31f6c041"
       }
     }
   }

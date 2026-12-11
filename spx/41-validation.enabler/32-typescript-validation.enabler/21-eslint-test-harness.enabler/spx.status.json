@@ -5,7 +5,7 @@
     "test": {
       "tests/eslint-test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -105,6 +105,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -177,14 +178,16 @@
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/generators/validation/ast-enforcement.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/spec-tree/spec-tree-env.ts",
           "testing/harnesses/spec-tree/spec-tree.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/validation/eslint.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/eslint-test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -284,6 +287,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -356,7 +360,9 @@
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/generators/validation/ast-enforcement.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/spec-tree/spec-tree-env.ts",
           "testing/harnesses/spec-tree/spec-tree.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/validation/eslint.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]

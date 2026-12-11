@@ -5,7 +5,7 @@
     "test": {
       "tests/read-recorder.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/read-recorder.md",
@@ -116,6 +116,7 @@
           "testing/generators/testing/journal-reporter.ts",
           "testing/generators/testing/read-recorder.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/testing/read-recorder.ts",
           "testing/harnesses/with-temp-dir.ts"
@@ -123,7 +124,7 @@
       },
       "tests/read-recorder.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/read-recorder.md",
@@ -233,6 +234,7 @@
           "testing/generators/sample.ts",
           "testing/generators/testing/journal-reporter.ts",
           "testing/generators/testing/read-recorder.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/testing/read-recorder.ts",
           "testing/harnesses/with-temp-dir.ts"
@@ -240,7 +242,7 @@
       },
       "tests/read-recorder.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/read-recorder.md",
@@ -351,6 +353,7 @@
           "testing/generators/testing/journal-reporter.ts",
           "testing/generators/testing/read-recorder.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/testing/read-recorder.ts",
           "testing/harnesses/with-temp-dir.ts"
@@ -358,7 +361,7 @@
       },
       "tests/read-recorder.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/read-recorder.md",
@@ -468,6 +471,7 @@
           "testing/generators/sample.ts",
           "testing/generators/testing/journal-reporter.ts",
           "testing/generators/testing/read-recorder.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/testing/read-recorder.ts",
           "testing/harnesses/with-temp-dir.ts"

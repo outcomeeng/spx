@@ -5,7 +5,7 @@
     "test": {
       "tests/test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -76,6 +76,8 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-git-env.ts",
           "testing/harnesses/with-temp-dir.ts",
           "tsconfig.json",
@@ -86,19 +88,18 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "spx/21-infrastructure.enabler/43-precommit.enabler/15-test-harness.enabler/test-harness.md",
           "spx/21-infrastructure.enabler/43-precommit.enabler/15-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
           "testing/generators/config/descriptors.ts",
-          "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/with-git-env.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-30_03-10-23-938-c6faef41cd6d"
+        "run": "2026-12-10_05-01-45-365-596be274f328"
       }
     }
   }

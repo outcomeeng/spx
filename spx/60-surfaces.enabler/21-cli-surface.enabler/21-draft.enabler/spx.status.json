@@ -5,7 +5,7 @@
     "test": {
       "tests/change-cli.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/draft.md",
@@ -35,6 +35,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -305,6 +306,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -389,14 +391,19 @@
           "src/validation/steps/typescript.ts",
           "src/validation/types.ts",
           "testing/generators/change-drafts.ts",
+          "testing/harnesses/change-drafts-cli.ts",
           "testing/harnesses/change-drafts.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/draft-commands.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/draft.md",
@@ -426,6 +433,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -696,6 +704,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -780,14 +789,19 @@
           "src/validation/steps/typescript.ts",
           "src/validation/types.ts",
           "testing/generators/change-drafts.ts",
+          "testing/harnesses/change-drafts-cli.ts",
           "testing/harnesses/change-drafts.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/draft-commands.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/draft.md",
@@ -817,6 +831,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -1087,6 +1102,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -1172,14 +1188,19 @@
           "src/validation/types.ts",
           "testing/generators/change-drafts.ts",
           "testing/generators/sample.ts",
+          "testing/harnesses/change-drafts-cli.ts",
           "testing/harnesses/change-drafts.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/list-selection-bound.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/draft.md",
@@ -1209,6 +1230,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -1479,6 +1501,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -1564,14 +1587,19 @@
           "src/validation/types.ts",
           "testing/generators/change-drafts.ts",
           "testing/generators/sample.ts",
+          "testing/harnesses/change-drafts-cli.ts",
           "testing/harnesses/change-drafts.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/listing.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/draft.md",
@@ -1601,6 +1629,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -1871,6 +1900,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -1955,14 +1985,20 @@
           "src/validation/steps/typescript.ts",
           "src/validation/types.ts",
           "testing/fixtures/drafts/listing-scenario.ts",
+          "testing/generators/change-drafts.ts",
+          "testing/harnesses/change-drafts-cli.ts",
           "testing/harnesses/change-drafts.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/packaged-commands.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/draft.md",
@@ -1992,6 +2028,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -2262,6 +2299,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -2347,8 +2385,13 @@
           "src/validation/types.ts",
           "testing/generators/change-drafts.ts",
           "testing/generators/sample.ts",
+          "testing/harnesses/change-drafts-cli.ts",
           "testing/harnesses/change-drafts.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       }
@@ -2388,7 +2431,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a3a5ee02d6619fca1f6c07efa9ea998d8b28833a",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/draft.md",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/tests/change-cli.property.l1.test.ts",
@@ -2396,13 +2439,15 @@
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/tests/draft-commands.compliance.l2.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/tests/list-selection-bound.mapping.l1.test.ts",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/tests/listing.scenario.l1.test.ts",
-          "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/tests/packaged-commands.mapping.l1.test.ts"
+          "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/tests/packaged-commands.mapping.l1.test.ts",
+          "testing/harnesses/change-drafts-cli.ts",
+          "testing/harnesses/change-drafts.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-11-29_20-36-33-590-ad091b10e3cf"
+        "run": "2026-12-11_02-05-04-066-9877f0243ab8"
       }
     }
   }

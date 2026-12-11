@@ -5,7 +5,7 @@
     "test": {
       "tests/validation-test-generators.property.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/13-validation-test-generators.enabler/tests/validation-test-generators.property.l2.test.ts",
@@ -35,6 +35,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -305,6 +306,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -393,7 +395,9 @@
           "testing/generators/sample.ts",
           "testing/generators/validation/validation.ts",
           "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/validation/cli-properties.ts",
           "testing/harnesses/validation/cli.ts",
           "testing/harnesses/validation/product.ts",

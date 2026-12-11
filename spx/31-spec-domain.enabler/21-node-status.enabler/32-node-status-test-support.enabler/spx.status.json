@@ -5,7 +5,7 @@
     "test": {
       "tests/node-status-test-support.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/node-status-test-support.md",
@@ -19,9 +19,6 @@
           "src/commands/test/run-command.ts",
           "src/commands/test/run-tests-command.ts",
           "src/commands/test/selection.ts",
-          "src/commands/validation/literal.ts",
-          "src/commands/validation/messages.ts",
-          "src/commands/validation/types.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
@@ -35,18 +32,12 @@
           "src/domains/agent-environment/config.ts",
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
-          "src/domains/journal/run-state.ts",
           "src/domains/release/config.ts",
-          "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/test/aggregation.ts",
           "src/domains/test/changed-set-planning.ts",
           "src/domains/test/evidence.ts",
           "src/domains/test/grouping.ts",
           "src/domains/test/index.ts",
-          "src/domains/validation/literal-problem-kind.ts",
-          "src/domains/verification-context/context.ts",
-          "src/domains/verify/evidence-rejection.ts",
-          "src/domains/verify/verify.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -100,6 +91,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
@@ -118,10 +110,6 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
-          "src/lib/verification-input/digests.ts",
-          "src/lib/verification-input/index.ts",
-          "src/lib/verification-input/inspect.ts",
-          "src/lib/verification-input/resolve-operand.ts",
           "src/outcomeeng/spec-tree/graph/source/order.ts",
           "src/test/config.ts",
           "src/test/languages/journal-reporter.ts",
@@ -135,24 +123,11 @@
           "src/test/registry.ts",
           "src/test/run-state.ts",
           "src/validation/config/descriptor.ts",
-          "src/validation/config/path-filter.ts",
-          "src/validation/config/scope.ts",
-          "src/validation/discovery/constants.ts",
-          "src/validation/discovery/index.ts",
           "src/validation/discovery/language-finder.ts",
-          "src/validation/discovery/tool-finder.ts",
           "src/validation/literal/config.ts",
-          "src/validation/literal/detector.ts",
-          "src/validation/literal/index.ts",
-          "src/validation/literal/walker.ts",
-          "src/validation/types.ts",
-          "testing/fixtures/node-status/classification-spec.md.fixture",
-          "testing/fixtures/node-status/classification-test.ts.fixture",
+          "testing/fixtures/node-status/payloads.ts",
           "testing/generators/config/config.ts",
-          "testing/generators/config/descriptors.ts",
           "testing/generators/git-name/git-name.ts",
-          "testing/generators/literal/literal.ts",
-          "testing/generators/literal/snippets.ts",
           "testing/generators/methodology/tree.ts",
           "testing/generators/node-status/node-status.ts",
           "testing/generators/sample.ts",
@@ -160,35 +135,54 @@
           "testing/generators/spec-tree/kind-grammar.ts",
           "testing/generators/spec-tree/naming-schema-version.ts",
           "testing/generators/spec-tree/spec-tree.ts",
-          "testing/generators/testing/dispatch.ts",
-          "testing/generators/testing/journal-reporter.ts",
-          "testing/generators/testing/runner-paths.ts",
-          "testing/generators/testing/typescript-runner.ts",
-          "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/file-tree-walk.ts",
+          "testing/harnesses/node-status/in-memory-repository.ts",
           "testing/harnesses/node-status/node-status.ts",
+          "testing/harnesses/node-status/status-product.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/spec-tree/filename-grammar.ts",
-          "testing/harnesses/spec-tree/spec-tree.ts",
-          "testing/harnesses/testing/command-support.ts",
-          "testing/harnesses/testing/harness.ts",
-          "testing/harnesses/testing/journal-reporter.ts",
+          "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
+          "testing/harnesses/spec-tree/spec-tree-env.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
+          "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/testing/simulated-report.ts",
-          "testing/harnesses/testing/typescript-runner.ts",
-          "testing/harnesses/vitest-registration.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/testing/typescript-recording-runner.ts"
         ]
+      }
+    },
+    "audit": {
+      "classification-tree-storage": {
+        "verdict": "passed",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "read": [
+          "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/node-status-test-support.md",
+          "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/tests/node-status-test-support.property.l1.test.ts",
+          "testing/harnesses/node-status/in-memory-repository.ts",
+          "testing/harnesses/node-status/node-status-boundary.ts",
+          "testing/harnesses/node-status/node-status.ts",
+          "testing/harnesses/node-status/status-product.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_02-07-18-737-fc62f39db716"
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/node-status-test-support.md",
           "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/tests/node-status-test-support.property.l1.test.ts",
+          "testing/fixtures/node-status/payloads.ts",
           "testing/generators/node-status/node-status.ts",
-          "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/node-status/in-memory-repository.ts",
+          "testing/harnesses/node-status/node-status-boundary.ts",
           "testing/harnesses/node-status/node-status.ts",
+          "testing/harnesses/node-status/status-product.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/spec-tree/filename-grammar.ts"
         ],
@@ -196,7 +190,7 @@
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_16-04-36-348-01c88916d8f5"
+        "run": "2026-12-10_05-10-45-923-c0c162f8762b"
       }
     }
   }

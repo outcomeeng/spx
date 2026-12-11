@@ -5,7 +5,7 @@
     "test": {
       "tests/change-runs.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -35,6 +35,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -307,6 +308,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -415,7 +417,7 @@
       },
       "tests/change-runs.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -445,6 +447,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -717,6 +720,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -825,7 +829,7 @@
       },
       "tests/change-runs.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -855,6 +859,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -1127,6 +1132,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -1235,7 +1241,7 @@
       },
       "tests/change-runs.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -1265,6 +1271,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -1537,6 +1544,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -1645,7 +1653,7 @@
       },
       "tests/change-runs.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -1675,6 +1683,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -1947,6 +1956,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -2044,8 +2054,10 @@
           "testing/generators/verify/reconciliation.ts",
           "testing/generators/verify/verify.ts",
           "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/test-environment/recording-git-runner.ts",
           "testing/harnesses/verify/change-runs.ts",
           "testing/harnesses/verify/finish-repository.ts",
@@ -2059,7 +2071,7 @@
       },
       "tests/run-comparison.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -2089,6 +2101,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -2361,6 +2374,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",

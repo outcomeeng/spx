@@ -5,7 +5,7 @@
     "test": {
       "tests/journal-reporter.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -115,13 +115,14 @@
           "testing/generators/sample.ts",
           "testing/generators/testing/journal-reporter.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/journal-reporter.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -231,13 +232,14 @@
           "testing/generators/sample.ts",
           "testing/generators/testing/journal-reporter.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/journal-reporter.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -346,6 +348,7 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/generators/testing/journal-reporter.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]

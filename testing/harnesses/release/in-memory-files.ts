@@ -6,13 +6,15 @@
  * @module testing/harnesses/release/in-memory-files
  */
 
-import { basename, dirname, join, normalize, resolve, sep } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 
 import type { ReleaseFileHandle, ReleaseFiles, ReleaseFileStats } from "@/commands/release/release-files";
 import { compareAsciiStrings, ERROR_CODE_FILE_EXISTS, ERROR_CODE_NOT_FOUND } from "@/lib/state-store";
 import { FILE_TREE_ERROR_CODE } from "@testing/harnesses/test-environment/in-memory-file-tree";
 
 const ROOT_DIRECTORY = "/";
+const CURRENT_DIRECTORY = ".";
+const PARENT_DIRECTORY = "..";
 const TEMP_ROOT = "/in-memory-release-files";
 const LINK_LOOP_ERROR_CODE = "ELOOP";
 /** The number of links one path may traverse before the read reports a loop. */
@@ -61,28 +63,57 @@ export function createInMemoryReleaseFiles(): InMemoryReleaseFiles {
     throw Object.assign(new Error(`${code}: ${operation} '${path}'`), { code, path, syscall: operation });
   }
 
-  /** The path with every link it traverses followed, the last component included. */
-  function follow(path: string, traversed = 0): string {
+  function assertTraversableAncestor(current: string, operation: string, path: string): void {
+    if (current === ROOT_DIRECTORY) return;
+    const currentNode = nodes.get(current);
+    if (currentNode !== undefined && currentNode.type !== NODE_TYPE.DIRECTORY) {
+      fail(FILE_TREE_ERROR_CODE.NOT_A_DIRECTORY, operation, path);
+    }
+  }
+
+  function stepParent(current: string, operation: string): string {
+    if (current === ROOT_DIRECTORY) return ROOT_DIRECTORY;
+    requireDirectory(current, operation);
+    return dirname(current);
+  }
+
+  function linkTargetPath(current: string, target: string): string {
+    return target.startsWith(ROOT_DIRECTORY) ? target : `${current}${sep}${target}`;
+  }
+
+  function resolvePath(path: string, followLast: boolean, operation: string, traversed = 0): string {
     let links = traversed;
     let current = ROOT_DIRECTORY;
-    for (const name of normalize(path).split(sep).filter((part) => part !== "")) {
+    const shouldFollowLast = followLast || (path.length > 1 && path.endsWith(sep));
+    const parts = path.split(sep).filter((part) => part !== "" && part !== CURRENT_DIRECTORY);
+    for (const [index, name] of parts.entries()) {
+      assertTraversableAncestor(current, operation, path);
+      if (name === PARENT_DIRECTORY) {
+        current = stepParent(current, operation);
+        continue;
+      }
       const next = join(current, name);
       const node = nodes.get(next);
-      if (node?.type !== NODE_TYPE.LINK) {
+      const isLast = index === parts.length - 1;
+      if (node?.type !== NODE_TYPE.LINK || (isLast && !shouldFollowLast)) {
         current = next;
         continue;
       }
       links += 1;
-      if (links > MAX_LINKS) fail(LINK_LOOP_ERROR_CODE, "realpath", path);
-      current = follow(resolve(current, node.text), links);
+      if (links > MAX_LINKS) fail(LINK_LOOP_ERROR_CODE, operation, path);
+      current = resolvePath(linkTargetPath(current, node.text), true, operation, links);
     }
     return current;
   }
 
+  /** The path with every link it traverses followed, the last component included. */
+  function follow(path: string, operation = "realpath"): string {
+    return resolvePath(path, true, operation);
+  }
+
   /** The path of the entry itself, with every link above it followed. */
-  function entryPath(path: string): string {
-    const normalized = normalize(path);
-    return join(follow(dirname(normalized)), basename(normalized));
+  function entryPath(path: string, operation = "lstat"): string {
+    return resolvePath(path, false, operation);
   }
 
   function requireDirectory(path: string, operation: string): void {

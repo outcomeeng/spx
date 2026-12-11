@@ -5,7 +5,7 @@
     "test": {
       "tests/typescript-test-verdicts.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test-verdicts.scenario.l2.test.ts",
@@ -136,10 +136,12 @@
           "testing/generators/testing/runner-paths.ts",
           "testing/generators/testing/typescript-runner.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/command-support.ts",
           "testing/harnesses/testing/harness.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/testing/simulated-report.ts",
+          "testing/harnesses/testing/typescript-recording-runner.ts",
           "testing/harnesses/testing/typescript-runner.ts",
           "testing/harnesses/vitest-registration.ts",
           "testing/harnesses/with-temp-dir.ts"
@@ -147,7 +149,7 @@
       },
       "tests/typescript-test.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.compliance.l1.test.ts",
@@ -278,10 +280,12 @@
           "testing/generators/testing/runner-paths.ts",
           "testing/generators/testing/typescript-runner.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/command-support.ts",
           "testing/harnesses/testing/harness.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/testing/simulated-report.ts",
+          "testing/harnesses/testing/typescript-recording-runner.ts",
           "testing/harnesses/testing/typescript-runner.ts",
           "testing/harnesses/vitest-registration.ts",
           "testing/harnesses/with-temp-dir.ts"
@@ -289,7 +293,7 @@
       },
       "tests/typescript-test.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.compliance.l2.test.ts",
@@ -420,10 +424,12 @@
           "testing/generators/testing/runner-paths.ts",
           "testing/generators/testing/typescript-runner.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/command-support.ts",
           "testing/harnesses/testing/harness.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/testing/simulated-report.ts",
+          "testing/harnesses/testing/typescript-recording-runner.ts",
           "testing/harnesses/testing/typescript-runner.ts",
           "testing/harnesses/vitest-registration.ts",
           "testing/harnesses/with-temp-dir.ts"
@@ -431,7 +437,7 @@
       },
       "tests/typescript-test.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.mapping.l1.test.ts",
@@ -562,10 +568,12 @@
           "testing/generators/testing/runner-paths.ts",
           "testing/generators/testing/typescript-runner.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/command-support.ts",
           "testing/harnesses/testing/harness.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/testing/simulated-report.ts",
+          "testing/harnesses/testing/typescript-recording-runner.ts",
           "testing/harnesses/testing/typescript-runner.ts",
           "testing/harnesses/vitest-registration.ts",
           "testing/harnesses/with-temp-dir.ts"
@@ -573,7 +581,7 @@
       },
       "tests/typescript-test.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.scenario.l1.test.ts",
@@ -704,10 +712,12 @@
           "testing/generators/testing/runner-paths.ts",
           "testing/generators/testing/typescript-runner.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/command-support.ts",
           "testing/harnesses/testing/harness.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/testing/simulated-report.ts",
+          "testing/harnesses/testing/typescript-recording-runner.ts",
           "testing/harnesses/testing/typescript-runner.ts",
           "testing/harnesses/vitest-registration.ts",
           "testing/harnesses/with-temp-dir.ts"
@@ -715,7 +725,7 @@
       },
       "tests/typescript-test.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.scenario.l2.test.ts",
@@ -846,10 +856,12 @@
           "testing/generators/testing/runner-paths.ts",
           "testing/generators/testing/typescript-runner.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/command-support.ts",
           "testing/harnesses/testing/harness.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/testing/simulated-report.ts",
+          "testing/harnesses/testing/typescript-recording-runner.ts",
           "testing/harnesses/testing/typescript-runner.ts",
           "testing/harnesses/vitest-registration.ts",
           "testing/harnesses/with-temp-dir.ts"
@@ -857,7 +869,7 @@
       },
       "tests/vitest-resolution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -989,10 +1001,12 @@
           "testing/generators/testing/runner-paths.ts",
           "testing/generators/testing/typescript-runner.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/command-support.ts",
           "testing/harnesses/testing/harness.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/testing/simulated-report.ts",
+          "testing/harnesses/testing/typescript-recording-runner.ts",
           "testing/harnesses/testing/typescript-runner.ts",
           "testing/harnesses/vitest-registration.ts",
           "testing/harnesses/with-temp-dir.ts"
@@ -1002,7 +1016,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test-verdicts.scenario.l2.test.ts",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.compliance.l1.test.ts",
@@ -1017,14 +1031,13 @@
           "testing/harnesses/property/property.ts",
           "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/testing/simulated-report.ts",
-          "testing/harnesses/testing/typescript-runner.ts",
           "testing/harnesses/vitest-registration.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_16-50-04-556-4e74ae3160e7"
+        "run": "2026-12-10_05-21-41-770-0de451049284"
       }
     }
   }

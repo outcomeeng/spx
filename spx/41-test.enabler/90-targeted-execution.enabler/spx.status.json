@@ -5,7 +5,7 @@
     "test": {
       "tests/targeted-execution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/90-targeted-execution.enabler/targeted-execution.md",
@@ -34,7 +34,6 @@
           "src/domains/agent-environment/config.ts",
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
-          "src/domains/journal/run-state.ts",
           "src/domains/release/config.ts",
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/test/aggregation.ts",
@@ -43,9 +42,6 @@
           "src/domains/test/grouping.ts",
           "src/domains/test/index.ts",
           "src/domains/validation/literal-problem-kind.ts",
-          "src/domains/verification-context/context.ts",
-          "src/domains/verify/evidence-rejection.ts",
-          "src/domains/verify/verify.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -97,10 +93,6 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
-          "src/lib/verification-input/digests.ts",
-          "src/lib/verification-input/index.ts",
-          "src/lib/verification-input/inspect.ts",
-          "src/lib/verification-input/resolve-operand.ts",
           "src/outcomeeng/spec-tree/graph/source/order.ts",
           "src/test/config.ts",
           "src/test/languages/journal-reporter.ts",
@@ -132,22 +124,17 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/generators/testing/dispatch.ts",
-          "testing/generators/testing/journal-reporter.ts",
-          "testing/generators/testing/runner-paths.ts",
-          "testing/generators/testing/typescript-runner.ts",
-          "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/command-support.ts",
           "testing/harnesses/testing/harness.ts",
-          "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/testing/simulated-report.ts",
-          "testing/harnesses/testing/typescript-runner.ts",
-          "testing/harnesses/vitest-registration.ts",
+          "testing/harnesses/testing/typescript-recording-runner.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       },
       "tests/targeted-execution.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/90-targeted-execution.enabler/targeted-execution.md",
@@ -233,7 +220,7 @@
       },
       "tests/targeted-execution.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/90-targeted-execution.enabler/targeted-execution.md",
@@ -263,6 +250,7 @@
           "src/commands/release/package-manifest.ts",
           "src/commands/release/product-context.ts",
           "src/commands/release/publish.ts",
+          "src/commands/release/release-files.ts",
           "src/commands/release/release-notes-filesystem.ts",
           "src/commands/release/release-notes.ts",
           "src/commands/session/archive.ts",
@@ -533,6 +521,7 @@
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
           "src/lib/process-lifecycle/foreground-handoff.ts",
@@ -623,17 +612,11 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/generators/testing/dispatch.ts",
-          "testing/generators/testing/journal-reporter.ts",
-          "testing/generators/testing/runner-paths.ts",
-          "testing/generators/testing/typescript-runner.ts",
-          "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/cli.ts",
-          "testing/harnesses/testing/command-support.ts",
           "testing/harnesses/testing/harness.ts",
-          "testing/harnesses/testing/journal-reporter.ts",
           "testing/harnesses/testing/simulated-report.ts",
-          "testing/harnesses/testing/typescript-runner.ts",
-          "testing/harnesses/vitest-registration.ts",
+          "testing/harnesses/testing/typescript-recording-runner.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       }
@@ -641,7 +624,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "fc10574aa18e6615e6dd71e0a127e09ebd8bc4af",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "spx/41-test.enabler/90-targeted-execution.enabler/targeted-execution.md",
           "spx/41-test.enabler/90-targeted-execution.enabler/tests/targeted-execution.compliance.l1.test.ts",
@@ -652,14 +635,13 @@
           "testing/harnesses/property/property.ts",
           "testing/harnesses/testing/cli.ts",
           "testing/harnesses/testing/command-support.ts",
-          "testing/harnesses/testing/harness.ts",
-          "testing/harnesses/testing/typescript-runner.ts"
+          "testing/harnesses/testing/harness.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-08_16-55-28-001-15401ea86587"
+        "run": "2026-12-10_05-28-23-478-43392aea62ce"
       }
     }
   }

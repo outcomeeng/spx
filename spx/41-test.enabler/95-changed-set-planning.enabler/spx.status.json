@@ -5,7 +5,7 @@
     "test": {
       "tests/changed-set-planning.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/95-changed-set-planning.enabler/changed-set-planning.md",
@@ -119,7 +119,9 @@
           "testing/generators/testing/changed-set-planning.ts",
           "testing/generators/testing/dispatch.ts",
           "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/changed-set-planning-properties.ts",
           "testing/harnesses/testing/changed-set-planning-support.ts",
           "testing/harnesses/testing/harness.ts",
@@ -129,7 +131,7 @@
       },
       "tests/changed-set-planning.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/95-changed-set-planning.enabler/changed-set-planning.md",
@@ -243,6 +245,8 @@
           "testing/generators/testing/changed-set-planning.ts",
           "testing/generators/testing/dispatch.ts",
           "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/changed-set-planning-scenarios.ts",
           "testing/harnesses/testing/changed-set-planning-support.ts",
           "testing/harnesses/testing/harness.ts",
@@ -252,7 +256,7 @@
       },
       "tests/changed-set-planning.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/95-changed-set-planning.enabler/changed-set-planning.md",
@@ -387,6 +391,8 @@
           "testing/generators/testing/changed-set-planning.ts",
           "testing/generators/testing/dispatch.ts",
           "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/changed-set-planning-command.ts",
           "testing/harnesses/testing/harness.ts",
           "testing/harnesses/vitest-registration.ts",
