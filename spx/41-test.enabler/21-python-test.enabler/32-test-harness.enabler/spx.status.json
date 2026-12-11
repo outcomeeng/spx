@@ -5,7 +5,7 @@
     "test": {
       "tests/test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler/test-harness.md",
@@ -113,7 +113,7 @@
       },
       "tests/test-harness.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler/test-harness.md",

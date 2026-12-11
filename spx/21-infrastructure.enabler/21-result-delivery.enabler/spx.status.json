@@ -5,7 +5,7 @@
     "test": {
       "tests/backend-resolution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/21-result-delivery.enabler/result-delivery.md",
@@ -30,7 +30,7 @@
       },
       "tests/backend-selection.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/21-result-delivery.enabler/result-delivery.md",
@@ -54,7 +54,7 @@
       },
       "tests/passthrough.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/21-result-delivery.enabler/result-delivery.md",
@@ -79,7 +79,7 @@
       },
       "tests/result-delivery.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/21-result-delivery.enabler/result-delivery.md",
@@ -107,7 +107,7 @@
       },
       "tests/upsert.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/21-result-delivery.enabler/result-delivery.md",
