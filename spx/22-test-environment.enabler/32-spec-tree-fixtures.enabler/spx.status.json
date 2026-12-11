@@ -5,7 +5,7 @@
     "test": {
       "tests/spec-tree-env-lifecycle.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -113,7 +113,7 @@
       },
       "tests/spec-tree-env-safety.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -223,7 +223,7 @@
       },
       "tests/spec-tree-fixture-sources.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -333,7 +333,7 @@
       },
       "tests/spec-tree-fixtures.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa502e46dff784e139260212eca296bad0d60325",
+        "commit": "0ca8e5ef91e906fce8c7f2620737e439f2d7ba15",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",
@@ -380,17 +380,21 @@
           "spx/16-config.enabler/21-config-cli.enabler/tests/determinism.property.l1.test.ts",
           "spx/16-config.enabler/21-config-cli.enabler/tests/invariants.compliance.l1.test.ts",
           "spx/16-config.enabler/21-config-cli.enabler/tests/root-resolution.compliance.l1.test.ts",
+          "spx/16-config.enabler/21-config-cli.enabler/tests/root-resolution.scenario.l2.test.ts",
           "spx/16-config.enabler/21-config-cli.enabler/tests/show.scenario.l1.test.ts",
           "spx/16-config.enabler/21-config-cli.enabler/tests/validate.scenario.l1.test.ts",
           "spx/16-config.enabler/32-shared-config-primitives.enabler/tests/path-filter-apply.property.l1.test.ts",
           "spx/16-config.enabler/32-shared-config-primitives.enabler/tests/path-filter-config.scenario.l1.test.ts",
           "spx/16-config.enabler/32-shared-config-primitives.enabler/tests/path-filter.compliance.l1.test.ts",
           "spx/16-config.enabler/32-shared-config-primitives.enabler/tests/path-filter.property.l1.test.ts",
+          "spx/16-config.enabler/32-shared-config-primitives.enabler/tests/shared-config-primitives.scenario.l2.test.ts",
+          "spx/16-config.enabler/43-domain-execution-descriptors.enabler/tests/domain-execution-descriptors.scenario.l2.test.ts",
           "spx/16-config.enabler/43-domain-execution-descriptors.enabler/tests/testing-descriptor.compliance.l1.test.ts",
           "spx/16-config.enabler/43-domain-execution-descriptors.enabler/tests/testing-descriptor.mapping.l1.test.ts",
           "spx/16-config.enabler/43-methodology-config.enabler/tests/methodology-config.compliance.l1.test.ts",
           "spx/16-config.enabler/43-methodology-config.enabler/tests/methodology-config.mapping.l1.test.ts",
           "spx/16-config.enabler/43-methodology-config.enabler/tests/methodology-config.scenario.l1.test.ts",
+          "spx/16-config.enabler/43-methodology-config.enabler/tests/methodology-config.scenario.l2.test.ts",
           "spx/16-config.enabler/54-canonical-descriptor-digest.enabler/21-crypto-test-harness.enabler/tests/crypto-test-harness.compliance.l1.test.ts",
           "spx/16-config.enabler/54-canonical-descriptor-digest.enabler/tests/canonical-json.compliance.l1.test.ts",
           "spx/16-config.enabler/54-canonical-descriptor-digest.enabler/tests/descriptor-digest.compliance.l1.test.ts",
