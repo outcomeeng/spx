@@ -439,7 +439,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "spx/36-session.enabler/43-session-store.enabler/session-store.md",
           "spx/36-session.enabler/43-session-store.enabler/tests/handoff-base-gate.property.l1.test.ts",
@@ -482,7 +482,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_01-47-27-698-890bc52aec05"
+        "run": "2026-12-12_03-57-17-976-6c72b57695a2"
       }
     }
   }

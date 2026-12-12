@@ -344,7 +344,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "spx/41-validation.enabler/32-typescript-validation.enabler/21-eslint-test-harness.enabler/eslint-test-harness.md",
           "spx/41-validation.enabler/32-typescript-validation.enabler/21-eslint-test-harness.enabler/tests/eslint-test-harness.property.l1.test.ts",
@@ -356,9 +356,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_14-01-47-255-a0072913b014"
+        "run": "2026-12-12_03-57-21-508-4adc01f5244e"
       }
     }
   }

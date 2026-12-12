@@ -475,7 +475,7 @@
       },
       "tests/formatting.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/76-formatting.enabler/formatting.md",
@@ -876,7 +876,7 @@
       },
       "tests/formatting.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "dprint.jsonc",
           "pnpm-lock.yaml",
@@ -1310,7 +1310,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "spx/41-validation.enabler/76-formatting.enabler/formatting.md",
           "spx/41-validation.enabler/76-formatting.enabler/tests/formatting.compliance.l1.test.ts",
@@ -1337,7 +1337,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_02-06-38-734-666c9f4f9ed8"
+        "run": "2026-12-12_03-57-25-967-5d8505651bb6"
       }
     }
   }

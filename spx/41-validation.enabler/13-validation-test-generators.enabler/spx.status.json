@@ -3,12 +3,12 @@
   "malleability": "implementation",
   "verification": {
     "test": {
-      "tests/validation-test-generators.property.l2.test.ts": {
+      "tests/validation-test-generators.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "pnpm-lock.yaml",
-          "spx/41-validation.enabler/13-validation-test-generators.enabler/tests/validation-test-generators.property.l2.test.ts",
+          "spx/41-validation.enabler/13-validation-test-generators.enabler/tests/validation-test-generators.property.l1.test.ts",
           "spx/41-validation.enabler/13-validation-test-generators.enabler/validation-test-generators.md",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
@@ -394,41 +394,30 @@
           "src/validation/steps/subprocess-output.ts",
           "src/validation/steps/typescript.ts",
           "src/validation/types.ts",
-          "testing/generators/git-name/git-name.ts",
           "testing/generators/literal/literal.ts",
           "testing/generators/literal/snippets.ts",
           "testing/generators/sample.ts",
           "testing/generators/validation/validation.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/temp-root.ts",
           "testing/harnesses/test-environment/in-memory-file-tree.ts",
-          "testing/harnesses/validation/cli-in-memory.ts",
-          "testing/harnesses/validation/cli-properties.ts",
-          "testing/harnesses/validation/cli.ts",
-          "testing/harnesses/validation/product.ts",
-          "testing/harnesses/vitest-registration.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/with-validation-env.ts"
+          "testing/harnesses/validation/cli-in-memory.ts"
         ]
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
-          "spx/41-validation.enabler/13-validation-test-generators.enabler/tests/validation-test-generators.property.l2.test.ts",
+          "spx/41-validation.enabler/13-validation-test-generators.enabler/tests/validation-test-generators.property.l1.test.ts",
           "spx/41-validation.enabler/13-validation-test-generators.enabler/validation-test-generators.md",
-          "testing/harnesses/validation/cli-properties.ts",
           "testing/harnesses/vitest-registration.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_14-01-40-356-613d71d3405b"
+        "run": "2026-12-12_03-57-18-599-6428d42b29ca"
       }
     }
   }

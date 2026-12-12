@@ -5,7 +5,7 @@
     "test": {
       "tests/dispatch.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.compliance.l1.test.ts",
@@ -406,7 +406,7 @@
       },
       "tests/dispatch.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.mapping.l1.test.ts",
@@ -807,7 +807,7 @@
       },
       "tests/dispatch.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.property.l1.test.ts",
@@ -1207,7 +1207,7 @@
       },
       "tests/dispatch.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.scenario.l1.test.ts",
@@ -1608,7 +1608,7 @@
       },
       "tests/dispatch.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.scenario.l2.test.ts",
@@ -2018,7 +2018,7 @@
     "audit": {
       "no-module-substitution": {
         "verdict": "passed",
-        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.compliance.l1.test.ts",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.mapping.l1.test.ts",
@@ -2027,20 +2027,19 @@
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.scenario.l2.test.ts",
           "spx/41-validation.enabler/21-validation-cli.enabler/validation-cli.md",
           "testing/harnesses/validation/cli-in-memory.ts",
-          "testing/harnesses/validation/cli-properties.ts",
           "testing/harnesses/validation/cli.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_02-06-39-736-b7397eecfd7c"
+        "run": "2026-12-12_03-57-20-744-87ace462e840"
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.compliance.l1.test.ts",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.mapping.l1.test.ts",
@@ -2057,7 +2056,6 @@
           "testing/harnesses/literal/harness.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/validation/cli-in-memory.ts",
-          "testing/harnesses/validation/cli-properties.ts",
           "testing/harnesses/validation/cli.ts",
           "testing/harnesses/validation/literal-output-mode-cli.ts",
           "testing/harnesses/vitest-registration.ts"
@@ -2066,7 +2064,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_02-06-37-090-9048a9f51531"
+        "run": "2026-12-12_03-57-20-151-f044e6427e3b"
       }
     }
   }
