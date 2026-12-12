@@ -5,7 +5,7 @@
     "test": {
       "tests/run-compare-arguments.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
+        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/run-compare-arguments.compliance.l1.test.ts",
@@ -415,7 +415,7 @@
       },
       "tests/verification.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
+        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/verification.compliance.l1.test.ts",
@@ -835,7 +835,7 @@
       },
       "tests/verification.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
+        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/verification.conformance.l1.test.ts",
@@ -1255,7 +1255,7 @@
       },
       "tests/verification.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
+        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/verification.scenario.l2.test.ts",
