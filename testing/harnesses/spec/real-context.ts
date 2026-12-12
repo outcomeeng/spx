@@ -38,16 +38,11 @@ const OUTSIDE_PRODUCT_DIRECTORY_PREFIX = "spx-context-outside-";
 const SPEC_CLI_CONTRACT_WORKSPACE_PREFIX = "spx-spec-cli-contract-";
 
 /**
- * One temp root holding isolated materialized product directories for the
- * level-2 spec CLI contract suite: read-only minimal and methodology trees plus
- * dedicated mutable directories for the update, retired-apply, and config-protection checks.
+ * One temp root holding the materialized minimal product directory for the
+ * level-2 spec CLI contract boundary suite.
  */
 export interface SpecCliContractWorkspace {
   readonly minimal: CurrentSpecTreeEnv;
-  readonly methodology: CurrentSpecTreeEnv;
-  readonly statusUpdate: CurrentSpecTreeEnv;
-  readonly applyProtection: CurrentSpecTreeEnv;
-  readonly configProtection: CurrentSpecTreeEnv;
   readonly dispose: () => Promise<void>;
 }
 
@@ -65,23 +60,13 @@ async function createMaterializedSpecTreeDir(productDir: string, config: Config)
   return env;
 }
 
-/** Allocates one temp root with pre-materialized spec-tree directories and a cleanup handle. */
+/** Allocates one temp root with a pre-materialized spec-tree directory and a cleanup handle. */
 export async function createSpecCliContractWorkspace(): Promise<SpecCliContractWorkspace> {
   const rootDir = await createTempDir(SPEC_CLI_CONTRACT_WORKSPACE_PREFIX);
   try {
-    const [minimal, methodology, statusUpdate, applyProtection, configProtection] = await Promise.all([
-      createMaterializedSpecTreeDir(join(rootDir, "minimal"), MINIMAL_SPEC_TREE_CONFIG),
-      createMaterializedSpecTreeDir(join(rootDir, "methodology"), methodologyDeclaredConfig()),
-      createMaterializedSpecTreeDir(join(rootDir, "status-update"), MINIMAL_SPEC_TREE_CONFIG),
-      createMaterializedSpecTreeDir(join(rootDir, "apply-protection"), MINIMAL_SPEC_TREE_CONFIG),
-      createMaterializedSpecTreeDir(join(rootDir, "config-protection"), MINIMAL_SPEC_TREE_CONFIG),
-    ]);
+    const minimal = await createMaterializedSpecTreeDir(join(rootDir, "minimal"), MINIMAL_SPEC_TREE_CONFIG);
     return {
       minimal,
-      methodology,
-      statusUpdate,
-      applyProtection,
-      configProtection,
       dispose: () => removeTempDir(rootDir),
     };
   } catch (error) {
@@ -90,15 +75,39 @@ export async function createSpecCliContractWorkspace(): Promise<SpecCliContractW
   }
 }
 
-/** Hands the callback a temporary product directory that holds the rich-context scenario. */
-export async function withRichContextEnv(
-  callback: (env: CurrentSpecTreeEnv, paths: RichContextPaths) => Promise<void>,
+const RICH_CONTEXT_WORKSPACE_PREFIX = "spx-rich-context-";
+
+/** A materialized rich-context product directory on disk, with its paths and cleanup handle. */
+export interface RichContextWorkspace {
+  readonly env: CurrentSpecTreeEnv;
+  readonly paths: RichContextPaths;
+  readonly dispose: () => Promise<void>;
+}
+
+/** Allocates a temporary product directory holding the rich-context scenario, with a cleanup handle. */
+export async function createRichContextWorkspace(
   scenario: RichContextScenario = sampleRichContextScenario(),
-): Promise<void> {
-  await withSpecTreeEnv(methodologyDeclaredConfig(), async (env) => {
+): Promise<RichContextWorkspace> {
+  const rootDir = await createTempDir(RICH_CONTEXT_WORKSPACE_PREFIX);
+  try {
+    const env = createCurrentSpecTreeEnv(
+      await createTestEnv(methodologyDeclaredConfig(), {
+        productDir: rootDir,
+        files: nodeFileTree,
+        treeSource: (options) => createFilesystemSpecTreeSource({ ...options, productDir: rootDir }),
+      }),
+      { fixture: scenario.fixture },
+    );
     await arrangeRichContext(env, scenario);
-    await callback(env, scenario.paths);
-  }, { fixture: scenario.fixture });
+    return {
+      env,
+      paths: scenario.paths,
+      dispose: () => removeTempDir(rootDir),
+    };
+  } catch (error) {
+    await removeTempDir(rootDir);
+    throw error;
+  }
 }
 
 /** Two symbolic links in a product directory, by name, and the node the first one's target belongs to. */

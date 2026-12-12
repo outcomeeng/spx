@@ -339,7 +339,7 @@
       },
       "tests/spec-tree-fixtures.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
+        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",
@@ -720,6 +720,7 @@
           "spx/31-spec-domain.enabler/54-spec-cli-commands.enabler/tests/status-testing-delegation.compliance.l1.test.ts",
           "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/tests/context-failure.compliance.l1.test.ts",
           "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/tests/context-success.mapping.l1.test.ts",
+          "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/tests/spec-cli-contract.scenario.l1.test.ts",
           "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/tests/spec-cli-contract.scenario.l2.test.ts",
           "spx/33-harness-environment.enabler/32-agent-config.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
           "spx/33-harness-environment.enabler/32-agent-config.enabler/tests/agent-config.compliance.l1.test.ts",
@@ -1082,6 +1083,7 @@
           "spx/54-diagnose.enabler/tests/check-selection.mapping.l1.test.ts",
           "spx/54-diagnose.enabler/tests/config.mapping.l1.test.ts",
           "spx/54-diagnose.enabler/tests/determinism.property.l1.test.ts",
+          "spx/54-diagnose.enabler/tests/diagnose-cli.scenario.l1.test.ts",
           "spx/54-diagnose.enabler/tests/diagnose-cli.scenario.l2.test.ts",
           "spx/54-diagnose.enabler/tests/exit-code.mapping.l1.test.ts",
           "spx/54-diagnose.enabler/tests/fold.mapping.l1.test.ts",

@@ -5,7 +5,7 @@
     "test": {
       "tests/context-target-resolution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/43-target-resolution.enabler/target-resolution.md",
@@ -189,7 +189,7 @@
       },
       "tests/context-target-resolution.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/43-target-resolution.enabler/target-resolution.md",
@@ -373,7 +373,7 @@
       },
       "tests/context-target-resolution.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/43-target-resolution.enabler/target-resolution.md",
@@ -553,7 +553,7 @@
     "audit": {
       "context-file-access": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
         "read": [
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/43-target-resolution.enabler/target-resolution.md",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/43-target-resolution.enabler/tests/context-target-resolution.compliance.l1.test.ts",
@@ -561,13 +561,14 @@
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/43-target-resolution.enabler/tests/context-target-resolution.scenario.l2.test.ts",
           "testing/harnesses/spec/context.ts",
           "testing/harnesses/spec/in-memory-context.ts",
-          "testing/harnesses/spec/linked-file-tree.ts"
+          "testing/harnesses/spec/linked-file-tree.ts",
+          "testing/harnesses/spec/real-context.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_04-12-02-566-ecd19935e2e7"
+        "run": "2026-12-12_03-11-02-295-5b4d0541017d"
       }
     }
   }

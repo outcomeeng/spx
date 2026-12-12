@@ -6,12 +6,12 @@
  */
 
 import { METHODOLOGY_CONFIG_FIELDS } from "@/config/methodology";
+import { HOOK_SESSION_START_ENV } from "@/domains/hooks/session-start";
 import { SPEC_CONTEXT_COMMAND_PATH, SPEC_DOMAIN_CLI } from "@/interfaces/cli/spec";
 import { METHODOLOGY_CODING_AGENT, METHODOLOGY_CODING_AGENTS } from "@/lib/methodology";
 import { SPEC_CONTEXT_ENTRY_TYPE } from "@/lib/spec-tree";
 import { arbitraryPathSegment } from "@testing/generators/git-name/git-name";
 import { sampleGeneratedValue } from "@testing/generators/sample";
-import { specContextPackagedAgentCases } from "@testing/generators/spec-tree/context-target";
 import { shippedFoundationCoreBody, shippedMethodologyVersion } from "@testing/harnesses/methodology/shipped-tree";
 import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
 import { runSpecCliWithIsolationInEnv } from "@testing/harnesses/spec/built-cli";
@@ -33,20 +33,20 @@ export interface PackagedFoundationRun {
 export interface PackagedFoundation {
   /** The run that names Claude, with no marker in its environment. */
   readonly named: PackagedFoundationRun;
-  /** The run of each packaged agent case, in the order the generator declares. */
-  readonly markerRuns: readonly PackagedFoundationRun[];
+  /** The run with `CODEX_THREAD_ID` in its process environment and no `--coding-agent` flag. */
+  readonly codexMarker: PackagedFoundationRun;
   /** The core body each shipped agent's bundle holds, by agent. */
   readonly coreBodies: Readonly<Record<string, string>>;
 }
 
-/** Runs every case over one temporary product that declares the shipped methodology version. */
+/** Runs both packaged-boundary cases over one temporary product that declares the shipped methodology version. */
 export async function observePackagedFoundation(): Promise<PackagedFoundation> {
   const shipped = await shippedMethodologyVersion();
   const coreBodies: Record<string, string> = {};
   for (const agent of METHODOLOGY_CODING_AGENTS) {
     coreBodies[agent] = await shippedFoundationCoreBody(shipped.line, agent);
   }
-  const observed: PackagedFoundation[] = [];
+  let foundation: PackagedFoundation | undefined;
   await withSpecTreeEnv(
     methodologyTreeConfig({ [METHODOLOGY_CONFIG_FIELDS.VERSION]: shipped.text }),
     async (env) => {
@@ -73,16 +73,12 @@ export async function observePackagedFoundation(): Promise<PackagedFoundation> {
         };
       };
       const named = await run({}, METHODOLOGY_CODING_AGENT.CLAUDE);
-      const markerRuns: PackagedFoundationRun[] = [];
-      for (
-        const { markers, codingAgent } of specContextPackagedAgentCases(sampleGeneratedValue(arbitraryPathSegment()))
-      ) {
-        markerRuns.push(await run(markers, codingAgent));
-      }
-      observed.push({ named, markerRuns, coreBodies });
+      const codexMarker = await run({
+        [HOOK_SESSION_START_ENV.CODEX_THREAD_ID]: sampleGeneratedValue(arbitraryPathSegment()),
+      });
+      foundation = { named, codexMarker, coreBodies };
     },
   );
-  const [foundation] = observed;
   if (foundation === undefined) throw new Error("The packaged executable was not observed");
   return foundation;
 }
