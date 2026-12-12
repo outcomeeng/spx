@@ -9,6 +9,7 @@ import { SessionNotFoundError } from "@/domains/session/errors";
 import { parseSessionMetadata, type SessionRecord, toSessionRecord } from "@/domains/session/list";
 import { formatShowOutput, resolveSessionPaths, SEARCH_ORDER, SessionDirectoryConfig } from "@/domains/session/show";
 import { SESSION_FILE_ENCODING, SessionStatus } from "@/domains/session/types";
+import type { GitDependencies } from "@/lib/git/root";
 import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { SESSION_LIST_FORMAT, type SessionListFormat } from "./list";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
@@ -27,6 +28,8 @@ export interface ShowOptions {
   onWarning?: SessionWarningHandler;
   /** The file system the sessions live in; the real one when absent. */
   fs?: SessionFileSystem;
+  /** Injectable Git command dependencies for session-store resolution. */
+  gitDeps?: GitDependencies;
   /** Output format: text (the default header + body) or the parsed-frontmatter JSON record. */
   format?: SessionListFormat;
 }
@@ -138,7 +141,12 @@ async function showJson(
  * @throws {BatchError} When one or more IDs fail
  */
 export async function showCommand(options: ShowOptions): Promise<string> {
-  const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, options.cwd);
+  const config = await resolveSessionConfigSurfacingWarning(
+    options.sessionsDir,
+    options.onWarning,
+    options.cwd,
+    options.gitDeps,
+  );
 
   const fs = options.fs ?? defaultSessionFileSystem;
 

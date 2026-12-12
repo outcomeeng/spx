@@ -112,7 +112,12 @@ async function probeEntry(
 export async function reconcileCommand(options: ReconcileOptions): Promise<string> {
   const deps = options.deps ?? RECONCILE_DEPS;
   const cwd = options.cwd ?? CONFIG_PROCESS_CWD.read();
-  const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, cwd);
+  const config = await resolveSessionConfigSurfacingWarning(
+    options.sessionsDir,
+    options.onWarning,
+    cwd,
+    options.deps?.git,
+  );
 
   const { content } = await resolveSession(options.sessionId, config, options.fs);
   const findings = await resolveReferences(parseSessionMetadata(content), cwd, deps);
