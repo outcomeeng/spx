@@ -8,6 +8,10 @@ name: Deterministic Verification
 # job waits for Validate and the build, so the suite and the status projection
 # run only once Validate passes.
 #
+# Each job runs one stage of `just check`, the same command a developer runs
+# locally, so a stage behaves the same in both places. A change to Markdown
+# alone runs validation and no tests.
+#
 # Runner selection goes through the org-level `RUNNER_X2` / `RUNNER_X4`
 # variables so a provider outage is a variable flip, not a pull request. Unset
 # both to fall back to GitHub-hosted `ubuntu-latest`; note that on a public
@@ -33,6 +37,10 @@ on:
 # Deny all permissions by default — grant per-job
 permissions: {}
 
+env:
+  # The commit a push started from, so `just check` sees every commit it carries.
+  CHECK_PUSH_BASE: ${{ github.event.before }}
+
 jobs:
   validation:
     name: Validation
@@ -41,6 +49,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
       - run: corepack enable
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
@@ -49,7 +60,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       # Runs the source validation pipeline — lint, typecheck, format, markdown,
       # literal-reuse, and informational knip — in registry order.
-      - run: pnpm run validate
+      - run: just check validate
 
   circular:
     name: Circular dependencies
@@ -58,13 +69,16 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
       - run: corepack enable
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm run circular
+      - run: just check circular
 
   build:
     name: Build packaged CLI
@@ -73,13 +87,16 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
       - run: corepack enable
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm run build
+      - run: just check build
       - name: Upload dist artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -101,6 +118,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
       - run: corepack enable
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
@@ -141,14 +159,13 @@ jobs:
 
       # One suite run: the journaled verification run covers the configured
       # unscoped test scope and seals a run journal under .spx/ recording each
-      # module's verdict and the paths it read. The status step then reuses that
+      # module's verdict and the paths it read. The status check then reuses that
       # sealed journal to regenerate the status projection in memory, without
       # writing a file or re-running any test, and fails when a node's state or an
-      # entry's verdict or read set differs from the committed claim.
-      - name: Test (journaled verification run)
-        run: pnpm exec tsx src/cli.ts verification test run
-      - name: Check committed status projection
-        run: pnpm exec tsx src/cli.ts spec status --update --check
+      # entry's verdict or read set differs from the committed claim. A change to
+      # Markdown alone runs neither.
+      - name: Test and check committed status projection
+        run: just check test
 
   validate-published:
     name: Validation (packaged CLI)
@@ -158,6 +175,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
       - run: corepack enable
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
@@ -169,7 +189,7 @@ jobs:
         with:
           name: dist
           path: dist
-      - run: pnpm run validate:published
+      - run: just check validate-published
 
   circular-published:
     name: Circular dependencies (packaged CLI)
@@ -179,6 +199,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
       - run: corepack enable
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
@@ -190,7 +213,7 @@ jobs:
         with:
           name: dist
           path: dist
-      - run: pnpm run circular:published
+      - run: just check circular-published
 
   package:
     name: Package contents
@@ -200,6 +223,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
       - run: corepack enable
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
@@ -211,4 +237,4 @@ jobs:
         with:
           name: dist
           path: dist
-      - run: npm pack --dry-run
+      - run: just check package
