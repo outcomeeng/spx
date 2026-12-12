@@ -20,10 +20,9 @@ import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
   createRecordingEvidenceSink,
-  createRejectingEvidenceSink,
   type RecordingEvidenceSink,
 } from "@testing/harnesses/testing/journal-reporter-memory";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
+import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
 
 export {
   createRecordingEvidenceSink,
@@ -33,119 +32,14 @@ export {
 const PACKAGE_DEPENDENCIES_DIRECTORY = "node_modules";
 const VITEST_FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "fixtures", "vitest");
 const MIXED_FIXTURE = "mixed.test.ts.fixture";
+const MIXED_READING_FIXTURE = "mixed-reads-data.test.ts.fixture";
 const MIXED_SUITE_NAME = "suite.test.ts";
 const TEMP_PRODUCT_PREFIX = "spx-journal-reporter-";
-
-export async function linkProductRunnerToolchain(productDir: string): Promise<void> {
-  await symlink(
-    resolve(CONFIG_PROCESS_CWD.read(), PACKAGE_DEPENDENCIES_DIRECTORY),
-    join(productDir, PACKAGE_DEPENDENCIES_DIRECTORY),
-    "dir",
-  );
-}
-
-export async function stageMixedVitestProduct(productDir: string): Promise<string> {
-  await linkProductRunnerToolchain(productDir);
-  await copyFile(join(VITEST_FIXTURE_DIR, MIXED_FIXTURE), join(productDir, MIXED_SUITE_NAME));
-  return MIXED_SUITE_NAME;
-}
-
-export function withMixedVitestProduct<T>(
-  callback: (productDir: string, testFileName: string) => Promise<T>,
-): Promise<T> {
-  return withTempDir(TEMP_PRODUCT_PREFIX, async (productDir) => {
-    const testFileName = await stageMixedVitestProduct(productDir);
-    return callback(productDir, testFileName);
-  });
-}
-
-export interface RealMixedRunObservation {
-  readonly sink: RecordingEvidenceSink;
-  readonly outcome: JournalRunOutcome;
-  readonly testFileName: string;
-  readonly lockfileName: string;
-  readonly exitCodeBeforeRun: typeof process.exitCode;
-  readonly exitCodeAfterRun: typeof process.exitCode;
-}
-
-export interface RealRejectingSinkRunObservation {
-  readonly issuedFailures: readonly Error[];
-  readonly rejection: unknown;
-  readonly resolved: JournalRunOutcome | undefined;
-}
-
-export function observeRealRunWithRejectingSink(): Promise<RealRejectingSinkRunObservation> {
-  return withMixedVitestProduct(async (productDir, testFileName) => {
-    const sink = createRejectingEvidenceSink(sampleGeneratedValue(arbitraryDomainLiteral()));
-    let rejection: unknown;
-    let resolved: JournalRunOutcome | undefined;
-    try {
-      resolved = await runTestsStreaming(
-        { productDir, testPaths: [testFileName] },
-        { sink, starter: createVitestRunStarter(productVitestNodeApiLoader) },
-      );
-    } catch (error: unknown) {
-      rejection = error;
-    }
-    return { issuedFailures: sink.issuedFailures, rejection, resolved };
-  });
-}
-
-export function observeRealMixedRun(): Promise<RealMixedRunObservation> {
-  return withMixedVitestProduct(async (productDir, testFileName) => {
-    const exitCodeBeforeRun = process.exitCode;
-    const sink = createRecordingEvidenceSink();
-    const [lockfileName] = LOCKFILE_NAMES;
-    await writeFile(join(productDir, lockfileName), sampleGeneratedValue(arbitraryDomainLiteral()));
-    const outcome = await runTestsStreaming(
-      { productDir, testPaths: [testFileName] },
-      { sink, starter: createVitestRunStarter(productVitestNodeApiLoader) },
-    );
-    return { sink, outcome, testFileName, lockfileName, exitCodeBeforeRun, exitCodeAfterRun: process.exitCode };
-  });
-}
-
 const READING_FIXTURE = "reads-data.test.ts.fixture";
 const READING_DATA_FILE_NAME = "data.txt";
 const READING_DATA_FILE_ENV = "READ_RECORDER_DATA_FILE";
-
-export interface RealReadingRunObservation {
-  readonly sink: RecordingEvidenceSink;
-  readonly outcome: JournalRunOutcome;
-  readonly dataFileName: string;
-  readonly testFileName: string;
-}
-
-export function observeRealReadingRun(): Promise<RealReadingRunObservation> {
-  return withTempDir(TEMP_PRODUCT_PREFIX, async (productDir) => {
-    await linkProductRunnerToolchain(productDir);
-    await copyFile(join(VITEST_FIXTURE_DIR, READING_FIXTURE), join(productDir, MIXED_SUITE_NAME));
-    await writeFile(join(productDir, READING_DATA_FILE_NAME), sampleGeneratedValue(arbitraryDomainLiteral()));
-    const dataFilePath = await realpath(join(productDir, READING_DATA_FILE_NAME));
-    const sink = createRecordingEvidenceSink();
-    const priorDataFile = process.env[READING_DATA_FILE_ENV];
-    process.env[READING_DATA_FILE_ENV] = dataFilePath;
-    try {
-      const outcome = await runTestsStreaming(
-        { productDir, testPaths: [MIXED_SUITE_NAME] },
-        { sink, starter: createVitestRunStarter(productVitestNodeApiLoader) },
-      );
-      return { sink, outcome, dataFileName: READING_DATA_FILE_NAME, testFileName: MIXED_SUITE_NAME };
-    } finally {
-      if (priorDataFile === undefined) delete process.env[READING_DATA_FILE_ENV];
-      else process.env[READING_DATA_FILE_ENV] = priorDataFile;
-    }
-  });
-}
-
-export interface RealMultiProjectReadingRunObservation {
-  readonly sink: RecordingEvidenceSink;
-  readonly outcome: JournalRunOutcome;
-  readonly l1TestPath: string;
-  readonly l2TestPath: string;
-  readonly dataFileName: string;
-}
-
+const MIXED_PRODUCT_SUBDIR = "journal-mixed";
+const MULTI_PROJECT_PRODUCT_SUBDIR = "journal-multi-project";
 const MULTI_PROJECT_L1_TEST_PATH = "spx/10-l1.enabler/tests/reads.l1.test.ts";
 const MULTI_PROJECT_L2_TEST_PATH = "spx/20-l2.enabler/tests/reads.l2.test.ts";
 const MULTI_PROJECT_VITEST_CONFIG = `import { defineConfig } from "vitest/config";
@@ -179,36 +73,155 @@ export default defineConfig({
 });
 `;
 
-export function observeRealMultiProjectReadingRun(): Promise<RealMultiProjectReadingRunObservation> {
-  return withTempDir(TEMP_PRODUCT_PREFIX, async (productDir) => {
-    await linkProductRunnerToolchain(productDir);
-    await writeFile(join(productDir, "vitest.config.ts"), MULTI_PROJECT_VITEST_CONFIG, "utf8");
-    const l1AbsPath = join(productDir, MULTI_PROJECT_L1_TEST_PATH);
-    const l2AbsPath = join(productDir, MULTI_PROJECT_L2_TEST_PATH);
+export async function linkProductRunnerToolchain(productDir: string): Promise<void> {
+  await symlink(
+    resolve(CONFIG_PROCESS_CWD.read(), PACKAGE_DEPENDENCIES_DIRECTORY),
+    join(productDir, PACKAGE_DEPENDENCIES_DIRECTORY),
+    "dir",
+  );
+}
+
+export async function stageMixedVitestProduct(productDir: string): Promise<string> {
+  await linkProductRunnerToolchain(productDir);
+  await copyFile(join(VITEST_FIXTURE_DIR, MIXED_FIXTURE), join(productDir, MIXED_SUITE_NAME));
+  return MIXED_SUITE_NAME;
+}
+
+/** One shared temporary workspace holding both real programmatic Vitest products for level-2 scenarios. */
+export interface SharedJournalReporterWorkspace {
+  readonly mixedProductDir: string;
+  readonly mixedTestFileName: string;
+  readonly mixedLockfileName: string;
+  readonly mixedDataFileName: string;
+  readonly mixedDataFilePath: string;
+  readonly multiProjectProductDir: string;
+  readonly multiProjectL1TestPath: string;
+  readonly multiProjectL2TestPath: string;
+  readonly multiProjectDataFileName: string;
+  readonly multiProjectDataFilePath: string;
+  readonly cleanup: () => Promise<void>;
+}
+
+/**
+ * Provisions one shared real-Vitest journal-reporter workspace for a level-2 test file's `beforeAll`/`afterAll`
+ * lifecycle, removing the temp root on setup failure or when `cleanup()` runs.
+ */
+export async function createSharedJournalReporterWorkspace(): Promise<SharedJournalReporterWorkspace> {
+  const workspaceDir = await createTempDir(TEMP_PRODUCT_PREFIX);
+  try {
+    const mixedProductDir = join(workspaceDir, MIXED_PRODUCT_SUBDIR);
+    const multiProjectProductDir = join(workspaceDir, MULTI_PROJECT_PRODUCT_SUBDIR);
+    await Promise.all([
+      mkdir(mixedProductDir, { recursive: true }),
+      mkdir(multiProjectProductDir, { recursive: true }),
+    ]);
+
+    await linkProductRunnerToolchain(mixedProductDir);
+    await copyFile(join(VITEST_FIXTURE_DIR, MIXED_READING_FIXTURE), join(mixedProductDir, MIXED_SUITE_NAME));
+    const [mixedLockfileName] = LOCKFILE_NAMES;
+    await writeFile(join(mixedProductDir, mixedLockfileName), sampleGeneratedValue(arbitraryDomainLiteral()));
+    await writeFile(join(mixedProductDir, READING_DATA_FILE_NAME), sampleGeneratedValue(arbitraryDomainLiteral()));
+    const mixedDataFilePath = await realpath(join(mixedProductDir, READING_DATA_FILE_NAME));
+
+    await linkProductRunnerToolchain(multiProjectProductDir);
+    await writeFile(join(multiProjectProductDir, "vitest.config.ts"), MULTI_PROJECT_VITEST_CONFIG, "utf8");
+    const l1AbsPath = join(multiProjectProductDir, MULTI_PROJECT_L1_TEST_PATH);
+    const l2AbsPath = join(multiProjectProductDir, MULTI_PROJECT_L2_TEST_PATH);
     await mkdir(dirname(l1AbsPath), { recursive: true });
     await mkdir(dirname(l2AbsPath), { recursive: true });
     await copyFile(join(VITEST_FIXTURE_DIR, READING_FIXTURE), l1AbsPath);
     await copyFile(join(VITEST_FIXTURE_DIR, READING_FIXTURE), l2AbsPath);
-    await writeFile(join(productDir, READING_DATA_FILE_NAME), sampleGeneratedValue(arbitraryDomainLiteral()));
-    const dataFilePath = await realpath(join(productDir, READING_DATA_FILE_NAME));
+    await writeFile(
+      join(multiProjectProductDir, READING_DATA_FILE_NAME),
+      sampleGeneratedValue(arbitraryDomainLiteral()),
+    );
+    const multiProjectDataFilePath = await realpath(join(multiProjectProductDir, READING_DATA_FILE_NAME));
+
+    return {
+      mixedProductDir,
+      mixedTestFileName: MIXED_SUITE_NAME,
+      mixedLockfileName,
+      mixedDataFileName: READING_DATA_FILE_NAME,
+      mixedDataFilePath,
+      multiProjectProductDir,
+      multiProjectL1TestPath: MULTI_PROJECT_L1_TEST_PATH,
+      multiProjectL2TestPath: MULTI_PROJECT_L2_TEST_PATH,
+      multiProjectDataFileName: READING_DATA_FILE_NAME,
+      multiProjectDataFilePath,
+      cleanup: () => removeTempDir(workspaceDir).catch(() => {}),
+    };
+  } catch (error) {
+    await removeTempDir(workspaceDir).catch(() => {});
+    throw error;
+  }
+}
+
+async function withDataFileEnv<T>(dataFilePath: string, callback: () => Promise<T>): Promise<T> {
+  const priorDataFile = process.env[READING_DATA_FILE_ENV];
+  process.env[READING_DATA_FILE_ENV] = dataFilePath;
+  try {
+    return await callback();
+  } finally {
+    if (priorDataFile === undefined) delete process.env[READING_DATA_FILE_ENV];
+    else process.env[READING_DATA_FILE_ENV] = priorDataFile;
+  }
+}
+
+export interface RealMixedReadingRunObservation {
+  readonly sink: RecordingEvidenceSink;
+  readonly outcome: JournalRunOutcome;
+  readonly testFileName: string;
+  readonly lockfileName: string;
+  readonly dataFileName: string;
+  readonly exitCodeBeforeRun: typeof process.exitCode;
+  readonly exitCodeAfterRun: typeof process.exitCode;
+}
+
+export function observeRealMixedReadingRun(
+  workspace: SharedJournalReporterWorkspace,
+): Promise<RealMixedReadingRunObservation> {
+  return withDataFileEnv(workspace.mixedDataFilePath, async () => {
+    const exitCodeBeforeRun = process.exitCode;
     const sink = createRecordingEvidenceSink();
-    const priorDataFile = process.env[READING_DATA_FILE_ENV];
-    process.env[READING_DATA_FILE_ENV] = dataFilePath;
-    try {
-      const outcome = await runTestsStreaming(
-        { productDir, testPaths: [] },
-        { sink, starter: createVitestRunStarter(productVitestNodeApiLoader) },
-      );
-      return {
-        sink,
-        outcome,
-        l1TestPath: MULTI_PROJECT_L1_TEST_PATH,
-        l2TestPath: MULTI_PROJECT_L2_TEST_PATH,
-        dataFileName: READING_DATA_FILE_NAME,
-      };
-    } finally {
-      if (priorDataFile === undefined) delete process.env[READING_DATA_FILE_ENV];
-      else process.env[READING_DATA_FILE_ENV] = priorDataFile;
-    }
+    const outcome = await runTestsStreaming(
+      { productDir: workspace.mixedProductDir, testPaths: [workspace.mixedTestFileName] },
+      { sink, starter: createVitestRunStarter(productVitestNodeApiLoader) },
+    );
+    return {
+      sink,
+      outcome,
+      testFileName: workspace.mixedTestFileName,
+      lockfileName: workspace.mixedLockfileName,
+      dataFileName: workspace.mixedDataFileName,
+      exitCodeBeforeRun,
+      exitCodeAfterRun: process.exitCode,
+    };
+  });
+}
+
+export interface RealMultiProjectReadingRunObservation {
+  readonly sink: RecordingEvidenceSink;
+  readonly outcome: JournalRunOutcome;
+  readonly l1TestPath: string;
+  readonly l2TestPath: string;
+  readonly dataFileName: string;
+}
+
+export function observeRealMultiProjectReadingRun(
+  workspace: SharedJournalReporterWorkspace,
+): Promise<RealMultiProjectReadingRunObservation> {
+  return withDataFileEnv(workspace.multiProjectDataFilePath, async () => {
+    const sink = createRecordingEvidenceSink();
+    const outcome = await runTestsStreaming(
+      { productDir: workspace.multiProjectProductDir, testPaths: [] },
+      { sink, starter: createVitestRunStarter(productVitestNodeApiLoader) },
+    );
+    return {
+      sink,
+      outcome,
+      l1TestPath: workspace.multiProjectL1TestPath,
+      l2TestPath: workspace.multiProjectL2TestPath,
+      dataFileName: workspace.multiProjectDataFileName,
+    };
   });
 }

@@ -1,4 +1,5 @@
 import { cpus } from "node:os";
+import { join } from "node:path";
 
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -10,6 +11,7 @@ import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import { runTestsStreaming, typescriptTestingLanguage } from "@/test/languages/typescript";
 import { testingRegistry } from "@/test/registry";
 import { TEST_PATH_VERDICT } from "@/test/run-state";
+import { detectTypeScript, TYPESCRIPT_MARKER } from "@/validation/discovery/language-finder";
 import vitestConfig, { CLI_EXCLUDE_PROPAGATION_PLUGIN_NAME, propagateProjectExcludes } from "@root/vitest.config";
 import { CONFIG_TEST_GENERATOR } from "@testing/generators/config/descriptors";
 import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
@@ -145,6 +147,22 @@ describe("typescript test runner gating on TypeScript presence", () => {
         expect(
           typescriptTestingLanguage.detect(productDir, { isLanguagePresent: () => present }),
         ).toBe(present);
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+
+  it("detects TypeScript presence from the tsconfig.json marker in memory", () => {
+    assertProperty(
+      CONFIG_TEST_GENERATOR.productDir(),
+      (productDir) => {
+        const markerPath = join(productDir, TYPESCRIPT_MARKER);
+        const existingPaths = new Set<string>();
+        const deps = { existsSync: (filePath: string) => existingPaths.has(filePath) };
+
+        expect(detectTypeScript(productDir, deps).present).toBe(false);
+        existingPaths.add(markerPath);
+        expect(detectTypeScript(productDir, deps).present).toBe(true);
       },
       { level: PROPERTY_LEVEL.L1 },
     );

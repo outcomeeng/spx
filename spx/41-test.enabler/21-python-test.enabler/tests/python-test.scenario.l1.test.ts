@@ -4,9 +4,11 @@ import { describe, expect, it } from "vitest";
 
 import { pythonTestingLanguage } from "@/test/languages/python";
 import {
+  JUNIT_REPORT_FLAG_PREFIX,
   PYTEST_INVOKE_ARGS,
   PYTHON_PYTEST_IGNORE_FLAG_PREFIX,
   PYTHON_PYTEST_IGNORE_FLAG_SUFFIX,
+  ROOTDIR_FLAG_PREFIX,
   UV_COMMAND,
 } from "@/test/languages/python-pytest-contract";
 import { TEST_PATH_VERDICT } from "@/test/run-state";
@@ -92,6 +94,8 @@ describe("python test runner invocation", () => {
     expect(runner.calls[0]?.command).toBe(UV_COMMAND);
     const invokedArgs = runner.calls[0]?.args ?? [];
     expect(invokedArgs.slice(0, PYTEST_INVOKE_ARGS.length)).toEqual([...PYTEST_INVOKE_ARGS]);
+    expect(invokedArgs).toContain(`${ROOTDIR_FLAG_PREFIX}${productDir}`);
+    expect(invokedArgs.some((arg) => arg.startsWith(JUNIT_REPORT_FLAG_PREFIX))).toBe(true);
     for (const testPath of testPaths) expect(invokedArgs).toContain(testPath);
     for (const nodePath of excludedNodePaths) {
       expect(invokedArgs).toContain(

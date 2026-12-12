@@ -25,19 +25,19 @@ const FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "f
 export const READ_IMPORT_FORM = {
   NAMED: "named",
   DEFAULT: "default",
-  NONE: "none",
 } as const;
 export type ReadImportForm = (typeof READ_IMPORT_FORM)[keyof typeof READ_IMPORT_FORM];
 const READS_FIXTURE: Record<ReadImportForm, string> = {
   [READ_IMPORT_FORM.NAMED]: "reads-data.test.ts.fixture",
   [READ_IMPORT_FORM.DEFAULT]: "reads-data-default-import.test.ts.fixture",
-  [READ_IMPORT_FORM.NONE]: "reads-nothing.test.ts.fixture",
 };
 const SUITE_FILE_NAME: Record<ReadImportForm, string> = {
   [READ_IMPORT_FORM.NAMED]: "named.test.ts",
   [READ_IMPORT_FORM.DEFAULT]: "default.test.ts",
-  [READ_IMPORT_FORM.NONE]: "none.test.ts",
 };
+const SUITE_FORM_BY_FILENAME = new Map<string, ReadImportForm>(
+  Object.values(READ_IMPORT_FORM).map((form) => [SUITE_FILE_NAME[form], form]),
+);
 /** The data file the fixture suite opens; the fixture suite names it the same way. */
 const DATA_FILE_NAME = "data.txt";
 /** The test-meta key under which the fixture suite reports the content it read. */
@@ -53,32 +53,30 @@ const DETACHED_BUILD_SUBDIR = "detached-build";
 const BUILT_OUTPUT_DIR = join(FIXTURE_DIR, "..", "..", "..", "dist");
 const BUILT_SCRIPT_EXTENSION = ".js";
 
-/** Where the setup file registered in a run lives: beside the running source, or in a built copy no package hierarchy surrounds. */
-export const SETUP_PLACEMENT = {
-  SOURCE: "source",
-  DETACHED_BUILD: "detached-build",
-} as const;
-export type SetupPlacement = (typeof SETUP_PLACEMENT)[keyof typeof SETUP_PLACEMENT];
-
-/** What a real programmatic Vitest run over a data-reading module left. */
-export interface RecordedReadRunObservation {
-  readonly dataFilePath: string;
-  readonly dataFileContent: string;
+/** What one module in a real programmatic Vitest run left. */
+export interface RecordedReadModuleObservation {
   readonly recordedPaths: unknown;
   readonly moduleMetaKeys: readonly string[];
   readonly moduleState: string;
   readonly readContent: unknown;
+}
+
+/** What a real programmatic Vitest run over the default and named data-reading modules left. */
+export interface RecordedReadRunObservation {
+  readonly dataFilePath: string;
+  readonly dataFileContent: string;
+  readonly modules: Readonly<Record<ReadImportForm, RecordedReadModuleObservation>>;
   readonly files: ReadonlyArray<readonly [string, string]>;
   readonly consoleOutput: readonly string[];
 }
 
-/** The same module run with and without the recorder registered in its worker. */
+/** The same modules run with and without the detached built recorder registered in their workers. */
 export interface RecorderEffectObservation {
   readonly recorded: RecordedReadRunObservation;
   readonly baseline: RecordedReadRunObservation;
 }
 
-/** One shared temporary workspace holding the linked toolchain, data file, all fixture suites, and detached built setup. */
+/** One shared temporary workspace holding the linked toolchain, data file, fixture suites, and detached built setup. */
 export interface SharedReadRecorderWorkspace {
   readonly productDir: string;
   readonly runTempDir: string;
@@ -144,31 +142,29 @@ export async function createSharedReadRecorderWorkspace(): Promise<SharedReadRec
   }
 }
 
-async function runReadModuleInWorkspace(
+async function runReadModulesInWorkspace(
   workspace: SharedReadRecorderWorkspace,
   withRecorder: boolean,
-  importForm: ReadImportForm,
-  placement: SetupPlacement = SETUP_PLACEMENT.SOURCE,
 ): Promise<RecordedReadRunObservation> {
-  const setupFile = placement === SETUP_PLACEMENT.DETACHED_BUILD
-    ? workspace.detachedSetupFile
-    : READ_RECORDER_SETUP_FILE;
   const consoleOutput: string[] = [];
-  let recordedPaths: unknown;
-  let moduleMetaKeys: readonly string[] = [];
-  let moduleState = "";
-  let readContent: unknown;
+  const observedModules = new Map<ReadImportForm, RecordedReadModuleObservation>();
   const reporter: Reporter = {
     onUserConsoleLog(log) {
       consoleOutput.push(log.content);
     },
     onTestModuleEnd(testModule: TestModule) {
-      recordedPaths = (testModule.meta() as Record<string, unknown>)[READ_RECORDER_META_KEY];
-      moduleMetaKeys = Object.keys(testModule.meta());
-      moduleState = testModule.state();
+      const form = SUITE_FORM_BY_FILENAME.get(basename(testModule.moduleId));
+      if (form === undefined) return;
+      let readContent: unknown;
       for (const testCase of testModule.children.allTests()) {
         readContent = (testCase.meta() as Record<string, unknown>)[READ_CONTENT_META_KEY];
       }
+      observedModules.set(form, {
+        recordedPaths: (testModule.meta() as Record<string, unknown>)[READ_RECORDER_META_KEY],
+        moduleMetaKeys: Object.keys(testModule.meta()),
+        moduleState: testModule.state(),
+        readContent,
+      });
     },
   };
   const loader = productVitestNodeApiLoader;
@@ -180,48 +176,49 @@ async function runReadModuleInWorkspace(
   const priorDataFile = process.env[DATA_FILE_ENV];
   process.env[DATA_FILE_ENV] = workspace.dataFilePath;
   try {
-    const vitest = await startVitest(VITEST_RUN_MODE, [SUITE_FILE_NAME[importForm]], {
-      root: workspace.productDir,
-      watch: false,
-      reporters: [reporter],
-      setupFiles: withRecorder ? [setupFile] : [],
-      env: {
-        TMPDIR: workspace.runTempDir,
-        ...(vitestEntry === undefined ? {} : { [READ_RECORDER_VITEST_ENTRY_ENV]: vitestEntry }),
+    const vitest = await startVitest(
+      VITEST_RUN_MODE,
+      [SUITE_FILE_NAME[READ_IMPORT_FORM.DEFAULT], SUITE_FILE_NAME[READ_IMPORT_FORM.NAMED]],
+      {
+        root: workspace.productDir,
+        watch: false,
+        reporters: [reporter],
+        setupFiles: withRecorder ? [workspace.detachedSetupFile] : [],
+        env: {
+          TMPDIR: workspace.runTempDir,
+          ...(vitestEntry === undefined ? {} : { [READ_RECORDER_VITEST_ENTRY_ENV]: vitestEntry }),
+        },
       },
-    });
+    );
     await vitest.close();
   } finally {
     process.exitCode = priorExitCode;
     if (priorDataFile === undefined) delete process.env[DATA_FILE_ENV];
     else process.env[DATA_FILE_ENV] = priorDataFile;
   }
+  const defaultModule = observedModules.get(READ_IMPORT_FORM.DEFAULT);
+  const namedModule = observedModules.get(READ_IMPORT_FORM.NAMED);
+  if (defaultModule === undefined || namedModule === undefined) {
+    throw new Error("Expected both default and named read-recorder fixture modules to run");
+  }
   const files = await snapshotFiles(workspace.productDir);
   return {
     dataFilePath: workspace.dataFilePath,
     dataFileContent: workspace.dataFileContent,
-    recordedPaths,
-    moduleMetaKeys,
-    moduleState,
-    readContent,
+    modules: {
+      [READ_IMPORT_FORM.DEFAULT]: defaultModule,
+      [READ_IMPORT_FORM.NAMED]: namedModule,
+    },
     files,
-    consoleOutput,
+    consoleOutput: [...consoleOutput].sort(compareCodeUnits),
   };
-}
-
-export function observeRecordedReadRun(
-  workspace: SharedReadRecorderWorkspace,
-  importForm: ReadImportForm,
-  placement: SetupPlacement = SETUP_PLACEMENT.SOURCE,
-): Promise<RecordedReadRunObservation> {
-  return runReadModuleInWorkspace(workspace, true, importForm, placement);
 }
 
 export async function observeRecorderEffects(
   workspace: SharedReadRecorderWorkspace,
 ): Promise<RecorderEffectObservation> {
-  const baseline = await runReadModuleInWorkspace(workspace, false, READ_IMPORT_FORM.NAMED);
-  const recorded = await runReadModuleInWorkspace(workspace, true, READ_IMPORT_FORM.NAMED);
+  const baseline = await runReadModulesInWorkspace(workspace, false);
+  const recorded = await runReadModulesInWorkspace(workspace, true);
   return { recorded, baseline };
 }
 
