@@ -5,7 +5,7 @@
     "test": {
       "tests/compact-cli-io.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "pnpm-lock.yaml",
           "spx/37-compact.enabler/compact.md",
@@ -402,7 +402,7 @@
       },
       "tests/compact-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "pnpm-lock.yaml",
           "spx/37-compact.enabler/compact.md",

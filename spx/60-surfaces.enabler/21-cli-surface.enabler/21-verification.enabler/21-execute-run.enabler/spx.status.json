@@ -5,7 +5,7 @@
     "test": {
       "tests/execute-run.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-execute-run.enabler/execute-run.md",
@@ -418,7 +418,7 @@
       },
       "tests/execute-run.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-execute-run.enabler/execute-run.md",
@@ -842,7 +842,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-execute-run.enabler/execute-run.md",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-execute-run.enabler/tests/execute-run.compliance.l1.test.ts",
@@ -853,13 +853,14 @@
           "testing/generators/testing/journal-reporter.ts",
           "testing/harnesses/verify/execute-run-boundary.ts",
           "testing/harnesses/verify/execute-run.ts",
+          "testing/harnesses/verify/in-memory-cli.ts",
           "testing/vitest-policy.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_23-55-34-121-b5d6e463f53a"
+        "run": "2026-12-12_02-36-09-845-76e0ae8b79fd"
       }
     }
   }

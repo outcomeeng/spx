@@ -5,7 +5,7 @@
     "test": {
       "tests/digests.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/digests.property.l1.test.ts",
@@ -35,7 +35,7 @@
       },
       "tests/inspection-effects.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection-effects.compliance.l1.test.ts",
@@ -64,7 +64,7 @@
       },
       "tests/inspection.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection.scenario.l1.test.ts",
@@ -93,7 +93,7 @@
       },
       "tests/operand-resolution.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/operand-resolution.mapping.l1.test.ts",
@@ -122,7 +122,7 @@
       },
       "tests/rejection.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/rejection.compliance.l1.test.ts",
@@ -151,7 +151,7 @@
       },
       "tests/verification-input.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/verification-input.scenario.l2.test.ts",
@@ -187,7 +187,7 @@
     "audit": {
       "input-file-access": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "spx/34-verification.enabler/21-verification-input.enabler/tests/digests.property.l1.test.ts",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection-effects.compliance.l1.test.ts",
@@ -196,14 +196,16 @@
           "spx/34-verification.enabler/21-verification-input.enabler/tests/rejection.compliance.l1.test.ts",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/verification-input.scenario.l2.test.ts",
           "spx/34-verification.enabler/21-verification-input.enabler/verification-input.md",
+          "src/commands/verify/input-inspect.ts",
           "src/lib/verification-input/file-access.ts",
-          "testing/harnesses/verification-input/in-memory.ts"
+          "testing/harnesses/verification-input/in-memory.ts",
+          "testing/harnesses/verify/in-memory-cli.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_04-12-02-568-3c10ce350a6a"
+        "run": "2026-12-12_02-36-13-063-f183bf428ba8"
       },
       "verification-input-module-home": {
         "verdict": "not-run"
@@ -212,7 +214,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "spx/34-verification.enabler/21-verification-input.enabler/tests/digests.property.l1.test.ts",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection-effects.compliance.l1.test.ts",
@@ -226,13 +228,14 @@
           "testing/harnesses/property/property.ts",
           "testing/harnesses/verification-input/environment.ts",
           "testing/harnesses/verification-input/harness.ts",
-          "testing/harnesses/verification-input/in-memory.ts"
+          "testing/harnesses/verification-input/in-memory.ts",
+          "testing/harnesses/verify/in-memory-cli.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_13-59-04-177-c4960d30d4a8"
+        "run": "2026-12-12_02-36-10-399-475e1bcb8e22"
       }
     }
   }
