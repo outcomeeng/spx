@@ -85,6 +85,7 @@ function createBatchOnlyHandlers(
     executeRun: async () => ({ exitCode: VERIFY_CLI_EXIT_CODE.OK }),
     finish: unused,
     input: unused,
+    inputInspect: unused,
     list: unused,
     paths: unused,
     reconcile: unused,

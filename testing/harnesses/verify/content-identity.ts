@@ -246,6 +246,7 @@ async function runInMemoryVerifyCli(
         executeRun: () => Promise.reject(new Error(NOT_UNDER_TEST)),
         finish: () => Promise.reject(new Error(NOT_UNDER_TEST)),
         input: (options) => verifyInputCommand(options, deps),
+        inputInspect: () => Promise.reject(new Error(NOT_UNDER_TEST)),
         list: () => Promise.reject(new Error(NOT_UNDER_TEST)),
         paths: () => Promise.reject(new Error(NOT_UNDER_TEST)),
         reconcile: () => Promise.reject(new Error(NOT_UNDER_TEST)),

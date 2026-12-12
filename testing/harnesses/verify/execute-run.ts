@@ -590,6 +590,7 @@ async function parseExecuteRunCommandLine(
         },
         finish: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
         input: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
+        inputInspect: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
         list: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
         paths: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
         reconcile: () => Promise.reject(new Error(RECORD_RUN_HANDLER_NOT_UNDER_TEST)),
