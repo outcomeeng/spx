@@ -11,9 +11,13 @@ import { decisionSignatures, nodeSignatures } from "@testing/harnesses/spec-tree
 
 describe("spec-tree fixtures on the real file system", () => {
   let observed: MaterializedSpecTree;
+  let reusedSupportFiles: Awaited<ReturnType<typeof findReusedNodeLocalSupportFiles>>;
 
   beforeAll(async () => {
-    observed = await observeMaterializedSpecTree();
+    [observed, reusedSupportFiles] = await Promise.all([
+      observeMaterializedSpecTree(),
+      findReusedNodeLocalSupportFiles(nodeFileTree, PRODUCT_ROOT),
+    ]);
   });
 
   it("removes the temp product directory after the callback returns", () => {
@@ -37,7 +41,7 @@ describe("spec-tree fixtures on the real file system", () => {
     expect(observed.climbingPathExists).toBe(false);
   });
 
-  it("finds no node-local support file of the product's spec tree reused across test files", async () => {
-    expect(await findReusedNodeLocalSupportFiles(nodeFileTree, PRODUCT_ROOT)).toEqual([]);
+  it("finds no node-local support file of the product's spec tree reused across test files", () => {
+    expect(reusedSupportFiles).toEqual([]);
   });
 });
