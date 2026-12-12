@@ -5,7 +5,7 @@
     "test": {
       "tests/change-cli.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/draft.md",
@@ -405,7 +405,7 @@
       },
       "tests/draft-commands.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/draft.md",
@@ -805,7 +805,7 @@
       },
       "tests/draft-commands.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/draft.md",
@@ -1209,7 +1209,7 @@
       },
       "tests/list-selection-bound.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/draft.md",
@@ -1609,7 +1609,7 @@
       },
       "tests/listing.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/draft.md",
@@ -2009,7 +2009,7 @@
       },
       "tests/packaged-commands.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/draft.md",
@@ -2455,7 +2455,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/draft.md",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler/tests/change-cli.property.l1.test.ts",
@@ -2479,9 +2479,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_14-02-37-390-e42f0ea86974"
+        "run": "2026-12-11_23-55-33-611-c6a5f63ceec4"
       }
     }
   }
