@@ -14,118 +14,14 @@ import { VERIFICATION_RUN_CLI_SURFACE, VERIFY_CLI } from "@/interfaces/cli/verif
 import { runFileName } from "@/lib/state-store";
 import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
 import { sampleGeneratedValue } from "@testing/generators/sample";
-import { CHANGE_RUNS_TEST_GENERATOR } from "@testing/generators/verify/change-runs";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { inspectVerificationRunCommandNames } from "@testing/harnesses/verify/harness";
 import {
   cliFlagOf,
+  createInMemoryChangeRunsCliFixture,
   createInMemoryVerifyCli,
   createNonGitDependencies,
-  type InMemoryVerifyCli,
 } from "@testing/harnesses/verify/in-memory-cli";
-import { sampleIdempotencyKey } from "@testing/harnesses/verify/payload-run";
-
-async function startJudgedInMemoryReviewRun(
-  cli: InMemoryVerifyCli,
-  baseCommit: string,
-  headCommit: string,
-  judgedPaths: readonly string[],
-  change?: string,
-): Promise<string> {
-  const scopeIdentity = `${baseCommit}${VERIFY_SCOPE_SEPARATOR}${headCommit}`;
-  const selectors = [
-    cliFlagOf(VERIFY_CLI.verificationTypeOption),
-    VERIFY_VERIFICATION_TYPE.REVIEW,
-    cliFlagOf(VERIFY_CLI.scopeTypeOption),
-    VERIFY_SCOPE_TYPE.CHANGESET,
-    cliFlagOf(VERIFY_CLI.scopeOption),
-    scopeIdentity,
-  ];
-  const start = await cli.runVerify(
-    [VERIFY_CLI.startCommandName],
-    [
-      ...selectors,
-      cliFlagOf(VERIFY_CLI.inputOption),
-      VERIFY_INPUT_SOURCE.STDIN,
-      ...(change === undefined ? [] : [cliFlagOf(VERIFY_CLI.changeOption), change]),
-    ],
-    { input: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())) },
-  );
-  expect(start.exitCode, start.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const report = JSON.parse(start.stdout) as VerifyStartReport;
-  const scopeUnit = sampleGeneratedValue(
-    VERIFY_TEST_GENERATOR.judgedScopeUnit(VERIFY_VERIFICATION_TYPE.REVIEW, scopeIdentity, judgedPaths),
-  );
-  const scopeAdd = await cli.runVerify(
-    [VERIFY_CLI.scopeCommandName, VERIFY_CLI.addCommandName],
-    [
-      ...selectors,
-      cliFlagOf(VERIFY_CLI.runOption),
-      report.runToken,
-      cliFlagOf(VERIFY_CLI.payloadOption),
-      VERIFY_INPUT_SOURCE.STDIN,
-      cliFlagOf(VERIFY_CLI.idempotencyKeyOption),
-      sampleIdempotencyKey(),
-    ],
-    { input: JSON.stringify(scopeUnit) },
-  );
-  expect(scopeAdd.exitCode, scopeAdd.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  return report.runToken;
-}
-
-async function createPopulatedInMemoryChangeRuns() {
-  const scenario = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.scenario());
-  const comparison = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.runComparison());
-  const cli = await createInMemoryVerifyCli();
-  const baseCommit = cli.repository.headCommit();
-  const firstFiles: Record<string, string> = {};
-  for (const file of comparison.files) firstFiles[file.path] = file.content;
-  const commitMessage = sampleGeneratedValue(arbitraryDomainLiteral());
-  const firstHead = cli.repository.commit(firstFiles, commitMessage);
-  const secondHead = cli.repository.commit(
-    { [comparison.revision.path]: comparison.revision.content },
-    commitMessage,
-  );
-
-  const firstRunToken = await startJudgedInMemoryReviewRun(
-    cli,
-    baseCommit,
-    firstHead,
-    comparison.firstJudgedPaths,
-    scenario.change,
-  );
-  const secondRunToken = await startJudgedInMemoryReviewRun(
-    cli,
-    baseCommit,
-    secondHead,
-    comparison.secondJudgedPaths,
-    scenario.change,
-  );
-  const otherChangeRunToken = await startJudgedInMemoryReviewRun(
-    cli,
-    baseCommit,
-    secondHead,
-    comparison.secondJudgedPaths,
-    scenario.otherChange,
-  );
-  const changelessRunToken = await startJudgedInMemoryReviewRun(
-    cli,
-    baseCommit,
-    secondHead,
-    comparison.secondJudgedPaths,
-  );
-
-  return {
-    cli,
-    scenario,
-    comparison,
-    firstRunToken,
-    secondRunToken,
-    otherChangeRunToken,
-    changelessRunToken,
-    storeBefore: await cli.snapshotBranchScopes(),
-  };
-}
 
 describe("verification command family compliance", () => {
   it("keeps journal mechanics out of the public verification command paths and exposes no top-level verify verb", () => {
@@ -138,9 +34,9 @@ describe("verification command family compliance", () => {
   });
 
   it("list-requires-change: rejects an invocation without --change, naming the option and listing nothing, while the store holds runs", async () => {
-    const fixture = await createPopulatedInMemoryChangeRuns();
+    const fixture = await createInMemoryChangeRunsCliFixture();
     expect(Object.keys(fixture.storeBefore).map((path) => basename(path))).toContain(
-      runFileName(fixture.firstRunToken),
+      runFileName(fixture.firstRun.runToken),
     );
     const list = await fixture.cli.runVerify([VERIFY_CLI.listCommandName], []);
     expect(list.exitCode).not.toBe(VERIFY_CLI_EXIT_CODE.OK);
@@ -149,20 +45,20 @@ describe("verification command family compliance", () => {
   });
 
   it("list-read-only: appends no journal event and seals no run: the store's branch scopes are unchanged by a listing", async () => {
-    const fixture = await createPopulatedInMemoryChangeRuns();
+    const fixture = await createInMemoryChangeRunsCliFixture();
     const list = await fixture.cli.runVerify([VERIFY_CLI.listCommandName], [
       cliFlagOf(VERIFY_CLI.changeOption),
       fixture.scenario.change,
     ]);
     expect(list.exitCode, list.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
     expect(Object.keys(fixture.storeBefore).map((path) => basename(path))).toContain(
-      runFileName(fixture.firstRunToken),
+      runFileName(fixture.firstRun.runToken),
     );
     expect(await fixture.cli.snapshotBranchScopes()).toEqual(fixture.storeBefore);
   });
 
   it("compare-same-change: rejects runs outside the named Change or without a head commit, and accepts two runs of the Change", async () => {
-    const fixture = await createPopulatedInMemoryChangeRuns();
+    const fixture = await createInMemoryChangeRunsCliFixture();
     const runCompare = (first: string, second: string) =>
       fixture.cli.runVerify([VERIFY_CLI.compareCommandName], [
         cliFlagOf(VERIFY_CLI.changeOption),
@@ -174,10 +70,10 @@ describe("verification command family compliance", () => {
       ]);
 
     const rejectedPairs: readonly [string, string, string][] = [
-      [fixture.firstRunToken, fixture.otherChangeRunToken, fixture.otherChangeRunToken],
-      [fixture.firstRunToken, fixture.changelessRunToken, fixture.changelessRunToken],
-      [fixture.otherChangeRunToken, fixture.secondRunToken, fixture.otherChangeRunToken],
-      [fixture.changelessRunToken, fixture.secondRunToken, fixture.changelessRunToken],
+      [fixture.firstRun.runToken, fixture.otherChangeRun.runToken, fixture.otherChangeRun.runToken],
+      [fixture.firstRun.runToken, fixture.changelessRun.runToken, fixture.changelessRun.runToken],
+      [fixture.otherChangeRun.runToken, fixture.secondRun.runToken, fixture.otherChangeRun.runToken],
+      [fixture.changelessRun.runToken, fixture.secondRun.runToken, fixture.changelessRun.runToken],
     ];
     for (const [first, second, rejectedToken] of rejectedPairs) {
       const result = await runCompare(first, second);
@@ -252,23 +148,23 @@ describe("verification command family compliance", () => {
     );
     expect(await headlessCli.snapshotBranchScopes()).toEqual(headlessStoreBefore);
 
-    const sameChange = await runCompare(fixture.firstRunToken, fixture.secondRunToken);
+    const sameChange = await runCompare(fixture.firstRun.runToken, fixture.secondRun.runToken);
     expect(sameChange.exitCode, sameChange.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
   });
 
   it("compare-read-only: appends no journal event and seals no run: the store's branch scopes are unchanged by a comparison", async () => {
-    const fixture = await createPopulatedInMemoryChangeRuns();
+    const fixture = await createInMemoryChangeRunsCliFixture();
     const compare = await fixture.cli.runVerify([VERIFY_CLI.compareCommandName], [
       cliFlagOf(VERIFY_CLI.changeOption),
       fixture.scenario.change,
       cliFlagOf(VERIFY_CLI.runOption),
-      fixture.firstRunToken,
+      fixture.firstRun.runToken,
       cliFlagOf(VERIFY_CLI.runOption),
-      fixture.secondRunToken,
+      fixture.secondRun.runToken,
     ]);
     expect(compare.exitCode, compare.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
     expect(Object.keys(fixture.storeBefore).map((path) => basename(path))).toEqual(
-      expect.arrayContaining([runFileName(fixture.firstRunToken), runFileName(fixture.secondRunToken)]),
+      expect.arrayContaining([runFileName(fixture.firstRun.runToken), runFileName(fixture.secondRun.runToken)]),
     );
     expect(await fixture.cli.snapshotBranchScopes()).toEqual(fixture.storeBefore);
   });

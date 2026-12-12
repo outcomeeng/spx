@@ -9,7 +9,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { dirname, join, posix, relative } from "node:path";
+import { dirname, join, posix, relative, sep } from "node:path";
 
 import { type Command, CommanderError } from "commander";
 
@@ -26,9 +26,16 @@ import {
   verifyReconcileCommand,
   verifyRenderCommand,
   verifyStartCommand,
+  type VerifyStartReport,
   verifyStatusCommand,
 } from "@/commands/verify/cli";
 import { verifyInputInspectCommand } from "@/commands/verify/input-inspect";
+import {
+  VERIFY_INPUT_SOURCE,
+  VERIFY_SCOPE_SEPARATOR,
+  VERIFY_SCOPE_TYPE,
+  VERIFY_VERIFICATION_TYPE,
+} from "@/domains/verify/verify";
 import type { Domain } from "@/interfaces/cli/domain";
 import { SPX_COMMANDER_PARSE_SOURCE } from "@/interfaces/cli/product-context";
 import { createCliProgram } from "@/interfaces/cli/program";
@@ -48,6 +55,14 @@ import {
   STATE_STORE_TEXT_ENCODING,
   type StateStoreFileSystem,
 } from "@/lib/state-store";
+import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
+import { sampleGeneratedValue } from "@testing/generators/sample";
+import {
+  CHANGE_RUNS_TEST_GENERATOR,
+  type ChangeRunsScenario,
+  type RunComparisonScenario,
+} from "@testing/generators/verify/change-runs";
+import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import {
   createDelegatingStateStoreFileSystem,
   createInMemoryStateStoreFileSystem,
@@ -60,6 +75,7 @@ import {
   createInMemoryVerifyRepository,
   IN_MEMORY_DEFAULT_BRANCH,
 } from "@testing/harnesses/verify/in-memory-repository";
+import { sampleIdempotencyKey } from "@testing/harnesses/verify/payload-run";
 import { REPOSITORY_STATE_ENTRY_KIND, type RepositoryStateEntry } from "@testing/harnesses/verify/run-repositories";
 import { createScriptedRepository, type ScriptedRepository } from "@testing/harnesses/verify/scripted-repository";
 
@@ -392,5 +408,133 @@ export async function createInMemoryVerifyCli(
       await collectBranchScopeFiles(fs, root, root, snapshot);
       return snapshot;
     },
+  };
+}
+
+/** One unsealed review run recorded in an in-memory change-runs CLI fixture. */
+export interface InMemoryStartedVerificationRun {
+  readonly runToken: string;
+  readonly branchSlug: string;
+}
+
+/** Shared in-memory CLI fixture with two runs of one Change, one of another Change, and one changeless run. */
+export interface InMemoryChangeRunsCliFixture {
+  readonly cli: InMemoryVerifyCli;
+  readonly scenario: ChangeRunsScenario;
+  readonly comparison: RunComparisonScenario;
+  readonly firstRun: InMemoryStartedVerificationRun;
+  readonly secondRun: InMemoryStartedVerificationRun;
+  readonly otherChangeRun: InMemoryStartedVerificationRun;
+  readonly changelessRun: InMemoryStartedVerificationRun;
+  readonly storeRoot: string;
+  readonly storeBefore: Readonly<Record<string, string>>;
+}
+
+async function startJudgedInMemoryReviewRun(
+  cli: InMemoryVerifyCli,
+  baseCommit: string,
+  headCommit: string,
+  judgedPaths: readonly string[],
+  change?: string,
+): Promise<InMemoryStartedVerificationRun> {
+  const scopeIdentity = `${baseCommit}${VERIFY_SCOPE_SEPARATOR}${headCommit}`;
+  const selectors = [
+    cliFlagOf(VERIFY_CLI.verificationTypeOption),
+    VERIFY_VERIFICATION_TYPE.REVIEW,
+    cliFlagOf(VERIFY_CLI.scopeTypeOption),
+    VERIFY_SCOPE_TYPE.CHANGESET,
+    cliFlagOf(VERIFY_CLI.scopeOption),
+    scopeIdentity,
+  ];
+  const start = await cli.runVerify(
+    [VERIFY_CLI.startCommandName],
+    [
+      ...selectors,
+      cliFlagOf(VERIFY_CLI.inputOption),
+      VERIFY_INPUT_SOURCE.STDIN,
+      ...(change === undefined ? [] : [cliFlagOf(VERIFY_CLI.changeOption), change]),
+    ],
+    { input: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())) },
+  );
+  if (start.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+    throw new Error(`in-memory-cli harness: start failed: ${start.stderr}`);
+  }
+  const report = JSON.parse(start.stdout) as VerifyStartReport;
+  const scopeUnit = sampleGeneratedValue(
+    VERIFY_TEST_GENERATOR.judgedScopeUnit(VERIFY_VERIFICATION_TYPE.REVIEW, scopeIdentity, judgedPaths),
+  );
+  const scopeAdd = await cli.runVerify(
+    [VERIFY_CLI.scopeCommandName, VERIFY_CLI.addCommandName],
+    [
+      ...selectors,
+      cliFlagOf(VERIFY_CLI.runOption),
+      report.runToken,
+      cliFlagOf(VERIFY_CLI.payloadOption),
+      VERIFY_INPUT_SOURCE.STDIN,
+      cliFlagOf(VERIFY_CLI.idempotencyKeyOption),
+      sampleIdempotencyKey(),
+    ],
+    { input: JSON.stringify(scopeUnit) },
+  );
+  if (scopeAdd.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+    throw new Error(`in-memory-cli harness: scope add failed: ${scopeAdd.stderr}`);
+  }
+  const [branchSlug] = relative(branchScopesDir(cli.productDir), report.locator.storageNamespace).split(sep);
+  return { runToken: report.runToken, branchSlug };
+}
+
+/** Populate an in-memory CLI fixture with two runs of one Change, one of another Change, and one changeless run. */
+export async function createInMemoryChangeRunsCliFixture(): Promise<InMemoryChangeRunsCliFixture> {
+  const scenario = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.scenario());
+  const comparison = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.runComparison());
+  const cli = await createInMemoryVerifyCli();
+  const baseCommit = cli.repository.headCommit();
+  const firstFiles: Record<string, string> = {};
+  for (const file of comparison.files) firstFiles[file.path] = file.content;
+  const commitMessage = sampleGeneratedValue(arbitraryDomainLiteral());
+  const firstHead = cli.repository.commit(firstFiles, commitMessage);
+  const secondHead = cli.repository.commit(
+    { [comparison.revision.path]: comparison.revision.content },
+    commitMessage,
+  );
+
+  const firstRun = await startJudgedInMemoryReviewRun(
+    cli,
+    baseCommit,
+    firstHead,
+    comparison.firstJudgedPaths,
+    scenario.change,
+  );
+  const secondRun = await startJudgedInMemoryReviewRun(
+    cli,
+    baseCommit,
+    secondHead,
+    comparison.secondJudgedPaths,
+    scenario.change,
+  );
+  const otherChangeRun = await startJudgedInMemoryReviewRun(
+    cli,
+    baseCommit,
+    secondHead,
+    comparison.secondJudgedPaths,
+    scenario.otherChange,
+  );
+  const changelessRun = await startJudgedInMemoryReviewRun(
+    cli,
+    baseCommit,
+    secondHead,
+    comparison.secondJudgedPaths,
+  );
+
+  return {
+    cli,
+    scenario,
+    comparison,
+    firstRun,
+    secondRun,
+    otherChangeRun,
+    changelessRun,
+    storeRoot: branchScopesDir(cli.productDir),
+    storeBefore: await cli.snapshotBranchScopes(),
   };
 }
