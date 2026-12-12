@@ -5,7 +5,7 @@
     "test": {
       "tests/typescript-test.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "ba91527aa62838f3c36d3fa1afd240532abc67e8",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -285,7 +285,7 @@
       },
       "tests/typescript-test.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "ba91527aa62838f3c36d3fa1afd240532abc67e8",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -419,7 +419,7 @@
       },
       "tests/typescript-test.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "ba91527aa62838f3c36d3fa1afd240532abc67e8",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.scenario.l2.test.ts",
@@ -549,8 +549,6 @@
           "testing/generators/state-store/state-store.ts",
           "testing/generators/testing/dispatch.ts",
           "testing/generators/testing/journal-reporter.ts",
-          "testing/generators/testing/runner-paths.ts",
-          "testing/generators/testing/typescript-runner.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/command-support.ts",
           "testing/harnesses/testing/journal-reporter-memory.ts",
@@ -691,7 +689,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "ba91527aa62838f3c36d3fa1afd240532abc67e8",
         "read": [
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.compliance.l1.test.ts",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.mapping.l1.test.ts",
@@ -731,7 +729,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_23-55-31-588-0409e36cc7ce"
+        "run": "2026-12-12_04-41-17-407-c3c801836b4c"
       }
     }
   }

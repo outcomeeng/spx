@@ -339,7 +339,7 @@
       },
       "tests/spec-tree-fixtures.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
+        "commit": "ba91527aa62838f3c36d3fa1afd240532abc67e8",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",
@@ -624,6 +624,7 @@
           "spx/23-spec-tree.enabler/tests/grammar-selection.scenario.l1.test.ts",
           "spx/23-spec-tree.enabler/tests/link-grammar.compliance.l1.test.ts",
           "spx/23-spec-tree.enabler/tests/link-grammar.mapping.l1.test.ts",
+          "spx/23-spec-tree.enabler/tests/spec-tree-lint-boundary.compliance.l1.test.ts",
           "spx/23-spec-tree.enabler/tests/spec-tree-lint-boundary.compliance.l2.test.ts",
           "spx/23-spec-tree.enabler/tests/spec-tree-ownership.property.l1.test.ts",
           "spx/23-spec-tree.enabler/tests/spec-tree-surface.conformance.l1.test.ts",

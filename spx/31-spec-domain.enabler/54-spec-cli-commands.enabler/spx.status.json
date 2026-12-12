@@ -777,7 +777,7 @@
       },
       "tests/spec-cli-commands.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
+        "commit": "ba91527aa62838f3c36d3fa1afd240532abc67e8",
         "read": [
           "package.json",
           "pnpm-lock.yaml",

@@ -173,7 +173,7 @@
       },
       "tests/eslint-rules.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "ba91527aa62838f3c36d3fa1afd240532abc67e8",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/index.ts",
@@ -193,6 +193,7 @@
           "eslint-rules/no-test-owned-domain-constants.ts",
           "eslint-rules/offline-mirror.ts",
           "eslint-rules/restricted-syntax.ts",
+          "eslint-rules/spec-tree-boundary.ts",
           "eslint-rules/test-literal-context.ts",
           "eslint.config.ts",
           "eslint.test-lint-debt-nodes.json",
