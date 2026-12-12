@@ -5,7 +5,7 @@
     "test": {
       "tests/eslint-mirror.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
+        "commit": "541e2744ad0364c03aa991766dc2aa2f01ec030e",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/index.ts",
