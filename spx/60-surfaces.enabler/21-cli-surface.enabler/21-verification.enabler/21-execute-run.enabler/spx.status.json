@@ -842,7 +842,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
+        "commit": "c685911fe10894e04c929b9a02ca30b21201e872",
         "read": [
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-execute-run.enabler/execute-run.md",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-execute-run.enabler/tests/execute-run.compliance.l1.test.ts",
@@ -858,9 +858,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor-1"
+          "id": "spx-advisor"
         },
-        "run": "2026-12-12_02-36-09-845-76e0ae8b79fd"
+        "run": "2026-12-12_03-26-00-417-ddcc18cda863"
       }
     }
   }

@@ -2064,7 +2064,7 @@
       },
       "tests/record-run.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
+        "commit": "c685911fe10894e04c929b9a02ca30b21201e872",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -2487,7 +2487,7 @@
       },
       "tests/record-run.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
+        "commit": "c685911fe10894e04c929b9a02ca30b21201e872",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -4154,7 +4154,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
+        "commit": "c685911fe10894e04c929b9a02ca30b21201e872",
         "read": [
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/batch-sealing.compliance.l1.test.ts",
@@ -4199,9 +4199,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor-1"
+          "id": "spx-advisor"
         },
-        "run": "2026-12-12_02-36-08-252-acac8cfe1702"
+        "run": "2026-12-12_03-26-00-577-dff4346b173e"
       }
     }
   }

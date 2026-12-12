@@ -9444,7 +9444,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
+        "commit": "c685911fe10894e04c929b9a02ca30b21201e872",
         "read": [
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
           "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/run-context.scenario.l2.test.ts",
@@ -9505,9 +9505,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor-1"
+          "id": "spx-advisor"
         },
-        "run": "2026-12-12_02-36-10-953-a56d85163217"
+        "run": "2026-12-12_03-25-57-302-504b69663560"
       }
     }
   }

@@ -187,7 +187,7 @@
     "audit": {
       "input-file-access": {
         "verdict": "passed",
-        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
+        "commit": "c685911fe10894e04c929b9a02ca30b21201e872",
         "read": [
           "spx/34-verification.enabler/21-verification-input.enabler/tests/digests.property.l1.test.ts",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection-effects.compliance.l1.test.ts",
@@ -203,9 +203,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor-1"
+          "id": "spx-advisor"
         },
-        "run": "2026-12-12_02-36-13-063-f183bf428ba8"
+        "run": "2026-12-12_03-26-03-299-45dab4ba9554"
       },
       "verification-input-module-home": {
         "verdict": "not-run"
@@ -214,7 +214,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
+        "commit": "c685911fe10894e04c929b9a02ca30b21201e872",
         "read": [
           "spx/34-verification.enabler/21-verification-input.enabler/tests/digests.property.l1.test.ts",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection-effects.compliance.l1.test.ts",
@@ -233,9 +233,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor-1"
+          "id": "spx-advisor"
         },
-        "run": "2026-12-12_02-36-10-399-475e1bcb8e22"
+        "run": "2026-12-12_03-25-57-302-dccf0f51657f"
       }
     }
   }
