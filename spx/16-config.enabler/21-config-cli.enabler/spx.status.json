@@ -5,7 +5,7 @@
     "test": {
       "tests/defaults.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
+        "commit": "69b390ba43401691144b91447ace337d72443f35",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/21-config-cli.enabler/config-cli.md",
@@ -405,7 +405,7 @@
       },
       "tests/determinism.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
+        "commit": "69b390ba43401691144b91447ace337d72443f35",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/21-config-cli.enabler/config-cli.md",
@@ -806,7 +806,7 @@
       },
       "tests/invariants.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
+        "commit": "69b390ba43401691144b91447ace337d72443f35",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/21-config-cli.enabler/config-cli.md",
@@ -1366,7 +1366,7 @@
       },
       "tests/show.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
+        "commit": "69b390ba43401691144b91447ace337d72443f35",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/21-config-cli.enabler/config-cli.md",
@@ -1766,7 +1766,7 @@
       },
       "tests/validate.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
+        "commit": "69b390ba43401691144b91447ace337d72443f35",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/21-config-cli.enabler/config-cli.md",

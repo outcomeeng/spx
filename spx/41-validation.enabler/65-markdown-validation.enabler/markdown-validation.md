@@ -84,11 +84,11 @@ CAN catch broken cross-references and structural defects before they reach the r
   - Given `spx/` is supplied as a positional operand
   - When validation runs
   - Then only the specified directory is validated
-- [pipeline-step](tests/markdown-validation-command.scenario.l2.test.ts):
+- [pipeline-step](tests/markdown-validation.scenario.l1.test.ts):
   - Given a directory whose Markdown fails validation
   - When `spx validation all` runs on it
   - Then markdown validation executes as a step and its failure fails the pipeline
-- [command-registered](tests/markdown-validation-command.scenario.l2.test.ts):
+- [command-registered](tests/markdown-validation.scenario.l1.test.ts):
   - Given the `spx` CLI
   - When a user runs `spx validation markdown`
   - Then the command is registered and executes markdown validation
