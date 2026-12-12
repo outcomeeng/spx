@@ -18,7 +18,7 @@ import {
   VALIDATION_SUBPROCESS_EVENTS,
   type ValidationWritableStream,
 } from "@/validation/steps/subprocess-output";
-import { validateTypeScript } from "@/validation/steps/typescript";
+import { type TypeScriptDeps, validateTypeScript } from "@/validation/steps/typescript";
 import { VALIDATION_SCOPES } from "@/validation/types";
 import {
   arbitraryDomainLiteral,
@@ -26,7 +26,7 @@ import {
   sampleLiteralTestValue,
 } from "@testing/generators/literal/literal";
 import { VALIDATION_PIPELINE_DATA } from "@testing/generators/validation/validation";
-import { withLiteralFixtureEnv } from "@testing/harnesses/literal/harness";
+import { type LiteralFixtureEnv, withLiteralFixtureEnv } from "@testing/harnesses/literal/harness";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
 import {
   RecordingValidationChild,
@@ -205,4 +205,37 @@ export function registerTypeCheckComplianceTests(): void {
       { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
     );
   });
+}
+
+export function createGatedTypeScriptCommandDeps(env: LiteralFixtureEnv): TypeScriptCommandDeps {
+  return {
+    detectTypeScript: (dir) => detectTypeScript(dir, env.languageDetectionDeps),
+    discoverTool: async () => {
+      throw new Error("TypeScript discovery ran without a tsconfig");
+    },
+    validateTypeScript: async () => {
+      throw new Error("TypeScript validation ran without a tsconfig");
+    },
+    files: env.files,
+    scopeDeps: env.scopeDeps,
+  };
+}
+
+export function createInMemoryTypeScriptStepDeps(env: LiteralFixtureEnv): TypeScriptDeps {
+  const writtenConfigs = new Map<string, string>();
+  const mkdtempImpl = async (prefix: string): Promise<string> => `${prefix}in-memory`;
+  const mkdirSyncImpl = (): undefined => undefined;
+  const writeFileSyncImpl = (target: Parameters<TypeScriptDeps["writeFileSync"]>[0], data: unknown): void => {
+    writtenConfigs.set(String(target), String(data));
+  };
+  const rmSyncImpl = (target: Parameters<TypeScriptDeps["rmSync"]>[0]): void => {
+    writtenConfigs.delete(String(target));
+  };
+  return {
+    existsSync: (candidate) => env.scopeDeps.existsSync(String(candidate)) || writtenConfigs.has(String(candidate)),
+    mkdirSync: mkdirSyncImpl,
+    mkdtemp: mkdtempImpl as TypeScriptDeps["mkdtemp"],
+    writeFileSync: writeFileSyncImpl,
+    rmSync: rmSyncImpl,
+  };
 }

@@ -5,7 +5,7 @@
     "audit": {
       "success-paths": {
         "verdict": "passed",
-        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "spx/41-validation.enabler/17-validation-test-harness.enabler/validation-test-harness.md",
           "testing/harnesses/validation/cli-in-memory.ts",
@@ -22,11 +22,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_02-06-42-514-f28aee1b47c5"
+        "run": "2026-12-12_03-57-19-290-5e57c5526442"
       },
       "validation-environments": {
         "verdict": "passed",
-        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "spx/41-validation.enabler/17-validation-test-harness.enabler/validation-test-harness.md",
           "testing/harnesses/validation/cli-in-memory.ts",
@@ -43,7 +43,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_02-06-42-514-f28aee1b47c5"
+        "run": "2026-12-12_03-57-19-290-5e57c5526442"
       }
     }
   }

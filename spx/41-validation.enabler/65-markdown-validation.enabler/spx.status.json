@@ -5,7 +5,7 @@
     "test": {
       "tests/markdown-validation-command.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
+        "commit": "c24f81f1e35ca458b17d87ff0dc5c5744cf8b7ee",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -924,7 +924,6 @@
           "testing/harnesses/validation/product.ts",
           "testing/harnesses/with-markdown-env.ts",
           "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/with-validation-env.ts",
           "testing/vitest-policy.ts"
         ]
       },
@@ -1296,7 +1295,7 @@
       },
       "tests/markdown-validation.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
+        "commit": "c24f81f1e35ca458b17d87ff0dc5c5744cf8b7ee",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",

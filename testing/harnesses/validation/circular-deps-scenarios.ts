@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { basename, dirname, join } from "node:path/posix";
 
-import type { ICruiseResult, IDependency, IModule, IReporterOutput } from "dependency-cruiser";
+import type { ICruiseOptions, ICruiseResult, IDependency, IModule, IReporterOutput } from "dependency-cruiser";
 import type { ParsedCommandLine } from "typescript";
 import { stringify } from "yaml";
 
@@ -1704,4 +1704,37 @@ export function registerCircularDependencyScenarios(): void {
       });
     });
   });
+}
+
+export function createTypeOnlyCircularCruiseResult(sourcePath: string, targetPath: string): ICruiseResult {
+  const dependency: IDependency = {
+    ...createCircularDependency([DEPENDENCY_CRUISER_DEPENDENCY_TYPES.TYPE_ONLY]),
+    cycle: [{ name: targetPath, dependencyTypes: [DEPENDENCY_CRUISER_DEPENDENCY_TYPES.TYPE_ONLY] }],
+    module: targetPath,
+    resolved: targetPath,
+  };
+  return {
+    modules: [
+      {
+        source: sourcePath,
+        dependencies: [dependency],
+        dependents: [],
+        valid: true,
+      },
+    ],
+    summary: createEmptyCruiseResult().summary,
+  };
+}
+
+export function createEmptyCircularCruiseResult(): ICruiseResult {
+  return createEmptyCruiseResult();
+}
+
+export function extractCircularCruiseExcludePattern(options: ICruiseOptions | undefined): string | undefined {
+  const exclude = options?.exclude;
+  if (typeof exclude === "string") return exclude;
+  if (Array.isArray(exclude)) return exclude.join("|");
+  if (exclude !== undefined && typeof exclude.path === "string") return exclude.path;
+  if (exclude !== undefined && Array.isArray(exclude.path)) return exclude.path.join("|");
+  return undefined;
 }
