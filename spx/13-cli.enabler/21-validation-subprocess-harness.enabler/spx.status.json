@@ -42,7 +42,7 @@
     "audit": {
       "one-harness-owner": {
         "verdict": "passed",
-        "commit": "6436e515f6fd5bd55b37c94cd1945afff08a8572",
+        "commit": "a117da61c4f2737bbbee8c8859909189ac3d39a6",
         "read": [
           "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/validation-subprocess-harness.md",
           "spx/13-cli.enabler/tests/lifecycle.scenario.l2.test.ts",
@@ -52,9 +52,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-08_23-09-48-681-f4c4bf0a12df"
+        "run": "2026-12-12_04-38-32-337-e26ba5eaa4ba"
       },
       "subprocess-test-values": {
         "verdict": "passed",
