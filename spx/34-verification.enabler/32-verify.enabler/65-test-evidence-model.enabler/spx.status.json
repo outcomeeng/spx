@@ -5,7 +5,7 @@
     "test": {
       "tests/test-evidence-validation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/test-evidence-model.md",
@@ -414,7 +414,7 @@
       },
       "tests/test-finding.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/test-evidence-model.md",
@@ -823,7 +823,7 @@
       },
       "tests/test-scope-read-paths.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/test-evidence-model.md",
@@ -1241,7 +1241,7 @@
       },
       "tests/test-scope.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/test-evidence-model.md",
