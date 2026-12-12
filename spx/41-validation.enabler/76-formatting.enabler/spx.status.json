@@ -475,7 +475,7 @@
       },
       "tests/formatting.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "69b390ba43401691144b91447ace337d72443f35",
+        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/76-formatting.enabler/formatting.md",
@@ -876,7 +876,7 @@
       },
       "tests/formatting.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "69b390ba43401691144b91447ace337d72443f35",
+        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
         "read": [
           "dprint.jsonc",
           "pnpm-lock.yaml",

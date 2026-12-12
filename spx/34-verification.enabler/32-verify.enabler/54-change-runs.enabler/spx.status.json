@@ -5,7 +5,7 @@
     "test": {
       "tests/change-runs.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "69b390ba43401691144b91447ace337d72443f35",
+        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -421,7 +421,7 @@
       },
       "tests/change-runs.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "69b390ba43401691144b91447ace337d72443f35",
+        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -837,7 +837,7 @@
       },
       "tests/change-runs.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "69b390ba43401691144b91447ace337d72443f35",
+        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -1253,7 +1253,7 @@
       },
       "tests/change-runs.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "69b390ba43401691144b91447ace337d72443f35",
+        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -1669,7 +1669,7 @@
       },
       "tests/change-runs.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "69b390ba43401691144b91447ace337d72443f35",
+        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
@@ -2091,7 +2091,7 @@
       },
       "tests/run-comparison.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "69b390ba43401691144b91447ace337d72443f35",
+        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",

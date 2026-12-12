@@ -47,7 +47,11 @@ import {
   type VerifyStatusCliOptions,
   verifyStatusCommand,
 } from "@/commands/verify/cli";
-import { verifyInputInspectCommand } from "@/commands/verify/input-inspect";
+import {
+  type VerifyInputInspectCliOptions,
+  verifyInputInspectCommand,
+  type VerifyInputInspectDeps,
+} from "@/commands/verify/input-inspect";
 import type { CliCommandResult } from "@/config/types";
 import { BATCH_SEAL_MANIFEST_FIELD, BATCH_SEAL_SCHEMA_VERSION } from "@/domains/verify/batch-seal";
 import {
@@ -349,6 +353,10 @@ export interface VerifyCliHandlers {
   readonly executeRun: (options: ExecuteRunCliOptions, deps: ExecuteRunCliDeps) => Promise<ExecuteRunCommandResult>;
   readonly finish: (options: VerifyFinishCliOptions, deps: VerifyCliDeps) => Promise<VerifyFinishCommandResult>;
   readonly input: (options: VerifyInputCliOptions, deps: VerifyCliDeps) => Promise<CliCommandResult>;
+  readonly inputInspect: (
+    options: VerifyInputInspectCliOptions,
+    deps: VerifyInputInspectDeps,
+  ) => Promise<CliCommandResult>;
   readonly list: (options: VerifyChangeRunsCliOptions, deps: VerifyChangeRunsDeps) => Promise<CliCommandResult>;
   readonly paths: (options: VerifyPathsCliOptions, deps: VerifyCliDeps) => Promise<CliCommandResult>;
   readonly reconcile: (options: VerifyReconcileCliOptions, deps: VerifyCliDeps) => Promise<CliCommandResult>;
@@ -365,6 +373,7 @@ const DEFAULT_VERIFY_CLI_HANDLERS: VerifyCliHandlers = {
   executeRun: executeRunCommand,
   finish: verifyFinishCommand,
   input: verifyInputCommand,
+  inputInspect: verifyInputInspectCommand,
   list: verifyChangeRunsCommand,
   paths: verifyPathsCommand,
   reconcile: verifyReconcileCommand,
@@ -381,16 +390,16 @@ async function readStdinBytes(): Promise<Uint8Array> {
   return Buffer.concat(chunks);
 }
 
-/** Read a verification input from stdin when the source is `stdin`, otherwise a file path, as the bytes it holds. */
-async function readCliInputBytes(source: string): Promise<Uint8Array> {
-  if (source === VERIFY_INPUT_SOURCE.STDIN) return readStdinBytes();
-  return readFile(source);
+/** Host byte readers `registerVerifyCommands` uses for `stdin` and file-path sources; injectable for in-memory tests. */
+export interface VerifyCliSourceReaders {
+  readonly readFileBytes: (path: string) => Promise<Uint8Array>;
+  readonly readStdinBytes: () => Promise<Uint8Array>;
 }
 
-/** Read an append payload from stdin when the source is `stdin`, otherwise a file path. */
-async function readCliSource(source: string): Promise<string> {
-  return new TextDecoder(CLI_SOURCE_ENCODING, { ignoreBOM: true }).decode(await readCliInputBytes(source));
-}
+const DEFAULT_VERIFY_CLI_SOURCE_READERS: VerifyCliSourceReaders = {
+  readFileBytes: (path: string) => readFile(path),
+  readStdinBytes,
+};
 
 export const verifyDomain: Domain = {
   name: VERIFY_CLI.commandName,
@@ -402,16 +411,21 @@ export function registerVerifyCommands(
   program: Command,
   invocation: CliInvocation,
   handlers: VerifyCliHandlers = DEFAULT_VERIFY_CLI_HANDLERS,
+  sourceReaders: VerifyCliSourceReaders = DEFAULT_VERIFY_CLI_SOURCE_READERS,
 ): void {
+  const readSourceBytes = (source: string): Promise<Uint8Array> =>
+    source === VERIFY_INPUT_SOURCE.STDIN ? sourceReaders.readStdinBytes() : sourceReaders.readFileBytes(source);
+  const readSourceText = async (source: string): Promise<string> =>
+    new TextDecoder(CLI_SOURCE_ENCODING, { ignoreBOM: true }).decode(await readSourceBytes(source));
   // Every command path in the family writes a single structured JSON result to stdout, so the run's
   // event stream goes to stderr under the local backend rather than sharing the result channel.
   const journalBinding = (): JournalStreamBinding =>
     createJournalStreamBinding(invocation.io, stderrStreamSink(invocation.io));
   const deps = () => ({
     cwd: invocation.resolveEffectiveInvocationDir(),
-    readInputSource: readCliInputBytes,
-    readCheckFile: (path: string) => readFile(path),
-    readPayloadSource: readCliSource,
+    readInputSource: readSourceBytes,
+    readCheckFile: (path: string) => sourceReaders.readFileBytes(path),
+    readPayloadSource: readSourceText,
     journalBinding: journalBinding(),
   });
   // The evidence verbs read a `--payload` file path from the effective invocation directory, so `-C <path>`
@@ -422,7 +436,7 @@ export function registerVerifyCommands(
     return {
       ...base,
       readPayloadSource: (source: string) =>
-        readCliSource(source === VERIFY_INPUT_SOURCE.STDIN ? source : resolve(base.cwd, source)),
+        readSourceText(source === VERIFY_INPUT_SOURCE.STDIN ? source : resolve(base.cwd, source)),
     };
   };
   const command = program.command(VERIFY_CLI.commandName).description(VERIFY_CLI.description);
@@ -624,7 +638,7 @@ export function registerVerifyCommands(
     .argument(VERIFICATION_INPUT_CLI_SURFACE.operand, VERIFICATION_INPUT_CLI_SURFACE.operandDescription)
     .action(async (operand: string) => {
       reportCliResult(
-        await verifyInputInspectCommand({ operand }, { cwd: invocation.resolveEffectiveInvocationDir() }),
+        await handlers.inputInspect({ operand }, { cwd: invocation.resolveEffectiveInvocationDir() }),
         invocation.io,
       );
     });

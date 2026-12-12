@@ -224,7 +224,7 @@
       },
       "tests/targeted-execution.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "69b390ba43401691144b91447ace337d72443f35",
+        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
         "read": [
           "package.json",
           "pnpm-lock.yaml",

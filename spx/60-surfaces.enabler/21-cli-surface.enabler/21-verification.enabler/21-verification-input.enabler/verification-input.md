@@ -16,5 +16,5 @@ CAN name a verification input by its content, and learn the digests that `spx ve
 
 ### Compliance
 
-- ALWAYS: an operand inspection rejects exits 1 with a diagnostic on standard error naming the operand, escaped through terminal text, and empty standard output ([test](tests/inspect.scenario.l2.test.ts))
-- NEVER: `spx verification input inspect` opens a verification run or writes a file ([test](tests/inspect.scenario.l2.test.ts))
+- ALWAYS: an operand inspection rejects exits 1 with a diagnostic on standard error naming the operand, escaped through terminal text, and empty standard output ([test](tests/inspect.compliance.l1.test.ts), [test](tests/inspect.scenario.l2.test.ts))
+- NEVER: `spx verification input inspect` opens a verification run or writes a file ([test](tests/inspect.compliance.l1.test.ts), [test](tests/inspect.scenario.l2.test.ts))
