@@ -1,7 +1,5 @@
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { PassThrough, Writable } from "node:stream";
-
-import ts from "typescript";
 
 import type { FileTree } from "@/lib/file-system/file-tree";
 import type { EslintDeps } from "@/validation/steps/eslint";
@@ -11,11 +9,6 @@ import { EXECUTION_MODES, type ScopeConfig, VALIDATION_SCOPES, type ValidationCo
 import { LITERAL_TEST_GENERATOR, sampleLiteralTestValue } from "@testing/generators/literal/literal";
 import type { InMemoryFileTree } from "@testing/harnesses/test-environment/in-memory-file-tree";
 import { RecordingSpawnOptionsRunner } from "@testing/harnesses/validation/subprocess";
-
-export const CALLER_OWNED_STDIO_FIXTURE_PATH = join(
-  process.cwd(),
-  "testing/fixtures/process-lifecycle/caller-owned-stdio.ts",
-);
 
 export function emittingSpawnOptionsRunner(
   stdout: string | undefined,
@@ -68,15 +61,6 @@ export function inMemoryEslintDeps(): EslintDeps {
 /** A tool path the validation steps spawn in place of resolving a local binary on the file system. */
 export function sampleToolPath(): string {
   return sampleLiteralTestValue(LITERAL_TEST_GENERATOR.sourceFilePath());
-}
-
-export function compileFixtureDiagnostics(path: string): readonly ts.Diagnostic[] {
-  const configPath = ts.findConfigFile(process.cwd(), ts.sys.fileExists);
-  if (configPath === undefined) throw new Error("TypeScript config unavailable for process-lifecycle fixture");
-  const config = ts.readConfigFile(configPath, ts.sys.readFile);
-  if (config.error !== undefined) throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, "\n"));
-  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, process.cwd());
-  return ts.getPreEmitDiagnostics(ts.createProgram([path], parsed.options));
 }
 
 /** Artifact write streams that write each finished artifact into the file tree at its path. */

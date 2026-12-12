@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { TYPESCRIPT_VALIDATION_MESSAGES } from "@/commands/validation/typescript";
 import { CONFIG_CLI } from "@/interfaces/cli/config";
+import { SESSION_CLI } from "@/interfaces/cli/session";
+import { validationCliDefinition } from "@/interfaces/cli/validation-contract";
 import {
   arbitraryProductContextCase,
   expectedProductDirFallbackWarning,
@@ -14,6 +17,8 @@ import {
   IN_MEMORY_PRODUCT_CONTEXT_CLASSIFICATION,
   observeAbsentProductContextInMemory,
   observeConfigProductContextMappingInMemory,
+  observeSessionProductContextMappingInMemory,
+  observeValidationProductContextMappingInMemory,
 } from "@testing/harnesses/product-context/in-memory";
 import { assertProperty } from "@testing/harnesses/property/property";
 
@@ -71,6 +76,60 @@ describe("product context mapping", () => {
         arbitraryProductContextCase(),
         async (scenario) => {
           await expectConfigProductContextMapping(command, scenario);
+        },
+        IN_MEMORY_PRODUCT_CONTEXT_CLASSIFICATION,
+      );
+    },
+  );
+
+  it.each(
+    PRODUCT_CONTEXT_MAPPING_COMMANDS.filter((command) =>
+      command.domain === validationCliDefinition.domain.commandName && command.directoryOption !== undefined
+    ),
+  )(
+    "maps validation typescript --scope full identically with -C and from the target worktree in memory",
+    async (command) => {
+      if (command.directoryOption === undefined) throw new Error("Expected redirected validation command");
+      const redirectedCommand = { ...command, directoryOption: command.directoryOption };
+      await assertProperty(
+        arbitraryProductContextCase(),
+        async (scenario) => {
+          const { direct, redirected } = await observeValidationProductContextMappingInMemory(
+            redirectedCommand,
+            scenario,
+          );
+
+          expect(redirected).toEqual(direct);
+          expect(redirected.exitCodes).toEqual([0]);
+          expect(redirected.stderr).toHaveLength(0);
+          expect(redirected.stdout).toContain(TYPESCRIPT_VALIDATION_MESSAGES.SUCCESS);
+        },
+        IN_MEMORY_PRODUCT_CONTEXT_CLASSIFICATION,
+      );
+    },
+  );
+
+  it.each(
+    PRODUCT_CONTEXT_MAPPING_COMMANDS.filter((command) =>
+      command.domain === SESSION_CLI.commandName && command.directoryOption !== undefined
+    ),
+  )(
+    "maps session list --json identically with -C and from the target worktree in memory",
+    async (command) => {
+      if (command.directoryOption === undefined) throw new Error("Expected redirected session command");
+      const redirectedCommand = { ...command, directoryOption: command.directoryOption };
+      await assertProperty(
+        arbitraryProductContextCase(),
+        async (scenario) => {
+          const { direct, redirected } = await observeSessionProductContextMappingInMemory(
+            redirectedCommand,
+            scenario,
+          );
+
+          expect(redirected).toEqual(direct);
+          expect(redirected.exitCodes).toEqual([]);
+          expect(redirected.stderr).toHaveLength(0);
+          expect(redirected.stdout).toContain(scenario.sessionId);
         },
         IN_MEMORY_PRODUCT_CONTEXT_CLASSIFICATION,
       );

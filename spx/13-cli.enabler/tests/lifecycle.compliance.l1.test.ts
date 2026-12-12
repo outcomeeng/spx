@@ -1,10 +1,16 @@
+import type { SpawnOptions } from "node:child_process";
 import { dirname } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { VALIDATION_EXIT_CODES } from "@/commands/validation/messages";
 import { createAgentRunnerDepsFor, createRelatedDepsFor, createRunnerDepsFor } from "@/interfaces/cli/test-runner-deps";
-import { MANAGED_SUBPROCESS_STDIO, spawnManagedSubprocess } from "@/lib/process-lifecycle";
+import {
+  INHERITED_STDIO,
+  MANAGED_SUBPROCESS_STDIO,
+  type ManagedSubprocessSpawnOptions,
+  spawnManagedSubprocess,
+} from "@/lib/process-lifecycle";
 import { typescriptTestingLanguage } from "@/test/languages/typescript";
 import { validateESLint } from "@/validation/steps/eslint";
 import { validateFormatting } from "@/validation/steps/formatting";
@@ -197,5 +203,21 @@ describe("Compliance: managed subprocess output", () => {
     if (result.output === undefined) throw new Error("agent test runner did not report output artifacts");
     await expect(tree.readText(result.output.stdoutPath)).resolves.toBe(stdoutChunk);
     await expect(tree.readText(result.output.stderrPath)).resolves.toBe(stderrChunk);
+  });
+
+  it("rejects caller-owned stdio in managed subprocess spawn options at compile time", () => {
+    const validOptions: { readonly cwd: string } = { cwd: process.cwd() };
+    const inheritedStdio: { readonly cwd: string; readonly stdio: typeof INHERITED_STDIO } = {
+      cwd: process.cwd(),
+      stdio: INHERITED_STDIO,
+    };
+    const pipedStdio: { readonly cwd: string; readonly stdio: typeof MANAGED_SUBPROCESS_STDIO } = {
+      cwd: process.cwd(),
+      stdio: MANAGED_SUBPROCESS_STDIO,
+    };
+    expectTypeOf(validOptions).toMatchTypeOf<Parameters<typeof spawnManagedSubprocess>[3]>();
+    expectTypeOf(inheritedStdio).not.toMatchTypeOf<Parameters<typeof spawnManagedSubprocess>[3]>();
+    expectTypeOf(pipedStdio).not.toMatchTypeOf<Parameters<typeof spawnManagedSubprocess>[3]>();
+    expectTypeOf<ManagedSubprocessSpawnOptions>().not.toEqualTypeOf<SpawnOptions>();
   });
 });

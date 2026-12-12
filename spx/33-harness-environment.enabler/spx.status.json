@@ -464,7 +464,7 @@
       },
       "tests/harness-environment.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "c24f81f1e35ca458b17d87ff0dc5c5744cf8b7ee",
+        "commit": "d5b20559f1d36b97b0b0cc648f74ff3c9111bb76",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.enabler/harness-environment.md",
@@ -1006,7 +1006,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "a117da61c4f2737bbbee8c8859909189ac3d39a6",
         "read": [
           "spx/33-harness-environment.enabler/harness-environment.md",
           "spx/33-harness-environment.enabler/tests/agent-identification.mapping.l1.test.ts",
@@ -1029,9 +1029,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_04-16-47-885-1652888249b2"
+        "run": "2026-12-12_04-38-33-867-ec741d36e692"
       }
     }
   }

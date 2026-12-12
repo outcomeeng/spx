@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -8,9 +9,7 @@ import { EPIPE_EXIT_CODE } from "@/lib/process-lifecycle";
 import { typescriptTestingLanguage } from "@/test/languages/typescript";
 import { LITERAL_TEST_GENERATOR, sampleLiteralTestValue } from "@testing/generators/literal/literal";
 import {
-  CALLER_OWNED_STDIO_FIXTURE_PATH,
   chunkWritingNodeArgs,
-  compileFixtureDiagnostics,
   emittingSpawnOptionsRunner,
   fileTreeArtifactWriteStream,
   inMemoryArtifactRoot,
@@ -21,13 +20,14 @@ import { withTempDir } from "@testing/harnesses/with-temp-dir";
 
 const repoRoot = resolve(__dirname, "..", "..", "..");
 const fixturePath = resolve(repoRoot, "testing", "fixtures", "cli", "epipe-emitter.ts");
+const tsxCliPath = createRequire(import.meta.url).resolve("tsx/cli");
 const stdoutBufferFillMs = 200;
 
 describe("Scenario L2: stdout closed mid-write under EPIPE", () => {
   it("exits with EPIPE_EXIT_CODE and emits no uncaughtException on stderr when the consumer closes the pipe", async () => {
     const result = await runSpawnFixture({
-      command: "npx",
-      args: ["tsx", fixturePath],
+      command: process.execPath,
+      args: [tsxCliPath, fixturePath],
       cwd: repoRoot,
       destroyStdoutAfterMs: stdoutBufferFillMs,
     });
@@ -69,14 +69,5 @@ describe("Scenario L2: managed subprocess output against a real child process", 
 
     expect(inMemory).toEqual({ stdout: stdoutChunk, stderr: stderrChunk });
     expect(real).toEqual(inMemory);
-  });
-});
-
-describe("Compliance L2: managed subprocess output against the real compiler", () => {
-  it("rejects a caller-owned stdio fixture", () => {
-    const diagnostics = compileFixtureDiagnostics(CALLER_OWNED_STDIO_FIXTURE_PATH);
-
-    expect(diagnostics).toHaveLength(1);
-    expect(diagnostics[0]?.file?.fileName).toBe(CALLER_OWNED_STDIO_FIXTURE_PATH);
   });
 });

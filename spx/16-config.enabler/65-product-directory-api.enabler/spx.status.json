@@ -5,7 +5,7 @@
     "test": {
       "tests/product-context.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
+        "commit": "a117da61c4f2737bbbee8c8859909189ac3d39a6",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/65-product-directory-api.enabler/product-directory-api.md",
@@ -400,18 +400,25 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/generators/session/session.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/harnesses/config/in-memory-config.ts",
           "testing/harnesses/config/root-resolution.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/product-context/cli.ts",
           "testing/harnesses/product-context/in-memory.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/session/git-deps.ts",
+          "testing/harnesses/session/harness.ts",
+          "testing/harnesses/session/in-memory-file-system.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
           "testing/harnesses/test-environment/in-memory-file-tree.ts",
-          "testing/harnesses/test-environment/recording-git-runner.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/validation/subprocess.ts"
         ]
       },
       "tests/product-context.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
+        "commit": "a117da61c4f2737bbbee8c8859909189ac3d39a6",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/65-product-directory-api.enabler/product-directory-api.md",
@@ -806,18 +813,25 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/generators/session/session.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/harnesses/config/in-memory-config.ts",
           "testing/harnesses/config/root-resolution.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/product-context/cli.ts",
           "testing/harnesses/product-context/in-memory.ts",
           "testing/harnesses/property/property.ts",
+          "testing/harnesses/session/git-deps.ts",
+          "testing/harnesses/session/harness.ts",
+          "testing/harnesses/session/in-memory-file-system.ts",
+          "testing/harnesses/state/in-memory-file-system.ts",
           "testing/harnesses/test-environment/in-memory-file-tree.ts",
-          "testing/harnesses/test-environment/recording-git-runner.ts"
+          "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/validation/subprocess.ts"
         ]
       },
       "tests/product-context.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
+        "commit": "a117da61c4f2737bbbee8c8859909189ac3d39a6",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/65-product-directory-api.enabler/product-directory-api.md",
@@ -1217,8 +1231,6 @@
           "testing/harnesses/config/root-resolution.ts",
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
-          "testing/harnesses/git-worktree/process-git-env.ts",
           "testing/harnesses/product-context/cli.ts",
           "testing/harnesses/product-context/compliance.ts",
           "testing/harnesses/product-context/in-memory.ts",
@@ -1226,18 +1238,18 @@
           "testing/harnesses/session/git-deps.ts",
           "testing/harnesses/session/harness.ts",
           "testing/harnesses/session/in-memory-file-system.ts",
-          "testing/harnesses/session/temp-harness.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/test-environment/in-memory-file-tree.ts",
           "testing/harnesses/test-environment/recording-git-runner.ts",
+          "testing/harnesses/validation/subprocess.ts",
           "testing/harnesses/with-temp-dir.ts",
           "testing/vitest-policy.ts"
         ]
       },
       "tests/product-directory-api.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "a117da61c4f2737bbbee8c8859909189ac3d39a6",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/65-product-directory-api.enabler/product-directory-api.md",
