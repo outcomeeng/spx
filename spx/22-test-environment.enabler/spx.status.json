@@ -379,7 +379,7 @@
     "audit": {
       "callback-scoped-only": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "spx/18-state.enabler/43-record-store.enabler/tests/jsonl-records.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/test-environment.md",
@@ -406,11 +406,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_03-11-01-120-43db37dead89"
+        "run": "2026-12-12_02-06-41-232-52fa814c85cf"
       },
       "caller-config": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "spx/18-state.enabler/43-record-store.enabler/tests/jsonl-records.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/test-environment.md",
@@ -437,11 +437,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_03-11-01-120-43db37dead89"
+        "run": "2026-12-12_02-06-41-232-52fa814c85cf"
       },
       "cleanup-in-finally": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "spx/18-state.enabler/43-record-store.enabler/tests/jsonl-records.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/test-environment.md",
@@ -468,11 +468,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_03-11-01-120-43db37dead89"
+        "run": "2026-12-12_02-06-41-232-52fa814c85cf"
       },
       "no-filesystem-mocking": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "spx/18-state.enabler/43-record-store.enabler/tests/jsonl-records.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/test-environment.md",
@@ -499,11 +499,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_03-11-01-120-43db37dead89"
+        "run": "2026-12-12_02-06-41-232-52fa814c85cf"
       },
       "no-production-registry": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "spx/18-state.enabler/43-record-store.enabler/tests/jsonl-records.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/test-environment.md",
@@ -530,11 +530,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_03-11-01-120-43db37dead89"
+        "run": "2026-12-12_02-06-41-232-52fa814c85cf"
       },
       "shared-temp-primitive": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "spx/18-state.enabler/43-record-store.enabler/tests/jsonl-records.scenario.l1.test.ts",
           "spx/22-test-environment.enabler/test-environment.md",
@@ -561,7 +561,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_03-11-01-120-43db37dead89"
+        "run": "2026-12-12_02-06-41-232-52fa814c85cf"
       }
     },
     "evidence": {
