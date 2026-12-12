@@ -14,17 +14,44 @@ interface TypeScriptConfigFile {
   readonly extends?: string | readonly string[];
 }
 
-export function readTypeScriptExcludeGlobs(configFile: string): string[] {
-  return [...new Set(readTypeScriptExclusions(configFile).map(toTypeScriptExcludeGlob))];
+export interface ReadTypeScriptExcludeGlobsDeps {
+  readonly readFileSync?: (path: string, encoding: BufferEncoding) => string;
+  readonly resolvePackageConfig?: (fromConfigFile: string, specifier: string) => string;
+  readonly cwd?: () => string;
 }
 
-function resolveTypeScriptConfigPath(configFile: string, baseDir: string = CONFIG_PROCESS_CWD.read()): string {
+const defaultReadTypeScriptExcludeGlobsDeps: Required<ReadTypeScriptExcludeGlobsDeps> = {
+  readFileSync: (path, encoding) => readFileSync(path, encoding),
+  resolvePackageConfig: (fromConfigFile, specifier) => createRequire(fromConfigFile).resolve(specifier),
+  cwd: () => CONFIG_PROCESS_CWD.read(),
+};
+
+export function readTypeScriptExcludeGlobs(
+  configFile: string,
+  deps?: ReadTypeScriptExcludeGlobsDeps,
+): string[] {
+  const resolvedDeps: Required<ReadTypeScriptExcludeGlobsDeps> = {
+    readFileSync: deps?.readFileSync ?? defaultReadTypeScriptExcludeGlobsDeps.readFileSync,
+    resolvePackageConfig: deps?.resolvePackageConfig ?? defaultReadTypeScriptExcludeGlobsDeps.resolvePackageConfig,
+    cwd: deps?.cwd ?? defaultReadTypeScriptExcludeGlobsDeps.cwd,
+  };
+  return [...new Set(readTypeScriptExclusions(configFile, resolvedDeps).map(toTypeScriptExcludeGlob))];
+}
+
+function resolveTypeScriptConfigPath(
+  configFile: string,
+  baseDir: string,
+): string {
   return isAbsolute(configFile) ? configFile : join(baseDir, configFile);
 }
 
-function resolveExtendedTypeScriptConfigPath(configFile: string, extendedConfigFile: string): string {
+function resolveExtendedTypeScriptConfigPath(
+  configFile: string,
+  extendedConfigFile: string,
+  deps: Required<ReadTypeScriptExcludeGlobsDeps>,
+): string {
   if (!extendedConfigFile.startsWith(".") && !isAbsolute(extendedConfigFile)) {
-    return createRequire(configFile).resolve(extendedConfigFile);
+    return deps.resolvePackageConfig(configFile, extendedConfigFile);
   }
 
   return resolveTypeScriptConfigPath(extendedConfigFile, dirname(configFile));
@@ -45,9 +72,12 @@ function toTypeScriptExcludeGlob(path: string): string {
     : `${path}${TYPE_SCRIPT_EXCLUDE_TREE_GLOB}`;
 }
 
-function readTypeScriptConfigFile(resolvedConfigFile: string): TypeScriptConfigFile {
+function readTypeScriptConfigFile(
+  resolvedConfigFile: string,
+  deps: Required<ReadTypeScriptExcludeGlobsDeps>,
+): TypeScriptConfigFile {
   try {
-    const configContent = readFileSync(resolvedConfigFile, "utf-8");
+    const configContent = deps.readFileSync(resolvedConfigFile, "utf-8");
     return JSONC.parse(configContent) as TypeScriptConfigFile;
   } catch (error) {
     throw new Error(
@@ -61,19 +91,23 @@ function readTypeScriptConfigFile(resolvedConfigFile: string): TypeScriptConfigF
  * Read TypeScript exclusions to maintain perfect scope alignment.
  * Follows `extends` so derived configs inherit base exclusions such as `dist`.
  */
-function readTypeScriptExclusions(configFile: string, seen: ReadonlySet<string> = new Set()): string[] {
-  const resolvedConfigFile = resolveTypeScriptConfigPath(configFile);
+function readTypeScriptExclusions(
+  configFile: string,
+  deps: Required<ReadTypeScriptExcludeGlobsDeps>,
+  seen: ReadonlySet<string> = new Set(),
+): string[] {
+  const resolvedConfigFile = resolveTypeScriptConfigPath(configFile, deps.cwd());
   if (seen.has(resolvedConfigFile)) {
     return [];
   }
 
   const nextSeen = new Set(seen).add(resolvedConfigFile);
-  const config = readTypeScriptConfigFile(resolvedConfigFile);
+  const config = readTypeScriptConfigFile(resolvedConfigFile, deps);
   const ownExcludes = [...(config.exclude ?? [])];
   const baseExcludes = normalizeTypeScriptExtends(config.extends)
     .flatMap((value) => {
-      const baseFile = resolveExtendedTypeScriptConfigPath(resolvedConfigFile, value);
-      return readTypeScriptExclusions(baseFile, nextSeen);
+      const baseFile = resolveExtendedTypeScriptConfigPath(resolvedConfigFile, value, deps);
+      return readTypeScriptExclusions(baseFile, deps, nextSeen);
     });
   if (baseExcludes.length > 0) {
     return [...baseExcludes, ...ownExcludes];
