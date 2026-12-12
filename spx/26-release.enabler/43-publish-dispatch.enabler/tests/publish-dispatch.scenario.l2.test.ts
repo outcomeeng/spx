@@ -19,7 +19,7 @@ import {
 } from "@testing/harnesses/release/publication-boundary";
 import { observeReleasePublicationWorkflow } from "@testing/harnesses/release/publication-workflow";
 
-describe("publish dispatch over a real product repository", () => {
+describe("publish dispatch real boundaries", () => {
   let scenario: PublishedRepositoryScenario;
   let observed: PublishedRepositoryObservation;
 
@@ -31,7 +31,7 @@ describe("publish dispatch over a real product repository", () => {
     observed = await observePublishedRepository(scenario);
   });
 
-  it("reads the release artifacts committed at the tag after the checkout moves past it", () => {
+  it("reads release artifacts committed at the tag past checkout drift and rejects absent tags and directory changelogs", () => {
     const { name, version } = scenario.drift.packagePublication;
     expect(observed.packageIdentity).toEqual({ name, version });
     expect(observed.taggedCommit).toBe(observed.tagCommit);
@@ -41,31 +41,33 @@ describe("publish dispatch over a real product repository", () => {
     expect(observed.checkoutChangelog).not.toBe(scenario.drift.changelog);
     expect(observed.changelog).toBe(scenario.drift.changelog);
     expect(observed.changelogThroughSymlinkedCheckout).toBe(scenario.drift.changelog);
-  });
 
-  it("rejects a tag that names no commit and a changelog path that names a committed directory", () => {
     expect(observed.committedReads.taggedCommit).toBe(observed.tagCommit);
     expect(observed.committedReads.changelog).toBe(scenario.reads.changelog);
     expect(observed.committedReads.absentTagFailure).toBeInstanceOf(ReleasePublicationError);
     expect(observed.committedReads.optionShapedTagFailure).toBeInstanceOf(ReleasePublicationError);
     expect(observed.committedReads.directoryChangelogFailure).toBeInstanceOf(ReleasePublicationError);
   });
-});
 
-describe("publish dispatch over real subprocesses", () => {
-  it("fails a command that cannot be spawned or is terminated by a signal, and reports a completed command's exit code", async () => {
+  it("enforces subprocess spawn/signal/exit semantics and verifies the product publication workflow", async () => {
     const exitCode = sampleReleaseTestValue(arbitraryPublicationCommandExitCode());
 
-    await expect(runAbsentPublicationExecutable()).rejects.toBeInstanceOf(ReleasePublicationError);
-    await expect(runSignalTerminatedPublicationCommand()).rejects.toBeInstanceOf(ReleasePublicationError);
-    expect((await runExitingPublicationCommand(exitCode)).exitCode).toBe(exitCode);
-  });
-});
+    const [absentRun, signalRun, exitRun, workflow] = await Promise.all([
+      runAbsentPublicationExecutable().then(
+        () => undefined,
+        (error: unknown) => error,
+      ),
+      runSignalTerminatedPublicationCommand().then(
+        () => undefined,
+        (error: unknown) => error,
+      ),
+      runExitingPublicationCommand(exitCode),
+      observeReleasePublicationWorkflow(),
+    ]);
 
-describe("the product's publication workflow", () => {
-  it("breaks no authority or ordering rule", async () => {
-    const workflow = await observeReleasePublicationWorkflow();
-
+    expect(absentRun).toBeInstanceOf(ReleasePublicationError);
+    expect(signalRun).toBeInstanceOf(ReleasePublicationError);
+    expect(exitRun.exitCode).toBe(exitCode);
     expect(releasePublicationWorkflowViolations(workflow, RELEASE_PUBLISH_INVOCATION)).toEqual([]);
   });
 });

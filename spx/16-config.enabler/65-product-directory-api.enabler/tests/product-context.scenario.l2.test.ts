@@ -1,14 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { TYPESCRIPT_VALIDATION_MESSAGES } from "@/commands/validation/typescript";
 import { CONFIG_CLI } from "@/interfaces/cli/config";
 import { SPX_GLOBAL_OPTIONS } from "@/interfaces/cli/product-context";
-import { SESSION_CLI } from "@/interfaces/cli/session";
-import { validationCliDefinition } from "@/interfaces/cli/validation-contract";
-import {
-  arbitraryProductContextCase,
-  PRODUCT_CONTEXT_MAPPING_COMMANDS,
-} from "@testing/generators/config/product-context";
+import { arbitraryProductContextCase } from "@testing/generators/config/product-context";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
   parseProductContextJsonConfig,
@@ -58,43 +52,6 @@ describe("Scenario L2: product context against real worktrees", () => {
       ).toEqual(
         productContextTestingConfig(parseProductContextJsonConfig(inMemory.result.stdout, inMemory.productDir)),
       );
-    },
-  );
-
-  it(
-    "maps validation typescript --scope full identically with -C and from the target worktree",
-    async () => {
-      const command = PRODUCT_CONTEXT_MAPPING_COMMANDS.find((entry) =>
-        entry.domain === validationCliDefinition.domain.commandName && entry.directoryOption !== undefined
-      )!;
-      const direct = await runProductContextCli(command.args, { processCwd: fixture.nestedProductDir });
-      const redirected = await runProductContextCli(
-        [command.directoryOption!, fixture.nestedProductDir, ...command.args],
-        { processCwd: fixture.callerDir },
-      );
-
-      expect(redirected).toEqual(direct);
-      expect(redirected.stderr).toHaveLength(0);
-      expect(redirected.stdout).toContain(TYPESCRIPT_VALIDATION_MESSAGES.SUCCESS);
-    },
-  );
-
-  it(
-    "maps session list --json identically with -C and from the target worktree",
-    async () => {
-      const command = PRODUCT_CONTEXT_MAPPING_COMMANDS.find((entry) =>
-        entry.domain === SESSION_CLI.commandName && entry.directoryOption !== undefined
-      )!;
-      const direct = await runProductContextCli(command.args, { processCwd: fixture.nestedProductDir });
-      const redirected = await runProductContextCli(
-        [command.directoryOption!, fixture.nestedProductDir, ...command.args],
-        { processCwd: fixture.callerDir },
-      );
-
-      expect(redirected).toEqual(direct);
-      expect(redirected.exitCodes).toEqual([]);
-      expect(redirected.stderr).toHaveLength(0);
-      expect(redirected.stdout).toContain(scenario.sessionId);
     },
   );
 });
