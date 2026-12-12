@@ -5,13 +5,18 @@ import {
   type GitWorktreeObservations,
   observeGitWorktree,
   observeOutsideRemoval,
+  type OutsideRemovalObservation,
 } from "@testing/harnesses/git-worktree/git-worktree-observations";
 
 describe("withGitWorktreeEnv over a real repository", () => {
   let observed: GitWorktreeObservations;
+  let outside: OutsideRemovalObservation;
 
   beforeAll(async () => {
-    observed = await observeGitWorktree();
+    [observed, outside] = await Promise.all([
+      observeGitWorktree(),
+      observeOutsideRemoval(),
+    ]);
   });
 
   it("delivers a configured repository under os.tmpdir() with no GIT_* variable but the ceiling", () => {
@@ -57,9 +62,7 @@ describe("withGitWorktreeEnv over a real repository", () => {
     }
   });
 
-  it("removes the environment under os.tmpdir() and refuses a directory outside it", async () => {
-    const outside = await observeOutsideRemoval();
-
+  it("removes the environment under os.tmpdir() and refuses a directory outside it", () => {
     expect(observed.inside.underTempRoot).toBe(true);
     expect(observed.returned.productDirExists).toBe(false);
     expect(outside.refused).toBe(true);

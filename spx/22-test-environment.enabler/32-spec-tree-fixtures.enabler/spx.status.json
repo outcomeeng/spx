@@ -339,7 +339,7 @@
       },
       "tests/spec-tree-fixtures.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "eee174920dc9ab8431824721bbabdcf1522526a6",
+        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",
@@ -524,6 +524,7 @@
           "spx/21-infrastructure.enabler/43-precommit.enabler/tests/deps-install-gate.mapping.l1.test.ts",
           "spx/21-infrastructure.enabler/43-precommit.enabler/tests/entrypoint.mapping.l1.test.ts",
           "spx/21-infrastructure.enabler/43-precommit.enabler/tests/hook-install.compliance.l1.test.ts",
+          "spx/21-infrastructure.enabler/43-precommit.enabler/tests/lefthook-config.compliance.l1.test.ts",
           "spx/21-infrastructure.enabler/43-precommit.enabler/tests/main-checkout-gate.mapping.l1.test.ts",
           "spx/21-infrastructure.enabler/43-precommit.enabler/tests/precommit.compliance.l2.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/tests/session-id.compliance.l1.test.ts",
@@ -1254,7 +1255,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
         "read": [
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-env-lifecycle.scenario.l1.test.ts",
@@ -1279,9 +1280,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_13-58-14-253-a464068e941a"
+        "run": "2026-12-12_06-09-30-108-c0f39368de05"
       }
     }
   }
