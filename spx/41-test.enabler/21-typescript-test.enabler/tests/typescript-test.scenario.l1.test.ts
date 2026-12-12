@@ -152,6 +152,43 @@ describe("typescript test runner invocation", () => {
     });
   });
 
+  it("forwards explicit target test operands to vitest and propagates passing and failing exit codes", async () => {
+    const [passingPath, failingPath] = twoDistinctTestPaths();
+
+    await withInMemoryTestingProduct(async (product) => {
+      await product.writeTestFile(passingPath);
+      await product.writeTestFile(failingPath);
+
+      const passingRunner = createRecordingCommandRunner({ present: true, exitCode: SIMULATED_EXIT_CODE.SUCCESS });
+      const passingResult = await runTestsCommand(
+        {
+          requireExecution: true,
+          productDir: product.productDir,
+          passing: false,
+          targets: { operands: [passingPath], recursive: false },
+        },
+        product.commandDeps(passingRunner),
+      );
+
+      expect(passingResult.dispatch.exitCode).toBe(SIMULATED_EXIT_CODE.SUCCESS);
+      expect(passingRunner.calls.flatMap((call) => call.args)).toContain(passingPath);
+
+      const failingRunner = createRecordingCommandRunner({ present: true, exitCode: SIMULATED_EXIT_CODE.FAILURE });
+      const failingResult = await runTestsCommand(
+        {
+          requireExecution: true,
+          productDir: product.productDir,
+          passing: false,
+          targets: { operands: [failingPath], recursive: false },
+        },
+        product.commandDeps(failingRunner),
+      );
+
+      expect(failingResult.dispatch.exitCode).not.toBe(SIMULATED_EXIT_CODE.SUCCESS);
+      expect(failingRunner.calls.flatMap((call) => call.args)).toContain(failingPath);
+    });
+  });
+
   it("propagates the command runner exit code when vitest is invoked", async () => {
     await assertProperty(
       fc.tuple(

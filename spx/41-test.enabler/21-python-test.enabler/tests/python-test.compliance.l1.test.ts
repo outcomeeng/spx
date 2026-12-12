@@ -1,8 +1,11 @@
+import { join } from "node:path";
+
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { pythonTestingLanguage } from "@/test/languages/python";
 import { TEST_PATH_VERDICT } from "@/test/run-state";
+import { detectPython, PYTHON_MARKER } from "@/validation/discovery/language-finder";
 import { CONFIG_TEST_GENERATOR } from "@testing/generators/config/descriptors";
 import { PYTHON_RUNNER_TEST_GENERATOR, samplePythonRunnerValue } from "@testing/generators/testing/python-runner";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
@@ -113,6 +116,22 @@ describe("python test runner gating on Python presence", () => {
       fc.tuple(PYTHON_RUNNER_TEST_GENERATOR.present(), CONFIG_TEST_GENERATOR.productDir()),
       ([present, productDir]) => {
         expect(pythonTestingLanguage.detect(productDir, { isLanguagePresent: () => present })).toBe(present);
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+
+  it("ALWAYS: detects Python presence from the pyproject.toml marker in memory", () => {
+    assertProperty(
+      CONFIG_TEST_GENERATOR.productDir(),
+      (productDir) => {
+        const markerPath = join(productDir, PYTHON_MARKER);
+        const existingPaths = new Set<string>();
+        const deps = { existsSync: (filePath: string) => existingPaths.has(filePath) };
+
+        expect(detectPython(productDir, deps).present).toBe(false);
+        existingPaths.add(markerPath);
+        expect(detectPython(productDir, deps).present).toBe(true);
       },
       { level: PROPERTY_LEVEL.L1 },
     );
