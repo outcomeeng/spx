@@ -105,7 +105,7 @@
       },
       "tests/diagnose-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "3aec05182019d2aaa771dba7800023c24c836df9",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -519,7 +519,7 @@
       },
       "tests/diagnose-cli.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "3aec05182019d2aaa771dba7800023c24c836df9",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -1066,7 +1066,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "3aec05182019d2aaa771dba7800023c24c836df9",
         "read": [
           "spx/54-diagnose.enabler/diagnose.md",
           "spx/54-diagnose.enabler/tests/check-selection.mapping.l1.test.ts",
@@ -1122,7 +1122,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_03-10-59-865-a24a1509f6b5"
+        "run": "2026-12-12_03-42-14-388-fa5707e029f3"
       }
     }
   }
