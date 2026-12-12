@@ -43,6 +43,7 @@ function countingVerifyHandlers(count: () => void): VerifyCliHandlers {
     },
     finish: counted,
     input: counted,
+    inputInspect: counted,
     list: counted,
     paths: counted,
     reconcile: counted,

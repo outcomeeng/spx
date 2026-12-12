@@ -18,7 +18,6 @@ const textScenario = sampleVerificationInputValue(VERIFICATION_INPUT_TEST_GENERA
 const rejectionScenario = sampleVerificationInputValue(
   VERIFICATION_INPUT_TEST_GENERATOR.rejectionScenario().filter((candidate) => candidate.path !== textScenario.path),
 );
-const controlByteScenario = sampleVerificationInputValue(VERIFICATION_INPUT_TEST_GENERATOR.controlByteOperand());
 
 let env: ManagedVerificationInputEnv | undefined;
 let initialSnapshot: ReadonlyMap<string, string>;
@@ -46,8 +45,8 @@ function requireEnv(): ManagedVerificationInputEnv {
   return env;
 }
 
-describe("verification input inspect through the built executable", () => {
-  it("writes one JSON result with the canonical path and both content digests to standard output and exits 0", async () => {
+describe("verification input inspect real-boundary agreement through the built executable", () => {
+  it("writes one JSON result with the canonical path and both content digests to standard output, exits 0, and leaves the worktree unchanged", async () => {
     const shared = requireEnv();
 
     const run = await runBuiltInputInspect(shared.root, textScenario.path);
@@ -63,27 +62,10 @@ describe("verification input inspect through the built executable", () => {
         },
       },
     });
-  });
-
-  it("leaves the worktree, run store included, exactly as it was after inspecting a product file", async () => {
-    const shared = requireEnv();
-
-    const run = await runBuiltInputInspect(shared.root, textScenario.path);
-
-    expect(run.exitCode, run.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
     expect(await shared.snapshot()).toEqual(initialSnapshot);
   });
 
-  it("leaves the worktree exactly as it was when the inspection is rejected", async () => {
-    const shared = requireEnv();
-
-    const run = await runBuiltInputInspect(shared.root, rejectionScenario.path);
-
-    expect(run.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-    expect(await shared.snapshot()).toEqual(initialSnapshot);
-  });
-
-  it("exits 1 with the operand on standard error and empty standard output when the operand resolves to no file", async () => {
+  it("exits 1 with the missing operand on standard error, empty standard output, and leaves the worktree unchanged", async () => {
     const shared = requireEnv();
 
     const run = await runBuiltInputInspect(shared.root, rejectionScenario.path);
@@ -91,16 +73,6 @@ describe("verification input inspect through the built executable", () => {
     expect(run.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
     expect(run.stdout).toHaveLength(0);
     expect(run.stderr).toContain(rejectionScenario.path);
-  });
-
-  it("names an operand carrying a control byte on standard error with the byte escaped", async () => {
-    const shared = requireEnv();
-
-    const run = await runBuiltInputInspect(shared.root, controlByteScenario.operand);
-
-    expect(run.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-    expect(run.stdout).toHaveLength(0);
-    expect(run.stderr).toContain(controlByteScenario.printablePrefix);
-    expect(run.stderr).not.toContain(controlByteScenario.controlByte);
+    expect(await shared.snapshot()).toEqual(initialSnapshot);
   });
 });

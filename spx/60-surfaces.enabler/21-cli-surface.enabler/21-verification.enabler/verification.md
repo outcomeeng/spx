@@ -21,16 +21,16 @@ CAN address, inspect, and render any verification run through one command family
 
 ## Test.Conformance: compare lookup
 
-- [compare-lookup-diagnostic](tests/verification.scenario.l2.test.ts): ALWAYS: when a `--run` value of `spx verification run compare` names no run of the Change, or more than one, the diagnostic names the `--change` value, that `--run` token, and the searched target
+- [compare-lookup-diagnostic](tests/verification.conformance.l1.test.ts): ALWAYS: when a `--run` value of `spx verification run compare` names no run of the Change, or more than one, the diagnostic names the `--change` value, that `--run` token, and the searched target
 
 ## Test.Compliance: run inspection
 
-- [list-requires-change](tests/verification.scenario.l2.test.ts): ALWAYS: `spx verification run list` rejects an invocation without `--change`, so the listing never defaults to every run in the store
-- [list-read-only](tests/verification.scenario.l2.test.ts): NEVER: `spx verification run list` appends a journal event or seals a run
-- [compare-same-change](tests/verification.scenario.l2.test.ts): ALWAYS: `spx verification run compare` rejects two runs that are not both runs of the named Change, or a run that recorded no head commit
+- [list-requires-change](tests/verification.compliance.l1.test.ts): ALWAYS: `spx verification run list` rejects an invocation without `--change`, so the listing never defaults to every run in the store
+- [list-read-only](tests/verification.compliance.l1.test.ts): NEVER: `spx verification run list` appends a journal event or seals a run
+- [compare-same-change](tests/verification.compliance.l1.test.ts): ALWAYS: `spx verification run compare` rejects two runs that are not both runs of the named Change, or a run that recorded no head commit
 - [compare-two-runs](tests/run-compare-arguments.compliance.l1.test.ts): ALWAYS: `spx verification run compare` rejects an invocation naming `--run <run-token>` zero, one, or three or more times, before any comparison runs
 - [compare-no-input](tests/run-compare-arguments.compliance.l1.test.ts): NEVER: `spx verification run compare` accepts a fresh `--input <input-source>` value
-- [compare-read-only](tests/verification.scenario.l2.test.ts): NEVER: `spx verification run compare` appends a journal event or seals a run
+- [compare-read-only](tests/verification.compliance.l1.test.ts): NEVER: `spx verification run compare` appends a journal event or seals a run
 - [no-journal-mechanics](tests/verification.compliance.l1.test.ts): NEVER: public verification command paths expose journal mechanics such as `append-scope`, `append-finding`, `event`, or `journal`
 - [no-top-level-verb](tests/verification.compliance.l1.test.ts): NEVER: a top-level verb command such as `spx verify` manages verification runs
 

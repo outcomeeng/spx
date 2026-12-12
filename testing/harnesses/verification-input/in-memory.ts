@@ -8,7 +8,11 @@
 
 import { posix } from "node:path";
 
-import { inspectVerificationInput, type VerificationInputFileAccess } from "@/lib/verification-input";
+import {
+  inspectVerificationInput,
+  type ListProductFiles,
+  type VerificationInputFileAccess,
+} from "@/lib/verification-input";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import { referenceSha256 } from "@testing/generators/verification-input";
 import { type VerificationInputEnv, WORKTREE_ENTRY } from "@testing/harnesses/verification-input/environment";
@@ -26,8 +30,15 @@ function fileAccessError(code: FileAccessErrorCode, path: string): NodeJS.ErrnoE
   return Object.assign(new Error(`${code}: '${path}'`), { code, path });
 }
 
-/** A worktree held in memory, empty until a test arranges it. */
-export function createInMemoryVerificationInputEnv(): VerificationInputEnv {
+/** An in-memory verification-input worktree together with the file-access and listing ports it injects into CLI handlers. */
+export interface InMemoryVerificationInputHarness {
+  readonly env: VerificationInputEnv;
+  readonly fileAccess: VerificationInputFileAccess;
+  readonly listFiles: ListProductFiles;
+}
+
+/** A worktree held in memory with its injectable file-access and file-listing ports. */
+export function createInMemoryVerificationInputHarness(): InMemoryVerificationInputHarness {
   const root = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
   const outsideDir = `${root}${OUTSIDE_DIRECTORY_SUFFIX}`;
   const files = new Map<string, Uint8Array>();
@@ -81,7 +92,13 @@ export function createInMemoryVerificationInputEnv(): VerificationInputEnv {
 
   const inWorktree = (path: string): boolean => path.startsWith(`${root}${posix.sep}`);
 
-  return {
+  const listFiles: ListProductFiles = async (worktreeRoot) =>
+    [...files.keys(), ...links.keys()]
+      .filter(inWorktree)
+      .map((path) => posix.relative(worktreeRoot, path))
+      .filter((path) => !ignored.has(path));
+
+  const env: VerificationInputEnv = {
     root,
     outsideDir,
     writeFile: async (relativePath, bytes) => addFile(posix.join(root, relativePath), bytes),
@@ -116,14 +133,13 @@ export function createInMemoryVerificationInputEnv(): VerificationInputEnv {
       );
     },
     inspect: async (operand, invocationDir = root) =>
-      inspectVerificationInput(
-        { operand, invocationDir, worktreeRoot: root },
-        async (worktreeRoot) =>
-          [...files.keys(), ...links.keys()]
-            .filter(inWorktree)
-            .map((path) => posix.relative(worktreeRoot, path))
-            .filter((path) => !ignored.has(path)),
-        fileAccess,
-      ),
+      inspectVerificationInput({ operand, invocationDir, worktreeRoot: root }, listFiles, fileAccess),
   };
+
+  return { env, fileAccess, listFiles };
+}
+
+/** A worktree held in memory, empty until a test arranges it. */
+export function createInMemoryVerificationInputEnv(): VerificationInputEnv {
+  return createInMemoryVerificationInputHarness().env;
 }

@@ -303,6 +303,7 @@ function createRecordingVerifyHandlers(): VerifyCliRecording {
         inputOptions.push(options);
         return Promise.resolve(okCliResult());
       },
+      inputInspect: () => Promise.resolve(okCliResult()),
       list: (options) => {
         listOptions.push(options);
         return Promise.resolve(okCliResult());

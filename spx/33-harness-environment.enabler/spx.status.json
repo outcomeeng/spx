@@ -464,7 +464,7 @@
       },
       "tests/harness-environment.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "3aec05182019d2aaa771dba7800023c24c836df9",
+        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.enabler/harness-environment.md",

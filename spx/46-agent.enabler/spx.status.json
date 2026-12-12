@@ -5,7 +5,7 @@
     "test": {
       "tests/agent-home-resolution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3aec05182019d2aaa771dba7800023c24c836df9",
+        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.enabler/agent.md",

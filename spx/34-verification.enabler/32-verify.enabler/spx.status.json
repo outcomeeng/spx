@@ -5,7 +5,7 @@
     "test": {
       "tests/verify.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "3aec05182019d2aaa771dba7800023c24c836df9",
+        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/tests/verify.scenario.l2.test.ts",
@@ -430,7 +430,7 @@
       },
       "tests/write-paths.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3aec05182019d2aaa771dba7800023c24c836df9",
+        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/tests/write-paths.compliance.l1.test.ts",
@@ -848,7 +848,7 @@
       },
       "tests/write-paths.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3aec05182019d2aaa771dba7800023c24c836df9",
+        "commit": "9461117bebe783df77b34d15321a5d3d24968436",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/tests/write-paths.mapping.l1.test.ts",
@@ -1269,71 +1269,75 @@
     "audit": {
       "any-driving-party": {
         "verdict": "passed",
-        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
+        "commit": "c685911fe10894e04c929b9a02ca30b21201e872",
         "read": [
           ".gitignore",
           "spx/34-verification.enabler/32-verify.enabler/verify.md",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verify/cli.ts",
           "src/domains/verify/verify.ts",
-          "src/interfaces/cli/verify.ts"
+          "src/interfaces/cli/verify.ts",
+          "testing/harnesses/verify/in-memory-cli.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_15-39-25-791-844df80c7f1d"
+        "run": "2026-12-12_03-26-03-349-8343afbead20"
       },
       "no-agent-selection": {
         "verdict": "passed",
-        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
+        "commit": "c685911fe10894e04c929b9a02ca30b21201e872",
         "read": [
           ".gitignore",
           "spx/34-verification.enabler/32-verify.enabler/verify.md",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verify/cli.ts",
           "src/domains/verify/verify.ts",
-          "src/interfaces/cli/verify.ts"
+          "src/interfaces/cli/verify.ts",
+          "testing/harnesses/verify/in-memory-cli.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_15-39-25-791-844df80c7f1d"
+        "run": "2026-12-12_03-26-03-349-8343afbead20"
       },
       "payload-working-input": {
         "verdict": "passed",
-        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
+        "commit": "c685911fe10894e04c929b9a02ca30b21201e872",
         "read": [
           ".gitignore",
           "spx/34-verification.enabler/32-verify.enabler/verify.md",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verify/cli.ts",
           "src/domains/verify/verify.ts",
-          "src/interfaces/cli/verify.ts"
+          "src/interfaces/cli/verify.ts",
+          "testing/harnesses/verify/in-memory-cli.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_15-39-25-791-844df80c7f1d"
+        "run": "2026-12-12_03-26-03-349-8343afbead20"
       },
       "typed-journal-events": {
         "verdict": "passed",
-        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
+        "commit": "c685911fe10894e04c929b9a02ca30b21201e872",
         "read": [
           ".gitignore",
           "spx/34-verification.enabler/32-verify.enabler/verify.md",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verify/cli.ts",
           "src/domains/verify/verify.ts",
-          "src/interfaces/cli/verify.ts"
+          "src/interfaces/cli/verify.ts",
+          "testing/harnesses/verify/in-memory-cli.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor"
         },
-        "run": "2026-12-11_15-39-25-791-844df80c7f1d"
+        "run": "2026-12-12_03-26-03-349-8343afbead20"
       }
     },
     "evidence": {
