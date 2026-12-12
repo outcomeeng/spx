@@ -9,6 +9,7 @@ import { SessionNotClaimedError } from "@/domains/session/errors";
 import { buildReleasePaths, findCurrentSession } from "@/domains/session/release";
 import { SessionDirectoryConfig } from "@/domains/session/show";
 import { SESSION_FILE_ERROR_CODE } from "@/domains/session/types";
+import type { GitDependencies } from "@/lib/git/root";
 import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
 
@@ -31,6 +32,8 @@ export interface ReleaseOptions {
   onWarning?: SessionWarningHandler;
   /** The file system the sessions live in; the real one when absent. */
   fs?: SessionFileSystem;
+  /** Injectable Git command dependencies for session-store resolution. */
+  gitDeps?: GitDependencies;
 }
 
 /**
@@ -87,7 +90,12 @@ async function releaseSingle(
  * @throws {SessionNotClaimedError} When no session is claimed (empty IDs) or session not in doing (single ID)
  */
 export async function releaseCommand(options: ReleaseOptions): Promise<string> {
-  const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, options.cwd);
+  const config = await resolveSessionConfigSurfacingWarning(
+    options.sessionsDir,
+    options.onWarning,
+    options.cwd,
+    options.gitDeps,
+  );
 
   const fs = options.fs ?? defaultSessionFileSystem;
 

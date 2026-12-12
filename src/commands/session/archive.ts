@@ -15,6 +15,7 @@ import {
 import { processBatch } from "@/domains/session/batch";
 import { SessionNotFoundError } from "@/domains/session/errors";
 import { SessionDirectoryConfig } from "@/domains/session/show";
+import type { GitDependencies } from "@/lib/git/root";
 import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
 
@@ -37,6 +38,8 @@ export interface ArchiveOptions {
   onWarning?: SessionWarningHandler;
   /** The file system the sessions live in; the real one when absent. */
   fs?: SessionFileSystem;
+  /** Injectable Git command dependencies for session-store resolution. */
+  gitDeps?: GitDependencies;
 }
 
 /**
@@ -148,7 +151,12 @@ async function archiveSingle(
  * @throws {SessionAlreadyArchivedError} When session already archived (single ID)
  */
 export async function archiveCommand(options: ArchiveOptions): Promise<string> {
-  const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, options.cwd);
+  const config = await resolveSessionConfigSurfacingWarning(
+    options.sessionsDir,
+    options.onWarning,
+    options.cwd,
+    options.gitDeps,
+  );
   const fs = options.fs ?? defaultSessionFileSystem;
 
   return processBatch(options.sessionIds, (id) => archiveSingle(id, config, fs));

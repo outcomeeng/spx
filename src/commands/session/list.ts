@@ -26,6 +26,7 @@ import {
   SESSION_STATUSES,
   SessionStatus,
 } from "@/domains/session/types";
+import type { GitDependencies } from "@/lib/git/root";
 import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
 
@@ -54,6 +55,8 @@ export interface ListOptions {
   onWarning?: SessionWarningHandler;
   /** The file system the sessions live in; the real one when absent. */
   fs?: SessionFileSystem;
+  /** Injectable Git command dependencies for session-store resolution. */
+  gitDeps?: GitDependencies;
   /** Output format */
   format?: SessionListFormat;
   /** Comma-separated field selection; implies JSON output. */
@@ -136,7 +139,12 @@ export async function listCommand(options: ListOptions): Promise<string> {
     ? undefined
     : parseFieldSelection(options.fields);
 
-  const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, options.cwd);
+  const config = await resolveSessionConfigSurfacingWarning(
+    options.sessionsDir,
+    options.onWarning,
+    options.cwd,
+    options.gitDeps,
+  );
 
   // Validate and resolve statuses before use.
   const statuses: readonly SessionStatus[] = options.status === undefined

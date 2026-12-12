@@ -4,8 +4,7 @@ import { basename, join } from "node:path";
 import { WORKTREE_STATUS_FORMAT } from "@/commands/worktree/status";
 import { AGENT_HOME_ENV } from "@/domains/agent/home";
 import { AGENT_SESSION_KIND, AGENT_SESSION_STORE } from "@/domains/agent/protocol";
-import { agentSessionJsonlName } from "@/domains/agent/resume";
-import { HOOK_ENV_FILE, HOOK_SESSION_START_ENV, HOOK_SESSION_START_PAYLOAD } from "@/domains/hooks/session-start";
+import { HOOK_ENV_FILE, HOOK_SESSION_START_PAYLOAD } from "@/domains/hooks/session-start";
 import { CONTROLLING_PID_ENV } from "@/domains/worktree/controlling-process";
 import { OCCUPANCY_CLAIM, readClaim, type WorktreeClaimRecord } from "@/domains/worktree/occupancy-store";
 import { worktreeClaimName } from "@/domains/worktree/worktree-name";
@@ -14,15 +13,8 @@ import { WORKTREE_CLI } from "@/interfaces/cli/worktree";
 import { HOOK_EVENT } from "@/interfaces/hooks/registry";
 import { defaultOccupancyFileSystem } from "@/lib/worktree-occupancy-file-system";
 import { defaultProcessTable } from "@/lib/worktree-process-table";
-import { arbitraryUnknownHookEvent } from "@testing/generators/hooks/session-start";
-import { sampleLiteralTestValue } from "@testing/generators/literal/literal";
 import { sampleWorktreeTestValue, WORKTREE_TEST_GENERATOR } from "@testing/generators/worktree/worktree";
-import { piTranscript } from "@testing/harnesses/agent/pi-resume";
-import {
-  orderedDistinctTimestamps,
-  type PiTranscriptFiles,
-  untrustedPiTranscriptPath,
-} from "@testing/harnesses/hooks/pi-transcripts";
+import { type PiTranscriptFiles, untrustedPiTranscriptPath } from "@testing/harnesses/hooks/pi-transcripts";
 import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
 import {
   createWorktreeLayoutEnv,
@@ -43,11 +35,6 @@ export interface SharedSessionStartCliWorkspace {
   dispose(): Promise<void>;
 }
 
-export interface SessionStartCliAcceptanceEvidence {
-  readonly acceptedResult: SpxCliResult;
-  readonly rejectedResult: SpxCliResult;
-}
-
 export interface SessionStartCliClaimEvidence {
   readonly result: SpxCliResult;
   readonly sessionId: string;
@@ -59,13 +46,6 @@ export interface SessionStartCliClaimEvidence {
   readonly pid: number;
   readonly startedAt: string | undefined;
   readonly productDir: string;
-}
-
-export interface PiSessionStartCliClaimEvidence {
-  readonly hookResult: SpxCliResult;
-  readonly statusResult: SpxCliResult;
-  readonly sessionId: string;
-  readonly decoySessionId: string;
 }
 
 export interface PiSessionStartCliRejectionEvidence {
@@ -112,43 +92,6 @@ async function createSubScope(
   };
 }
 
-export async function observeSessionStartCliAcceptance(
-  workspace: SharedSessionStartCliWorkspace,
-): Promise<SessionStartCliAcceptanceEvidence> {
-  const { worktreesDir, envFile } = await createSubScope(workspace, "acceptance");
-  const cliEnv = {
-    [CONTROLLING_PID_ENV]: String(process.pid),
-    [HOOK_SESSION_START_ENV.CLAUDE_ENV_FILE]: envFile,
-  };
-  const acceptedResult = await runWorktreeCli(
-    [
-      HOOK_CLI.COMMAND,
-      HOOK_CLI.RUN,
-      HOOK_EVENT.SESSION_START,
-      HOOK_CLI.WORKTREES_DIR_FLAG,
-      worktreesDir,
-    ],
-    cliEnv,
-    workspace.worktreePath,
-    JSON.stringify({
-      [HOOK_SESSION_START_PAYLOAD.SESSION_ID]: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId()),
-      [HOOK_SESSION_START_PAYLOAD.CWD]: workspace.worktreePath,
-    }),
-  );
-  const rejectedResult = await runWorktreeCli(
-    [
-      HOOK_CLI.COMMAND,
-      HOOK_CLI.RUN,
-      sampleLiteralTestValue(arbitraryUnknownHookEvent()),
-      HOOK_CLI.WORKTREES_DIR_FLAG,
-      worktreesDir,
-    ],
-    cliEnv,
-    workspace.worktreePath,
-  );
-  return { acceptedResult, rejectedResult };
-}
-
 export async function observeSessionStartCliClaim(
   workspace: SharedSessionStartCliWorkspace,
 ): Promise<SessionStartCliClaimEvidence> {
@@ -190,62 +133,6 @@ export async function observeSessionStartCliClaim(
     startedAt: defaultProcessTable.startTimeOf(process.pid),
     productDir: workspace.worktreePath,
   };
-}
-
-export async function observePiSessionStartCliClaim(
-  workspace: SharedSessionStartCliWorkspace,
-): Promise<PiSessionStartCliClaimEvidence> {
-  const { worktreesDir } = await createSubScope(workspace, "pi-claim");
-  const [sessionId, decoySessionId] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctSessionIds());
-  const [timestamp, decoyTimestamp] = orderedDistinctTimestamps();
-  const sessionStoreDir = join(
-    worktreesDir,
-    sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName()),
-  );
-  await mkdir(sessionStoreDir, { recursive: true });
-  const transcriptPath = join(sessionStoreDir, agentSessionJsonlName(sessionId));
-  await writeFile(
-    transcriptPath,
-    piTranscript({ sessionId, cwd: workspace.worktreePath, timestamp }),
-    AGENT_SESSION_STORE.TEXT_ENCODING,
-  );
-  await writeFile(
-    join(sessionStoreDir, agentSessionJsonlName(decoySessionId)),
-    piTranscript({ sessionId: decoySessionId, cwd: workspace.worktreePath, timestamp: decoyTimestamp }),
-    AGENT_SESSION_STORE.TEXT_ENCODING,
-  );
-  const hookResult = await runWorktreeCli(
-    [
-      HOOK_CLI.COMMAND,
-      HOOK_CLI.RUN,
-      HOOK_EVENT.SESSION_START,
-      HOOK_CLI.WORKTREES_DIR_FLAG,
-      worktreesDir,
-    ],
-    {
-      [AGENT_HOME_ENV.PI_SESSIONS]: sessionStoreDir,
-      [CONTROLLING_PID_ENV]: String(process.pid),
-    },
-    workspace.worktreePath,
-    JSON.stringify({
-      [HOOK_SESSION_START_PAYLOAD.AGENT]: AGENT_SESSION_KIND.PI,
-      [HOOK_SESSION_START_PAYLOAD.CWD]: workspace.worktreePath,
-      [HOOK_SESSION_START_PAYLOAD.TRANSCRIPT_PATH]: transcriptPath,
-    }),
-  );
-  const statusResult = await runWorktreeCli(
-    [
-      WORKTREE_CLI.COMMAND,
-      WORKTREE_CLI.STATUS,
-      WORKTREE_CLI.FORMAT_FLAG,
-      WORKTREE_STATUS_FORMAT.JSON,
-      WORKTREE_CLI.WORKTREES_DIR_FLAG,
-      worktreesDir,
-    ],
-    {},
-    workspace.worktreePath,
-  );
-  return { hookResult, statusResult, sessionId, decoySessionId };
 }
 
 export async function observeLinkedPiTranscriptCliRejection(

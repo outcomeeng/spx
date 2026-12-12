@@ -7,6 +7,7 @@
 import { processBatch } from "@/domains/session/batch";
 import { resolveDeletePath } from "@/domains/session/delete";
 import { resolveSessionPaths, SessionDirectoryConfig } from "@/domains/session/show";
+import type { GitDependencies } from "@/lib/git/root";
 import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
 
@@ -28,6 +29,8 @@ export interface DeleteOptions {
   onWarning?: SessionWarningHandler;
   /** The file system the sessions live in; the real one when absent. */
   fs?: SessionFileSystem;
+  /** Injectable Git command dependencies for session-store resolution. */
+  gitDeps?: GitDependencies;
 }
 
 /**
@@ -81,7 +84,12 @@ async function deleteSingle(
  * @throws {SessionNotFoundError} When session not found (single ID)
  */
 export async function deleteCommand(options: DeleteOptions): Promise<string> {
-  const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, options.cwd);
+  const config = await resolveSessionConfigSurfacingWarning(
+    options.sessionsDir,
+    options.onWarning,
+    options.cwd,
+    options.gitDeps,
+  );
 
   const fs = options.fs ?? defaultSessionFileSystem;
 

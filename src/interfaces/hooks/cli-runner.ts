@@ -10,10 +10,13 @@ import type { ControllingProcessEnv } from "@/domains/worktree/controlling-proce
 import type { OccupancyFileSystem } from "@/domains/worktree/occupancy-store";
 import type { ProcessTable } from "@/domains/worktree/process-table";
 import type { RandomBytes } from "@/lib/atomic-file-write";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import type { GitDependencies } from "@/lib/git/root";
+import type { MethodologyTreeFileSystem } from "@/lib/methodology";
 import { sanitizeCliArgument } from "@/lib/sanitize-cli-argument";
 
 import { HOOK_ERROR, isHookEvent, runHookEvent, type RunHookEventOptions } from "./registry";
+import type { CompactDirectiveInput, HookEnvFileSystem, HookTranscriptFileSystem } from "./session-start";
 
 export interface HookProcessIo {
   readStdin(): Promise<Result<string | undefined>>;
@@ -33,6 +36,11 @@ export interface HookCliRunOptions {
   readonly env: HookSessionStartEnv & ControllingProcessEnv;
   readonly event: string;
   readonly fs: OccupancyFileSystem;
+  readonly envFileSystem?: HookEnvFileSystem;
+  readonly transcriptFileSystem?: HookTranscriptFileSystem;
+  readonly files?: FileTree;
+  readonly methodologyTreeFs?: MethodologyTreeFileSystem;
+  readonly resolveCompactDirective?: (input: CompactDirectiveInput) => Promise<Result<string>>;
   readonly gitDeps: GitDependencies;
   readonly io: HookProcessIo;
   readonly onWarning?: (warning: string | undefined) => void;
@@ -88,6 +96,11 @@ export async function runHookCli(options: HookCliRunOptions): Promise<Result<voi
     envFile: options.envFile,
     event: options.event,
     fs: options.fs,
+    envFileSystem: options.envFileSystem,
+    transcriptFileSystem: options.transcriptFileSystem,
+    files: options.files,
+    methodologyTreeFs: options.methodologyTreeFs,
+    resolveCompactDirective: options.resolveCompactDirective,
     gitDeps: options.gitDeps,
     onWarning: options.onWarning,
     processTable: options.processTable,

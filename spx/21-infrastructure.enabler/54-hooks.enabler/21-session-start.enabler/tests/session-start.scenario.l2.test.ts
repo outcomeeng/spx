@@ -6,12 +6,9 @@ import {
   PI_SESSION_START_REJECTION_REGISTRY,
 } from "@/domains/hooks/session-start";
 import { OCCUPANCY_STATUS } from "@/domains/worktree/occupancy-store";
-import { HOOK_ERROR } from "@/interfaces/hooks/registry";
 import {
   createSharedSessionStartCliWorkspace,
   observeLinkedPiTranscriptCliRejection,
-  observePiSessionStartCliClaim,
-  observeSessionStartCliAcceptance,
   observeSessionStartCliClaim,
   type SharedSessionStartCliWorkspace,
 } from "@testing/harnesses/hooks/session-start";
@@ -61,23 +58,6 @@ describe("hook CLI session-start boundary", () => {
     expect(evidence.envContent).toContain(evidence.claimPath);
   });
 
-  it("claims the linked worktree under the Pi native session identity", async () => {
-    const evidence = await observePiSessionStartCliClaim(requireWorkspace());
-
-    expect(evidence.hookResult.exitCode, evidence.hookResult.stderr).toBe(0);
-    expect(evidence.hookResult.stdout).toHaveLength(0);
-    expect(evidence.statusResult.exitCode, evidence.statusResult.stderr).toBe(0);
-    expect(JSON.parse(evidence.statusResult.stdout)).toEqual(
-      expect.objectContaining({
-        status: OCCUPANCY_STATUS.RUNNING,
-        session: evidence.sessionId,
-      }),
-    );
-    expect(JSON.parse(evidence.statusResult.stdout)).not.toEqual(
-      expect.objectContaining({ session: evidence.decoySessionId }),
-    );
-  });
-
   it("linked-pi-transcript: rejects a symbolic link inside the Pi session store pointing outside it", async () => {
     const evidence = await observeLinkedPiTranscriptCliRejection(requireWorkspace());
 
@@ -91,13 +71,5 @@ describe("hook CLI session-start boundary", () => {
     expect(JSON.parse(evidence.statusResult.stdout)).toEqual(
       expect.objectContaining({ status: OCCUPANCY_STATUS.FREE }),
     );
-  });
-
-  it("ALWAYS: hook run accepts session-start as the first required event operand", async () => {
-    const evidence = await observeSessionStartCliAcceptance(requireWorkspace());
-
-    expect(evidence.acceptedResult.exitCode, evidence.acceptedResult.stderr).toBe(0);
-    expect(evidence.rejectedResult.exitCode).not.toBe(0);
-    expect(evidence.rejectedResult.stderr).toContain(HOOK_ERROR.UNKNOWN_EVENT);
   });
 });

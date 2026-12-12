@@ -11,12 +11,14 @@ import { posix } from "node:path";
 
 import type { OccupancyFileSystem } from "@/domains/worktree/occupancy-store";
 import type { HookEnvFileSystem, HookTranscriptFileSystem } from "@/interfaces/hooks/session-start";
+import type { FileTree, FileTreeEntry } from "@/lib/file-system/file-tree";
 import { METHODOLOGY_RESOURCE_ENCODING, type MethodologyTreeFileSystem } from "@/lib/methodology";
 import { compareAsciiStrings, ERROR_CODE_FILE_EXISTS, ERROR_CODE_NOT_FOUND } from "@/lib/state-store";
 
 const ROOT_DIRECTORY = "/";
 const TEXT_ENCODING = "utf8";
 const NOT_A_LINK_ERROR_CODE = "EINVAL";
+const NOT_A_DIRECTORY_ERROR_CODE = "ENOTDIR";
 const IS_A_DIRECTORY_ERROR_CODE = "EISDIR";
 const LINK_LOOP_ERROR_CODE = "ELOOP";
 /** The number of links one path may traverse before the read reports a loop. */
@@ -32,6 +34,8 @@ export interface InMemoryHookFileSystem {
   readonly transcripts: HookTranscriptFileSystem;
   /** The port directive resolution reads the shipped methodology tree through. */
   readonly methodologyTree: MethodologyTreeFileSystem;
+  /** The file-tree port config resolution reads product config files through. */
+  readonly fileTree: FileTree;
   /** Writes the file, creating each missing parent directory. */
   writeFile(path: string, content: string | Uint8Array): Promise<void>;
   /** Writes a symbolic link to `target`, creating each missing parent directory of the link. */
@@ -194,6 +198,29 @@ export function createInMemoryHookFileSystem(): InMemoryHookFileSystem {
       async readDirectoryNames(path) {
         const directory = follow(path);
         return list(directory).filter((name) => directories.has(posix.join(directory, name)));
+      },
+    },
+    fileTree: {
+      async readDirectory(path): Promise<readonly FileTreeEntry[]> {
+        const directory = follow(path);
+        if (files.has(directory)) fail(NOT_A_DIRECTORY_ERROR_CODE, "scandir", path);
+        if (!directories.has(directory)) fail(ERROR_CODE_NOT_FOUND, "scandir", path);
+        return list(directory).map((name) => {
+          const entry = follow(posix.join(directory, name));
+          return { name, isDirectory: directories.has(entry), isFile: files.has(entry) };
+        });
+      },
+      readText: async (path) => readBytes(path).toString(TEXT_ENCODING),
+      readTextSync: (path) => readBytes(path).toString(TEXT_ENCODING),
+      async writeText(path, text) {
+        addDirectory(posix.dirname(path));
+        writeBytes(path, Buffer.from(text, TEXT_ENCODING));
+      },
+      async removeFile(path) {
+        const entry = entryAt(path);
+        if (files.delete(entry) || links.delete(entry)) return;
+        if (directories.has(entry)) fail(IS_A_DIRECTORY_ERROR_CODE, "unlink", path);
+        fail(ERROR_CODE_NOT_FOUND, "unlink", path);
       },
     },
     async writeFile(path, content) {
