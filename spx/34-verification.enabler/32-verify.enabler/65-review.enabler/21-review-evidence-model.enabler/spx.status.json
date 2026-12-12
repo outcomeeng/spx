@@ -5,7 +5,7 @@
     "test": {
       "tests/review-evidence-validation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/21-review-evidence-model.enabler/review-evidence-model.md",
@@ -175,7 +175,7 @@
       },
       "tests/review-payload.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/21-review-evidence-model.enabler/review-evidence-model.md",
@@ -345,7 +345,7 @@
       },
       "tests/review-payload.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/21-review-evidence-model.enabler/review-evidence-model.md",
