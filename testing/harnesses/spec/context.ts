@@ -23,7 +23,7 @@ import type { StatusCollaborators } from "@/commands/spec/status";
 import { METHODOLOGY_CONFIG_FIELDS, METHODOLOGY_SECTION } from "@/config/methodology";
 import type { Config } from "@/config/types";
 import { SPX_COMMANDER_PARSE_SOURCE } from "@/interfaces/cli/product-context";
-import { formatSpecContextTargetFailure, specDomain } from "@/interfaces/cli/spec";
+import { createSpecDomain, formatSpecContextTargetFailure } from "@/interfaces/cli/spec";
 import {
   formatMethodologySourceRecord,
   FOUNDATION_MANIFEST_FIELDS,
@@ -185,15 +185,28 @@ export interface SpecDescriptorContext {
   readonly collaborators?: ContextCollaborators;
   /** What the status and next commands read and write through; the real file system and git when absent. */
   readonly statusCollaborators?: StatusCollaborators;
+  /** Invocation environment variables read by coding-agent fallback; `process.env` when absent. */
+  readonly env?: Readonly<Record<string, string | undefined>>;
+}
+
+function applyDescriptorOutputAndExitOverride(
+  command: Command,
+  record: { stdout: (output: string) => void; stderr: (output: string) => void },
+): void {
+  command.exitOverride().configureOutput({ writeOut: record.stdout, writeErr: record.stderr });
+  for (const subcommand of command.commands) {
+    applyDescriptorOutputAndExitOverride(subcommand, record);
+  }
 }
 
 function createSpecDescriptorProgram(
   context: SpecDescriptorContext,
   record: { stdout: (output: string) => void; stderr: (output: string) => void; exitCode: (code: number) => void },
 ): Command {
-  const program = new Command().exitOverride().configureOutput({ writeOut: record.stdout, writeErr: record.stderr });
+  const program = new Command();
   const invocationDir = context.invocationDir ?? context.productDir;
-  specDomain.register(program, {
+  const domain = createSpecDomain(context.env === undefined ? {} : { env: context.env });
+  domain.register(program, {
     io: {
       writeStdout: record.stdout,
       writeStderr: record.stderr,
@@ -210,6 +223,7 @@ function createSpecDescriptorProgram(
     resolveEffectiveInvocationDir: () => invocationDir,
     resolveProductContext: () => ({ effectiveInvocationDir: invocationDir, productDir: context.productDir }),
   });
+  applyDescriptorOutputAndExitOverride(program, record);
   return program;
 }
 

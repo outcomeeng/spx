@@ -134,7 +134,12 @@ function resolveStatusFormat(options: { json?: boolean; format?: string }): Outp
   );
 }
 
-function registerSpecCommands(specCmd: Command, invocation: CliInvocation): void {
+/** Collaborators injectable into the spec CLI descriptor; production defaults apply when omitted. */
+export interface SpecDomainDependencies {
+  readonly env?: Readonly<Record<string, string | undefined>>;
+}
+
+function registerSpecCommands(specCmd: Command, invocation: CliInvocation, deps: SpecDomainDependencies): void {
   const productDir = (): string => invocation.resolveProductContext().productDir;
   const onWarning = (warning: string | undefined): void => writeInvocationWarning(invocation.io, warning);
   const { stateFiles, files, gitDependencies } = invocation.statusCollaborators ?? {};
@@ -187,7 +192,7 @@ function registerSpecCommands(specCmd: Command, invocation: CliInvocation): void
             targets,
             cwd: invocation.resolveEffectiveInvocationDir(),
             methodology: options.methodology === true,
-            codingAgent: options.codingAgent ?? inferInvokingCodingAgent(process.env),
+            codingAgent: options.codingAgent ?? inferInvokingCodingAgent(deps.env ?? process.env),
             methodologyTreeRoot: invocation.methodologyTreeRoot,
             onWarning,
           });
@@ -261,14 +266,18 @@ function registerSpecCommands(specCmd: Command, invocation: CliInvocation): void
     });
 }
 
-export const specDomain: Domain = {
-  name: "spec",
-  description: "Manage spec workflow",
-  register: (program: Command, invocation: CliInvocation) => {
-    const specCmd = program
-      .command(SPEC_DOMAIN_CLI.COMMAND)
-      .description("Manage spec workflow");
+export function createSpecDomain(deps: SpecDomainDependencies = {}): Domain {
+  return {
+    name: "spec",
+    description: "Manage spec workflow",
+    register: (program: Command, invocation: CliInvocation) => {
+      const specCmd = program
+        .command(SPEC_DOMAIN_CLI.COMMAND)
+        .description("Manage spec workflow");
 
-    registerSpecCommands(specCmd, invocation);
-  },
-};
+      registerSpecCommands(specCmd, invocation, deps);
+    },
+  };
+}
+
+export const specDomain: Domain = createSpecDomain();

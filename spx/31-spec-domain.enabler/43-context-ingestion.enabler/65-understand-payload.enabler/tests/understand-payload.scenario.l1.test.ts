@@ -11,10 +11,13 @@ import {
   FOUNDATION_MANIFEST_RELATIVE_PATH,
   FOUNDATION_MANIFEST_SCHEMA_VERSION,
   FOUNDATION_PLUGIN_NAME,
+  METHODOLOGY_CODING_AGENT,
+  METHODOLOGY_CODING_AGENTS,
   METHODOLOGY_TREE_ROOT,
 } from "@/lib/methodology";
 import { SPEC_CONTEXT_ENTRY_TYPE, SPEC_CONTEXT_FRAME, SPEC_CONTEXT_MISSING_PRODUCT_SPEC_ERROR } from "@/lib/spec-tree";
 import { generatedMigratingMethodology } from "@testing/generators/config/descriptors";
+import { arbitraryPathSegment } from "@testing/generators/git-name/git-name";
 import { methodologyFoundationDocumentPath } from "@testing/generators/methodology/plugin";
 import {
   arbitraryFixtureAuthoredLine,
@@ -22,6 +25,7 @@ import {
   arbitraryMethodologyVersion,
 } from "@testing/generators/methodology/tree";
 import { sampleGeneratedValue } from "@testing/generators/sample";
+import { specContextPackagedAgentCases } from "@testing/generators/spec-tree/context-target";
 import { SPEC_CONTEXT_ESCAPE_TARGET_FILENAME } from "@testing/generators/spec-tree/rich-context";
 import {
   contextShowEntries,
@@ -32,6 +36,7 @@ import {
   methodologyFixtureTreeRoot,
   methodologyTreeConfig,
   type MethodologyTreeFixture,
+  parseContextEntries,
   runSpecDescriptor,
   writeMethodologyTree,
 } from "@testing/harnesses/spec/context";
@@ -253,6 +258,40 @@ describe("spec context understand payload", () => {
       await env.files.removeFile(corePath);
       env.symlink(escapePath, corePath);
       expect(await contextShowFailure(options)).toContain(restored.corePath);
+    });
+  });
+
+  it("cli-agent-markers: delivers the Claude, the Claude, the Codex and the Claude bundle's core body, in that order", async () => {
+    await withInMemoryContextEnv(methodologyTreeConfig(), async (env) => {
+      await env.materialize();
+      const fixture = await writeMethodologyTree(env, { codingAgents: [...METHODOLOGY_CODING_AGENTS] });
+      const snapshot = await env.readFilesystemSnapshot();
+      const target = snapshot.allNodes[0];
+      const { CLAUDE, CODEX } = METHODOLOGY_CODING_AGENT;
+      expect(fixture.coreTexts[CLAUDE]).not.toBe(fixture.coreTexts[CODEX]);
+
+      const delivered: Array<string | undefined> = [];
+      for (
+        const { markers, codingAgent } of specContextPackagedAgentCases(sampleGeneratedValue(arbitraryPathSegment()))
+      ) {
+        const run = await runSpecDescriptor(
+          {
+            productDir: env.productDir,
+            collaborators: env.collaborators,
+            methodologyTreeRoot: fixture.treeRoot,
+            env: markers,
+          },
+          ...SPEC_CONTEXT_COMMAND_PATH.SHOW,
+          target.id,
+          SPEC_DOMAIN_CLI.JSON_OPTION,
+          SPEC_DOMAIN_CLI.METHODOLOGY_OPTION,
+          ...(codingAgent === undefined ? [] : [SPEC_DOMAIN_CLI.CODING_AGENT_OPTION, codingAgent]),
+        );
+        expect(run.exitCode, run.stderr).toBeUndefined();
+        const first = parseContextEntries(run.stdout)[0];
+        delivered.push(first?.type === SPEC_CONTEXT_ENTRY_TYPE.DOCUMENT ? first.content : undefined);
+      }
+      expect(delivered).toEqual([CLAUDE, CLAUDE, CODEX, CLAUDE].map((agent) => fixture.coreTexts[agent]));
     });
   });
 });

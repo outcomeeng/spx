@@ -33,15 +33,13 @@ describe("spec context understand payload through the packaged executable", () =
     expect(named.foundation).toBe(coreBodies[METHODOLOGY_CODING_AGENT.CLAUDE]);
   });
 
-  it("packaged-agent-markers: delivers the Claude, the Claude, the Codex and the Claude bundle's core body, in that order", () => {
-    const { coreBodies, markerRuns } = observed;
+  it("packaged-agent-marker-boundary: delivers the Codex bundle's core body through the process boundary when CODEX_THREAD_ID is set", () => {
+    const { coreBodies, codexMarker } = observed;
     const { CLAUDE, CODEX } = METHODOLOGY_CODING_AGENT;
 
     expect(coreBodies[CLAUDE]).not.toBe(coreBodies[CODEX]);
-    for (const run of markerRuns) expect(run.exitCode, run.stderr).toBe(0);
-    expect(markerRuns.map((run) => run.foundation)).toEqual(
-      [CLAUDE, CLAUDE, CODEX, CLAUDE].map((agent) => coreBodies[agent]),
-    );
+    expect(codexMarker.exitCode, codexMarker.stderr).toBe(0);
+    expect(codexMarker.foundation).toBe(coreBodies[CODEX]);
   });
 });
 
@@ -62,7 +60,7 @@ describe("spec context understand payload of the shipped bundle", () => {
         String.raw`${addressPrefix}/[A-Za-z0-9._/-]+/${REFERENCES}/[A-Za-z0-9._-]+\.md`,
         "g",
       );
-      const templateAddress = new RegExp(String.raw`${addressPrefix}/[A-Za-z0-9._/-]+/${TEMPLATES}`, "g");
+      const templateAddress = new RegExp(`${addressPrefix}/[A-Za-z0-9._/-]+/${TEMPLATES}`, "g");
       const templateRoots = [...new Set(body.match(templateAddress) ?? [])];
       expect(templateRoots.length, codingAgent).toBeGreaterThan(0);
       for (const templateRoot of templateRoots) {
