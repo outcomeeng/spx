@@ -5,7 +5,7 @@
     "test": {
       "tests/dispatch.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.mapping.l1.test.ts",
@@ -405,7 +405,7 @@
       },
       "tests/dispatch.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.property.l1.test.ts",
@@ -804,7 +804,7 @@
       },
       "tests/dispatch.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/21-validation-cli.enabler/tests/dispatch.scenario.l2.test.ts",

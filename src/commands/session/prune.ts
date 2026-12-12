@@ -16,6 +16,7 @@ import {
   SESSION_STATUSES,
   SessionStatus,
 } from "@/domains/session/types";
+import type { GitDependencies } from "@/lib/git/root";
 import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
 
@@ -45,6 +46,8 @@ export interface PruneOptions {
   onWarning?: SessionWarningHandler;
   /** The file system the sessions live in; the real one when absent. */
   fs?: SessionFileSystem;
+  /** Injectable Git command dependencies for session-store resolution. */
+  gitDeps?: GitDependencies;
 }
 
 /**
@@ -124,7 +127,12 @@ export async function pruneCommand(options: PruneOptions): Promise<string> {
   const dryRun = options.dryRun ?? false;
   const fs = options.fs ?? defaultSessionFileSystem;
 
-  const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, options.cwd);
+  const config = await resolveSessionConfigSurfacingWarning(
+    options.sessionsDir,
+    options.onWarning,
+    options.cwd,
+    options.gitDeps,
+  );
 
   // Load and sort sessions
   const sessions = await loadArchiveSessions(config, fs);

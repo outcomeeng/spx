@@ -5,7 +5,7 @@
     "test": {
       "tests/session-id.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/session-id.md",
@@ -415,7 +415,7 @@
       },
       "tests/session-id.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/session-id.md",
@@ -825,7 +825,7 @@
       },
       "tests/session-id.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/session-id.md",
@@ -1237,7 +1237,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/session-id.md",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/tests/session-id.compliance.l1.test.ts",
@@ -1250,9 +1250,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_13-58-03-985-2956e7bf7f75"
+        "run": "2026-12-12_01-47-25-521-e51ef51c891b"
       }
     }
   }

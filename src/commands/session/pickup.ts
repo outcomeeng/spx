@@ -22,6 +22,7 @@ import {
   SessionStatus,
 } from "@/domains/session/types";
 import { CONFIG_PROCESS_CWD } from "@/lib/config/cwd";
+import type { GitDependencies } from "@/lib/git/root";
 import { authoredText, externalValue, terminal, type TerminalText } from "@/lib/terminal-text/terminal-text";
 import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
@@ -47,6 +48,8 @@ export interface PickupOptions {
   onWarning?: SessionWarningHandler;
   /** The file system the sessions live in; the real one when absent. */
   fs?: SessionFileSystem;
+  /** Injectable Git command dependencies for session-store resolution. */
+  gitDeps?: GitDependencies;
 }
 
 /**
@@ -178,7 +181,12 @@ async function pickupSingle(
 export async function pickupCommand(options: PickupOptions): Promise<string> {
   const fs = options.fs ?? defaultSessionFileSystem;
   const cwd = options.cwd ?? CONFIG_PROCESS_CWD.read();
-  const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, cwd);
+  const config = await resolveSessionConfigSurfacingWarning(
+    options.sessionsDir,
+    options.onWarning,
+    cwd,
+    options.gitDeps,
+  );
   const noInject = options.noInject === true;
 
   if (options.auto) {

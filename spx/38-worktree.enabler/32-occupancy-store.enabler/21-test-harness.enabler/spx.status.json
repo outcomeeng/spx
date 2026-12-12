@@ -5,7 +5,7 @@
     "test": {
       "tests/test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.enabler/32-occupancy-store.enabler/21-test-harness.enabler/test-harness.md",
@@ -90,7 +90,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "spx/38-worktree.enabler/32-occupancy-store.enabler/21-test-harness.enabler/test-harness.md",
           "spx/38-worktree.enabler/32-occupancy-store.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
@@ -103,9 +103,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_10-23-01-021-af21b25999e2"
+        "run": "2026-12-12_01-47-31-871-258f5452c0e1"
       }
     }
   }

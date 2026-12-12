@@ -5,7 +5,7 @@
     "test": {
       "tests/spec-tree-env-lifecycle.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -114,7 +114,7 @@
       },
       "tests/spec-tree-env-safety.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -226,7 +226,7 @@
       },
       "tests/spec-tree-fixtures.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -339,7 +339,7 @@
       },
       "tests/spec-tree-fixtures.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",
@@ -531,11 +531,13 @@
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/tests/session-id.scenario.l1.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/tests/worktree-claim.scenario.l1.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/tests/worktree-claim.scenario.l2.test.ts",
+          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output-cli.scenario.l1.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.compliance.l1.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.conformance.l1.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.mapping.l1.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.scenario.l1.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.scenario.l2.test.ts",
+          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start-cli.scenario.l1.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start-rejection.mapping.l1.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start.scenario.l2.test.ts",
           "spx/21-infrastructure.enabler/54-hooks.enabler/tests/hook-cli.scenario.l1.test.ts",
@@ -874,6 +876,7 @@
           "spx/36-session.enabler/76-session-cli.enabler/tests/handoff-base-render.property.l1.test.ts",
           "spx/36-session.enabler/76-session-cli.enabler/tests/list-text.mapping.l1.test.ts",
           "spx/36-session.enabler/76-session-cli.enabler/tests/list-text.property.l1.test.ts",
+          "spx/36-session.enabler/76-session-cli.enabler/tests/session-cli.compliance.l1.test.ts",
           "spx/36-session.enabler/76-session-cli.enabler/tests/session-cli.compliance.l2.test.ts",
           "spx/36-session.enabler/76-session-cli.enabler/tests/session-cli.property.l1.test.ts",
           "spx/36-session.enabler/76-session-cli.enabler/tests/session-cli.scenario.l1.test.ts",
@@ -888,6 +891,7 @@
           "spx/36-session.enabler/87-session-pick.enabler/tests/run-picker.scenario.l1.test.ts",
           "spx/36-session.enabler/tests/session.scenario.l1.test.ts",
           "spx/37-compact.enabler/tests/compact-cli-io.scenario.l1.test.ts",
+          "spx/37-compact.enabler/tests/compact-cli.scenario.l1.test.ts",
           "spx/37-compact.enabler/tests/compact-cli.scenario.l2.test.ts",
           "spx/37-compact.enabler/tests/compact.scenario.l1.test.ts",
           "spx/38-worktree.enabler/32-occupancy-store.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
@@ -897,6 +901,7 @@
           "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.scenario.l1.test.ts",
           "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.scenario.l2.test.ts",
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/output-escaping.compliance.l1.test.ts",
+          "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/worktree-cli.compliance.l1.test.ts",
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/worktree-cli.compliance.l2.test.ts",
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/worktree-cli.scenario.l1.test.ts",
           "spx/38-worktree.enabler/43-worktree-cli.enabler/tests/worktree-controlling-process.scenario.l1.test.ts",

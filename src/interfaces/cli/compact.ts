@@ -21,6 +21,7 @@ export const COMPACT_CLI = {
 export interface CompactDomainDependencies {
   readonly fs?: StateStoreFileSystem;
   readonly gitDeps?: GitDependencies;
+  readonly env?: Readonly<Record<string, string | undefined>>;
 }
 
 interface CompactStoreCliOptions {
@@ -51,7 +52,7 @@ export function createCompactDomain(deps: CompactDomainDependencies = {}): Domai
               transcript: options.transcript,
               sessionId: options.sessionId,
               cwd: effectiveInvocationDir(),
-              env: process.env,
+              env: deps.env ?? process.env,
               fs: deps.fs,
               gitDeps: deps.gitDeps,
             }),
@@ -66,7 +67,7 @@ export function createCompactDomain(deps: CompactDomainDependencies = {}): Domai
           const result = await compactRetrieveCommand({
             sessionId: options.sessionId,
             cwd: effectiveInvocationDir(),
-            env: process.env,
+            env: deps.env ?? process.env,
             fs: deps.fs,
             gitDeps: deps.gitDeps,
           });
