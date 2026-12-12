@@ -5,7 +5,7 @@
     "test": {
       "tests/typescript-validation.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "69b390ba43401691144b91447ace337d72443f35",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/tests/typescript-validation.mapping.l1.test.ts",
@@ -404,7 +404,7 @@
       },
       "tests/typescript-validation.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "69b390ba43401691144b91447ace337d72443f35",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/tests/typescript-validation.scenario.l2.test.ts",
@@ -793,6 +793,7 @@
           "src/validation/steps/subprocess-output.ts",
           "src/validation/steps/typescript.ts",
           "src/validation/types.ts",
+          "testing/generators/git-name/git-name.ts",
           "testing/generators/literal/literal.ts",
           "testing/generators/literal/snippets.ts",
           "testing/generators/sample.ts",
@@ -800,6 +801,7 @@
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/temp-root.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
           "testing/harnesses/validation/cli-in-memory.ts",
           "testing/harnesses/validation/cli.ts",
           "testing/harnesses/validation/product.ts",

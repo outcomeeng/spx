@@ -1,9 +1,14 @@
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { allCommand } from "@/commands/validation/all";
 import { MARKDOWN_COMMAND_OUTPUT, markdownCommand } from "@/commands/validation/markdown";
-import { VALIDATION_EXIT_CODES } from "@/commands/validation/messages";
+import { VALIDATION_EXIT_CODES, VALIDATION_STAGE_DISPLAY_NAMES } from "@/commands/validation/messages";
+import type { AllValidationJsonOutput } from "@/commands/validation/types";
+import { createValidationDomain } from "@/interfaces/cli/validation";
+import { validationCliDefinition } from "@/interfaces/cli/validation-contract";
 import { SPEC_TREE_METHODOLOGY_LINE } from "@/lib/spec-tree";
+import { MARKDOWN_VALIDATION_STAGE_PARTICIPATION, markdownValidationLanguage } from "@/validation/languages/markdown";
 import {
   MARKDOWN_CONFIG_CONTROL_KEYS,
   MARKDOWN_DEFAULT_DIRECTORY_NAMES,
@@ -36,6 +41,10 @@ import {
   arbitraryPriorFormIdAbsentScenario,
   gitTrackingRows,
 } from "@testing/generators/validation/node-spec";
+import {
+  createInMemoryCanonicalPathResolver,
+  runValidationInProcess,
+} from "@testing/harnesses/validation/cli-in-memory";
 import { withInMemoryMarkdownProject } from "@testing/harnesses/validation/markdown-in-memory";
 
 describe("Given a markdown file with a valid relative link to an existing file", () => {
@@ -527,6 +536,112 @@ describe("Given file scope contains both a valid markdown target and an unrelate
       expect(result.output).toContain(MARKDOWN_COMMAND_OUTPUT.SKIPPED_FILE_SCOPE_PREFIX);
       expect(result.output).toContain(unrelatedFile);
       expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
+    });
+  });
+});
+
+describe("Given a directory whose Markdown fails validation when spx validation all runs", () => {
+  it("executes markdown validation as a pipeline step whose failure fails the pipeline and passes once skipped", async () => {
+    await withInMemoryMarkdownProject(async ({ productDir, spxDir, write, commandDeps }) => {
+      const broken = markdownBrokenRelativeLink(
+        sampleGeneratedValue(arbitrarySpecTreeLinkScenario()),
+        relative(productDir, spxDir),
+      );
+      await write(broken.citingFile, broken.content);
+
+      const markdownStage = markdownValidationLanguage.stages[0];
+      const stages = [
+        {
+          ...markdownStage,
+          run: (context: { readonly cwd: string; readonly files?: readonly string[]; readonly quiet?: boolean }) =>
+            markdownCommand(
+              { cwd: context.cwd, files: context.files ? [...context.files] : undefined, quiet: context.quiet },
+              commandDeps,
+            ),
+        },
+      ];
+
+      const failingResult = await allCommand({ cwd: productDir, json: true }, { stages });
+      const report = JSON.parse(failingResult.output) as AllValidationJsonOutput;
+
+      expect(report.steps).toContainEqual(
+        expect.objectContaining({
+          name: VALIDATION_STAGE_DISPLAY_NAMES.MARKDOWN,
+          exitCode: VALIDATION_EXIT_CODES.FAILURE,
+        }),
+      );
+      expect(report.success).toBe(false);
+      expect(failingResult.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
+
+      const skippedResult = await allCommand(
+        {
+          cwd: productDir,
+          quiet: true,
+          participationOverrides: [
+            MARKDOWN_VALIDATION_STAGE_PARTICIPATION[VALIDATION_STAGE_DISPLAY_NAMES.MARKDOWN].override.flag,
+          ],
+        },
+        { stages },
+      );
+
+      expect(skippedResult.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
+    });
+  });
+});
+
+describe("Given the spx CLI when a user runs spx validation markdown", () => {
+  it("registers the command and executes markdown validation over valid and broken operands in memory", async () => {
+    await withInMemoryMarkdownProject(async ({ productDir, write, writeLinkCase, commandDeps }) => {
+      const scenario = sampleGeneratedValue(arbitrarySpecTreeLinkScenario());
+      const validRelDir = join("spx", "valid-scope");
+      const brokenRelDir = join("spx", "in-memory-broken-scope");
+      const validFile = await writeLinkCase(markdownValidRelativeLink(scenario, validRelDir));
+      const brokenLink = markdownBrokenRelativeLink(scenario, brokenRelDir);
+      const brokenFile = await write(brokenLink.citingFile, brokenLink.content);
+
+      const domain = createValidationDomain({
+        resolveCanonicalPath: createInMemoryCanonicalPathResolver({ [productDir]: productDir }),
+        commandHandlers: {
+          markdown: (options) => markdownCommand(options, commandDeps),
+        },
+      });
+      const cliContext = {
+        domain,
+        processCwd: () => productDir,
+        resolveProductDir: () => ({ productDir, isGitRepo: true }),
+      };
+
+      const helpResult = await runValidationInProcess(
+        [
+          validationCliDefinition.subcommands.markdown.commandName,
+          validationCliDefinition.commanderHelpOperands.longFlag,
+        ],
+        cliContext,
+      );
+      expect(helpResult.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
+      expect(helpResult.stdout).toContain(validationCliDefinition.subcommands.markdown.commandName);
+      expect(helpResult.stdout).toContain(validationCliDefinition.subcommands.markdown.description);
+
+      const validDirResult = await runValidationInProcess(
+        [validationCliDefinition.subcommands.markdown.commandName, validRelDir],
+        cliContext,
+      );
+      expect(validDirResult.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
+      expect(validDirResult.stdout).toContain(MARKDOWN_COMMAND_OUTPUT.NO_ISSUES);
+
+      const validFileResult = await runValidationInProcess(
+        [validationCliDefinition.subcommands.markdown.commandName, relative(productDir, validFile)],
+        cliContext,
+      );
+      expect(validFileResult.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
+      expect(validFileResult.stdout).toContain(MARKDOWN_COMMAND_OUTPUT.NO_ISSUES);
+
+      const brokenFileResult = await runValidationInProcess(
+        [validationCliDefinition.subcommands.markdown.commandName, relative(productDir, brokenFile)],
+        cliContext,
+      );
+      expect(brokenFileResult.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
+      expect(brokenFileResult.stderr).toContain(brokenLink.href);
     });
   });
 });

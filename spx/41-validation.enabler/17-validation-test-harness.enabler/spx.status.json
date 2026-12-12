@@ -5,43 +5,45 @@
     "audit": {
       "success-paths": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "spx/41-validation.enabler/17-validation-test-harness.enabler/validation-test-harness.md",
+          "testing/harnesses/validation/cli-in-memory.ts",
+          "testing/harnesses/validation/cli.ts",
           "testing/harnesses/validation/configuration-compliance.ts",
           "testing/harnesses/validation/lint-pipeline.ts",
           "testing/harnesses/validation/markdown-in-memory.ts",
           "testing/harnesses/validation/pipeline-in-memory.ts",
-          "testing/harnesses/validation/pipeline.ts",
           "testing/harnesses/validation/registry.ts",
           "testing/harnesses/validation/unused-code.ts",
           "testing/harnesses/with-validation-env.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_13-55-10-048-6a02685787cc"
+        "run": "2026-12-12_02-06-42-514-f28aee1b47c5"
       },
       "validation-environments": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "spx/41-validation.enabler/17-validation-test-harness.enabler/validation-test-harness.md",
+          "testing/harnesses/validation/cli-in-memory.ts",
+          "testing/harnesses/validation/cli.ts",
           "testing/harnesses/validation/configuration-compliance.ts",
           "testing/harnesses/validation/lint-pipeline.ts",
           "testing/harnesses/validation/markdown-in-memory.ts",
           "testing/harnesses/validation/pipeline-in-memory.ts",
-          "testing/harnesses/validation/pipeline.ts",
           "testing/harnesses/validation/registry.ts",
           "testing/harnesses/validation/unused-code.ts",
           "testing/harnesses/with-validation-env.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_13-55-10-048-6a02685787cc"
+        "run": "2026-12-12_02-06-42-514-f28aee1b47c5"
       }
     }
   }
