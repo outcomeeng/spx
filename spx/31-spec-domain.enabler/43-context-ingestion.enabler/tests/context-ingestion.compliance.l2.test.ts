@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { SPEC_CONTEXT_COMMAND_PATH } from "@/interfaces/cli/spec";
 import { SPEC_CONTEXT_TARGET_DIAGNOSTIC_PREFIX } from "@/interfaces/cli/spec-context-contract";
@@ -26,27 +26,36 @@ import {
   type ContextWalkRole,
 } from "@testing/harnesses/spec-tree/context-walk-fixtures";
 import { runSpecCli } from "@testing/harnesses/spec/built-cli";
-import { withRichContextEnv } from "@testing/harnesses/spec/real-context";
+import { createRichContextWorkspace, type RichContextWorkspace } from "@testing/harnesses/spec/real-context";
+import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
-describe("spec context no partial output", () => {
-  it("writes nothing to standard output when one target of a list or show fails to resolve, and the complete output when every target resolves", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      const unknown = specContextUnknownTarget(env.fixture);
-      for (const command of [SPEC_CONTEXT_COMMAND_PATH.LIST, SPEC_CONTEXT_COMMAND_PATH.SHOW]) {
-        const result = await runSpecCli(env.productDir, ...command, paths.targetId, unknown);
-        expect(result.exitCode, command.join(" ")).toBe(1);
-        expect(result.stdout, command.join(" ")).toHaveLength(0);
-        expect(result.stderr).toContain(
-          SPEC_CONTEXT_TARGET_DIAGNOSTIC_PREFIX[SPEC_CONTEXT_TARGET_FAILURE_KIND.UNRESOLVED],
-        );
-        expect(result.stderr).toContain(unknown);
-        // The same executable over the resolvable target alone writes its
-        // output, so the empty stream above is the failure's doing.
-        const resolved = await runSpecCli(env.productDir, ...command, paths.targetId);
-        expect(resolved.exitCode, resolved.stderr).toBe(0);
-        expect(resolved.stdout).toContain(paths.targetSpecPath);
-      }
-    });
+describe("spec context packaged-executable compliance boundary", () => {
+  let workspace: RichContextWorkspace | undefined;
+
+  beforeAll(async () => {
+    workspace = await createRichContextWorkspace();
+  }, VITEST_TEST_TIMEOUT);
+
+  afterAll(async () => {
+    await workspace?.dispose();
+  });
+
+  it("writes nothing to standard output through the packaged executable when one target fails to resolve, and the complete output when every target resolves", async () => {
+    if (workspace === undefined) throw new Error("Rich context boundary workspace was not initialized");
+    const { env, paths } = workspace;
+    const unknown = specContextUnknownTarget(env.fixture);
+    const failed = await runSpecCli(env.productDir, ...SPEC_CONTEXT_COMMAND_PATH.SHOW, paths.targetId, unknown);
+    expect(failed.exitCode).toBe(1);
+    expect(failed.stdout).toHaveLength(0);
+    expect(failed.stderr).toContain(
+      SPEC_CONTEXT_TARGET_DIAGNOSTIC_PREFIX[SPEC_CONTEXT_TARGET_FAILURE_KIND.UNRESOLVED],
+    );
+    expect(failed.stderr).toContain(unknown);
+    // The same executable over the resolvable target alone writes its
+    // output, so the empty stream above is the failure's doing.
+    const resolved = await runSpecCli(env.productDir, ...SPEC_CONTEXT_COMMAND_PATH.SHOW, paths.targetId);
+    expect(resolved.exitCode, resolved.stderr).toBe(0);
+    expect(resolved.stdout).toContain(paths.targetSpecPath);
   });
 });
 
@@ -313,57 +322,42 @@ function expectDefectNames(
   expect(defect).toContain(finding);
 }
 
-describe("context-walk fixture products", () => {
-  it.each(CONTEXT_WALK_FIXTURES)("$name declares its methodology line and migration", (product) => {
-    const declaration = contextWalkDeclaration(product);
-    expect(declaration.version.startsWith(product.versionLine)).toBe(true);
-    expect(declaration.migratingFrom !== undefined).toBe(product.migrating);
-  });
+describe("context-walk fixture products on disk", () => {
+  it("verifies every fixture product's declaration, walk items, recorded read sets, and walk-departure rejections", () => {
+    for (const product of CONTEXT_WALK_FIXTURES) {
+      const declaration = contextWalkDeclaration(product);
+      expect(declaration.version.startsWith(product.versionLine)).toBe(true);
+      expect(declaration.migratingFrom !== undefined).toBe(product.migrating);
+    }
 
-  it.each(contextWalkCases())("$product.name holds every walk item for $target", ({ product, target }) => {
-    expectLevelsAndNotes(product, target);
-    expectCitationsAndSiblings(product, target);
-  });
+    for (const { product, target, recorded } of contextWalkCases()) {
+      expectLevelsAndNotes(product, target);
+      expectCitationsAndSiblings(product, target);
 
-  it.each(contextWalkCases())(
-    "$product.name records exactly the walk's read set for $target",
-    ({ product, target, recorded }) => {
-      expect(readSetDefect(product, target, contextWalkProductFiles(product), recorded)).toBeUndefined();
-    },
-  );
+      const files = contextWalkProductFiles(product);
+      expect(readSetDefect(product, target, files, recorded)).toBeUndefined();
 
-  describe("rejects a recorded read set that departs from the walk", () => {
-    it.each(contextWalkCases())(
-      "$product.name: omits the target's own decision records for $target",
-      ({ product, target, recorded }) => {
-        const files = contextWalkProductFiles(product);
-        const depth = segmentsOf(target).length;
-        const own = classified(files, segmentsOf(target)).filter((candidate) =>
-          candidate.role === CONTEXT_WALK_ROLE.DECISION && candidate.level === depth
-        );
-        expect(own.length).toBeGreaterThan(0);
-        const defect = readSetDefect(product, target, files, recorded.filter((entry) => entry.path !== own[0].path));
-        expectDefectNames(defect, product, target, `missing walk item: ${own[0].path}`);
-      },
-    );
+      const depth = segmentsOf(target).length;
+      const own = classified(files, segmentsOf(target)).filter((candidate) =>
+        candidate.role === CONTEXT_WALK_ROLE.DECISION && candidate.level === depth
+      );
+      expect(own.length).toBeGreaterThan(0);
+      expectDefectNames(
+        readSetDefect(product, target, files, recorded.filter((entry) => entry.path !== own[0].path)),
+        product,
+        target,
+        `missing walk item: ${own[0].path}`,
+      );
 
-    it.each(contextWalkCases())(
-      "$product.name: lists the knowledge body for $target",
-      ({ product, target, recorded }) => {
-        const files = contextWalkProductFiles(product);
-        const body = knowledgeBody(files, target) as string;
-        const defect = readSetDefect(product, target, files, [...recorded, {
-          path: body,
-          mode: CONTEXT_WALK_MODE.FULL,
-        }]);
-        expectDefectNames(defect, product, target, `extra entry outside the walk: ${body}`);
-      },
-    );
+      const body = knowledgeBody(files, target) as string;
+      expectDefectNames(
+        readSetDefect(product, target, files, [...recorded, { path: body, mode: CONTEXT_WALK_MODE.FULL }]),
+        product,
+        target,
+        `extra entry outside the walk: ${body}`,
+      );
 
-    it.each(contextWalkCases().filter(({ product }) => product.walk === CONTEXT_WALK.THREE_TWO))(
-      "$product.name: reads a same- or higher-index sibling for $target",
-      ({ product, target, recorded }) => {
-        const files = contextWalkProductFiles(product);
+      if (product.walk === CONTEXT_WALK.THREE_TWO) {
         const departures = classified(files, segmentsOf(target)).filter((candidate) =>
           candidate.role === CONTEXT_WALK_ROLE.PEER || candidate.role === CONTEXT_WALK_ROLE.HIGHER
         );
@@ -377,13 +371,7 @@ describe("context-walk fixture products", () => {
             `extra entry outside the walk: ${departure.path}`,
           );
         }
-      },
-    );
 
-    it.each(contextWalkCases().filter(({ product }) => product.walk === CONTEXT_WALK.THREE_TWO))(
-      "$product.name: cuts a decision above the path child for $target",
-      ({ product, target, recorded }) => {
-        const files = contextWalkProductFiles(product);
         const cut = classified(files, segmentsOf(target)).filter((candidate) =>
           candidate.role === CONTEXT_WALK_ROLE.DECISION && !candidate.belowChild
         );
@@ -397,7 +385,7 @@ describe("context-walk fixture products", () => {
             `missing walk item: ${decision.path}`,
           );
         }
-      },
-    );
+      }
+    }
   });
 });

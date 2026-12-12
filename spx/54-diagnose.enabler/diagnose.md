@@ -8,9 +8,9 @@ CAN deterministically self-diagnose a misconfigured environment by running `spx 
 
 ### Scenarios
 
-- Given a `diagnose` section in `spx.config` and no `--manifest`, when `spx diagnose` runs, it resolves the diagnostic facts from configuration and emits a schema-valid report keyed to the overall verdict ([test](tests/diagnose-cli.scenario.l2.test.ts))
-- Given no `--manifest` and no `diagnose` configuration, when `spx diagnose` runs, each check reports against its per-check default and the report renders keyed to the overall verdict ([test](tests/diagnose-cli.scenario.l2.test.ts))
-- Given a `--manifest`, when `spx diagnose` runs, it judges against the manifest's facts and emits a schema-valid report in the requested format keyed to the overall verdict ([test](tests/diagnose-cli.scenario.l2.test.ts))
+- Given a `diagnose` section in `spx.config` and no `--manifest`, when `spx diagnose` runs, it resolves the diagnostic facts from configuration and emits a schema-valid report keyed to the overall verdict ([test](tests/diagnose-cli.scenario.l1.test.ts), [test](tests/diagnose-cli.scenario.l2.test.ts))
+- Given no `--manifest` and no `diagnose` configuration, when `spx diagnose` runs, each check reports against its per-check default and the report renders keyed to the overall verdict ([test](tests/diagnose-cli.scenario.l1.test.ts))
+- Given a `--manifest`, when `spx diagnose` runs, it judges against the manifest's facts and emits a schema-valid report in the requested format keyed to the overall verdict ([test](tests/diagnose-cli.scenario.l1.test.ts), [test](tests/diagnose-cli.scenario.l2.test.ts))
 
 ### Mappings
 
@@ -31,7 +31,7 @@ CAN deterministically self-diagnose a misconfigured environment by running `spx 
 
 - ALWAYS: the JSON report carries the complete per-check schema for machines, while the text report translates the same check records into a human diagnosis: a conclusion, the active problems, the useful healthy facts, and concrete next actions without raw boolean fields or duplicated verdict/bucket labels ([test](tests/text-report.compliance.l1.test.ts))
 - ALWAYS: the text report renders through the `spx/13-cli.enabler/21-styled-output.enabler` primitive — each diagnosis line carries the status glyph keyed by the check's bucket and the diagnosis line is colored by the overall verdict's severity ([test](tests/text-report.compliance.l1.test.ts))
-- ALWAYS: user-supplied bytes a diagnose error echoes — the manifest path and the manifest-named checks — are sanitized before the diagnostic echo, per `spx/13-cli.enabler/cli.md` ([test](tests/diagnose-cli.scenario.l2.test.ts))
+- ALWAYS: user-supplied bytes a diagnose error echoes — the manifest path and the manifest-named checks — are sanitized before the diagnostic echo, per `spx/13-cli.enabler/cli.md` ([test](tests/diagnose-cli.scenario.l1.test.ts))
 - ALWAYS: every externally-originated check reading the text report renders — a resolved path, a subprocess version reading, a configured source — carries its terminal-control bytes escaped, while the JSON report keeps the same readings verbatim for machine consumers ([test](tests/reading-escaping.compliance.l1.test.ts))
 - ALWAYS: the JSON report reaches the terminal with no raw control byte or DEL outside its own line structure, each written in JSON's own notation so a machine consumer decodes every reading verbatim ([test](tests/reading-escaping.compliance.l1.test.ts))
 - ALWAYS: a reading the text report needs but the check did not gather renders as the source-owned undefined sentinel rather than an interpolated `undefined` ([test](tests/reading-escaping.compliance.l1.test.ts))
