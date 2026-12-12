@@ -58,7 +58,7 @@ describe("methodology fetch over a real repository", () => {
 });
 
 describe("shipped migration entry conformance", () => {
-  it("resolves each coding agent's recorded migration entry to the one file of its migration directory and the recorded instructions to files beside it", async () => {
+  it("resolves each coding agent's recorded migration entry to the one file of its migration directory and names every recorded instruction beside it", async () => {
     const lines = await shippedMethodologyLines();
     expect(lines.length).toBeGreaterThan(0);
     for (const line of lines) {
@@ -72,19 +72,9 @@ describe("shipped migration entry conformance", () => {
           expect(posix.dirname(path), `${subject} ${path}`).toBe(observed.directory);
           expect(observed.recordedFileExists.get(path), `${subject} ${path}`).toBe(true);
         }
-      }
-    }
-  });
-
-  it("has each shipped entry name every recorded instruction by its file name", async () => {
-    for (const line of await shippedMethodologyLines()) {
-      for (const codingAgent of METHODOLOGY_CODING_AGENTS) {
-        const observed = await shippedMigrationObservation(line, codingAgent);
         for (const entry of observed.entries) {
           for (const instruction of observed.instructions) {
-            expect(observed.entryText.get(entry), `${line} ${codingAgent} ${instruction}`).toContain(
-              posix.basename(instruction),
-            );
+            expect(observed.entryText.get(entry), `${subject} ${instruction}`).toContain(posix.basename(instruction));
           }
         }
       }
