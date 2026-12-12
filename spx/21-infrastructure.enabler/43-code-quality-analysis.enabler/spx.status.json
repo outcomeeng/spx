@@ -131,7 +131,7 @@
       },
       "tests/sonarcloud-project-exclusions.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
         "read": [
           ".sonarcloud.properties",
           "lefthook.yml",
@@ -146,6 +146,7 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/harnesses/precommit/hook-install.ts",
+          "testing/harnesses/precommit/lefthook-config-rules.ts",
           "testing/harnesses/validation/sonarcloud-project-exclusions.ts"
         ]
       }
@@ -153,7 +154,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "ce52bd8c4d643f0a5a896571b24ae7fe19742582",
+        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
         "read": [
           "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/code-quality-analysis.md",
           "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/tests/eslint-mirror.compliance.l1.test.ts",
@@ -164,9 +165,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_02-57-26-340-a67dde8d7251"
+        "run": "2026-12-12_06-09-27-210-cb76f2e7dfec"
       }
     }
   }
