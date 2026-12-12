@@ -5,7 +5,7 @@
     "test": {
       "tests/test-evidence-validation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/test-evidence-model.md",
@@ -414,7 +414,7 @@
       },
       "tests/test-finding.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/test-evidence-model.md",
@@ -823,7 +823,7 @@
       },
       "tests/test-scope-read-paths.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/test-evidence-model.md",
@@ -1241,7 +1241,7 @@
       },
       "tests/test-scope.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/test-evidence-model.md",
@@ -1652,7 +1652,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/test-evidence-model.md",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/tests/test-evidence-validation.compliance.l1.test.ts",
@@ -1672,9 +1672,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_15-25-46-044-f855770d29d2"
+        "run": "2026-12-11_23-55-28-562-477a79b2ca97"
       }
     }
   }

@@ -5,7 +5,7 @@
     "test": {
       "tests/decision-attachment.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -113,7 +113,7 @@
       },
       "tests/grammar-selection.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -225,7 +225,7 @@
       },
       "tests/link-grammar.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -332,7 +332,7 @@
       },
       "tests/link-grammar.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -439,7 +439,7 @@
       },
       "tests/spec-tree-lint-boundary.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/index.ts",
@@ -576,7 +576,7 @@
       },
       "tests/spec-tree-ownership.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -700,7 +700,7 @@
       },
       "tests/spec-tree-surface.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -738,7 +738,7 @@
       },
       "tests/spec-tree-surface.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",

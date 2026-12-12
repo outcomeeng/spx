@@ -6,6 +6,7 @@ import { DEPENDENCIES_SEGMENT, PARENT_SEGMENT, PRODUCT_PATH_SEPARATOR } from "@/
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import {
   observeRealMixedRun,
+  observeRealMultiProjectReadingRun,
   observeRealReadingRun,
   observeRealRunWithRejectingSink,
 } from "@testing/harnesses/testing/journal-reporter";
@@ -45,5 +46,17 @@ describe("journal reporter real programmatic vitest run", () => {
       expect(readPaths).toContain(observation.dataFileName);
       expect(readPaths).toContain(observation.testFileName);
     });
+  });
+
+  it("injects read-recorder setupFiles and workerEnv into every inline project so runtime reads are recorded across l1 and l2 projects", async () => {
+    const observation = await observeRealMultiProjectReadingRun();
+    expect(observation.outcome).toEqual({ started: true, terminalStatus: JOURNAL_RUN_TERMINAL_STATUS.PASSED });
+    expect(observation.sink.scopes).toHaveLength(2);
+    const l1Scope = observation.sink.scopes.find((scope) => scope.moduleId.endsWith(observation.l1TestPath));
+    const l2Scope = observation.sink.scopes.find((scope) => scope.moduleId.endsWith(observation.l2TestPath));
+    expect(l1Scope?.readPaths).toContain(observation.dataFileName);
+    expect(l1Scope?.readPaths).toContain(observation.l1TestPath);
+    expect(l2Scope?.readPaths).toContain(observation.dataFileName);
+    expect(l2Scope?.readPaths).toContain(observation.l2TestPath);
   });
 });

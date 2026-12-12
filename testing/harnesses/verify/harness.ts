@@ -786,26 +786,34 @@ export interface VerifyRunContextScenario {
   readonly launchedAt: Date;
 }
 
+let cachedVerifyRunContextScenario: VerifyRunContextScenario | undefined;
+
 export function createVerifyRunContextScenario(): VerifyRunContextScenario {
-  const range = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.changesetRange());
-  const changedPaths = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.changedPaths());
-  const headSha = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.headSha());
+  if (cachedVerifyRunContextScenario === undefined) {
+    const range = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.changesetRange());
+    const changedPaths = Object.freeze([...sampleVerifyTestValue(VERIFY_TEST_GENERATOR.changedPaths())]);
+    const headSha = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.headSha());
+    cachedVerifyRunContextScenario = Object.freeze({
+      verificationType: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.verificationType()),
+      scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
+      base: range.base,
+      head: range.head,
+      scope: `${range.base}${VERIFY_SCOPE_SEPARATOR}${range.head}`,
+      changedPaths,
+      nameStatusStdout: formatNameStatusZ(changedPaths),
+      inputContent: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())),
+      branchIdentity: sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.branchIdentity()),
+      headSha,
+      rangeHeadCommit: sampleStateStoreTestValue(
+        STATE_STORE_TEST_GENERATOR.headSha().filter((commit) => commit !== headSha),
+      ),
+      productDir: sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot()),
+      launchedAt: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.launchedAt()),
+    });
+  }
   return {
-    verificationType: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.verificationType()),
-    scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
-    base: range.base,
-    head: range.head,
-    scope: `${range.base}${VERIFY_SCOPE_SEPARATOR}${range.head}`,
-    changedPaths,
-    nameStatusStdout: formatNameStatusZ(changedPaths),
-    inputContent: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())),
-    branchIdentity: sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.branchIdentity()),
-    headSha,
-    rangeHeadCommit: sampleStateStoreTestValue(
-      STATE_STORE_TEST_GENERATOR.headSha().filter((commit) => commit !== headSha),
-    ),
-    productDir: sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot()),
-    launchedAt: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.launchedAt()),
+    ...cachedVerifyRunContextScenario,
+    launchedAt: new Date(cachedVerifyRunContextScenario.launchedAt.getTime()),
   };
 }
 

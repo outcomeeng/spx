@@ -5,7 +5,7 @@
     "test": {
       "tests/deps-install-gate-probe.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/43-precommit.enabler/precommit.md",
@@ -27,7 +27,7 @@
       },
       "tests/deps-install-gate.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/43-precommit.enabler/precommit.md",
@@ -49,7 +49,7 @@
       },
       "tests/entrypoint.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/43-precommit.enabler/precommit.md",
@@ -71,7 +71,7 @@
       },
       "tests/hook-install.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/43-precommit.enabler/precommit.md",
@@ -95,7 +95,7 @@
       },
       "tests/main-checkout-gate.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/43-precommit.enabler/precommit.md",
@@ -118,7 +118,7 @@
       },
       "tests/precommit.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "8835842c17ca305789e59d500f8eae9281430dc3",
+        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
         "read": [
           "lefthook.yml",
           "package.json",

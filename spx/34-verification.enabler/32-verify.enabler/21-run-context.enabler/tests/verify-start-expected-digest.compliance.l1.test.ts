@@ -29,16 +29,17 @@ describe("verify start expected content digest compliance", () => {
 
   it("rejects a content normalization named without an expected digest, naming both options, before any run state exists", async () => {
     await assertProperty(
-      VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.textInput(),
-      async (input) => {
-        for (const contentNormalization of Object.values(CONTENT_NORMALIZATION)) {
-          const observation = await observeStartOverInputBytes(input.bytes, { contentNormalization });
+      fc.tuple(
+        VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.textInput(),
+        fc.constantFrom(...Object.values(CONTENT_NORMALIZATION)),
+      ),
+      async ([input, contentNormalization]) => {
+        const observation = await observeStartOverInputBytes(input.bytes, { contentNormalization });
 
-          expect(observation.command.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-          expect(observation.command.output).toContain(VERIFY_CONTENT_OPTION.EXPECT_SHA256);
-          expect(observation.command.output).toContain(VERIFY_CONTENT_OPTION.CONTENT_NORMALIZATION);
-          expect(observation.stateRootExists).toBe(false);
-        }
+        expect(observation.command.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+        expect(observation.command.output).toContain(VERIFY_CONTENT_OPTION.EXPECT_SHA256);
+        expect(observation.command.output).toContain(VERIFY_CONTENT_OPTION.CONTENT_NORMALIZATION);
+        expect(observation.stateRootExists).toBe(false);
       },
       { level: PROPERTY_LEVEL.L1 },
     );
@@ -46,27 +47,24 @@ describe("verify start expected content digest compliance", () => {
 
   it("rejects a difference under the named normalization, naming both digests, before any run state exists", async () => {
     await assertProperty(
-      VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.textInput().chain((input) =>
-        fc.tuple(
-          ...Object.values(CONTENT_NORMALIZATION).map((normalization) =>
-            VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.digestOtherThan(referenceDigestUnder(normalization, input)).map(
-              (expected) => ({ normalization, expected }),
-            )
-          ),
-        ).map((rows) => ({ input, rows }))
+      fc.tuple(
+        VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.textInput(),
+        fc.constantFrom(...Object.values(CONTENT_NORMALIZATION)),
+      ).chain(([input, normalization]) =>
+        VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.digestOtherThan(referenceDigestUnder(normalization, input)).map(
+          (expected) => ({ input, normalization, expected }),
+        )
       ),
-      async ({ input, rows }) => {
-        for (const { normalization, expected } of rows) {
-          const observation = await observeStartOverInputBytes(input.bytes, {
-            expectContentSha256: expected,
-            contentNormalization: normalization,
-          });
+      async ({ input, normalization, expected }) => {
+        const observation = await observeStartOverInputBytes(input.bytes, {
+          expectContentSha256: expected,
+          contentNormalization: normalization,
+        });
 
-          expect(observation.command.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-          expect(observation.command.output).toContain(expected);
-          expect(observation.command.output).toContain(referenceDigestUnder(normalization, input));
-          expect(observation.stateRootExists).toBe(false);
-        }
+        expect(observation.command.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+        expect(observation.command.output).toContain(expected);
+        expect(observation.command.output).toContain(referenceDigestUnder(normalization, input));
+        expect(observation.stateRootExists).toBe(false);
       },
       { level: PROPERTY_LEVEL.L1 },
     );
@@ -127,17 +125,18 @@ describe("verify start expected content digest compliance", () => {
 
   it("opens the run when the expected digest equals the captured bytes' digest under the named normalization", async () => {
     await assertProperty(
-      VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.textInput(),
-      async (input) => {
-        for (const normalization of Object.values(CONTENT_NORMALIZATION)) {
-          const observation = await observeStartOverInputBytes(input.bytes, {
-            expectContentSha256: referenceDigestUnder(normalization, input),
-            contentNormalization: normalization,
-          });
+      fc.tuple(
+        VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.textInput(),
+        fc.constantFrom(...Object.values(CONTENT_NORMALIZATION)),
+      ),
+      async ([input, normalization]) => {
+        const observation = await observeStartOverInputBytes(input.bytes, {
+          expectContentSha256: referenceDigestUnder(normalization, input),
+          contentNormalization: normalization,
+        });
 
-          expect(observation.command.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-          expect(observation.stateRootExists).toBe(true);
-        }
+        expect(observation.command.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
+        expect(observation.stateRootExists).toBe(true);
       },
       { level: PROPERTY_LEVEL.L1 },
     );

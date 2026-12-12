@@ -21,3 +21,10 @@ CAN stream per-module scope and per-failing-case findings into the run journal l
 - ALWAYS: the reporter awaits each sink append before its hook returns, so a hook never returns over a pending append; ordering across hooks Vitest dispatches concurrently from parallel workers belongs to the executor's single-writer sink of `spx/34-verification.enabler/43-execute.enabler`, not to the reporter ([test](tests/journal-reporter.compliance.l1.test.ts))
 - ALWAYS: when a sink append rejects during a streaming run, the run rejects with that first failure after the Vitest run returns and yields no terminal status, so a run that lost an append is sealed by the executor as interrupted rather than reporting a terminal status over an incomplete journal ([test](tests/journal-reporter.compliance.l1.test.ts), [test](tests/journal-reporter.scenario.l2.test.ts))
 - ALWAYS: the reporter is registered on a programmatically started Vitest run through the Node API, not selected by a `--reporter` command flag, so the run exposes its lifecycle hooks to the reporter, and the same run registers the read recorder of `spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler` as a setup file in each test worker ([test](tests/journal-reporter.compliance.l1.test.ts), [test](tests/journal-reporter.scenario.l2.test.ts))
+
+### Test.Scenario: multi-project setup files
+
+- [multi-project-setup-files](tests/journal-reporter.scenario.l2.test.ts):
+  - Given a product whose `vitest.config.ts` defines inline `test.projects` separating `l1` and `l2` test files
+  - When the programmatic Vitest run starter executes tests across those projects
+  - Then it injects `setupFiles` (`read-recorder-setup.ts`) and `workerEnv` (`READ_RECORDER_VITEST_ENTRY_ENV`) into every resolved project before `start()` so the read recorder executes in every project's workers and records runtime read paths for every executed test module
