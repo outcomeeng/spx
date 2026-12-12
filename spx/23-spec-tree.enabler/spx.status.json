@@ -537,7 +537,7 @@
       },
       "tests/spec-tree-lint-boundary.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "ba91527aa62838f3c36d3fa1afd240532abc67e8",
+        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/index.ts",

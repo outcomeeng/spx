@@ -1,16 +1,11 @@
 import { execa } from "execa";
 import { cp, mkdir, symlink } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { expect } from "vitest";
 
-import { VALIDATION_EMPTY_CLI_OPERAND, validationCliDefinition } from "@/interfaces/cli/validation-contract";
+import { validationCliDefinition } from "@/interfaces/cli/validation-contract";
 import { CONFIG_PROCESS_CWD } from "@/lib/config/cwd";
 import { arbitraryPathSegment } from "@testing/generators/git-name/git-name";
 import { LITERAL_TEST_GENERATOR, sampleLiteralTestValue } from "@testing/generators/literal/literal";
-import {
-  VALIDATION_SUBPROCESS_SCENARIO_KIND,
-  type ValidationSubprocessScenario,
-} from "@testing/generators/validation/validation";
 import {
   createRecordingValidationDomain,
   expectedEscapedControlArgument,
@@ -27,7 +22,6 @@ import {
   validationProductionScopeOperands,
 } from "@testing/harnesses/validation/cli-in-memory";
 import { createTempDir, removeTempDir, withTempDir } from "@testing/harnesses/with-temp-dir";
-import { type FixtureName, HARNESS_TIMEOUT, PROJECT_FIXTURES } from "@testing/harnesses/with-validation-env";
 
 export {
   createRecordingValidationDomain,
@@ -49,30 +43,6 @@ const VALIDATION_CLI_TEMP_PREFIX = "spx-validation-cli-";
 const VALIDATION_SUBPROCESS_TIMEOUT = 15_000;
 const PROCESS_EXIT_UNAVAILABLE = -1;
 const PACKAGED_CLI_FILENAME = "spx.js";
-
-export interface ValidationSubprocessHarnessOptions {
-  readonly fixture: FixtureName;
-  readonly timeout: number;
-}
-
-export function validationSubprocessHarnessOptions(
-  scenario: ValidationSubprocessScenario,
-): ValidationSubprocessHarnessOptions {
-  switch (scenario.kind) {
-    case VALIDATION_SUBPROCESS_SCENARIO_KIND.ALL_PYTHON_PROJECT:
-      return { fixture: PROJECT_FIXTURES.PYTHON_PROJECT, timeout: HARNESS_TIMEOUT };
-    case VALIDATION_SUBPROCESS_SCENARIO_KIND.ALL_CLEAN_PROJECT:
-      return {
-        fixture: PROJECT_FIXTURES.CLEAN_PROJECT,
-        timeout: HARNESS_TIMEOUT,
-      };
-    case VALIDATION_SUBPROCESS_SCENARIO_KIND.ALL_TYPE_ERROR_PROJECT:
-      return {
-        fixture: PROJECT_FIXTURES.WITH_TYPE_ERRORS,
-        timeout: HARNESS_TIMEOUT,
-      };
-  }
-}
 
 export interface ValidationCliRunOptions {
   readonly cwd?: string;
@@ -213,44 +183,4 @@ export function withEmptyValidationProject<T>(
 
 export function validationCliPackagedArgs(args: readonly string[], executablePath?: string): string[] {
   return [executablePath ?? packagedValidationCliPath(), validationCliDefinition.domain.commandName, ...args];
-}
-
-export async function expectValidationDispatchFailureInvokesNoHandler(
-  args: readonly string[],
-  options: ValidationInProcessOptions = {},
-): Promise<ValidationCliResult> {
-  const recorder = createRecordingValidationDomain(validationCliDefinition.diagnostics.unknownSubcommand.exitCode);
-  const result = await runValidationInProcess(args, { ...options, domain: recorder.domain });
-  expect(recorder.calls).toHaveLength(VALIDATION_EMPTY_CLI_OPERAND.length);
-  return result;
-}
-
-export function expectValidationSubprocessResult(
-  result: ValidationCliResult,
-  scenario: Omit<ValidationSubprocessScenario, "kind">,
-): void {
-  const combinedOutput = `${result.stdout}${result.stderr}`;
-
-  if (scenario.expectedExitCode !== undefined) {
-    expect(result.exitCode).toBe(scenario.expectedExitCode);
-  }
-  if (scenario.unexpectedExitCode !== undefined) {
-    expect(result.exitCode).not.toBe(scenario.unexpectedExitCode);
-  }
-
-  for (const marker of scenario.stdoutIncludes) {
-    expect(result.stdout).toContain(marker);
-  }
-  for (const marker of scenario.combinedIncludes) {
-    expect(combinedOutput).toContain(marker);
-  }
-  for (const marker of scenario.stdoutExcludes) {
-    expect(result.stdout).not.toContain(marker);
-  }
-  for (const marker of scenario.stderrExcludes) {
-    expect(result.stderr).not.toContain(marker);
-  }
-  for (const marker of scenario.combinedExcludes) {
-    expect(combinedOutput).not.toContain(marker);
-  }
 }
