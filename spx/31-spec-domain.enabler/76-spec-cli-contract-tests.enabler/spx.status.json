@@ -373,7 +373,7 @@
       },
       "tests/spec-cli-contract.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "c24f81f1e35ca458b17d87ff0dc5c5744cf8b7ee",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/spec-cli-contract-tests.md",

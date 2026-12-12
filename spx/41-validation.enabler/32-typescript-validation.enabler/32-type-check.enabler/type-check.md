@@ -7,7 +7,7 @@ CAN run the TypeScript compiler against TypeScript projects — reporting type e
 ### Scenarios
 
 - Given a project with TypeScript present and a valid `tsconfig.json`, when `spx validation typescript` runs, then tsc executes and exits zero for a clean project ([test](tests/type-check.scenario.l2.test.ts))
-- Given a project where language detection reports TypeScript absent, when `spx validation typescript` runs, then tsc does not execute and no `npx` install prompt appears ([test](tests/type-check.scenario.l2.test.ts))
+- Given a project where language detection reports TypeScript absent, when `spx validation typescript` runs, then tsc does not execute and no `npx` install prompt appears ([test](tests/type-check.scenario.l1.test.ts))
 - Given a TypeScript project with type errors, when `spx validation typescript` runs, then the command exits non-zero and reports the errors ([test](tests/type-check.scenario.l2.test.ts))
 
 ### Compliance
