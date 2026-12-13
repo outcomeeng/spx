@@ -5,7 +5,7 @@
     "test": {
       "tests/last-run-evidence.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -437,7 +437,7 @@
       },
       "tests/passing-scope.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -571,7 +571,7 @@
       },
       "tests/recorded-run-reuse.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -706,7 +706,7 @@
       },
       "tests/recorded-run-satisfaction.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -843,7 +843,7 @@
       },
       "tests/run-state.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/43-last-run-evidence.enabler/last-run-evidence.md",
@@ -956,7 +956,7 @@
       },
       "tests/run-state.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/43-last-run-evidence.enabler/last-run-evidence.md",
@@ -1068,7 +1068,7 @@
       },
       "tests/staleness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/43-last-run-evidence.enabler/last-run-evidence.md",
@@ -1169,7 +1169,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "spx/41-test.enabler/43-last-run-evidence.enabler/last-run-evidence.md",
           "spx/41-test.enabler/43-last-run-evidence.enabler/tests/last-run-evidence.scenario.l2.test.ts",
@@ -1205,9 +1205,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_14-01-14-525-639c79142606"
+        "run": "2026-12-13_20-42-13-240-406e2a672cfb"
       }
     }
   }

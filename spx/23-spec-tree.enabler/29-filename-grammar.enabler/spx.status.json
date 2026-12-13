@@ -5,7 +5,7 @@
     "test": {
       "tests/declaration-selection.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -112,7 +112,7 @@
       },
       "tests/filename-grammar.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -222,7 +222,7 @@
       },
       "tests/index-form.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -257,7 +257,7 @@
       },
       "tests/kind-containment.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -291,7 +291,7 @@
       },
       "tests/kind-opening.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -325,7 +325,7 @@
       },
       "tests/kind-registry-subsets.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -433,7 +433,7 @@
       },
       "tests/kind-registry-suffixes.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -541,7 +541,7 @@
       },
       "tests/kind-registry-types.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -574,7 +574,7 @@
       },
       "tests/kind-registry.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -683,7 +683,7 @@
       },
       "tests/knowledge-root.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -791,7 +791,7 @@
       },
       "tests/knowledge-root.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -900,7 +900,7 @@
       },
       "tests/lane-directories-three-x.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -1008,7 +1008,7 @@
       },
       "tests/naming-schema-versions.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -1116,7 +1116,7 @@
       },
       "tests/naming-version.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -1152,7 +1152,7 @@
       },
       "tests/probe-directory.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -1261,7 +1261,7 @@
       },
       "tests/spec-file-form.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -1371,7 +1371,7 @@
       },
       "tests/spec-tree-config.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -1482,7 +1482,7 @@
       },
       "tests/test-file-form.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
@@ -1593,7 +1593,7 @@
     "audit": {
       "kinds-flat-registry": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
           "src/domains/test/changed-set-planning.ts",
@@ -1611,13 +1611,13 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-10_05-05-17-918-a52ccaede2ee"
+        "run": "2026-12-13_20-42-02-639-3d2ccdfa705c"
       },
       "no-parallel-token": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
           "src/domains/test/changed-set-planning.ts",
@@ -1635,13 +1635,13 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-10_05-05-17-918-a52ccaede2ee"
+        "run": "2026-12-13_20-42-02-639-3d2ccdfa705c"
       },
       "vocabulary-through-grammar": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
           "src/domains/test/changed-set-planning.ts",
@@ -1659,15 +1659,15 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-10_05-05-17-918-a52ccaede2ee"
+        "run": "2026-12-13_20-42-02-639-3d2ccdfa705c"
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md",
           "spx/23-spec-tree.enabler/29-filename-grammar.enabler/tests/declaration-selection.mapping.l1.test.ts",
@@ -1703,9 +1703,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-10_05-08-04-224-576c67269cc8"
+        "run": "2026-12-13_20-42-06-400-ceedee652740"
       }
     }
   }

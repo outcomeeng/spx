@@ -5,7 +5,7 @@
     "test": {
       "tests/check-selection.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -63,7 +63,7 @@
       },
       "tests/determinism.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -105,7 +105,7 @@
       },
       "tests/diagnose-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c24f81f1e35ca458b17d87ff0dc5c5744cf8b7ee",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -519,7 +519,7 @@
       },
       "tests/diagnose-cli.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "3aec05182019d2aaa771dba7800023c24c836df9",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -657,7 +657,7 @@
       },
       "tests/manifest.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -695,7 +695,7 @@
       },
       "tests/reading-escaping.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -774,7 +774,7 @@
       },
       "tests/report.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -842,7 +842,7 @@
       },
       "tests/resolve.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -882,7 +882,7 @@
       },
       "tests/text-report.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",
@@ -961,7 +961,7 @@
       },
       "tests/worktree-status-probe.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "cbc57c3e012f5d6741c7297c1ac4151c2c2fa60a",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/diagnose.md",

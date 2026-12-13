@@ -5,7 +5,7 @@
     "test": {
       "tests/decision-attachment.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -113,7 +113,7 @@
       },
       "tests/grammar-selection.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -225,7 +225,7 @@
       },
       "tests/link-grammar.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -332,7 +332,7 @@
       },
       "tests/link-grammar.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -439,7 +439,7 @@
       },
       "tests/spec-tree-lint-boundary.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "ba91527aa62838f3c36d3fa1afd240532abc67e8",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "eslint-rules/restricted-syntax.ts",
           "eslint-rules/spec-tree-boundary.ts",
@@ -537,7 +537,7 @@
       },
       "tests/spec-tree-lint-boundary.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "541e2744ad0364c03aa991766dc2aa2f01ec030e",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/index.ts",
@@ -670,7 +670,7 @@
       },
       "tests/spec-tree-ownership.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -794,7 +794,7 @@
       },
       "tests/spec-tree-surface.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -832,7 +832,7 @@
       },
       "tests/spec-tree-surface.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/spec-tree.md",
@@ -947,7 +947,7 @@
     "audit": {
       "import-boundary": {
         "verdict": "passed",
-        "commit": "ba91527aa62838f3c36d3fa1afd240532abc67e8",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "spx/23-spec-tree.enabler/spec-tree.md",
           "spx/23-spec-tree.enabler/tests/spec-tree-lint-boundary.compliance.l2.test.ts",
@@ -958,11 +958,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_04-41-13-818-82b65ca50439"
+        "run": "2026-12-13_20-42-01-885-5e6ed82ae1d2"
       },
       "no-module-interception": {
         "verdict": "passed",
-        "commit": "ba91527aa62838f3c36d3fa1afd240532abc67e8",
+        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
         "read": [
           "spx/23-spec-tree.enabler/spec-tree.md",
           "spx/23-spec-tree.enabler/tests/spec-tree-lint-boundary.compliance.l2.test.ts",
@@ -973,7 +973,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_04-41-13-818-82b65ca50439"
+        "run": "2026-12-13_20-42-01-885-5e6ed82ae1d2"
       }
     }
   }
