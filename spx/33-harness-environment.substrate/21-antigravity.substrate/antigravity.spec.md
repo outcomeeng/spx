@@ -4,7 +4,7 @@ id: 01a1ffbf-9424-7208-91fb-214a35f400de
 
 # Antigravity
 
-PROVIDES the facts spx needs about the Antigravity coding agent: its identity variable and session id, its compact-stdout default, its process name, its plugin listing, and the user scope spx reads but never writes
+SUPPLIES the facts spx needs about the Antigravity coding agent: its identity variable and session id, its compact-stdout default, its process name, its plugin listing, and the user scope spx reads but never writes
 SO THAT spx's agent-facing behavior
 CAN identify an Antigravity session and read its configuration and plugins from this agent's module alone
 
