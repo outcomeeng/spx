@@ -1,4 +1,4 @@
-# Known Issues: 33-harness-environment.enabler
+# Known Issues: 33-harness-environment.substrate
 
 ## Unregistered agent ids are rejected only for instruction files and the agents map
 
