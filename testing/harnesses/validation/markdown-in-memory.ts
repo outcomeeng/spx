@@ -290,6 +290,7 @@ export function createInMemoryMarkdownCommandDeps(
 export async function withInMemoryMarkdownProject<T>(
   callback: (project: InMemoryMarkdownProject) => Promise<T>,
   methodologyLine: SpecTreeMethodologyLine = SPEC_TREE_METHODOLOGY_LINE.THREE_TWO,
+  migratingFrom?: SpecTreeMethodologyLine,
 ): Promise<T> {
   const productDir = IN_MEMORY_PRODUCT_DIR;
   const spxDir = join(productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY);
@@ -325,7 +326,12 @@ export async function withInMemoryMarkdownProject<T>(
     const configPath = join(productDir, CONFIG_FILE_DEFINITIONS[CONFIG_FILE_FORMAT.JSON].filename);
     await writeRaw(
       configPath,
-      JSON.stringify({ [METHODOLOGY_SECTION]: { [METHODOLOGY_CONFIG_FIELDS.VERSION]: methodologyLine } }),
+      JSON.stringify({
+        [METHODOLOGY_SECTION]: {
+          [METHODOLOGY_CONFIG_FIELDS.VERSION]: methodologyLine,
+          ...(migratingFrom === undefined ? {} : { [METHODOLOGY_CONFIG_FIELDS.MIGRATING_FROM]: migratingFrom }),
+        },
+      }),
     );
   };
 

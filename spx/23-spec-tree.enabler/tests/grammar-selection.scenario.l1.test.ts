@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { KIND_REGISTRY, SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR, SPEC_TREE_METHODOLOGY_LINE } from "@/lib/spec-tree";
+import {
+  KIND_REGISTRY,
+  projectSpecContextDocument,
+  selectSpecContextDocuments,
+  SPEC_CONTEXT_ENTRY_TYPE,
+  SPEC_TREE_CONFIG,
+  SPEC_TREE_GRAMMAR,
+  SPEC_TREE_METHODOLOGY_LINE,
+  specContextAcceptedPaths,
+} from "@/lib/spec-tree";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
   arbitraryOutputKindFixture,
@@ -164,20 +173,123 @@ describe("declaration-selected grammar", () => {
     );
   });
 
-  it("fails the read naming a 4.0 root spec whose front matter does not declare the product kind", async () => {
+  it("fails the read naming each root product file when a 4.0 tree holds more than one", async () => {
+    const fourZeroVersion = sampleGeneratedValue(arbitraryVersionOnLine(SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO));
+    for (
+      const fixture of [
+        GRAMMAR_SELECTION_FIXTURE.TWO_ROOTS_FOUR_ZERO_MIXED,
+        GRAMMAR_SELECTION_FIXTURE.TWO_ROOTS_FOUR_ZERO_PRODUCTS,
+      ]
+    ) {
+      await withGrammarSelectionEnv(
+        fixture,
+        { [GRAMMAR_SELECTION_DECLARATION_FIELD.VERSION]: fourZeroVersion },
+        async (env) => {
+          const failure = await env.read().then(() => undefined, (error: unknown) => error);
+
+          expect(failure).toBeInstanceOf(Error);
+          for (const path of await env.rootFilePaths()) {
+            expect((failure as Error).message).toContain(path);
+          }
+        },
+      );
+    }
+  });
+
+  it("fails the read naming a 4.0 root product file whose front matter omits kind: product, while admitting it during 3.x migration", async () => {
+    const fourZeroVersion = sampleGeneratedValue(arbitraryVersionOnLine(SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO));
+    for (
+      const fixture of [
+        GRAMMAR_SELECTION_FIXTURE.ROOT_WITHOUT_KIND,
+        GRAMMAR_SELECTION_FIXTURE.ROOT_PRODUCT_WITHOUT_KIND,
+      ]
+    ) {
+      await withGrammarSelectionEnv(
+        fixture,
+        { [GRAMMAR_SELECTION_DECLARATION_FIELD.VERSION]: fourZeroVersion },
+        async (env) => {
+          const failure = await env.read().then(() => undefined, (error: unknown) => error);
+
+          expect(failure).toBeInstanceOf(Error);
+          for (const path of await env.rootFilePaths()) {
+            expect((failure as Error).message).toContain(path);
+          }
+        },
+      );
+    }
+
     await withGrammarSelectionEnv(
-      GRAMMAR_SELECTION_FIXTURE.ROOT_WITHOUT_KIND,
+      GRAMMAR_SELECTION_FIXTURE.ROOT_PRODUCT_WITHOUT_KIND,
       {
-        [GRAMMAR_SELECTION_DECLARATION_FIELD.VERSION]: sampleGeneratedValue(
-          arbitraryVersionOnLine(SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO),
+        [GRAMMAR_SELECTION_DECLARATION_FIELD.VERSION]: fourZeroVersion,
+        [GRAMMAR_SELECTION_DECLARATION_FIELD.MIGRATING_FROM]: sampleGeneratedValue(
+          arbitraryVersionOnLine(SPEC_TREE_METHODOLOGY_LINE.THREE_TWO),
         ),
       },
       async (env) => {
-        const failure = await env.read().then(() => undefined, (error: unknown) => error);
+        const snapshot = await env.read();
 
-        expect(failure).toBeInstanceOf(Error);
-        for (const path of await env.rootFilePaths()) {
-          expect((failure as Error).message).toContain(path);
+        expect(await env.rootFilePaths()).toEqual([
+          [SPEC_TREE_CONFIG.ROOT_DIRECTORY, snapshot.product?.id].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR),
+        ]);
+      },
+    );
+  });
+
+  it("assembles 4.0 root and nested/portfolio .product Vision files with fallback to .spec.md for context queries", async () => {
+    const fourZeroVersion = sampleGeneratedValue(arbitraryVersionOnLine(SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO));
+    await withGrammarSelectionEnv(
+      GRAMMAR_SELECTION_FIXTURE.FOUR_LINE_PRODUCT_VISION,
+      { [GRAMMAR_SELECTION_DECLARATION_FIELD.VERSION]: fourZeroVersion },
+      async (env) => {
+        const snapshot = await env.read();
+
+        expect(snapshot.product?.ref?.path).toBe(
+          [SPEC_TREE_CONFIG.ROOT_DIRECTORY, snapshot.product?.id].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR),
+        );
+        const productNodes = snapshot.allNodes.filter((node) => node.kind === SPEC_TREE_CONFIG.PRODUCT.KIND);
+        expect(productNodes).toHaveLength(3);
+        const resolvedPaths = productNodes.map((node) => node.ref?.path);
+        for (const path of resolvedPaths) {
+          expect(path).toBeDefined();
+          expect(env.filePaths().has(path ?? "")).toBe(true);
+        }
+        expect(resolvedPaths.some((path) => path?.endsWith(SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX))).toBe(true);
+        expect(resolvedPaths.some((path) => path?.endsWith(SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX))).toBe(true);
+
+        const acceptedPaths = new Set(specContextAcceptedPaths(snapshot).map(({ path }) => path));
+        expect(acceptedPaths.has(snapshot.product?.ref?.path ?? "")).toBe(true);
+        for (const path of resolvedPaths) {
+          expect(acceptedPaths.has(path ?? "")).toBe(true);
+        }
+
+        const selections = selectSpecContextDocuments(snapshot, [], env.filePaths(), KIND_REGISTRY);
+        const projected = await Promise.all(
+          selections.map(async (selection) =>
+            projectSpecContextDocument(selection, await env.readFile(selection.path))
+          ),
+        );
+        expect(projected.map((entry) => entry.type)).toEqual(
+          selections.map(() => SPEC_CONTEXT_ENTRY_TYPE.DOCUMENT),
+        );
+        for (const path of resolvedPaths) {
+          expect(projected.some((entry) => entry.path === path)).toBe(true);
+        }
+      },
+    );
+
+    await withGrammarSelectionEnv(
+      GRAMMAR_SELECTION_FIXTURE.FOUR_LINE_COMPAT_ROOT,
+      { [GRAMMAR_SELECTION_DECLARATION_FIELD.VERSION]: fourZeroVersion },
+      async (env) => {
+        const snapshot = await env.read();
+
+        expect(snapshot.product?.ref?.path?.endsWith(SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX)).toBe(true);
+        const productNodes = snapshot.allNodes.filter((node) => node.kind === SPEC_TREE_CONFIG.PRODUCT.KIND);
+        expect(productNodes).toHaveLength(2);
+        for (const node of productNodes) {
+          expect(node.ref?.path?.endsWith(SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX)).toBe(true);
+          expect(env.filePaths().has(node.ref?.path ?? "")).toBe(true);
         }
       },
     );

@@ -458,6 +458,7 @@ export function unrecognizedPathCases(): readonly ConformanceCase[] {
 export function specFileCases(): readonly ConformanceCase[] {
   const canonical = SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX;
   const prior = SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX;
+  const productVision = SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX;
   const slugPair = fc
     .tuple(SPEC_TREE_TEST_GENERATOR.sourceSlug(), SPEC_TREE_TEST_GENERATOR.sourceSlug())
     .filter(([parentSlug, stem]) => parentSlug !== stem);
@@ -478,40 +479,64 @@ export function specFileCases(): readonly ConformanceCase[] {
     (_, drawIndex) => sampleSpecTreeTestValue(slugPair, drawIndex),
   );
   return draws.flatMap(([parentSlug, stem]) =>
-    everyParentKind().flatMap((parentKind) => [
-      ...optionSets.flatMap(([label, options]) => [
+    everyParentKind().flatMap((parentKind) => {
+      const productVisionVerdict = parentKind === SPEC_TREE_CONFIG.PRODUCT.KIND ? VALID : FOREIGN;
+      return [
+        ...optionSets.flatMap(([label, options]) => [
+          conformanceCase(
+            `${label} ${stem}${canonical} within a ${parentKind} node directory ${parentSlug}`,
+            options,
+            fileRecord(`${stem}${canonical}`),
+            nodeDirectory(parentKind, parentSlug),
+            VALID,
+          ),
+          conformanceCase(
+            `${label} ${parentSlug}${canonical} within a ${parentKind} node directory ${parentSlug}`,
+            options,
+            fileRecord(`${parentSlug}${canonical}`),
+            nodeDirectory(parentKind, parentSlug),
+            VALID,
+          ),
+          conformanceCase(
+            `${label} ${parentSlug}${productVision} within a ${parentKind} node directory ${parentSlug}`,
+            options,
+            fileRecord(`${parentSlug}${productVision}`),
+            nodeDirectory(parentKind, parentSlug),
+            productVisionVerdict,
+          ),
+          conformanceCase(
+            `${label} ${stem}${productVision} within a ${parentKind} node directory ${parentSlug}`,
+            options,
+            fileRecord(`${stem}${productVision}`),
+            nodeDirectory(parentKind, parentSlug),
+            productVisionVerdict,
+          ),
+        ]),
         conformanceCase(
-          `${label} ${stem}${canonical} within a ${parentKind} node directory ${parentSlug}`,
-          options,
-          fileRecord(`${stem}${canonical}`),
-          nodeDirectory(parentKind, parentSlug),
-          VALID,
-        ),
-        conformanceCase(
-          `${label} ${parentSlug}${canonical} within a ${parentKind} node directory ${parentSlug}`,
-          options,
-          fileRecord(`${parentSlug}${canonical}`),
-          nodeDirectory(parentKind, parentSlug),
-          VALID,
-        ),
-      ]),
-      ...priorOptionSets.flatMap(([label, options]) => [
-        conformanceCase(
-          `${label} ${parentSlug}${prior} within a ${parentKind} node directory ${parentSlug}`,
-          options,
-          fileRecord(`${parentSlug}${prior}`),
-          nodeDirectory(parentKind, parentSlug),
-          VALID,
-        ),
-        conformanceCase(
-          `${label} ${stem}${prior} within a ${parentKind} node directory ${parentSlug}`,
-          options,
-          fileRecord(`${stem}${prior}`),
+          `${THREE_X} ${parentSlug}${productVision} within a ${parentKind} node directory ${parentSlug}`,
+          conformanceOptionsForLine(THREE_X),
+          fileRecord(`${parentSlug}${productVision}`),
           nodeDirectory(parentKind, parentSlug),
           FOREIGN,
         ),
-      ]),
-    ])
+        ...priorOptionSets.flatMap(([label, options]) => [
+          conformanceCase(
+            `${label} ${parentSlug}${prior} within a ${parentKind} node directory ${parentSlug}`,
+            options,
+            fileRecord(`${parentSlug}${prior}`),
+            nodeDirectory(parentKind, parentSlug),
+            VALID,
+          ),
+          conformanceCase(
+            `${label} ${stem}${prior} within a ${parentKind} node directory ${parentSlug}`,
+            options,
+            fileRecord(`${stem}${prior}`),
+            nodeDirectory(parentKind, parentSlug),
+            FOREIGN,
+          ),
+        ]),
+      ];
+    })
   );
 }
 

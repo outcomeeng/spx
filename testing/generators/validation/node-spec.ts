@@ -10,7 +10,14 @@ import { join } from "node:path";
 import * as fc from "fast-check";
 
 import { NODE_STATUS_MALLEABILITY } from "@/lib/node-status/claim";
-import { KIND_REGISTRY, OUTPUT_KINDS, SPEC_TREE_CONFIG, SPEC_TREE_INHERIT_FROM_PARENT } from "@/lib/spec-tree";
+import {
+  KIND_REGISTRY,
+  OUTPUT_KINDS,
+  SPEC_TREE_CONFIG,
+  SPEC_TREE_FRONT_MATTER_KIND_KEY,
+  SPEC_TREE_GRAMMAR,
+  SPEC_TREE_INHERIT_FROM_PARENT,
+} from "@/lib/spec-tree";
 import type { OutputKind } from "@/lib/spec-tree";
 import { NODE_SPEC_FRONT_MATTER_KEY } from "@/validation/steps/markdown-node-spec-rule";
 
@@ -220,6 +227,79 @@ export function arbitraryIdAbsentScenario(): fc.Arbitrary<IdAbsentScenario> {
 
 export function arbitraryPriorFormIdAbsentScenario(): fc.Arbitrary<IdAbsentScenario> {
   return arbitrarySeed().map((seed) => ({ spec: priorFormNodeSpec(seed, {}) }));
+}
+
+function productVisionText(
+  declaration: { readonly id?: string; readonly kind?: string },
+  slug: string,
+): { readonly content: string; readonly idLine: number | undefined } {
+  const front = [
+    ...(declaration.id === undefined ? [] : [`${NODE_SPEC_FRONT_MATTER_KEY.ID}: ${JSON.stringify(declaration.id)}`]),
+    ...(declaration.kind === undefined ? [] : [`${SPEC_TREE_FRONT_MATTER_KIND_KEY}: ${declaration.kind}`]),
+  ];
+  const head = front.length === 0 ? [] : [FRONT_MATTER_FENCE, ...front, FRONT_MATTER_FENCE, ""];
+  const lines = [
+    ...head,
+    `# ${slug}`,
+    "",
+    `The ${slug} Product Vision states the product boundary.`,
+    "",
+  ];
+  const idIndex = lines.findIndex((line) => line.startsWith(`${NODE_SPEC_FRONT_MATTER_KEY.ID}: `));
+  return {
+    content: lines.join("\n"),
+    idLine: idIndex < 0 ? undefined : idIndex + 1,
+  };
+}
+
+/** A 4.0 nested Product Vision file: `<index>-<slug>.product/<slug>.product.md`. */
+export function nestedProductVisionSpec(
+  seed: NodeSpecSeed,
+  declaration: { readonly id?: string },
+): NodeSpecFile {
+  const nodeDirectory = `${seed.index}-${seed.slug}${SPEC_TREE_CONFIG.PRODUCT.NODE_SUFFIX}`;
+  const { content, idLine } = productVisionText(declaration, seed.slug);
+  return {
+    path: join(SPEC_TREE_CONFIG.ROOT_DIRECTORY, nodeDirectory, `${seed.slug}${SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX}`),
+    nodeDirectory,
+    content,
+    idLine,
+    malleabilityLine: undefined,
+  };
+}
+
+/** A root Product Vision file: `spx/<slug>.product.md`. */
+export function rootProductVisionSpec(
+  slug: string,
+  declaration: { readonly id?: string; readonly kind?: string },
+): NodeSpecFile {
+  const { content, idLine } = productVisionText(declaration, slug);
+  return {
+    path: join(SPEC_TREE_CONFIG.ROOT_DIRECTORY, `${slug}${SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX}`),
+    nodeDirectory: SPEC_TREE_CONFIG.ROOT_DIRECTORY,
+    content,
+    idLine,
+    malleabilityLine: undefined,
+  };
+}
+
+/** A nested 4.0 `.product` Product Vision missing its `id`. */
+export function arbitraryNestedProductVisionIdAbsentScenario(): fc.Arbitrary<IdAbsentScenario> {
+  return arbitrarySeed().map((seed) => ({ spec: nestedProductVisionSpec(seed, {}) }));
+}
+
+/** A root 4.0 `<name>.product.md` declaring `kind: product` and missing its `id`. */
+export function arbitraryRootProductVisionIdAbsentScenario(): fc.Arbitrary<IdAbsentScenario> {
+  return arbitrarySeed().map((seed) => ({
+    spec: rootProductVisionSpec(seed.slug, { kind: SPEC_TREE_CONFIG.PRODUCT.KIND }),
+  }));
+}
+
+/** A 3.x root `<name>.product.md` carrying neither `kind: product` nor `id`. */
+export function arbitraryMigratingRootProductWithoutIdScenario(): fc.Arbitrary<IdAbsentScenario> {
+  return arbitrarySeed().map((seed) => ({
+    spec: rootProductVisionSpec(seed.slug, {}),
+  }));
 }
 
 export interface IdMalformedScenario {

@@ -14,8 +14,10 @@ import { join } from "node:path";
 import { METHODOLOGY_CONFIG_FIELDS, METHODOLOGY_SECTION } from "@/config/methodology";
 import {
   readSpecTree,
+  renderSpecTreeRootFrontMatter,
   SPEC_TREE_CONFIG,
   SPEC_TREE_GRAMMAR,
+  SPEC_TREE_METHODOLOGY_LINE,
   type SpecTreeMethodologyLine,
   type SpecTreeSnapshot,
 } from "@/lib/spec-tree";
@@ -42,6 +44,10 @@ export type GrammarSelectionEnv = {
   read(): Promise<SpecTreeSnapshot>;
   /** The product-relative paths of the files directly under the tree root directory. */
   rootFilePaths(): Promise<readonly string[]>;
+  /** Reads the UTF-8 text of one product-relative file in the fixture tree. */
+  readFile(relativePath: string): Promise<string>;
+  /** Every product-relative file path materialized in the fixture tree. */
+  filePaths(): ReadonlySet<string>;
 };
 
 export async function withGrammarSelectionEnv<T>(
@@ -51,12 +57,15 @@ export async function withGrammarSelectionEnv<T>(
 ): Promise<T> {
   return withInMemoryTestEnv({ [METHODOLOGY_SECTION]: declaration }, async (env) => {
     for (const [path, text] of Object.entries(fixture)) await env.writeRaw(path, text);
+    const paths = new Set(Object.keys(fixture));
     return callback({
       read: () => readSpecTree({ source: env.treeSource() }),
       rootFilePaths: async () =>
         (await env.files.readDirectory(join(env.productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY)))
           .filter((entry) => entry.isFile)
           .map((entry) => [SPEC_TREE_CONFIG.ROOT_DIRECTORY, entry.name].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR)),
+      readFile: (relativePath) => env.files.readText(join(env.productDir, relativePath)),
+      filePaths: () => paths,
     });
   });
 }
@@ -73,6 +82,14 @@ export async function readFixtureUnderDeclaredLine(
   let snapshot: SpecTreeSnapshot | undefined;
   await withInMemorySpecTreeEnv({ [METHODOLOGY_SECTION]: declaration }, async (env) => {
     await env.materialize();
+    if (line === SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO) {
+      await env.writeRaw(
+        [SPEC_TREE_CONFIG.ROOT_DIRECTORY, `${fixture.product.title}${SPEC_TREE_CONFIG.PRODUCT.SUFFIX}`].join(
+          SPEC_TREE_GRAMMAR.PATH_SEPARATOR,
+        ),
+        `${renderSpecTreeRootFrontMatter()}\n# ${fixture.product.title}\n`,
+      );
+    }
     snapshot = await env.readFilesystemSnapshot();
   }, { fixture });
   if (snapshot === undefined) throw new Error("Expected the callback to read a snapshot");

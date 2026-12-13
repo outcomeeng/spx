@@ -12,9 +12,15 @@
 import type { FileTree } from "@/lib/file-system/file-tree";
 import {
   createFilesystemSpecTreeSource,
+  selectsFourZeroGrammar,
+  selectsThreeXGrammar,
+  SPEC_TREE_CONFIG,
   SPEC_TREE_ENTRY_TYPE,
+  SPEC_TREE_FRONT_MATTER_KIND_KEY,
   SPEC_TREE_GRAMMAR,
   type SpecTreeGrammarSelection,
+  type SpecTreeNodeSourceEntry,
+  type SpecTreeProductSourceEntry,
   splitSpecContextFrontMatter,
 } from "@/lib/spec-tree";
 
@@ -25,14 +31,36 @@ import {
   parseFrontMatterMapping,
 } from "./markdown-node-spec-rule";
 
-function declaredId(text: string, path: string): string | undefined {
+function declaredFrontMatter(
+  text: string,
+  path: string,
+): { readonly id: string | undefined; readonly kind: string | undefined } {
   try {
     const { frontMatter } = splitSpecContextFrontMatter(text, path);
-    if (frontMatter === undefined) return undefined;
-    return declaredText(parseFrontMatterMapping(frontMatter)?.[NODE_SPEC_FRONT_MATTER_KEY.ID]);
+    if (frontMatter === undefined) return { id: undefined, kind: undefined };
+    const mapping = parseFrontMatterMapping(frontMatter);
+    return {
+      id: declaredText(mapping?.[NODE_SPEC_FRONT_MATTER_KEY.ID]),
+      kind: declaredText(mapping?.[SPEC_TREE_FRONT_MATTER_KIND_KEY]),
+    };
   } catch {
-    return undefined;
+    return { id: undefined, kind: undefined };
   }
+}
+
+function requiresCanonicalId(
+  entry: SpecTreeNodeSourceEntry | SpecTreeProductSourceEntry,
+  path: string,
+  kind: string | undefined,
+  selection: SpecTreeGrammarSelection,
+): boolean {
+  if (path.endsWith(SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX)) return true;
+  if (!selectsFourZeroGrammar(selection)) return false;
+  if (entry.type === SPEC_TREE_ENTRY_TYPE.NODE) {
+    return entry.kind === SPEC_TREE_CONFIG.PRODUCT.KIND && path.endsWith(SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX);
+  }
+  if (!path.endsWith(SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX)) return false;
+  return !selectsThreeXGrammar(selection) || kind === SPEC_TREE_CONFIG.PRODUCT.KIND;
 }
 
 /** The identity of every product spec and node spec under the spec-tree root. */
@@ -57,10 +85,11 @@ export async function readNodeSpecIdentities(
     } catch {
       continue;
     }
+    const { id, kind } = declaredFrontMatter(text, path);
     identities.push({
       path,
-      canonical: path.endsWith(SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX),
-      id: declaredId(text, path),
+      canonical: requiresCanonicalId(entry, path, kind, selection),
+      id,
     });
   }
   return identities;

@@ -804,6 +804,19 @@ function isSpecFileName(name: string, parentSlug: string | undefined, options: S
   });
 }
 
+function isProductVisionFileName(
+  name: string,
+  parentKind: SpecTreeConformanceParentKind,
+  options: SpecTreeRecognitionOptions,
+): boolean {
+  if (parentKind !== SPEC_TREE_CONFIG.PRODUCT.KIND) return false;
+  return options.selectedVersions.some((version) =>
+    version.nodeSuffixes.includes(SPEC_TREE_CONFIG.PRODUCT.NODE_SUFFIX)
+    && name.endsWith(version.productSuffix)
+    && stripSuffix(name, version.productSuffix) !== ""
+  );
+}
+
 function admitsProbeLane(parentKind: SpecTreeConformanceParentKind): boolean {
   return (OUTPUT_KINDS as readonly string[]).includes(parentKind);
 }
@@ -815,6 +828,7 @@ function conformsInNodeDirectory(
 ): boolean {
   if (isFileRecord(record)) {
     return isSpecFileName(record.relativePath, context.parentSlug, options)
+      || isProductVisionFileName(record.relativePath, context.parentKind, options)
       || acceptsNote(record, options)
       || recognizedEntryTypes(record, options, [SPEC_TREE_ENTRY_TYPE.DECISION]);
   }
@@ -877,9 +891,18 @@ function conformsInProbeDirectory(
   });
 }
 
+/** The accepted product-root suffix that `name` ends with under `version`, or `null` when none matches. */
+function matchedProductRootSuffix(version: NamingSchemaVersion, name: string): string | null {
+  if (name.endsWith(version.productSuffix)) return version.productSuffix;
+  for (const compatSuffix of version.productCompatSuffixes ?? []) {
+    if (name.endsWith(compatSuffix)) return compatSuffix;
+  }
+  return null;
+}
+
 /** Whether a selected version reads its root spec from the file's front matter rather than from its name alone. */
 function rootSpecFileNeedsKind(version: NamingSchemaVersion, name: string): boolean {
-  return version.rootSpecKind !== undefined && name.endsWith(version.productSuffix);
+  return version.rootSpecKind !== undefined && matchedProductRootSuffix(version, name) !== null;
 }
 
 function recognizeRootFile(
@@ -888,25 +911,36 @@ function recognizeRootFile(
   known: readonly NamingSchemaVersion[],
   selected: readonly NamingSchemaVersion[],
 ): SpecTreeSourceEntry | null {
+  const matches: Array<{ readonly version: NamingSchemaVersion; readonly suffix: string }> = [];
   for (const version of selected) {
-    if (!name.endsWith(version.productSuffix)) continue;
-    if (version.rootSpecKind !== undefined && record.declaredKind !== version.rootSpecKind) {
-      throw new Error(
-        `${
-          sourceRefForRelativePath(record.relativePath).id
-        } must declare kind: ${version.rootSpecKind} in its front matter`,
-      );
-    }
+    const suffix = matchedProductRootSuffix(version, name);
+    if (suffix !== null) matches.push({ version, suffix });
+  }
+
+  const accepted = matches.find(
+    ({ version }) => version.rootSpecKind !== undefined && record.declaredKind === version.rootSpecKind,
+  ) ?? matches.find(({ version }) => version.rootSpecKind === undefined);
+
+  if (accepted !== undefined) {
     return {
       type: SPEC_TREE_ENTRY_TYPE.PRODUCT,
       id: record.relativePath,
-      title: stripSuffix(name, version.productSuffix),
+      title: stripSuffix(name, accepted.suffix),
       ref: sourceRefForRelativePath(record.relativePath),
     };
   }
 
+  const required = matches.at(0);
+  if (required !== undefined) {
+    throw new Error(
+      `${
+        sourceRefForRelativePath(record.relativePath).id
+      } must declare kind: ${required.version.rootSpecKind} in its front matter`,
+    );
+  }
+
   const prior = priorNamingSchemaVersions({ known, selected }).find(
-    (version) => version.rootSpecKind === undefined && name.endsWith(version.productSuffix),
+    (version) => version.rootSpecKind === undefined && matchedProductRootSuffix(version, name) !== null,
   );
   if (prior === undefined) return null;
   return {
@@ -937,7 +971,7 @@ function recognizeDirectoryRecord(
         orderSegments: selectedMatch.parsed.orderSegments,
         slug: selectedMatch.parsed.slug,
         parentId: record.parentId,
-        ref: sourceRefForNode(record.relativePath, selectedMatch.parsed.slug, selectedMatch.version),
+        ref: sourceRefForNode(record.relativePath, selectedMatch.parsed.slug, kind, selectedMatch.version),
       };
     }
   }
@@ -1440,13 +1474,20 @@ async function* walkFilesystemDirectory(context: FilesystemWalkContext): AsyncIt
         readText: () => context.files.readText(join(context.absolutePath, entry.name)),
       })
       : undefined;
-    const sourceEntry = recognizeSpecTreeFilesystemEntry(
+    const recognizedEntry = recognizeSpecTreeFilesystemEntry(
       { type: recordType, relativePath, parentId: context.parentId, declaredKind },
       {
         registry: context.registry,
         schemaVersions: context.selection.known,
         selectedVersions: context.selection.selected,
       },
+    );
+    const sourceEntry = await resolveProductNodeVisionRef(
+      recognizedEntry,
+      join(context.absolutePath, entry.name),
+      context.selection.selected,
+      context.includePath,
+      context.files,
     );
     if (sourceEntry !== null) yield sourceEntry;
 
@@ -1679,8 +1720,47 @@ function sourceRefForRelativePath(relativePath: string): SpecTreeSourceRef {
   return { id: path, path };
 }
 
-function sourceRefForNode(relativePath: string, slug: string, version: NamingSchemaVersion): SpecTreeSourceRef {
-  return sourceRefForRelativePath(joinSpecTreePath(relativePath, `${slug}${version.specFileSuffix}`));
+async function resolveProductNodeVisionRef(
+  entry: SpecTreeSourceEntry | null,
+  nodeAbsolutePath: string,
+  selected: readonly NamingSchemaVersion[],
+  includePath: SpecTreePathInclusionPredicate,
+  files: FileTree,
+): Promise<SpecTreeSourceEntry | null> {
+  if (entry === null || entry.type !== SPEC_TREE_ENTRY_TYPE.NODE || entry.kind !== SPEC_TREE_CONFIG.PRODUCT.KIND) {
+    return entry;
+  }
+  const version = selected.find((candidate) => candidate.nodeSuffixes.includes(SPEC_TREE_CONFIG.PRODUCT.NODE_SUFFIX));
+  if (version === undefined) return entry;
+  let dirEntries: readonly FileTreeEntry[];
+  try {
+    dirEntries = await files.readDirectory(nodeAbsolutePath);
+  } catch (error) {
+    if (isFileNotFound(error)) return entry;
+    throw error;
+  }
+  const fileNames = new Set(dirEntries.filter((candidate) => candidate.isFile).map((candidate) => candidate.name));
+  const primaryName = `${entry.slug}${version.productSuffix}`;
+  const primaryRef = sourceRefForRelativePath(joinSpecTreePath(entry.id, primaryName));
+  if (fileNames.has(primaryName) && primaryRef.path !== undefined && await includePath(primaryRef.path)) {
+    return entry;
+  }
+  const fallbackName = `${entry.slug}${version.specFileSuffix}`;
+  const fallbackRef = sourceRefForRelativePath(joinSpecTreePath(entry.id, fallbackName));
+  if (fileNames.has(fallbackName) && fallbackRef.path !== undefined && await includePath(fallbackRef.path)) {
+    return { ...entry, ref: fallbackRef };
+  }
+  return entry;
+}
+
+function sourceRefForNode(
+  relativePath: string,
+  slug: string,
+  kind: SpecTreeContainerKind,
+  version: NamingSchemaVersion,
+): SpecTreeSourceRef {
+  const suffix = kind === SPEC_TREE_CONFIG.PRODUCT.KIND ? version.productSuffix : version.specFileSuffix;
+  return sourceRefForRelativePath(joinSpecTreePath(relativePath, `${slug}${suffix}`));
 }
 
 function stripSuffix(value: string, suffix: string): string {
