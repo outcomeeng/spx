@@ -4,7 +4,7 @@ id: 01a1ffbf-9424-7208-91fb-21473659bb17
 
 # Harness Environment
 
-PROVIDES deterministic management of repository-local agent harness environment configuration, exact methodology-compatible capability projections, and the registry of the coding agents spx supports
+SUPPLIES deterministic management of repository-local agent harness environment configuration, exact methodology-compatible capability projections, and the registry of the coding agents spx supports
 SO THAT context ingestion, agentic verification, and agent-driven development workflows
 CAN run with explicitly enabled and available coding agents, identify the invoking agent and its session, and receive version-matched instructions, native agent configuration, capability sources, plugins, and skills
 
@@ -20,6 +20,8 @@ CAN run with explicitly enabled and available coding agents, identify the invoki
 - [one-default-bundle](tests/agent-registry.compliance.l1.test.ts): ALWAYS: exactly one registered agent module marks its methodology bundle as the default methodology bundle, and methodology selection uses it when two or more registered identity variables are non-empty.
 - [agent-names-in-registry-only](tests/harness-environment.compliance.l2.test.ts): NEVER: a file under `src/` outside the agent registry module, its agent modules, and the files the rule's transitional allowlist names holds a string literal exactly equal to a registered agent id or to a variable name an agent module declares; comments, the module specifier of an import declaration, and files under `src/lib/methodology/` are out of scope.
 - [agent-names-rule-rejects](tests/agent-names.compliance.l1.test.ts): ALWAYS: the rule that keeps agent names in the registry rejects each source fixture that holds a registered name as a string literal in a file it judges, and accepts each fixture that holds one only where the rule does not apply.
+- [declared-harness-compliance](tests/agent-registry.compliance.l1.test.ts): ALWAYS: contract compliance verifies every registered coding-agent driver module declared in the agent registry with zero skipped harnesses.
+- [host-free-harness-resolution](tests/harness-environment.compliance.l2.test.ts): ALWAYS: core harness-environment resolution and agent-registry contract tests execute and pass in a host-free environment with no host multiplexer binaries on `PATH` and no host multiplexer environment variables set.
 
 ## Test.Mapping: [agent-identification](tests/agent-identification.mapping.l1.test.ts)
 

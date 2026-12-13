@@ -2,7 +2,7 @@
 
 ## Harness vocabulary guard
 
-Before applying this plan, read [spx/33-harness-environment.enabler/15-agent-harness.pdr.md](spx/33-harness-environment.enabler/15-agent-harness.pdr.md), which names the three scopes that hold agent harness state and the owner of each. Treat nearby `agent`, `runtime`, `session`, `Claude`, or `Codex` wording as lower-layer/local vocabulary until reconciled; every touched spec, command text, source name, test, and pickup prompt names the scope it reads or writes.
+Before applying this plan, read [spx/33-harness-environment.substrate/15-agent-harness.pdr.md](spx/33-harness-environment.substrate/15-agent-harness.pdr.md), which names the three scopes that hold agent harness state and the owner of each. Treat nearby `agent`, `runtime`, `session`, `Claude`, or `Codex` wording as lower-layer/local vocabulary until reconciled; every touched spec, command text, source name, test, and pickup prompt names the scope it reads or writes.
 
 ## Purpose
 
@@ -10,8 +10,8 @@ Bootstrap configured plugin marketplaces, plugins, and skills for supported agen
 
 ## Governing specs
 
-- `spx/33-harness-environment.enabler/harness-environment.md`
-- `spx/33-harness-environment.enabler/32-agent-config.enabler/agent-config.md`
+- `spx/33-harness-environment.substrate/harness-environment.spec.md`
+- `spx/33-harness-environment.substrate/32-agent-config.enabler/agent-config.md`
 
 ## Governing decision
 
@@ -38,14 +38,14 @@ Bootstrap configured plugin marketplaces, plugins, and skills for supported agen
 
 ## Parallelization
 
-Can proceed after `spx/33-harness-environment.enabler/32-agent-config.enabler/agent-config.md` declares the agent config descriptor shape. Installation actions should be separate from status reporting.
+Can proceed after `spx/33-harness-environment.substrate/32-agent-config.enabler/agent-config.md` declares the agent config descriptor shape. Installation actions should be separate from status reporting.
 
 ## Agent pickup prompt
 
 ```text
 Before branching, follow the common packet rules in `spx/16-config.enabler/PLAN.md`, including the branch-existence guard and settled-prerequisite checks.
 
-Start from fresh origin/main on work/plugin-bootstrap-status after E2 (`spx/33-harness-environment.enabler/32-agent-config.enabler/`) merges. Invoke spec-tree:understanding if needed, then spec-tree:contextualizing for spx/33-harness-environment.enabler/43-plugin-bootstrap.enabler/. Read this PLAN and the governing specs it names. Invoke spec-tree:applying, spec-tree:testing, typescript:testing-typescript, and typescript:coding-typescript before edits.
+Start from fresh origin/main on work/plugin-bootstrap-status after E2 (`spx/33-harness-environment.substrate/32-agent-config.enabler/`) merges. Invoke spec-tree:understanding if needed, then spec-tree:contextualizing for spx/33-harness-environment.substrate/43-plugin-bootstrap.enabler/. Read this PLAN and the governing specs it names. Invoke spec-tree:applying, spec-tree:testing, typescript:testing-typescript, and typescript:coding-typescript before edits.
 
-Before branching, verify `git cat-file -e origin/main:spx/33-harness-environment.enabler/harness-environment.md` succeeds for E0 and `git cat-file -e origin/main:spx/33-harness-environment.enabler/32-agent-config.enabler/agent-config.md` succeeds for the E2 agent config artifacts. Implement deterministic status and dry-run planning for configured plugin marketplaces, plugins, and skills. Separate local status reporting from install or update actions. Keep core status offline-capable and record exact installed versions or digests when the agent exposes them. Prove installed, missing, stale, failed, dry-run actions without writes, offline mode, and malformed configured entries. Open one PR and ask reviewers to audit offline guarantees and action/status separation.
+Before branching, verify `git cat-file -e origin/main:spx/33-harness-environment.substrate/harness-environment.spec.md` succeeds for E0 and `git cat-file -e origin/main:spx/33-harness-environment.substrate/32-agent-config.enabler/agent-config.md` succeeds for the E2 agent config artifacts. Implement deterministic status and dry-run planning for configured plugin marketplaces, plugins, and skills. Separate local status reporting from install or update actions. Keep core status offline-capable and record exact installed versions or digests when the agent exposes them. Prove installed, missing, stale, failed, dry-run actions without writes, offline mode, and malformed configured entries. Open one PR and ask reviewers to audit offline guarantees and action/status separation.
 ```

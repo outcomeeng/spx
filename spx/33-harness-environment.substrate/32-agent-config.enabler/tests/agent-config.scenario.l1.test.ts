@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   AGENT,
+  type Agent,
   type HarnessEnvironmentConfig,
   harnessEnvironmentConfigDescriptor,
 } from "@/domains/agent-environment/config";
@@ -28,6 +29,83 @@ import {
   readRecord,
 } from "@testing/harnesses/agent-environment/runtime-config";
 import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
+
+function codexManagedHeaderLines(productDir: string, extraManagedLines: readonly string[] = []): string[] {
+  return [
+    "[spx.harnessEnvironment]",
+    "enabled = false",
+    `productDir = "${productDir}"`,
+    `agent = "${AGENT.CODEX}"`,
+    `targetKind = "${RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT}"`,
+    ...extraManagedLines,
+  ];
+}
+
+function claudeOnlyHarnessEnvironment(): HarnessEnvironmentConfig {
+  return {
+    ...harnessEnvironmentConfigDescriptor.defaults,
+    agents: {
+      [AGENT.CODEX]: {
+        ...harnessEnvironmentConfigDescriptor.defaults.agents[AGENT.CODEX],
+        enabled: false,
+      },
+      [AGENT.CLAUDE_CODE]: {
+        ...harnessEnvironmentConfigDescriptor.defaults.agents[AGENT.CLAUDE_CODE],
+        enabled: true,
+      },
+    },
+  };
+}
+
+async function reconcileCodexTomlScenario(
+  buildContent: (productDir: string) => readonly string[],
+): Promise<{
+  readonly productDir: string;
+  readonly codexRaw: string;
+  readonly codex: Record<string, unknown>;
+}> {
+  const harnessEnvironment = enabledHarnessEnvironment();
+  const { productDir, deps, writeRaw, readFile } = createInMemoryAgentConfigEnv();
+  await writeRaw(CODEX_RUNTIME_CONFIG_RELATIVE_PATH, buildContent(productDir).join("\n"));
+
+  const result = await reconcileRuntimeConfig({ productDir, harnessEnvironment, deps });
+  expect(result.ok).toBe(true);
+  if (!result.ok) throw new Error(result.error);
+
+  const codexRaw = await readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH);
+  return { productDir, codexRaw, codex: readRecord(parseToml(codexRaw)) };
+}
+
+async function expectRollbackFailureScenario(
+  failRemoveAgent: Agent,
+): Promise<{
+  readonly productDir: string;
+  readonly readFile: (relativePath: string) => Promise<string>;
+}> {
+  const harnessEnvironment = enabledHarnessEnvironment();
+  const writeFailureMessage = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
+  const rollbackFailureMessage = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
+  const { productDir, deps, readFile } = createInMemoryAgentConfigEnv();
+
+  const claudeCodePath = runtimeConfigPath(productDir, AGENT.CLAUDE_CODE);
+  const failing = failingRuntimeConfig(deps, {
+    failRemoveMessage: rollbackFailureMessage,
+    failRemovePath: runtimeConfigPath(productDir, failRemoveAgent),
+    failWriteMessage: writeFailureMessage,
+    failWritePath: claudeCodePath,
+  });
+
+  const result = await reconcileRuntimeConfig({ productDir, harnessEnvironment, deps: failing });
+
+  expect(result.ok).toBe(false);
+  if (!result.ok) {
+    expect(result.error).toContain(CLAUDE_CODE_RUNTIME_CONFIG_RELATIVE_PATH);
+    expect(result.error).toContain(writeFailureMessage);
+    expect(result.error).toContain(RUNTIME_CONFIG_ERROR_MESSAGES.ROLLBACK_FAILED);
+    expect(result.error).toContain(rollbackFailureMessage);
+  }
+  return { productDir, readFile };
+}
 
 describe("agent config reconciliation scenarios", () => {
   it("reconciles existing agent files and reruns without byte changes", async () => {
@@ -83,39 +161,21 @@ describe("agent config reconciliation scenarios", () => {
   });
 
   it("preserves Codex TOML array-of-tables entries after the managed table", async () => {
-    const harnessEnvironment = enabledHarnessEnvironment();
     const firstTaskName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
     const secondTaskName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
 
-    const { productDir, deps, writeRaw, readFile } = createInMemoryAgentConfigEnv();
+    const { productDir, codexRaw, codex } = await reconcileCodexTomlScenario((dir) => [
+      ...codexManagedHeaderLines(dir),
+      "",
+      "[[tasks]]",
+      `name = "${firstTaskName}"`,
+      "",
+      "[[tasks]]",
+      `name = "${secondTaskName}"`,
+      "",
+    ]);
 
-    await writeRaw(
-      CODEX_RUNTIME_CONFIG_RELATIVE_PATH,
-      [
-        "[spx.harnessEnvironment]",
-        "enabled = false",
-        `productDir = "${productDir}"`,
-        `agent = "${AGENT.CODEX}"`,
-        `targetKind = "${RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT}"`,
-        "",
-        "[[tasks]]",
-        `name = "${firstTaskName}"`,
-        "",
-        "[[tasks]]",
-        `name = "${secondTaskName}"`,
-        "",
-      ].join("\n"),
-    );
-
-    const result = await reconcileRuntimeConfig({ productDir, harnessEnvironment, deps });
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error(result.error);
-
-    const codexRaw = await readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH);
-    const codex = readRecord(parseToml(codexRaw));
-    const tasks = codex.tasks;
-
-    expect(tasks).toEqual([
+    expect(codex.tasks).toEqual([
       { name: firstTaskName },
       { name: secondTaskName },
     ]);
@@ -133,69 +193,35 @@ describe("agent config reconciliation scenarios", () => {
   });
 
   it("preserves Codex TOML comments between the managed table and the next table", async () => {
-    const harnessEnvironment = enabledHarnessEnvironment();
     const preservedComment = `# ${sampleConfigTestValue(CONFIG_TEST_GENERATOR.key())}`;
     const taskName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
 
-    const { productDir, deps, writeRaw, readFile } = createInMemoryAgentConfigEnv();
+    const { codexRaw, codex } = await reconcileCodexTomlScenario((dir) => [
+      ...codexManagedHeaderLines(dir),
+      "",
+      preservedComment,
+      "",
+      "[[tasks]]",
+      `name = "${taskName}"`,
+      "",
+    ]);
 
-    await writeRaw(
-      CODEX_RUNTIME_CONFIG_RELATIVE_PATH,
-      [
-        "[spx.harnessEnvironment]",
-        "enabled = false",
-        `productDir = "${productDir}"`,
-        `agent = "${AGENT.CODEX}"`,
-        `targetKind = "${RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT}"`,
-        "",
-        preservedComment,
-        "",
-        "[[tasks]]",
-        `name = "${taskName}"`,
-        "",
-      ].join("\n"),
-    );
-
-    const result = await reconcileRuntimeConfig({ productDir, harnessEnvironment, deps });
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error(result.error);
-
-    const codexRaw = await readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH);
     expect(codexRaw).toContain(`\n${preservedComment}\n\n[[tasks]]`);
-    expect(readRecord(parseToml(codexRaw)).tasks).toEqual([{ name: taskName }]);
+    expect(codex.tasks).toEqual([{ name: taskName }]);
   });
 
   it("does not split managed Codex TOML replacement at multiline array continuation values", async () => {
-    const harnessEnvironment = enabledHarnessEnvironment();
     const taskName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
     const matrixField = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
 
-    const { productDir, deps, writeRaw, readFile } = createInMemoryAgentConfigEnv();
+    const { productDir, codex } = await reconcileCodexTomlScenario((dir) => [
+      ...codexManagedHeaderLines(dir, [`${matrixField} = [`, "  [\"nested\"],", "]"]),
+      "",
+      "[[tasks]]",
+      `name = "${taskName}"`,
+      "",
+    ]);
 
-    await writeRaw(
-      CODEX_RUNTIME_CONFIG_RELATIVE_PATH,
-      [
-        "[spx.harnessEnvironment]",
-        "enabled = false",
-        `productDir = "${productDir}"`,
-        `agent = "${AGENT.CODEX}"`,
-        `targetKind = "${RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT}"`,
-        `${matrixField} = [`,
-        "  [\"nested\"],",
-        "]",
-        "",
-        "[[tasks]]",
-        `name = "${taskName}"`,
-        "",
-      ].join("\n"),
-    );
-
-    const result = await reconcileRuntimeConfig({ productDir, harnessEnvironment, deps });
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error(result.error);
-
-    const codexRaw = await readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH);
-    const codex = readRecord(parseToml(codexRaw));
     expect(codex.tasks).toEqual([{ name: taskName }]);
     const managedState = readManagedRuntimeConfigState(codex);
     expect(managedState[matrixField]).toBeUndefined();
@@ -208,107 +234,56 @@ describe("agent config reconciliation scenarios", () => {
   });
 
   it("does not split managed Codex TOML replacement at table-like text inside multiline strings", async () => {
-    const harnessEnvironment = enabledHarnessEnvironment();
     const userField = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
     const taskName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
 
-    const { productDir, deps, writeRaw, readFile } = createInMemoryAgentConfigEnv();
+    const { codex } = await reconcileCodexTomlScenario((dir) => [
+      ...codexManagedHeaderLines(dir, [`${userField} = """`, "[[tasks]]", "\"\"\""]),
+      "",
+      "[[tasks]]",
+      `name = "${taskName}"`,
+      "",
+    ]);
 
-    await writeRaw(
-      CODEX_RUNTIME_CONFIG_RELATIVE_PATH,
-      [
-        "[spx.harnessEnvironment]",
-        "enabled = false",
-        `productDir = "${productDir}"`,
-        `agent = "${AGENT.CODEX}"`,
-        `targetKind = "${RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT}"`,
-        `${userField} = """`,
-        "[[tasks]]",
-        "\"\"\"",
-        "",
-        "[[tasks]]",
-        `name = "${taskName}"`,
-        "",
-      ].join("\n"),
-    );
-
-    const result = await reconcileRuntimeConfig({ productDir, harnessEnvironment, deps });
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error(result.error);
-
-    const codex = readRecord(parseToml(await readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH)));
     expect(codex[userField]).toBeUndefined();
     expect(codex.tasks).toEqual([{ name: taskName }]);
   });
 
   it("ignores TOML comment tails after multiline strings close", async () => {
-    const harnessEnvironment = enabledHarnessEnvironment();
     const userField = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
+    const userValue = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
     const taskName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
 
-    const { productDir, deps, writeRaw, readFile } = createInMemoryAgentConfigEnv();
+    const { codex } = await reconcileCodexTomlScenario((dir) => [
+      ...codexManagedHeaderLines(dir, [`${userField} = """`, userValue, "\"\"\" # \"\"\""]),
+      "",
+      "[[tasks]]",
+      `name = "${taskName}"`,
+      "",
+    ]);
 
-    await writeRaw(
-      CODEX_RUNTIME_CONFIG_RELATIVE_PATH,
-      [
-        "[spx.harnessEnvironment]",
-        "enabled = false",
-        `productDir = "${productDir}"`,
-        `agent = "${AGENT.CODEX}"`,
-        `targetKind = "${RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT}"`,
-        `${userField} = """`,
-        "body",
-        "\"\"\" # \"\"\"",
-        "",
-        "[[tasks]]",
-        `name = "${taskName}"`,
-        "",
-      ].join("\n"),
-    );
-
-    const result = await reconcileRuntimeConfig({ productDir, harnessEnvironment, deps });
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error(result.error);
-
-    const codex = readRecord(parseToml(await readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH)));
     expect(codex[userField]).toBeUndefined();
     expect(codex.tasks).toEqual([{ name: taskName }]);
   });
 
   it("ignores ordinary TOML strings when finding the existing managed Codex table", async () => {
-    const harnessEnvironment = enabledHarnessEnvironment();
     const literalField = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
     const literalValue = "\"\"\"";
     const basicField = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
     const basicValue = "'''";
     const taskName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
 
-    const { productDir, deps, writeRaw, readFile } = createInMemoryAgentConfigEnv();
+    const { codexRaw, codex } = await reconcileCodexTomlScenario((dir) => [
+      `${literalField} = '${literalValue}'`,
+      `${basicField} = "${basicValue}"`,
+      "",
+      ...codexManagedHeaderLines(dir),
+      "",
+      "[[tasks]]",
+      `name = "${taskName}"`,
+      "",
+    ]);
 
-    await writeRaw(
-      CODEX_RUNTIME_CONFIG_RELATIVE_PATH,
-      [
-        `${literalField} = '${literalValue}'`,
-        `${basicField} = "${basicValue}"`,
-        "",
-        "[spx.harnessEnvironment]",
-        "enabled = false",
-        `productDir = "${productDir}"`,
-        `agent = "${AGENT.CODEX}"`,
-        `targetKind = "${RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT}"`,
-        "",
-        "[[tasks]]",
-        `name = "${taskName}"`,
-        "",
-      ].join("\n"),
-    );
-
-    const result = await reconcileRuntimeConfig({ productDir, harnessEnvironment, deps });
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error(result.error);
-
-    const codexRaw = await readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH);
-    const codex = readRecord(parseToml(codexRaw));
     expect(codexRaw.match(/\[spx\.harnessEnvironment\]/gu)).toHaveLength(1);
     expect(codex[literalField]).toBe(literalValue);
     expect(codex[basicField]).toBe(basicValue);
@@ -316,7 +291,6 @@ describe("agent config reconciliation scenarios", () => {
   });
 
   it("preserves user TOML tables with quoted path segments after the managed table", async () => {
-    const harnessEnvironment = enabledHarnessEnvironment();
     const tableRoot = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
     const hashSegment = `${sampleConfigTestValue(CONFIG_TEST_GENERATOR.key())}#segment`;
     const bracketSegment = `${sampleConfigTestValue(CONFIG_TEST_GENERATOR.key())}]segment`;
@@ -325,31 +299,17 @@ describe("agent config reconciliation scenarios", () => {
     const hashValue = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
     const bracketValue = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
 
-    const { productDir, deps, writeRaw, readFile } = createInMemoryAgentConfigEnv();
+    const { codex } = await reconcileCodexTomlScenario((dir) => [
+      ...codexManagedHeaderLines(dir),
+      "",
+      `[${tableRoot}."${hashSegment}"]`,
+      `${hashField} = "${hashValue}"`,
+      "",
+      `[${tableRoot}."${bracketSegment}"]`,
+      `${bracketField} = "${bracketValue}"`,
+      "",
+    ]);
 
-    await writeRaw(
-      CODEX_RUNTIME_CONFIG_RELATIVE_PATH,
-      [
-        "[spx.harnessEnvironment]",
-        "enabled = false",
-        `productDir = "${productDir}"`,
-        `agent = "${AGENT.CODEX}"`,
-        `targetKind = "${RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT}"`,
-        "",
-        `[${tableRoot}."${hashSegment}"]`,
-        `${hashField} = "${hashValue}"`,
-        "",
-        `[${tableRoot}."${bracketSegment}"]`,
-        `${bracketField} = "${bracketValue}"`,
-        "",
-      ].join("\n"),
-    );
-
-    const result = await reconcileRuntimeConfig({ productDir, harnessEnvironment, deps });
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error(result.error);
-
-    const codex = readRecord(parseToml(await readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH)));
     const tableRootRecord = readRecord(codex[tableRoot]);
     const hashTable = readRecord(tableRootRecord[hashSegment]);
     const bracketTable = readRecord(tableRootRecord[bracketSegment]);
@@ -358,34 +318,18 @@ describe("agent config reconciliation scenarios", () => {
   });
 
   it("ignores TOML comments when finding the existing managed Codex table", async () => {
-    const harnessEnvironment = enabledHarnessEnvironment();
     const taskName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
 
-    const { productDir, deps, writeRaw, readFile } = createInMemoryAgentConfigEnv();
+    const { productDir, codexRaw, codex } = await reconcileCodexTomlScenario((dir) => [
+      "# \"\"\"",
+      "",
+      ...codexManagedHeaderLines(dir),
+      "",
+      "[[tasks]]",
+      `name = "${taskName}"`,
+      "",
+    ]);
 
-    await writeRaw(
-      CODEX_RUNTIME_CONFIG_RELATIVE_PATH,
-      [
-        "# \"\"\"",
-        "",
-        "[spx.harnessEnvironment]",
-        "enabled = false",
-        `productDir = "${productDir}"`,
-        `agent = "${AGENT.CODEX}"`,
-        `targetKind = "${RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT}"`,
-        "",
-        "[[tasks]]",
-        `name = "${taskName}"`,
-        "",
-      ].join("\n"),
-    );
-
-    const result = await reconcileRuntimeConfig({ productDir, harnessEnvironment, deps });
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error(result.error);
-
-    const codexRaw = await readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH);
-    const codex = readRecord(parseToml(codexRaw));
     const managedTableOccurrences = codexRaw.match(/\[spx\.harnessEnvironment\]/gu);
     expect(managedTableOccurrences).toHaveLength(1);
     expect(codex.tasks).toEqual([{ name: taskName }]);
@@ -398,26 +342,15 @@ describe("agent config reconciliation scenarios", () => {
   });
 
   it("normalizes an inline Codex managed TOML assignment to the managed table", async () => {
-    const harnessEnvironment = enabledHarnessEnvironment();
     const userField = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
     const userValue = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
 
-    const { productDir, deps, writeRaw, readFile } = createInMemoryAgentConfigEnv();
+    const { productDir, codex } = await reconcileCodexTomlScenario((dir) => [
+      `${RUNTIME_CONFIG_STATE_FIELDS.SPX}.${RUNTIME_CONFIG_STATE_FIELDS.HARNESS_ENVIRONMENT} = { ${RUNTIME_CONFIG_STATE_FIELDS.ENABLED} = false, ${RUNTIME_CONFIG_STATE_FIELDS.PRODUCT_DIR} = "${dir}", ${RUNTIME_CONFIG_STATE_FIELDS.AGENT} = "${AGENT.CODEX}", ${RUNTIME_CONFIG_STATE_FIELDS.TARGET_KIND} = "${RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT}" }`,
+      `${userField} = "${userValue}"`,
+      "",
+    ]);
 
-    await writeRaw(
-      CODEX_RUNTIME_CONFIG_RELATIVE_PATH,
-      [
-        `${RUNTIME_CONFIG_STATE_FIELDS.SPX}.${RUNTIME_CONFIG_STATE_FIELDS.HARNESS_ENVIRONMENT} = { ${RUNTIME_CONFIG_STATE_FIELDS.ENABLED} = false, ${RUNTIME_CONFIG_STATE_FIELDS.PRODUCT_DIR} = "${productDir}", ${RUNTIME_CONFIG_STATE_FIELDS.AGENT} = "${AGENT.CODEX}", ${RUNTIME_CONFIG_STATE_FIELDS.TARGET_KIND} = "${RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT}" }`,
-        `${userField} = "${userValue}"`,
-        "",
-      ].join("\n"),
-    );
-
-    const result = await reconcileRuntimeConfig({ productDir, harnessEnvironment, deps });
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error(result.error);
-
-    const codex = readRecord(parseToml(await readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH)));
     expect(codex[userField]).toBe(userValue);
     expect(readManagedRuntimeConfigState(codex)).toEqual({
       [RUNTIME_CONFIG_STATE_FIELDS.ENABLED]: true,
@@ -430,19 +363,7 @@ describe("agent config reconciliation scenarios", () => {
   it("keeps Claude Code JSON unchanged when managed state is already the first key", async () => {
     const userField = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
     const userValue = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
-    const harnessEnvironment: HarnessEnvironmentConfig = {
-      ...harnessEnvironmentConfigDescriptor.defaults,
-      agents: {
-        [AGENT.CODEX]: {
-          ...harnessEnvironmentConfigDescriptor.defaults.agents[AGENT.CODEX],
-          enabled: false,
-        },
-        [AGENT.CLAUDE_CODE]: {
-          ...harnessEnvironmentConfigDescriptor.defaults.agents[AGENT.CLAUDE_CODE],
-          enabled: true,
-        },
-      },
-    };
+    const harnessEnvironment = claudeOnlyHarnessEnvironment();
 
     const { productDir, deps, writeRaw, readFile } = createInMemoryAgentConfigEnv();
 
@@ -482,19 +403,7 @@ describe("agent config reconciliation scenarios", () => {
     const userValue = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
     const spxUserField = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
     const spxUserValue = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
-    const harnessEnvironment: HarnessEnvironmentConfig = {
-      ...harnessEnvironmentConfigDescriptor.defaults,
-      agents: {
-        [AGENT.CODEX]: {
-          ...harnessEnvironmentConfigDescriptor.defaults.agents[AGENT.CODEX],
-          enabled: false,
-        },
-        [AGENT.CLAUDE_CODE]: {
-          ...harnessEnvironmentConfigDescriptor.defaults.agents[AGENT.CLAUDE_CODE],
-          enabled: true,
-        },
-      },
-    };
+    const harnessEnvironment = claudeOnlyHarnessEnvironment();
 
     const { productDir, deps, writeRaw, readFile } = createInMemoryAgentConfigEnv();
 
@@ -684,65 +593,12 @@ describe("agent config reconciliation scenarios", () => {
   });
 
   it("reports write and rollback diagnostics when rollback fails", async () => {
-    const harnessEnvironment = enabledHarnessEnvironment();
-    const writeFailureMessage = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
-    const rollbackFailureMessage = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
-
-    const { productDir, deps, readFile } = createInMemoryAgentConfigEnv();
-
-    const codexPath = runtimeConfigPath(productDir, AGENT.CODEX);
-    const claudeCodePath = runtimeConfigPath(productDir, AGENT.CLAUDE_CODE);
-    const failing = failingRuntimeConfig(deps, {
-      failRemoveMessage: rollbackFailureMessage,
-      failRemovePath: codexPath,
-      failWriteMessage: writeFailureMessage,
-      failWritePath: claudeCodePath,
-    });
-
-    const result = await reconcileRuntimeConfig({
-      productDir,
-      harnessEnvironment,
-      deps: failing,
-    });
-
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toContain(CLAUDE_CODE_RUNTIME_CONFIG_RELATIVE_PATH);
-      expect(result.error).toContain(writeFailureMessage);
-      expect(result.error).toContain(RUNTIME_CONFIG_ERROR_MESSAGES.ROLLBACK_FAILED);
-      expect(result.error).toContain(rollbackFailureMessage);
-    }
+    const { productDir, readFile } = await expectRollbackFailureScenario(AGENT.CODEX);
     await expect(readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH)).resolves.toContain(productDir);
   });
 
   it("continues rolling back remaining agent files after one rollback step fails", async () => {
-    const harnessEnvironment = enabledHarnessEnvironment();
-    const writeFailureMessage = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
-    const rollbackFailureMessage = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
-
-    const { productDir, deps, readFile } = createInMemoryAgentConfigEnv();
-
-    const claudeCodePath = runtimeConfigPath(productDir, AGENT.CLAUDE_CODE);
-    const failing = failingRuntimeConfig(deps, {
-      failRemoveMessage: rollbackFailureMessage,
-      failRemovePath: claudeCodePath,
-      failWriteMessage: writeFailureMessage,
-      failWritePath: claudeCodePath,
-    });
-
-    const result = await reconcileRuntimeConfig({
-      productDir,
-      harnessEnvironment,
-      deps: failing,
-    });
-
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toContain(CLAUDE_CODE_RUNTIME_CONFIG_RELATIVE_PATH);
-      expect(result.error).toContain(writeFailureMessage);
-      expect(result.error).toContain(RUNTIME_CONFIG_ERROR_MESSAGES.ROLLBACK_FAILED);
-      expect(result.error).toContain(rollbackFailureMessage);
-    }
+    const { readFile } = await expectRollbackFailureScenario(AGENT.CLAUDE_CODE);
     await expect(readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH)).rejects.toThrow();
   });
 
@@ -783,19 +639,7 @@ describe("agent config reconciliation scenarios", () => {
   });
 
   it("skips disabled agents without deleting or writing their agent files", async () => {
-    const harnessEnvironment: HarnessEnvironmentConfig = {
-      ...harnessEnvironmentConfigDescriptor.defaults,
-      agents: {
-        [AGENT.CODEX]: {
-          ...harnessEnvironmentConfigDescriptor.defaults.agents[AGENT.CODEX],
-          enabled: false,
-        },
-        [AGENT.CLAUDE_CODE]: {
-          ...harnessEnvironmentConfigDescriptor.defaults.agents[AGENT.CLAUDE_CODE],
-          enabled: true,
-        },
-      },
-    };
+    const harnessEnvironment = claudeOnlyHarnessEnvironment();
 
     const { productDir, deps, readFile } = createInMemoryAgentConfigEnv();
 
