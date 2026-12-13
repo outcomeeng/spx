@@ -23,9 +23,9 @@ Test evidence for this node's assertions places the pass/fail predicate in a har
 
 **Harness-owned predicates:**
 
-- `testing/harnesses/agent/resume.ts` — the harness functions own the `expect` calls for the recent-session window (stale and future modified sessions), explicit-since filtering and read bounds, one-time scope-reference resolution, the bounded metadata head and activity tail windows, session-id deduplication, Codex interactive versus exec and subagent transcripts, and Claude Code subagent transcripts; the linked callbacks in `spx/46-agent.enabler/21-resume.enabler/tests/resume.compliance.l1.test.ts` only await them
-- `testing/harnesses/agent/resume-mapping.ts` — the `describe` and `it` blocks and their `expect` calls live in the harness, and `spx/46-agent.enabler/21-resume.enabler/tests/resume.mapping.l1.test.ts` is a one-line side-effect import; this covers the resume mode mapping, the scope-by-mode composition, the activity-window mapping, and the conflicting-flags diagnostic
-- `testing/harnesses/agent/resume-cli-compliance.ts` — the non-TTY diagnostic assertion lives in the harness, and `spx/46-agent.enabler/21-resume.enabler/tests/resume-cli.compliance.l1.test.ts` is a one-line side-effect import
+- `testing/harnesses/agent/resume.ts` — the harness functions own the `expect` calls for the recent-session window (stale and future modified sessions), explicit-since filtering and read bounds, one-time scope-reference resolution, the bounded metadata head and activity tail windows, session-id deduplication, Codex interactive versus exec and subagent transcripts, and Claude Code subagent transcripts; the linked callbacks in `spx/46-agent.domain/21-resume.capability/tests/resume.compliance.l1.test.ts` only await them
+- `testing/harnesses/agent/resume-mapping.ts` — the `describe` and `it` blocks and their `expect` calls live in the harness, and `spx/46-agent.domain/21-resume.capability/tests/resume.mapping.l1.test.ts` is a one-line side-effect import; this covers the resume mode mapping, the scope-by-mode composition, the activity-window mapping, and the conflicting-flags diagnostic
+- `testing/harnesses/agent/resume-cli-compliance.ts` — the non-TTY diagnostic assertion lives in the harness, and `spx/46-agent.domain/21-resume.capability/tests/resume-cli.compliance.l1.test.ts` is a one-line side-effect import
 
 **Impact:** inverting any of those clauses changes test infrastructure instead of the linked test, so a reader of the test file cannot see the predicate and the audit cannot attribute the verdict to the test.
 
@@ -37,11 +37,11 @@ Test evidence for this node's assertions places the pass/fail predicate in a har
 `testing/harnesses/agent/resume-scenario.ts`, which registers scenarios for
 worktree-scoped and branch-scoped discovery, the interactive picker's choice,
 key input and quit keys, and the native resume launch from the candidate's
-working directory. No Assertion of `resume.md` links it.
+working directory. No Assertion of `resume.spec.md` links it.
 
 **Impact:** The Node's test Evidence includes a test that settles no Assertion of
 its spec, and the status claim keys no result to the behaviors it checks.
 
-**Settlement condition:** `resume.md` derives a Scenario Assertion for each
+**Settlement condition:** `resume.spec.md` derives a Scenario Assertion for each
 behavior the test checks, or an existing Assertion states it, and each such
 Assertion links `tests/resume.scenario.l1.test.ts`.

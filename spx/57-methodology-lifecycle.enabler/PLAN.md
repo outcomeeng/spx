@@ -12,7 +12,7 @@
 
 ## Consumed providers
 
-- `spx/46-agent.enabler` provides the exact native coding-agent session identity this node binds migration resume, verification evidence, and closure to.
+- `spx/46-agent.domain` provides the exact native coding-agent session identity this node binds migration resume, verification evidence, and closure to.
 
 ## Aligned consumers
 
