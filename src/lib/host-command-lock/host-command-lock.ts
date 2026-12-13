@@ -93,7 +93,7 @@ export interface RunRequest {
 
 export interface RunReport {
   readonly exitCode: number;
-  /** The terminal result line; absent for a nested pass-through. */
+  /** The terminal result line; absent for a nested pass-through or unsupported-platform direct execution. */
   readonly result?: ResultLine;
 }
 
@@ -155,7 +155,7 @@ export function createHostCommandLock(overrides: Partial<HostCommandLockDeps> = 
         return report({ kind: OUTCOME_KIND.INVALID_ARGUMENTS });
       }
       if (deps.platform.os !== SUPPORTED_PLATFORM.os || deps.platform.arch !== SUPPORTED_PLATFORM.arch) {
-        return report({ kind: OUTCOME_KIND.UNSUPPORTED_PLATFORM });
+        return runDirect(deps, request, report);
       }
       const resolution = deps.lockPath === undefined
         ? resolveLockPath(deps.environment)
@@ -204,6 +204,35 @@ function nestedContextFailure(
   return deps.binding.tryLock(fd) ? undefined : OUTCOME_KIND.NESTED_CONTEXT_INVALID;
 }
 
+/** Spawns a pass-through command inheriting standard streams, with no load window and no result line. */
+async function runPassThrough(
+  deps: HostCommandLockDeps,
+  request: RunRequest,
+  stdio: readonly (typeof INHERITED_STDIO | number)[],
+  report: Reporter,
+): Promise<RunReport> {
+  const [executable, ...args] = request.command;
+  const status = await new Promise<number>((resolve, reject) => {
+    const child: GuardedChild = deps.spawn(executable, args, {
+      stdio: [...stdio],
+      cwd: request.cwd,
+      env: definedEntries(deps.environment),
+    });
+    child.once("exit", (code, signal) => resolve(guardedExitStatus(code, signal)));
+    child.once("error", reject);
+  }).catch(() => undefined);
+  return status === undefined ? report({ kind: OUTCOME_KIND.SPAWN_FAILED }) : { exitCode: status };
+}
+
+/** Direct execution on platforms where the host command lock is not enforced. */
+async function runDirect(
+  deps: HostCommandLockDeps,
+  request: RunRequest,
+  report: Reporter,
+): Promise<RunReport> {
+  return runPassThrough(deps, request, [INHERITED_STDIO, INHERITED_STDIO, INHERITED_STDIO], report);
+}
+
 /** A guarded call inside a running guarded command: it runs under the outer slot, in the outer process group. */
 async function runNested(
   deps: HostCommandLockDeps,
@@ -215,17 +244,7 @@ async function runNested(
   if (failure !== undefined) return report({ kind: failure });
 
   const fd = Number.parseInt(deps.environment[LOCK_ENV.FD] as string, BASE_TEN);
-  const [executable, ...args] = request.command;
-  const status = await new Promise<number>((resolve, reject) => {
-    const child: GuardedChild = deps.spawn(executable, args, {
-      stdio: [INHERITED_STDIO, INHERITED_STDIO, INHERITED_STDIO, fd],
-      cwd: request.cwd,
-      env: definedEntries(deps.environment),
-    });
-    child.once("exit", (code, signal) => resolve(guardedExitStatus(code, signal)));
-    child.once("error", reject);
-  }).catch(() => undefined);
-  return status === undefined ? report({ kind: OUTCOME_KIND.SPAWN_FAILED }) : { exitCode: status };
+  return runPassThrough(deps, request, [INHERITED_STDIO, INHERITED_STDIO, INHERITED_STDIO, fd], report);
 }
 
 interface ChildEnd {

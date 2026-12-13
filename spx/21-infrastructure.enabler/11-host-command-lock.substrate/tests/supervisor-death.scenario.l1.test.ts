@@ -28,25 +28,29 @@ const [runId, waiterRunId] = sampleGeneratedValue(arbitraryDistinctLabels(2));
 const command = sampleGeneratedValue(arbitraryCommand());
 const waiterCommand = sampleGeneratedValue(arbitraryCommand());
 
-/** Starts a run whose supervisor stops at `death`, then kills that supervisor. */
-async function killedRun(death: SupervisorDeath, host: MemoryHost): Promise<void> {
+/** Starts a run whose supervisor stops at `death`, kills it, then runs a waiter after optional child exit. */
+async function killedRunFollowedByWaiter(death: SupervisorDeath, scheduleChildExit: boolean) {
+  const host = new MemoryHost({ cpuCount, samples: [quietSample()] });
   void createHostCommandLock(host.deps({ runId, supervisorDeath: death })).run({ command, runId });
   await host.settle(SUPERVISOR_SETTLE_TURNS);
   host.killSupervisor();
+  const record = host.holderRecord();
+  const slotHeldAfterKill = host.slotHeld();
+
+  if (scheduleChildExit) host.scheduleChildExit(0, CLEAN_EXIT_CODE, BUSY_RETRY_COUNT);
+  const waiter = await createHostCommandLock(host.deps({ runId: waiterRunId, childExitCode: CLEAN_EXIT_CODE })).run({
+    command: waiterCommand,
+    runId: waiterRunId,
+  });
+  return { host, record, slotHeldAfterKill, waiter };
 }
 
 describe("a supervisor killed while it holds the slot", () => {
   it("keeps the slot until the child exits and names the orphaned run in the holder record", async () => {
-    const host = new MemoryHost({ cpuCount, samples: [quietSample()] });
-    await killedRun(SUPERVISOR_DEATH.AFTER_GROUP_RECORD, host);
-    const record = host.holderRecord();
-    const slotHeldAfterKill = host.slotHeld();
-
-    host.scheduleChildExit(0, CLEAN_EXIT_CODE, BUSY_RETRY_COUNT);
-    const waiter = await createHostCommandLock(host.deps({ runId: waiterRunId, childExitCode: CLEAN_EXIT_CODE })).run({
-      command: waiterCommand,
-      runId: waiterRunId,
-    });
+    const { host, record, slotHeldAfterKill, waiter } = await killedRunFollowedByWaiter(
+      SUPERVISOR_DEATH.AFTER_GROUP_RECORD,
+      true,
+    );
 
     expect(slotHeldAfterKill).toBe(true);
     expect(record).toMatchObject({
@@ -62,16 +66,10 @@ describe("a supervisor killed while it holds the slot", () => {
   });
 
   it("names the run with its child process group unknown when the supervisor dies before recording it", async () => {
-    const host = new MemoryHost({ cpuCount, samples: [quietSample()] });
-    await killedRun(SUPERVISOR_DEATH.BEFORE_GROUP_RECORD, host);
-    const record = host.holderRecord();
-    const slotHeldAfterKill = host.slotHeld();
-
-    host.scheduleChildExit(0, CLEAN_EXIT_CODE, BUSY_RETRY_COUNT);
-    const waiter = await createHostCommandLock(host.deps({ runId: waiterRunId, childExitCode: CLEAN_EXIT_CODE })).run({
-      command: waiterCommand,
-      runId: waiterRunId,
-    });
+    const { host, record, slotHeldAfterKill, waiter } = await killedRunFollowedByWaiter(
+      SUPERVISOR_DEATH.BEFORE_GROUP_RECORD,
+      true,
+    );
 
     expect(slotHeldAfterKill).toBe(true);
     expect(record?.runId).toBe(runId);
@@ -81,14 +79,7 @@ describe("a supervisor killed while it holds the slot", () => {
   });
 
   it("admits a waiter at once when the supervisor dies after taking the lock and before spawning", async () => {
-    const host = new MemoryHost({ cpuCount, samples: [quietSample()] });
-    await killedRun(SUPERVISOR_DEATH.BEFORE_SPAWN, host);
-    const slotHeldAfterKill = host.slotHeld();
-
-    const waiter = await createHostCommandLock(host.deps({ runId: waiterRunId, childExitCode: CLEAN_EXIT_CODE })).run({
-      command: waiterCommand,
-      runId: waiterRunId,
-    });
+    const { host, slotHeldAfterKill, waiter } = await killedRunFollowedByWaiter(SUPERVISOR_DEATH.BEFORE_SPAWN, false);
 
     expect(slotHeldAfterKill).toBe(false);
     expect(host.busyAttemptsAtMs).toEqual([]);
