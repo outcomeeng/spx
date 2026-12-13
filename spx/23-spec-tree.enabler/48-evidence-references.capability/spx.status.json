@@ -5,7 +5,7 @@
     "test": {
       "tests/evidence-references.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
@@ -117,7 +117,7 @@
       },
       "tests/evidence-references.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
@@ -233,7 +233,7 @@
       },
       "tests/evidence-references.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
@@ -347,7 +347,7 @@
       },
       "tests/evidence-references.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
@@ -476,7 +476,7 @@
       },
       "slug-grammar-owner": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.compliance.l1.test.ts",
@@ -494,9 +494,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_07-46-19-699-b1a392c247bc"
+        "run": "2026-12-13_21-40-32-850-b0e7856d6d3a"
       }
     },
     "evidence": {

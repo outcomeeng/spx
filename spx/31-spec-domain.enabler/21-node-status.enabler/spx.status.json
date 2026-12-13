@@ -5,7 +5,7 @@
     "test": {
       "tests/assertion-audit-fold.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -231,7 +231,7 @@
       },
       "tests/assertion-audit-fold.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -457,7 +457,7 @@
       },
       "tests/claim-comparison.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -608,7 +608,7 @@
       },
       "tests/lockfile-pin.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -834,7 +834,7 @@
       },
       "tests/node-status.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -987,7 +987,7 @@
       },
       "tests/node-status.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1138,7 +1138,7 @@
       },
       "tests/node-status.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1290,7 +1290,7 @@
       },
       "tests/node-status.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1441,7 +1441,7 @@
       },
       "tests/node-status.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1600,7 +1600,7 @@
       },
       "tests/tracked-path-inclusion.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/21-node-status.enabler/node-status.md",
@@ -1704,7 +1704,7 @@
       },
       "tests/tracked-paths.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/21-node-status.enabler/node-status.md",
@@ -1832,7 +1832,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "spx/31-spec-domain.enabler/21-node-status.enabler/node-status.md",
           "spx/31-spec-domain.enabler/21-node-status.enabler/tests/assertion-audit-fold.mapping.l1.test.ts",
@@ -1875,9 +1875,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_13-58-57-170-2530879f662e"
+        "run": "2026-12-13_21-40-45-093-25447f037a8c"
       }
     }
   }

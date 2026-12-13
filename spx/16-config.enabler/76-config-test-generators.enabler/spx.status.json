@@ -5,7 +5,7 @@
     "test": {
       "tests/config-test-generators.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/76-config-test-generators.enabler/config-test-generators.md",
@@ -78,7 +78,7 @@
       },
       "tests/config-test-generators.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/76-config-test-generators.enabler/config-test-generators.md",
