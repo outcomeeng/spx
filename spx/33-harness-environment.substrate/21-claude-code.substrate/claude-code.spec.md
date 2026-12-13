@@ -4,7 +4,7 @@ id: 01a1ffbf-9424-7208-91fb-2148c14bbb65
 
 # Claude Code
 
-PROVIDES the facts spx needs about the Claude Code coding agent: its identity variable and session id, its compact-stdout default, its methodology bundle, its agent home, its session store and transcript records, its process name, and its plugin and marketplace listings
+SUPPLIES the facts spx needs about the Claude Code coding agent: its identity variable and session id, its compact-stdout default, its methodology bundle, its agent home, its session store and transcript records, its process name, and its plugin and marketplace listings
 SO THAT spx's agent-facing behavior
 CAN identify a Claude Code session and work with its configuration, transcripts, and plugins from this agent's module alone
 
