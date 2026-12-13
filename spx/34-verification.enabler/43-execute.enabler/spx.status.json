@@ -5,7 +5,7 @@
     "test": {
       "tests/execute.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
@@ -415,7 +415,7 @@
       },
       "tests/execute.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
@@ -577,7 +577,7 @@
       },
       "tests/execute.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
@@ -987,7 +987,7 @@
       },
       "tests/execute.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
@@ -1399,7 +1399,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "663c3296c919d6e2bca13676c4981c7bf6fb988f",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
           "spx/34-verification.enabler/43-execute.enabler/tests/execute.compliance.l1.test.ts",
@@ -1418,9 +1418,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_15-25-48-801-d7809449b620"
+        "run": "2026-12-13_22-38-41-706-edef193044ac"
       }
     }
   }

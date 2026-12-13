@@ -5,11 +5,11 @@
     "test": {
       "tests/agent-identification.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/33-harness-environment.enabler/harness-environment.md",
-          "spx/33-harness-environment.enabler/tests/agent-identification.mapping.l1.test.ts",
+          "spx/33-harness-environment.substrate/harness-environment.spec.md",
+          "spx/33-harness-environment.substrate/tests/agent-identification.mapping.l1.test.ts",
           "src/commands/validation/literal.ts",
           "src/commands/validation/messages.ts",
           "src/commands/validation/types.ts",
@@ -106,11 +106,11 @@
       },
       "tests/agent-names.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/33-harness-environment.enabler/harness-environment.md",
-          "spx/33-harness-environment.enabler/tests/agent-names.compliance.l1.test.ts",
+          "spx/33-harness-environment.substrate/harness-environment.spec.md",
+          "spx/33-harness-environment.substrate/tests/agent-names.compliance.l1.test.ts",
           "src/commands/validation/literal.ts",
           "src/commands/validation/messages.ts",
           "src/commands/validation/types.ts",
@@ -208,11 +208,11 @@
       },
       "tests/agent-registry.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/33-harness-environment.enabler/harness-environment.md",
-          "spx/33-harness-environment.enabler/tests/agent-registry.compliance.l1.test.ts",
+          "spx/33-harness-environment.substrate/harness-environment.spec.md",
+          "spx/33-harness-environment.substrate/tests/agent-registry.compliance.l1.test.ts",
           "src/commands/validation/literal.ts",
           "src/commands/validation/messages.ts",
           "src/commands/validation/types.ts",
@@ -311,11 +311,11 @@
       },
       "tests/harness-environment-descriptor.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/33-harness-environment.enabler/harness-environment.md",
-          "spx/33-harness-environment.enabler/tests/harness-environment-descriptor.compliance.l1.test.ts",
+          "spx/33-harness-environment.substrate/harness-environment.spec.md",
+          "spx/33-harness-environment.substrate/tests/harness-environment-descriptor.compliance.l1.test.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
@@ -387,11 +387,11 @@
       },
       "tests/harness-environment-descriptor.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/33-harness-environment.enabler/harness-environment.md",
-          "spx/33-harness-environment.enabler/tests/harness-environment-descriptor.mapping.l1.test.ts",
+          "spx/33-harness-environment.substrate/harness-environment.spec.md",
+          "spx/33-harness-environment.substrate/tests/harness-environment-descriptor.mapping.l1.test.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
@@ -464,11 +464,11 @@
       },
       "tests/harness-environment.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/33-harness-environment.enabler/harness-environment.md",
-          "spx/33-harness-environment.enabler/tests/harness-environment.compliance.l2.test.ts",
+          "spx/33-harness-environment.substrate/harness-environment.spec.md",
+          "spx/33-harness-environment.substrate/tests/harness-environment.compliance.l2.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/cli.ts",
@@ -900,12 +900,17 @@
           "src/validation/steps/typescript.ts",
           "src/validation/types.ts",
           "testing/generators/agent-environment/agent-names.ts",
+          "testing/generators/config/descriptors.ts",
+          "testing/generators/git-name/git-name.ts",
           "testing/generators/literal/literal.ts",
           "testing/generators/literal/snippets.ts",
+          "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/harnesses/agent-environment/agent-modules.ts",
           "testing/harnesses/agent-environment/agent-names.ts",
           "testing/harnesses/agent-environment/agent-registry.ts",
+          "testing/harnesses/agent-environment/host-free-env.ts",
+          "testing/harnesses/agent-environment/host-free-probe.ts",
           "testing/harnesses/agent-environment/repository-sources.ts"
         ]
       }
@@ -913,54 +918,54 @@
     "audit": {
       "coding-agent-inputs": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
-          "spx/33-harness-environment.enabler/harness-environment.md",
+          "spx/33-harness-environment.substrate/harness-environment.spec.md",
           "src/domains/agent-environment/config.ts",
           "src/domains/agent-environment/runtime-config.ts",
           "src/lib/harness-environment-section.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_04-12-02-568-53b78e7efe03"
+        "run": "2026-12-13_22-38-38-555-67ae07b5525d"
       },
       "deterministic-reconciliation": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
-          "spx/33-harness-environment.enabler/harness-environment.md",
+          "spx/33-harness-environment.substrate/harness-environment.spec.md",
           "src/domains/agent-environment/config.ts",
           "src/domains/agent-environment/runtime-config.ts",
           "src/lib/harness-environment-section.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_04-12-02-568-53b78e7efe03"
+        "run": "2026-12-13_22-38-38-555-67ae07b5525d"
       },
       "isolated-verification-state": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
-          "spx/33-harness-environment.enabler/harness-environment.md",
+          "spx/33-harness-environment.substrate/harness-environment.spec.md",
           "src/domains/agent-environment/config.ts",
           "src/domains/agent-environment/runtime-config.ts",
           "src/lib/harness-environment-section.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_04-12-02-568-53b78e7efe03"
+        "run": "2026-12-13_22-38-38-555-67ae07b5525d"
       },
       "no-agent-named": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
-          "spx/33-harness-environment.enabler/harness-environment.md",
+          "spx/33-harness-environment.substrate/harness-environment.spec.md",
           "src/lib/agent-environment/agents/antigravity.ts",
           "src/lib/agent-environment/agents/claude-code.ts",
           "src/lib/agent-environment/agents/codex.ts",
@@ -968,53 +973,53 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_04-12-02-568-53b78e7efe03"
+        "run": "2026-12-13_22-38-38-555-67ae07b5525d"
       },
       "offline-core-reconciliation": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
-          "spx/33-harness-environment.enabler/harness-environment.md",
+          "spx/33-harness-environment.substrate/harness-environment.spec.md",
           "src/domains/agent-environment/config.ts",
           "src/domains/agent-environment/runtime-config.ts",
           "src/lib/harness-environment-section.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_04-12-02-568-53b78e7efe03"
+        "run": "2026-12-13_22-38-38-555-67ae07b5525d"
       },
       "parent-descriptor-effects": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
-          "spx/33-harness-environment.enabler/harness-environment.md",
+          "spx/33-harness-environment.substrate/harness-environment.spec.md",
           "src/domains/agent-environment/config.ts",
           "src/domains/agent-environment/runtime-config.ts",
           "src/lib/harness-environment-section.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_04-12-02-568-53b78e7efe03"
+        "run": "2026-12-13_22-38-38-555-67ae07b5525d"
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a117da61c4f2737bbbee8c8859909189ac3d39a6",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
-          "spx/33-harness-environment.enabler/harness-environment.md",
-          "spx/33-harness-environment.enabler/tests/agent-identification.mapping.l1.test.ts",
-          "spx/33-harness-environment.enabler/tests/agent-names.compliance.l1.test.ts",
-          "spx/33-harness-environment.enabler/tests/agent-registry.compliance.l1.test.ts",
-          "spx/33-harness-environment.enabler/tests/harness-environment-descriptor.compliance.l1.test.ts",
-          "spx/33-harness-environment.enabler/tests/harness-environment-descriptor.mapping.l1.test.ts",
-          "spx/33-harness-environment.enabler/tests/harness-environment.compliance.l2.test.ts",
+          "spx/33-harness-environment.substrate/harness-environment.spec.md",
+          "spx/33-harness-environment.substrate/tests/agent-identification.mapping.l1.test.ts",
+          "spx/33-harness-environment.substrate/tests/agent-names.compliance.l1.test.ts",
+          "spx/33-harness-environment.substrate/tests/agent-registry.compliance.l1.test.ts",
+          "spx/33-harness-environment.substrate/tests/harness-environment-descriptor.compliance.l1.test.ts",
+          "spx/33-harness-environment.substrate/tests/harness-environment-descriptor.mapping.l1.test.ts",
+          "spx/33-harness-environment.substrate/tests/harness-environment.compliance.l2.test.ts",
           "testing/generators/agent-environment/agent-names.ts",
           "testing/generators/agent-environment/agent-registry.ts",
           "testing/generators/agent-environment/identity.ts",
@@ -1023,6 +1028,8 @@
           "testing/harnesses/agent-environment/agent-names.ts",
           "testing/harnesses/agent-environment/agent-registry.ts",
           "testing/harnesses/agent-environment/config.ts",
+          "testing/harnesses/agent-environment/host-free-env.ts",
+          "testing/harnesses/agent-environment/host-free-probe.ts",
           "testing/harnesses/agent-environment/repository-sources.ts",
           "testing/harnesses/config/in-memory-config.ts",
           "testing/harnesses/test-environment/in-memory-file-tree.ts"
@@ -1031,7 +1038,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_04-38-33-867-ec741d36e692"
+        "run": "2026-12-13_22-38-39-793-2ec2aaa9b22a"
       }
     }
   }

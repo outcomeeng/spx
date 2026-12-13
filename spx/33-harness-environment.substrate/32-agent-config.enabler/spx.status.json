@@ -5,11 +5,11 @@
     "test": {
       "tests/agent-config.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/33-harness-environment.enabler/32-agent-config.enabler/agent-config.md",
-          "spx/33-harness-environment.enabler/32-agent-config.enabler/tests/agent-config.compliance.l1.test.ts",
+          "spx/33-harness-environment.substrate/32-agent-config.enabler/agent-config.md",
+          "spx/33-harness-environment.substrate/32-agent-config.enabler/tests/agent-config.compliance.l1.test.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
@@ -83,11 +83,11 @@
       },
       "tests/agent-config.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/33-harness-environment.enabler/32-agent-config.enabler/agent-config.md",
-          "spx/33-harness-environment.enabler/32-agent-config.enabler/tests/agent-config.scenario.l1.test.ts",
+          "spx/33-harness-environment.substrate/32-agent-config.enabler/agent-config.md",
+          "spx/33-harness-environment.substrate/32-agent-config.enabler/tests/agent-config.scenario.l1.test.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
@@ -161,11 +161,11 @@
       },
       "tests/agent-config.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/33-harness-environment.enabler/32-agent-config.enabler/agent-config.md",
-          "spx/33-harness-environment.enabler/32-agent-config.enabler/tests/agent-config.scenario.l2.test.ts",
+          "spx/33-harness-environment.substrate/32-agent-config.enabler/agent-config.md",
+          "spx/33-harness-environment.substrate/32-agent-config.enabler/tests/agent-config.scenario.l2.test.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
@@ -245,12 +245,12 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "eb65c3e2bd1c9cbafdff433c161d28e8f832ecbf",
+        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
         "read": [
-          "spx/33-harness-environment.enabler/32-agent-config.enabler/agent-config.md",
-          "spx/33-harness-environment.enabler/32-agent-config.enabler/tests/agent-config.compliance.l1.test.ts",
-          "spx/33-harness-environment.enabler/32-agent-config.enabler/tests/agent-config.scenario.l1.test.ts",
-          "spx/33-harness-environment.enabler/32-agent-config.enabler/tests/agent-config.scenario.l2.test.ts",
+          "spx/33-harness-environment.substrate/32-agent-config.enabler/agent-config.md",
+          "spx/33-harness-environment.substrate/32-agent-config.enabler/tests/agent-config.compliance.l1.test.ts",
+          "spx/33-harness-environment.substrate/32-agent-config.enabler/tests/agent-config.scenario.l1.test.ts",
+          "spx/33-harness-environment.substrate/32-agent-config.enabler/tests/agent-config.scenario.l2.test.ts",
           "testing/generators/config/descriptors.ts",
           "testing/harnesses/agent-environment/agent-config-boundary.ts",
           "testing/harnesses/agent-environment/agent-config-env.ts",
@@ -258,9 +258,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_04-16-47-885-80ccfacab875"
+        "run": "2026-12-13_22-38-40-423-c4895b71f167"
       }
     }
   }
