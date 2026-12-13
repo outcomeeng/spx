@@ -1,0 +1,77 @@
+# Mention-triggered Outcome Engineering agent. Fires on `@outcomeeng` in an
+# issue or PR comment.
+#
+# Required setup:
+# 1. Add CLAUDE_CODE_OAUTH_TOKEN to repository secrets.
+# 2. (Optional) Tune behavior via repo variables in Settings → Secrets and
+#    variables → Actions → Variables; every `with:` entry falls back to the
+#    reusable's default when the variable is unset.
+
+name: Outcome Engineering
+
+on:
+  issue_comment:
+    types: [created, edited]
+  pull_request_review_comment:
+    types: [created, edited]
+  issues:
+    types: [opened, assigned]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: read
+
+jobs:
+  outcomeeng:
+    # BETA TESTER: deliberately tracks outcomeeng/gh-actions @main to surface
+    # upstream changes early without a per-release follow-up PR. Production
+    # callers must SHA-pin per the gh-actions README "Security" section
+    # (Documented exception subsection). Renovate cannot advance this
+    # reference; that is the point — pin it back to a SHA when this repo
+    # graduates to production usage.
+    uses: outcomeeng/gh-actions/.github/workflows/outcomeeng.yml@main
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
+    # Authorization is automatic: the workflow accepts any actor with admin,
+    # maintain, or write permission on this repository (queried via the GitHub
+    # API). External contributors are rejected with a clear error.
+
+    with:
+      # Runner, shared with every other workflow in this repo via the org-level
+      # RUNNER_X2 switch, with OUTCOMEENG_RUNNER taking precedence.
+      # Security: self-hosted runners must not be used on public repos or repos
+      # that accept pull requests or comments from untrusted contributors.
+      runner: ${{ vars.OUTCOMEENG_RUNNER || vars.RUNNER_X2 || 'ubuntu-latest' }}
+
+      # Mention trigger phrase. Defaults to `@outcomeeng`.
+      trigger_phrase: ${{ vars.OUTCOMEENG_TRIGGER_PHRASE || '@outcomeeng' }}
+
+      # Cancel in-progress mention runs when a new mention arrives.
+      concurrency_cancel: ${{ vars.OUTCOMEENG_CONCURRENCY_CANCEL != 'false' }}
+
+      # Wall-clock budget (minutes) for the run step. Minimum 1.
+      timeout_minutes: ${{ vars.OUTCOMEENG_TIMEOUT_MINUTES || '30' }}
+
+      # Claude model id (e.g. `claude-opus-4-7`). Empty = action default.
+      model: ${{ vars.OUTCOMEENG_MODEL || '' }}
+
+      # Extra Claude Code CLI args appended verbatim.
+      claude_args: ${{ vars.OUTCOMEENG_CLAUDE_ARGS || '' }}
+
+      # Custom prompt overriding the action's default behavior.
+      custom_prompt: ${{ vars.OUTCOMEENG_CUSTOM_PROMPT || '' }}
+
+      # Install plugins declared in `.claude/settings.json`. Default false:
+      # plugin skills with ALWAYS-invoke mandates can pull a mention run
+      # off-task. Set `vars.OUTCOMEENG_USE_PROJECT_PLUGINS='true'` to opt in.
+      use_project_plugins: ${{ vars.OUTCOMEENG_USE_PROJECT_PLUGINS == 'true' }}
+
+      # Stream full per-turn JSON output to the job log. WARNING: may expose
+      # secrets in tool outputs. Enable only when debugging.
+      show_full_output: ${{ vars.OUTCOMEENG_SHOW_FULL_OUTPUT == 'true' }}

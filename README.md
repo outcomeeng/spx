@@ -279,7 +279,7 @@ The project uses GitHub Actions for continuous integration and publishing:
 - `publish.yml` — Triggered by `v*` tags. Gates on `deterministic-verification.yml` and publishes its verified build via OIDC Trusted Publishing (no stored npm tokens) with Sigstore provenance attestation. Requires manual approval via the `npm-publish` GitHub Environment.
 - `scorecard.yml` — Weekly OpenSSF Scorecard assessment, results published to the GitHub Security tab.
 - `methodology-fetch.yml` — Refreshes the shipped methodology trees from the plugins repository and proposes the refresh as a pull request.
-- `product-tree.yml` — Runs the Product Tree agent on issue, pull request, and review comments, assignments, and review submissions.
+- `outcomeeng.yml` — Runs the Outcome Engineering mention agent (`@outcomeeng`) on issue, pull request, and review comments, assignments, and review submissions.
 
 ### Publishing a Release
 
