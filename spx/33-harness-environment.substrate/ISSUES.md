@@ -8,7 +8,7 @@
 
 **Settlement condition:** a violating case per entry kind (marketplace, plugin, skill) supplies an unregistered agent id and observes the rejection.
 
-## The registry and the legacy session derivations disagree on the Claude variable and on precedence `src/lib/agent-environment/agents/claude-code.ts` `CLAUDE_CODE_AGENT identityVariable` `spx/33-harness-environment.enabler/26-claude-code.enabler/claude-code.md identity-variable`
+## The registry and the legacy session derivations disagree on the Claude variable and on precedence `src/lib/agent-environment/agents/claude-code.ts` `CLAUDE_CODE_AGENT identityVariable` `spx/33-harness-environment.substrate/26-claude-code.enabler/claude-code.md identity-variable`
 
 **Evidence:** the agent registry identifies Claude Code by `CLAUDE_CODE_SESSION_ID`, and identifies no agent and no session when two or more registered identity variables are non-empty. The legacy derivations still read `CLAUDE_SESSION_ID` and take the first variable set:
 

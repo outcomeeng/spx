@@ -225,7 +225,7 @@ file naming nodes whose evidence exists while their implementation is absent".
 All fourteen entries in [spx/EXCLUDE](EXCLUDE) are Declared instead: none carries
 a file under its `tests/` directory, and several link tests their spec names but
 that do not exist on disk, among them
-[spx/33-harness-environment.enabler/43-plugin-bootstrap.enabler](spx/33-harness-environment.enabler/43-plugin-bootstrap.enabler)
+[spx/33-harness-environment.substrate/43-plugin-bootstrap.enabler](spx/33-harness-environment.substrate/43-plugin-bootstrap.enabler)
 and [spx/57-methodology-lifecycle.enabler](spx/57-methodology-lifecycle.enabler).
 This product's own EXCLUDE header already states the broader rule: entries are
 omitted "while implementation or referenced evidence is absent".
@@ -245,7 +245,7 @@ hand-write the outcome values.
 
 ## The agent-harness placement rules carry no implementing evidence
 
-[spx/33-harness-environment.enabler/15-agent-harness.pdr.md](spx/33-harness-environment.enabler/15-agent-harness.pdr.md) states four placement
+[spx/33-harness-environment.substrate/15-agent-harness.pdr.md](spx/33-harness-environment.substrate/15-agent-harness.pdr.md) states four placement
 rules as `Test.Compliance` rows: every write spx makes of a
 marketplace, plugin, or skill targets the agent home spx sets; spx never
 writes into an agent harness's user scope; a plugin, plugin cache, or marketplace
@@ -259,7 +259,7 @@ verified behavior when only the fourth is even exercised, and then only
 incidentally, by the removal of the `.codex/skills/*` ignore exception.
 
 **Resolution:** the capability writes belong to
-[spx/33-harness-environment.enabler/43-plugin-bootstrap.enabler](spx/33-harness-environment.enabler/43-plugin-bootstrap.enabler),
+[spx/33-harness-environment.substrate/43-plugin-bootstrap.enabler](spx/33-harness-environment.substrate/43-plugin-bootstrap.enabler),
 whose implementation is absent and whose node is excluded, and the repository
 scan belongs to
 [spx/54-diagnose.enabler/43-marketplace-install.enabler](spx/54-diagnose.enabler/43-marketplace-install.enabler),

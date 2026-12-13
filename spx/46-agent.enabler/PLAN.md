@@ -4,6 +4,6 @@ Pi session coordination continues through independently governed consumers after
 
 1. Extend `spx/36-session.enabler/32-session-identity.enabler` and `spx/37-compact.enabler` with Pi session identity supplied by Pi's session runtime or extension event context.
 2. Extend `spx/38-worktree.enabler` controlling-process recognition and lifecycle binding so a live Pi process holds the worktree claim for its full lifetime.
-3. Extend `spx/33-harness-environment.enabler` with Pi instruction, plugin, skill, hook, and runtime-configuration reconciliation.
+3. Extend `spx/33-harness-environment.substrate` with Pi instruction, plugin, skill, hook, and runtime-configuration reconciliation.
 4. Extend `spx/54-diagnose.enabler` with Pi installation and configured-environment readings.
 5. Supply `spx/57-methodology-lifecycle.enabler` with the exact native session identity its migration resume, verification evidence, and closure bind to.
