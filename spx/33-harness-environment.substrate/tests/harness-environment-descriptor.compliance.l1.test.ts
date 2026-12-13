@@ -20,6 +20,45 @@ import {
 } from "@testing/harnesses/agent-environment/config";
 import { withInMemoryConfig } from "@testing/harnesses/config/in-memory-config";
 
+interface RejectedConfigCase {
+  readonly productConfig: Config;
+  readonly expectedErrorPath: string;
+}
+
+function bootstrapConfig(pluginBootstrap: Record<string, unknown>): Config {
+  return {
+    [HARNESS_ENVIRONMENT_SECTION]: {
+      [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: pluginBootstrap,
+    },
+  };
+}
+
+function namedBootstrapEntry(agent: string, name: string, extra?: Record<string, unknown>): Record<string, unknown> {
+  return {
+    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: agent,
+    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: name,
+    ...extra,
+  };
+}
+
+async function expectRejectedConfig(productConfig: Config, expectedErrorPath: string): Promise<void> {
+  await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
+    const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toContain(expectedErrorPath);
+      expect(RESULT_VALUE_KEY in result).toBe(false);
+    }
+  });
+}
+
+async function expectRejectedCases(cases: readonly RejectedConfigCase[]): Promise<void> {
+  for (const { productConfig, expectedErrorPath } of cases) {
+    await expectRejectedConfig(productConfig, expectedErrorPath);
+  }
+}
+
 function runHarnessEnvironmentDescriptorComplianceTests(): void {
   describe("harness environment config descriptor", () => {
     it("registers the harness environment section in the default production config registry", async () => {
@@ -156,21 +195,14 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
-        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
-
-        expect(result.ok).toBe(false);
-        if (!result.ok) {
-          expect(result.error).toContain(
-            harnessEnvironmentPath(HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENTS, unknownAgent),
-          );
-          expect(RESULT_VALUE_KEY in result).toBe(false);
-        }
-      });
+      await expectRejectedConfig(
+        productConfig,
+        harnessEnvironmentPath(HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENTS, unknownAgent),
+      );
     });
 
     it("rejects non-object descriptor subsections", async () => {
-      const malformedSections: readonly { readonly productConfig: Config; readonly expectedErrorPath: string }[] = [
+      const malformedSections: readonly RejectedConfigCase[] = [
         {
           productConfig: {
             [HARNESS_ENVIRONMENT_SECTION]: {
@@ -197,21 +229,11 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       ];
 
-      for (const { productConfig, expectedErrorPath } of malformedSections) {
-        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
-          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
-
-          expect(result.ok).toBe(false);
-          if (!result.ok) {
-            expect(result.error).toContain(expectedErrorPath);
-            expect(RESULT_VALUE_KEY in result).toBe(false);
-          }
-        });
-      }
+      await expectRejectedCases(malformedSections);
     });
 
     it("rejects malformed subsection field values", async () => {
-      const malformedSections: readonly { readonly productConfig: Config; readonly expectedErrorPath: string }[] = [
+      const malformedSections: readonly RejectedConfigCase[] = [
         {
           productConfig: {
             [HARNESS_ENVIRONMENT_SECTION]: {
@@ -285,17 +307,7 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       ];
 
-      for (const { productConfig, expectedErrorPath } of malformedSections) {
-        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
-          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
-
-          expect(result.ok).toBe(false);
-          if (!result.ok) {
-            expect(result.error).toContain(expectedErrorPath);
-            expect(RESULT_VALUE_KEY in result).toBe(false);
-          }
-        });
-      }
+      await expectRejectedCases(malformedSections);
     });
 
     it("rejects instruction file entries with an empty target-agent list", async () => {
@@ -312,22 +324,15 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
-        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
-
-        expect(result.ok).toBe(false);
-        if (!result.ok) {
-          expect(result.error).toContain(
-            harnessEnvironmentPath(
-              HARNESS_ENVIRONMENT_CONFIG_FIELDS.INSTRUCTIONS,
-              HARNESS_ENVIRONMENT_CONFIG_FIELDS.FILES,
-              "0",
-              HARNESS_ENVIRONMENT_CONFIG_FIELDS.TARGET_AGENTS,
-            ),
-          );
-          expect(RESULT_VALUE_KEY in result).toBe(false);
-        }
-      });
+      await expectRejectedConfig(
+        productConfig,
+        harnessEnvironmentPath(
+          HARNESS_ENVIRONMENT_CONFIG_FIELDS.INSTRUCTIONS,
+          HARNESS_ENVIRONMENT_CONFIG_FIELDS.FILES,
+          "0",
+          HARNESS_ENVIRONMENT_CONFIG_FIELDS.TARGET_AGENTS,
+        ),
+      );
     });
 
     it("rejects instruction file entries with duplicate target agents", async () => {
@@ -344,28 +349,21 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
-        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
-
-        expect(result.ok).toBe(false);
-        if (!result.ok) {
-          expect(result.error).toContain(
-            harnessEnvironmentPath(
-              HARNESS_ENVIRONMENT_CONFIG_FIELDS.INSTRUCTIONS,
-              HARNESS_ENVIRONMENT_CONFIG_FIELDS.FILES,
-              "0",
-              HARNESS_ENVIRONMENT_CONFIG_FIELDS.TARGET_AGENTS,
-              "1",
-            ),
-          );
-          expect(RESULT_VALUE_KEY in result).toBe(false);
-        }
-      });
+      await expectRejectedConfig(
+        productConfig,
+        harnessEnvironmentPath(
+          HARNESS_ENVIRONMENT_CONFIG_FIELDS.INSTRUCTIONS,
+          HARNESS_ENVIRONMENT_CONFIG_FIELDS.FILES,
+          "0",
+          HARNESS_ENVIRONMENT_CONFIG_FIELDS.TARGET_AGENTS,
+          "1",
+        ),
+      );
     });
 
     it("rejects malformed instruction file entries", async () => {
       const unknownAgent = sampleUnknownAgent();
-      const malformedSections: readonly { readonly productConfig: Config; readonly expectedErrorPath: string }[] = [
+      const malformedSections: readonly RejectedConfigCase[] = [
         {
           productConfig: {
             [HARNESS_ENVIRONMENT_SECTION]: {
@@ -427,17 +425,7 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       ];
 
-      for (const { productConfig, expectedErrorPath } of malformedSections) {
-        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
-          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
-
-          expect(result.ok).toBe(false);
-          if (!result.ok) {
-            expect(result.error).toContain(expectedErrorPath);
-            expect(RESULT_VALUE_KEY in result).toBe(false);
-          }
-        });
-      }
+      await expectRejectedCases(malformedSections);
     });
 
     it("allows instruction targets to reference disabled agents", async () => {
@@ -471,20 +459,11 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
 
     it("rejects malformed marketplace, plugin, and skill entries", async () => {
       const entryName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
-      const malformedSections: readonly { readonly productConfig: Config; readonly expectedErrorPath: string }[] = [
+      const malformedSections: readonly RejectedConfigCase[] = [
         {
-          productConfig: {
-            [HARNESS_ENVIRONMENT_SECTION]: {
-              [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: {
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CLAUDE_CODE,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: entryName,
-                  },
-                ],
-              },
-            },
-          },
+          productConfig: bootstrapConfig({
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES]: [namedBootstrapEntry(AGENT.CLAUDE_CODE, entryName)],
+          }),
           expectedErrorPath: harnessEnvironmentPath(
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES,
@@ -493,17 +472,9 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
           ),
         },
         {
-          productConfig: {
-            [HARNESS_ENVIRONMENT_SECTION]: {
-              [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: {
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CODEX,
-                  },
-                ],
-              },
-            },
-          },
+          productConfig: bootstrapConfig({
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS]: [{ [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CODEX }],
+          }),
           expectedErrorPath: harnessEnvironmentPath(
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS,
@@ -512,17 +483,9 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
           ),
         },
         {
-          productConfig: {
-            [HARNESS_ENVIRONMENT_SECTION]: {
-              [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: {
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SKILLS]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: entryName,
-                  },
-                ],
-              },
-            },
-          },
+          productConfig: bootstrapConfig({
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SKILLS]: [{ [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: entryName }],
+          }),
           expectedErrorPath: harnessEnvironmentPath(
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.SKILLS,
@@ -532,80 +495,38 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       ];
 
-      for (const { productConfig, expectedErrorPath } of malformedSections) {
-        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
-          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
-
-          expect(result.ok).toBe(false);
-          if (!result.ok) {
-            expect(result.error).toContain(expectedErrorPath);
-            expect(RESULT_VALUE_KEY in result).toBe(false);
-          }
-        });
-      }
+      await expectRejectedCases(malformedSections);
     });
 
     it("rejects duplicate marketplace names for the same agent", async () => {
       const marketplaceName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
       const source = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
-      const productConfig: Config = {
-        [HARNESS_ENVIRONMENT_SECTION]: {
-          [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: {
-            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES]: [
-              {
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CLAUDE_CODE,
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: marketplaceName,
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SOURCE]: source,
-              },
-              {
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CLAUDE_CODE,
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: marketplaceName,
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SOURCE]: source,
-              },
-            ],
-          },
-        },
-      };
-
-      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
-        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
-
-        expect(result.ok).toBe(false);
-        if (!result.ok) {
-          expect(result.error).toContain(
-            harnessEnvironmentPath(
-              HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
-              HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES,
-              "1",
-              HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME,
-            ),
-          );
-          expect(RESULT_VALUE_KEY in result).toBe(false);
-        }
+      const entry = namedBootstrapEntry(AGENT.CLAUDE_CODE, marketplaceName, {
+        [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SOURCE]: source,
       });
+
+      await expectRejectedConfig(
+        bootstrapConfig({ [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES]: [entry, entry] }),
+        harnessEnvironmentPath(
+          HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
+          HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES,
+          "1",
+          HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME,
+        ),
+      );
     });
 
     it("rejects duplicate plugin and skill names for the same agent", async () => {
       const pluginName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
       const skillName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
-      const duplicateSections: readonly { readonly productConfig: Config; readonly expectedErrorPath: string }[] = [
+      const duplicateSections: readonly RejectedConfigCase[] = [
         {
-          productConfig: {
-            [HARNESS_ENVIRONMENT_SECTION]: {
-              [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: {
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CODEX,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: pluginName,
-                  },
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CODEX,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: pluginName,
-                  },
-                ],
-              },
-            },
-          },
+          productConfig: bootstrapConfig({
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS]: [
+              namedBootstrapEntry(AGENT.CODEX, pluginName),
+              namedBootstrapEntry(AGENT.CODEX, pluginName),
+            ],
+          }),
           expectedErrorPath: harnessEnvironmentPath(
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS,
@@ -614,22 +535,12 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
           ),
         },
         {
-          productConfig: {
-            [HARNESS_ENVIRONMENT_SECTION]: {
-              [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: {
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SKILLS]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CLAUDE_CODE,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: skillName,
-                  },
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CLAUDE_CODE,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: skillName,
-                  },
-                ],
-              },
-            },
-          },
+          productConfig: bootstrapConfig({
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SKILLS]: [
+              namedBootstrapEntry(AGENT.CLAUDE_CODE, skillName),
+              namedBootstrapEntry(AGENT.CLAUDE_CODE, skillName),
+            ],
+          }),
           expectedErrorPath: harnessEnvironmentPath(
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.SKILLS,
@@ -639,43 +550,21 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       ];
 
-      for (const { productConfig, expectedErrorPath } of duplicateSections) {
-        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
-          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
-
-          expect(result.ok).toBe(false);
-          if (!result.ok) {
-            expect(result.error).toContain(expectedErrorPath);
-            expect(RESULT_VALUE_KEY in result).toBe(false);
-          }
-        });
-      }
+      await expectRejectedCases(duplicateSections);
     });
 
     it("rejects duplicate bootstrap names across marketplaces, plugins, and skills for the same agent", async () => {
       const duplicateName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
       const source = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
-      const duplicateSections: readonly { readonly productConfig: Config; readonly expectedErrorPath: string }[] = [
+      const codexMarketplace = namedBootstrapEntry(AGENT.CODEX, duplicateName, {
+        [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SOURCE]: source,
+      });
+      const duplicateSections: readonly RejectedConfigCase[] = [
         {
-          productConfig: {
-            [HARNESS_ENVIRONMENT_SECTION]: {
-              [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: {
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CODEX,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: duplicateName,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SOURCE]: source,
-                  },
-                ],
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CODEX,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: duplicateName,
-                  },
-                ],
-              },
-            },
-          },
+          productConfig: bootstrapConfig({
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES]: [codexMarketplace],
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS]: [namedBootstrapEntry(AGENT.CODEX, duplicateName)],
+          }),
           expectedErrorPath: harnessEnvironmentPath(
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS,
@@ -684,24 +573,10 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
           ),
         },
         {
-          productConfig: {
-            [HARNESS_ENVIRONMENT_SECTION]: {
-              [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: {
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CLAUDE_CODE,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: duplicateName,
-                  },
-                ],
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SKILLS]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CLAUDE_CODE,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: duplicateName,
-                  },
-                ],
-              },
-            },
-          },
+          productConfig: bootstrapConfig({
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS]: [namedBootstrapEntry(AGENT.CLAUDE_CODE, duplicateName)],
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SKILLS]: [namedBootstrapEntry(AGENT.CLAUDE_CODE, duplicateName)],
+          }),
           expectedErrorPath: harnessEnvironmentPath(
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.SKILLS,
@@ -710,25 +585,10 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
           ),
         },
         {
-          productConfig: {
-            [HARNESS_ENVIRONMENT_SECTION]: {
-              [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: {
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CODEX,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: duplicateName,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SOURCE]: source,
-                  },
-                ],
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SKILLS]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CODEX,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: duplicateName,
-                  },
-                ],
-              },
-            },
-          },
+          productConfig: bootstrapConfig({
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES]: [codexMarketplace],
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SKILLS]: [namedBootstrapEntry(AGENT.CODEX, duplicateName)],
+          }),
           expectedErrorPath: harnessEnvironmentPath(
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.SKILLS,
@@ -738,86 +598,48 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       ];
 
-      for (const { productConfig, expectedErrorPath } of duplicateSections) {
-        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
-          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
-
-          expect(result.ok).toBe(false);
-          if (!result.ok) {
-            expect(result.error).toContain(expectedErrorPath);
-            expect(RESULT_VALUE_KEY in result).toBe(false);
-          }
-        });
-      }
+      await expectRejectedCases(duplicateSections);
     });
 
     it("rejects plugin marketplace references that are not configured for the same agent", async () => {
       const marketplaceName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
       const pluginName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
       const source = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
-      const malformedSections: readonly { readonly productConfig: Config; readonly expectedErrorPath: string }[] = [
+      const expectedErrorPath = harnessEnvironmentPath(
+        HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
+        HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS,
+        "0",
+        HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACE,
+      );
+      const malformedSections: readonly RejectedConfigCase[] = [
         {
-          productConfig: {
-            [HARNESS_ENVIRONMENT_SECTION]: {
-              [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: {
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CLAUDE_CODE,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: pluginName,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACE]: marketplaceName,
-                  },
-                ],
-              },
-            },
-          },
-          expectedErrorPath: harnessEnvironmentPath(
-            HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
-            HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS,
-            "0",
-            HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACE,
-          ),
+          productConfig: bootstrapConfig({
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS]: [
+              namedBootstrapEntry(AGENT.CLAUDE_CODE, pluginName, {
+                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACE]: marketplaceName,
+              }),
+            ],
+          }),
+          expectedErrorPath,
         },
         {
-          productConfig: {
-            [HARNESS_ENVIRONMENT_SECTION]: {
-              [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: {
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CLAUDE_CODE,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: marketplaceName,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SOURCE]: source,
-                  },
-                ],
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CODEX,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: pluginName,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACE]: marketplaceName,
-                  },
-                ],
-              },
-            },
-          },
-          expectedErrorPath: harnessEnvironmentPath(
-            HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
-            HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS,
-            "0",
-            HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACE,
-          ),
+          productConfig: bootstrapConfig({
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES]: [
+              namedBootstrapEntry(AGENT.CLAUDE_CODE, marketplaceName, {
+                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SOURCE]: source,
+              }),
+            ],
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS]: [
+              namedBootstrapEntry(AGENT.CODEX, pluginName, {
+                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACE]: marketplaceName,
+              }),
+            ],
+          }),
+          expectedErrorPath,
         },
       ];
 
-      for (const { productConfig, expectedErrorPath } of malformedSections) {
-        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
-          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
-
-          expect(result.ok).toBe(false);
-          if (!result.ok) {
-            expect(result.error).toContain(expectedErrorPath);
-            expect(RESULT_VALUE_KEY in result).toBe(false);
-          }
-        });
-      }
+      await expectRejectedCases(malformedSections);
     });
 
     it("accepts plugin marketplace references configured for the same agent", async () => {
@@ -951,22 +773,15 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
-        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
-
-        expect(result.ok).toBe(false);
-        if (!result.ok) {
-          expect(result.error).toContain(
-            harnessEnvironmentPath(
-              HARNESS_ENVIRONMENT_CONFIG_FIELDS.INSTRUCTIONS,
-              HARNESS_ENVIRONMENT_CONFIG_FIELDS.FILES,
-              "1",
-              HARNESS_ENVIRONMENT_CONFIG_FIELDS.PATH,
-            ),
-          );
-          expect(RESULT_VALUE_KEY in result).toBe(false);
-        }
-      });
+      await expectRejectedConfig(
+        productConfig,
+        harnessEnvironmentPath(
+          HARNESS_ENVIRONMENT_CONFIG_FIELDS.INSTRUCTIONS,
+          HARNESS_ENVIRONMENT_CONFIG_FIELDS.FILES,
+          "1",
+          HARNESS_ENVIRONMENT_CONFIG_FIELDS.PATH,
+        ),
+      );
     });
 
     it("rejects unknown descriptor fields instead of dropping configured intent", async () => {
@@ -977,22 +792,14 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       };
 
-      await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
-        const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
-
-        expect(result.ok).toBe(false);
-        if (!result.ok) {
-          expect(result.error).toContain(harnessEnvironmentPath(unknownField));
-          expect(RESULT_VALUE_KEY in result).toBe(false);
-        }
-      });
+      await expectRejectedConfig(productConfig, harnessEnvironmentPath(unknownField));
     });
 
     it("rejects unknown nested descriptor fields instead of dropping configured intent", async () => {
       const key = sampleHarnessEnvironmentKey();
       const unknownField = sampleUnknownHarnessEnvironmentField();
       const unknownValue = sampleUnknownHarnessEnvironmentValue();
-      const nestedSections: readonly { readonly productConfig: Config; readonly expectedErrorPath: string }[] = [
+      const nestedSections: readonly RejectedConfigCase[] = [
         {
           productConfig: {
             [HARNESS_ENVIRONMENT_SECTION]: {
@@ -1043,30 +850,18 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
           ),
         },
         {
-          productConfig: {
-            [HARNESS_ENVIRONMENT_SECTION]: {
-              [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: {
-                [unknownField]: unknownValue,
-              },
-            },
-          },
+          productConfig: bootstrapConfig({ [unknownField]: unknownValue }),
           expectedErrorPath: harnessEnvironmentPath(HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP, unknownField),
         },
         {
-          productConfig: {
-            [HARNESS_ENVIRONMENT_SECTION]: {
-              [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: {
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CLAUDE_CODE,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: key,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SOURCE]: unknownValue,
-                    [unknownField]: unknownValue,
-                  },
-                ],
-              },
-            },
-          },
+          productConfig: bootstrapConfig({
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES]: [
+              namedBootstrapEntry(AGENT.CLAUDE_CODE, key, {
+                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SOURCE]: unknownValue,
+                [unknownField]: unknownValue,
+              }),
+            ],
+          }),
           expectedErrorPath: harnessEnvironmentPath(
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.MARKETPLACES,
@@ -1075,19 +870,11 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
           ),
         },
         {
-          productConfig: {
-            [HARNESS_ENVIRONMENT_SECTION]: {
-              [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: {
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CLAUDE_CODE,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: key,
-                    [unknownField]: unknownValue,
-                  },
-                ],
-              },
-            },
-          },
+          productConfig: bootstrapConfig({
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS]: [
+              namedBootstrapEntry(AGENT.CLAUDE_CODE, key, { [unknownField]: unknownValue }),
+            ],
+          }),
           expectedErrorPath: harnessEnvironmentPath(
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGINS,
@@ -1096,19 +883,11 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
           ),
         },
         {
-          productConfig: {
-            [HARNESS_ENVIRONMENT_SECTION]: {
-              [HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP]: {
-                [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SKILLS]: [
-                  {
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.AGENT]: AGENT.CODEX,
-                    [HARNESS_ENVIRONMENT_CONFIG_FIELDS.NAME]: key,
-                    [unknownField]: unknownValue,
-                  },
-                ],
-              },
-            },
-          },
+          productConfig: bootstrapConfig({
+            [HARNESS_ENVIRONMENT_CONFIG_FIELDS.SKILLS]: [
+              namedBootstrapEntry(AGENT.CODEX, key, { [unknownField]: unknownValue }),
+            ],
+          }),
           expectedErrorPath: harnessEnvironmentPath(
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.PLUGIN_BOOTSTRAP,
             HARNESS_ENVIRONMENT_CONFIG_FIELDS.SKILLS,
@@ -1118,17 +897,7 @@ function runHarnessEnvironmentDescriptorComplianceTests(): void {
         },
       ];
 
-      for (const { productConfig, expectedErrorPath } of nestedSections) {
-        await withInMemoryConfig(productConfig, async ({ resolveConfig }) => {
-          const result = await resolveConfig([harnessEnvironmentConfigDescriptor]);
-
-          expect(result.ok).toBe(false);
-          if (!result.ok) {
-            expect(result.error).toContain(expectedErrorPath);
-            expect(RESULT_VALUE_KEY in result).toBe(false);
-          }
-        });
-      }
+      await expectRejectedCases(nestedSections);
     });
   });
 }
