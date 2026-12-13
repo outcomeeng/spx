@@ -5,7 +5,7 @@
     "test": {
       "tests/review-comment.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
@@ -414,7 +414,7 @@
       },
       "tests/review-envelope.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
@@ -823,7 +823,7 @@
       },
       "tests/review-run-set-identity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
@@ -993,7 +993,7 @@
       },
       "tests/review-run-set.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "2d326d2962b2fe482c879ba50031273386bd2e37",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
@@ -1163,7 +1163,7 @@
       },
       "tests/review-scope.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "86e729ebf9f0b1b3d9618d0dba75ca8b7ba54a54",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",

@@ -5,7 +5,7 @@
     "test": {
       "tests/release-test-generators.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/24-release-test-generators.enabler/release-test-generators.md",
@@ -141,7 +141,7 @@
       },
       "tests/release-test-generators.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/24-release-test-generators.enabler/release-test-generators.md",

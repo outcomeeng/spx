@@ -5,7 +5,7 @@
     "test": {
       "tests/formatting.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/76-formatting.enabler/formatting.md",
@@ -163,7 +163,7 @@
       },
       "tests/formatting.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/76-formatting.enabler/formatting.md",
@@ -319,7 +319,7 @@
       },
       "tests/formatting.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/76-formatting.enabler/formatting.md",
@@ -475,7 +475,7 @@
       },
       "tests/formatting.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "c24f81f1e35ca458b17d87ff0dc5c5744cf8b7ee",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/76-formatting.enabler/formatting.md",
@@ -876,7 +876,7 @@
       },
       "tests/formatting.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "c24f81f1e35ca458b17d87ff0dc5c5744cf8b7ee",
         "read": [
           "dprint.jsonc",
           "pnpm-lock.yaml",

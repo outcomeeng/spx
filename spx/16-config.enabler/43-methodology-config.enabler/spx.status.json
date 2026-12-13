@@ -5,7 +5,7 @@
     "test": {
       "tests/methodology-config.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-methodology-config.enabler/methodology-config.md",
@@ -80,7 +80,7 @@
       },
       "tests/methodology-config.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-methodology-config.enabler/methodology-config.md",
@@ -155,7 +155,7 @@
       },
       "tests/methodology-config.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-methodology-config.enabler/methodology-config.md",
@@ -230,7 +230,7 @@
       },
       "tests/methodology-config.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/43-methodology-config.enabler/methodology-config.md",

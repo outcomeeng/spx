@@ -5,7 +5,7 @@
     "test": {
       "tests/domain-path-filters.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/65-domain-path-filters.enabler/domain-path-filters.md",
@@ -111,7 +111,7 @@
       },
       "tests/domain-path-filters.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -245,7 +245,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
         "read": [
           "spx/17-file-inclusion.enabler/65-domain-path-filters.enabler/domain-path-filters.md",
           "spx/17-file-inclusion.enabler/65-domain-path-filters.enabler/tests/domain-path-filters.compliance.l1.test.ts",
@@ -271,9 +271,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor-1"
+          "id": "spx-advisor"
         },
-        "run": "2026-12-13_20-42-08-878-746f347721ac"
+        "run": "2026-12-11_11-21-58-190-bf9a5c0e32d3"
       }
     }
   }

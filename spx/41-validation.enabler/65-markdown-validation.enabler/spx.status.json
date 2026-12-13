@@ -5,7 +5,7 @@
     "test": {
       "tests/markdown-validation-command.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -929,7 +929,7 @@
       },
       "tests/markdown-validation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -1084,7 +1084,7 @@
       },
       "tests/markdown-validation.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -1193,7 +1193,7 @@
       },
       "tests/markdown-validation.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -1295,7 +1295,7 @@
       },
       "tests/markdown-validation.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "c24f81f1e35ca458b17d87ff0dc5c5744cf8b7ee",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -1699,7 +1699,7 @@
     "audit": {
       "always-available": {
         "verdict": "passed",
-        "commit": "be3a8b86c21a5d67fdfe07d87e1df40e8d241491",
+        "commit": "b0baf09e4e5b1431b616351adb59281662063ea9",
         "read": [
           "package.json",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -1709,14 +1709,13 @@
           "spx/41-validation.enabler/65-markdown-validation.enabler/tests/markdown-validation.property.l1.test.ts",
           "spx/41-validation.enabler/65-markdown-validation.enabler/tests/markdown-validation.scenario.l1.test.ts",
           "src/validation/steps/markdown-leading-slug-rule.ts",
-          "src/validation/steps/markdown-node-spec-index.ts",
           "src/validation/steps/markdown.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-13_20-42-05-657-91eac47d4ceb"
+        "run": "2026-12-12_02-06-40-235-931860172172"
       }
     }
   }
