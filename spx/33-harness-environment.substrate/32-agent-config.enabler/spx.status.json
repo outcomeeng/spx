@@ -5,7 +5,7 @@
     "test": {
       "tests/agent-config.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
+        "commit": "778e7d06efb2debea3b77e43653f95c550193400",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.substrate/32-agent-config.enabler/agent-config.md",
@@ -83,7 +83,7 @@
       },
       "tests/agent-config.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
+        "commit": "778e7d06efb2debea3b77e43653f95c550193400",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.substrate/32-agent-config.enabler/agent-config.md",
@@ -245,7 +245,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
+        "commit": "778e7d06efb2debea3b77e43653f95c550193400",
         "read": [
           "spx/33-harness-environment.substrate/32-agent-config.enabler/agent-config.md",
           "spx/33-harness-environment.substrate/32-agent-config.enabler/tests/agent-config.compliance.l1.test.ts",
@@ -260,7 +260,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-13_22-38-40-423-c4895b71f167"
+        "run": "2026-12-13_23-14-29-037-641569d2a632"
       }
     }
   }
