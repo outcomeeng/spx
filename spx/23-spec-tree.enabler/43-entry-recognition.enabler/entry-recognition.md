@@ -8,9 +8,9 @@ CAN convert raw backend records into typed source entries tagged valid, supersed
 
 ### Mappings
 
-- `{index}-{slug}{nodeSuffix}` directory names map to node kind, order, and slug when `nodeSuffix` belongs to a node kind of a declaration-selected naming-schema version, the 4.0 version's `.product` kind included, and `{index}` matches that version's index form ([test](tests/entry-recognition.mapping.l1.test.ts))
+- `{index}-{slug}{nodeSuffix}` directory names map to node kind, order, and slug when `nodeSuffix` belongs to a node kind of a declaration-selected naming-schema version, the 4.0 version's `.product` kind included, and `{index}` matches that version's index form; for a `.product` directory (nested `.product` or Portfolio reference Node) under the 4.0 version, its primary Product Vision file is `{slug}.product.md` (falling back to `{slug}.spec.md` during migration when `{slug}.product.md` is absent), and both `{slug}.product.md` and `{slug}.spec.md` conform inside a `.product` node directory ([test](tests/entry-recognition.mapping.l1.test.ts))
 - `{index}-{slug}{decisionSuffix}` filenames map to decision kind, order, and slug when `decisionSuffix` belongs to a registered decision kind and `{index}` matches the index form of a declaration-selected naming-schema version ([test](tests/entry-recognition.mapping.l1.test.ts))
-- A product-root name accepted by a declaration-selected naming-schema version maps to the product entry carrying the title `{name}` its filename names ([test](tests/entry-recognition.mapping.l1.test.ts))
+- A product-root name accepted by a declaration-selected naming-schema version — under 4.0, `<name>.product.md` directly under `spx/` (declaring no `kind` other than `product`) or migration-compatible `<name>.spec.md` directly under `spx/` declaring `kind: product` — maps to the product entry carrying the title `{name}` its filename names ([test](tests/entry-recognition.mapping.l1.test.ts))
 
 ### Properties
 

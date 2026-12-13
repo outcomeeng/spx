@@ -13,8 +13,8 @@ CAN catch broken cross-references and structural defects before they reach the r
 
 ### Test.Compliance: openings and front matter
 
-- required-openings: ALWAYS: a product spec carries no required opening, every ADR and PDR carries its decision statement — the first prose paragraph after its title — at every methodology version, and every output-node spec carries the opening resolved from its registered kind or parent kind.
-- context-renderable-failures: ALWAYS: context-renderable Markdown fails validation when an ADR or PDR has no decision statement, a required output-node opening is absent or malformed, an admitted output-node kind has no resolvable opening, front matter is malformed, a node spec's `id` is absent from a canonical-form spec, is not a UUIDv7 in canonical lowercase hyphenated form, or repeats another node spec's `id`, an explicit `malleability` value is unsupported, strict UTF-8 decoding fails, a Markdown decision citation is unresolved, or an outcome-record filename differs from its owning node slug.
+- required-openings: ALWAYS: a product spec or Product Vision (`*.product.md` or `<name>.spec.md` declaring `kind: product`) carries no required opening, every ADR and PDR carries its decision statement — the first prose paragraph after its title — at every methodology version, and every output-node spec carries the opening resolved from its registered kind or parent kind.
+- context-renderable-failures: ALWAYS: context-renderable Markdown fails validation when an ADR or PDR has no decision statement, a required output-node opening is absent or malformed, an admitted output-node kind has no resolvable opening, front matter is malformed, a node spec's `id` is absent from a canonical-form 4.0 spec (`*.spec.md` or 4.0 `*.product.md`), is not a UUIDv7 in canonical lowercase hyphenated form, or repeats another node spec's `id`, an explicit `malleability` value is unsupported, strict UTF-8 decoding fails, a Markdown decision citation is unresolved, or an outcome-record filename differs from its owning node slug.
 
 ### Test.Scenario: node identity
 
@@ -46,6 +46,10 @@ CAN catch broken cross-references and structural defects before they reach the r
   - Given a prior-form node spec with no `id`
   - When validation runs
   - Then no error is reported for the missing `id`
+- [product-vision-missing-id](tests/markdown-validation.scenario.l1.test.ts):
+  - Given a 4.0 Product Vision `<name>.product.md` (at `spx/` root or inside `<index>-<slug>.product`) whose front matter carries no `id`
+  - When validation runs under a 4.0 methodology declaration
+  - Then an error is reported naming the file
 
 ### Test.Scenario: links
 
