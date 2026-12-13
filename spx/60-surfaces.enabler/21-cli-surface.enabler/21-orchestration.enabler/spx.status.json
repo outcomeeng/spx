@@ -5,7 +5,7 @@
     "test": {
       "tests/lock-command.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-orchestration.enabler/orchestration.md",
