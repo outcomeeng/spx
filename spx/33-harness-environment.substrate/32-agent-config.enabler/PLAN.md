@@ -2,7 +2,7 @@
 
 ## Harness vocabulary guard
 
-Before applying this plan, read [spx/33-harness-environment.enabler/15-agent-harness.pdr.md](spx/33-harness-environment.enabler/15-agent-harness.pdr.md), which names the three scopes that hold agent harness state and the owner of each. Treat nearby `runtime`, `session`, `Claude`, or `Codex` wording as lower-layer/local vocabulary until reconciled; every touched spec, command text, source name, test, and pickup prompt names the scope it reads or writes.
+Before applying this plan, read [spx/33-harness-environment.substrate/15-agent-harness.pdr.md](spx/33-harness-environment.substrate/15-agent-harness.pdr.md), which names the three scopes that hold agent harness state and the owner of each. Treat nearby `runtime`, `session`, `Claude`, or `Codex` wording as lower-layer/local vocabulary until reconciled; every touched spec, command text, source name, test, and pickup prompt names the scope it reads or writes.
 
 ## Purpose
 
@@ -10,8 +10,8 @@ Reconcile Claude Code and Codex configuration from configured harness environmen
 
 ## Governing specs
 
-- `spx/33-harness-environment.enabler/harness-environment.md`
-- `spx/33-harness-environment.enabler/21-agent-instructions.enabler/agent-instructions.md`
+- `spx/33-harness-environment.substrate/harness-environment.spec.md`
+- `spx/33-harness-environment.substrate/21-agent-instructions.enabler/agent-instructions.md`
 
 ## Governing decision
 

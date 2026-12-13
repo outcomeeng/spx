@@ -8,7 +8,7 @@
 ## Harness vocabulary guard
 
 Before applying this plan to agent-facing test output, transcript handling, or
-verification-loop guidance, read [`spx/33-harness-environment.enabler/15-agent-harness.pdr.md`](spx/33-harness-environment.enabler/15-agent-harness.pdr.md), which names the
+verification-loop guidance, read [`spx/33-harness-environment.substrate/15-agent-harness.pdr.md`](spx/33-harness-environment.substrate/15-agent-harness.pdr.md), which names the
 three scopes that hold agent harness state and the owner of each. Keep the
 `--agent` output mode distinct from agents and agent sessions.
 
