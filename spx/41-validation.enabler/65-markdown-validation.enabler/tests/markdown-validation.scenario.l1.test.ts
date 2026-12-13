@@ -38,7 +38,10 @@ import {
   arbitraryIdAbsentScenario,
   arbitraryIdDuplicateScenario,
   arbitraryIdMalformedScenario,
+  arbitraryMigratingRootProductWithoutIdScenario,
+  arbitraryNestedProductVisionIdAbsentScenario,
   arbitraryPriorFormIdAbsentScenario,
+  arbitraryRootProductVisionIdAbsentScenario,
   gitTrackingRows,
 } from "@testing/generators/validation/node-spec";
 import {
@@ -447,6 +450,74 @@ describe("Given a prior-form node spec with no id", () => {
       expect(result.errors).toEqual([]);
       expect(result.success).toBe(true);
     });
+  });
+});
+
+describe("Given a 4.0 Product Vision whose front matter carries no id", () => {
+  it("reports an error naming a nested .product Product Vision file", async () => {
+    const { spec } = sampleGeneratedValue(arbitraryNestedProductVisionIdAbsentScenario());
+    await withInMemoryMarkdownProject(async ({ productDir, spxDir, write, validationDeps }) => {
+      const specFile = await write(spec.path, spec.content);
+
+      const result = await validateMarkdown({ targets: [markdownDirectoryTarget(spxDir)], productDir }, validationDeps);
+
+      expect(result.success).toBe(false);
+      expect(result.errors).toEqual([expect.objectContaining({ file: specFile })]);
+    }, SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO);
+  });
+
+  it("reports an error naming a root .product.md declaring kind: product under pure 4.0 and migrating 4.0", async () => {
+    const { spec } = sampleGeneratedValue(arbitraryRootProductVisionIdAbsentScenario());
+    for (const migratingFrom of [undefined, SPEC_TREE_METHODOLOGY_LINE.THREE_TWO]) {
+      await withInMemoryMarkdownProject(
+        async ({ productDir, spxDir, write, validationDeps }) => {
+          const specFile = await write(spec.path, spec.content);
+
+          const result = await validateMarkdown(
+            { targets: [markdownDirectoryTarget(spxDir)], productDir },
+            validationDeps,
+          );
+
+          expect(result.success).toBe(false);
+          expect(result.errors).toEqual([expect.objectContaining({ file: specFile })]);
+        },
+        SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO,
+        migratingFrom,
+      );
+    }
+  });
+
+  it("reports an error naming a root .product.md without kind: product under pure 4.0", async () => {
+    const { spec } = sampleGeneratedValue(arbitraryMigratingRootProductWithoutIdScenario());
+    await withInMemoryMarkdownProject(async ({ productDir, spxDir, write, validationDeps }) => {
+      await write(spec.path, spec.content);
+
+      const result = await validateMarkdown({ targets: [markdownDirectoryTarget(spxDir)], productDir }, validationDeps);
+
+      expect(result.success).toBe(false);
+      expect(result.errors).toEqual([expect.objectContaining({ detail: expect.stringContaining(spec.path) })]);
+    }, SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO);
+  });
+});
+
+describe("Given a 3.x root .product.md without kind: product or id under a migrating declaration", () => {
+  it("reports no error for the missing id", async () => {
+    const { spec } = sampleGeneratedValue(arbitraryMigratingRootProductWithoutIdScenario());
+    await withInMemoryMarkdownProject(
+      async ({ productDir, spxDir, write, validationDeps }) => {
+        await write(spec.path, spec.content);
+
+        const result = await validateMarkdown(
+          { targets: [markdownDirectoryTarget(spxDir)], productDir },
+          validationDeps,
+        );
+
+        expect(result.errors).toEqual([]);
+        expect(result.success).toBe(true);
+      },
+      SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO,
+      SPEC_TREE_METHODOLOGY_LINE.THREE_TWO,
+    );
   });
 });
 

@@ -13,8 +13,8 @@ CAN catch broken cross-references and structural defects before they reach the r
 
 ### Test.Compliance: openings and front matter
 
-- required-openings: ALWAYS: a product spec carries no required opening, every ADR and PDR carries its decision statement — the first prose paragraph after its title — at every methodology version, and every output-node spec carries the opening resolved from its registered kind or parent kind.
-- context-renderable-failures: ALWAYS: context-renderable Markdown fails validation when an ADR or PDR has no decision statement, a required output-node opening is absent or malformed, an admitted output-node kind has no resolvable opening, front matter is malformed, a node spec's `id` is absent from a canonical-form spec, is not a UUIDv7 in canonical lowercase hyphenated form, or repeats another node spec's `id`, an explicit `malleability` value is unsupported, strict UTF-8 decoding fails, a Markdown decision citation is unresolved, or an outcome-record filename differs from its owning node slug.
+- required-openings: ALWAYS: a product spec or Product Vision (root `<name>.product.md`, root `<name>.spec.md` declaring `kind: product`, or `<slug>.product.md` / migration-compatible `<slug>.spec.md` inside `<index>-<slug>.product`) carries no required opening, every ADR and PDR carries its decision statement — the first prose paragraph after its title — at every methodology version, and every output-node spec carries the opening resolved from its registered kind or parent kind.
+- context-renderable-failures: ALWAYS: context-renderable Markdown fails validation when an ADR or PDR has no decision statement, a required output-node opening is absent or malformed, an admitted output-node kind has no resolvable opening, front matter is malformed, a node spec's `id` is absent from a canonical-form 4.0 spec (`*.spec.md`, `<slug>.product.md` inside `<index>-<slug>.product`, or root `<name>.product.md` under a pure 4.0 declaration or declaring `kind: product`; a 3.x root `<name>.product.md` without `id` remains admitted while `methodology.migratingFrom` is on `3.x`), is not a UUIDv7 in canonical lowercase hyphenated form, or repeats another node spec's `id`, an explicit `malleability` value is unsupported, strict UTF-8 decoding fails, a Markdown decision citation is unresolved, or an outcome-record filename differs from its owning node slug.
 
 ### Test.Scenario: node identity
 
@@ -44,6 +44,14 @@ CAN catch broken cross-references and structural defects before they reach the r
   - Then an error is reported for each spec naming the file, the line of the `id`, and the other spec's path
 - [prior-form-without-id](tests/markdown-validation.scenario.l1.test.ts):
   - Given a prior-form node spec with no `id`
+  - When validation runs
+  - Then no error is reported for the missing `id`
+- [product-vision-missing-id](tests/markdown-validation.scenario.l1.test.ts):
+  - Given a `<slug>.product.md` inside a 4.0 `<index>-<slug>.product` directory, or a root `<name>.product.md` under a pure 4.0 declaration (with no `methodology.migratingFrom`) or declaring `kind: product`, whose front matter carries no `id`
+  - When validation runs
+  - Then an error is reported naming the file
+- [migrating-root-product-without-id](tests/markdown-validation.scenario.l1.test.ts):
+  - Given a 3.x root `<name>.product.md` carrying neither `kind: product` nor `id` under a migrating declaration (`methodology.version` on `4.0` with `methodology.migratingFrom` on `3.x`)
   - When validation runs
   - Then no error is reported for the missing `id`
 
