@@ -37,3 +37,7 @@ The git command constants and the argument comparison map to the values real-git
   - Given an environment whose `GIT_DIR` and `GIT_WORK_TREE` name another repository
   - When `runGit` and `readGit` each run a git command in a repository with that environment
   - Then each command acts on the repository it runs in
+
+## Audit: executable resolution
+
+- cached-harness-binary-path: ALWAYS: `runGit` and `readGit` resolve `GIT_TEST_COMMAND` once per process against the cleaned default `PATH` (re-resolving or falling back to bare-name lookup whenever `envOverrides` supplies `PATH` or the cached path no longer exists), keeping resolution strictly behind the real subprocess harness so L1 collaborators remain in memory; `process.execPath` is used only where a harness contract calls for the current Node runtime while any test verifying `node` discovery retains real `PATH` lookup
