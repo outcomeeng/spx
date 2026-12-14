@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { Result } from "@/config/types";
-import { AGENT } from "@/domains/agent-environment/config";
+import { AGENT, type Agent } from "@/domains/agent-environment/config";
 import {
   CLAUDE_CODE_RUNTIME_CONFIG_RELATIVE_PATH,
   CODEX_RUNTIME_CONFIG_RELATIVE_PATH,
@@ -15,6 +15,7 @@ import {
   RUNTIME_CONFIG_TARGET_KIND,
   RUNTIME_CONFIG_TEXT_ENCODING,
   type RuntimeConfigReconciliation,
+  type RuntimeConfigTargetKind,
 } from "@/domains/agent-environment/runtime-config";
 import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generators/config/descriptors";
 import { createInMemoryAgentConfigEnv } from "@testing/harnesses/agent-environment/agent-config-env";
@@ -23,6 +24,45 @@ import {
   readManagedRuntimeConfigState,
 } from "@testing/harnesses/agent-environment/runtime-config";
 import { parse as parseToml } from "smol-toml";
+
+function expectedManagedState(
+  productDir: string,
+  agent: Agent,
+  targetKind: RuntimeConfigTargetKind = RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT,
+) {
+  return {
+    [RUNTIME_CONFIG_STATE_FIELDS.ENABLED]: true,
+    [RUNTIME_CONFIG_STATE_FIELDS.PRODUCT_DIR]: productDir,
+    [RUNTIME_CONFIG_STATE_FIELDS.AGENT]: agent,
+    [RUNTIME_CONFIG_STATE_FIELDS.TARGET_KIND]: targetKind,
+  };
+}
+
+async function runHermeticReconciliation(dryRun: boolean) {
+  const harnessEnvironment = enabledHarnessEnvironment();
+  const stateDirName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
+  const env = createInMemoryAgentConfigEnv();
+  const stateDir = join(env.productDir, stateDirName);
+  const hermeticTarget = {
+    kind: RUNTIME_CONFIG_TARGET_KIND.HERMETIC_EXECUTION,
+    stateDir,
+  } as const;
+
+  const result = await reconcileRuntimeConfig({
+    productDir: env.productDir,
+    harnessEnvironment,
+    target: hermeticTarget,
+    deps: env.deps,
+    ...(dryRun ? { dryRun: true } : {}),
+  });
+  expect(result.ok).toBe(true);
+  if (!result.ok) throw new Error(result.error);
+  const hermeticCodexPlan = result.value.files.find((file) => file.agent === AGENT.CODEX);
+  expect(hermeticCodexPlan).toBeDefined();
+  if (hermeticCodexPlan === undefined) throw new Error("missing Codex agent file plan");
+  expect(hermeticCodexPlan.path).toContain(HERMETIC_RUNTIME_CONFIG_DIRECTORY);
+  return { ...env, stateDir, hermeticTarget, value: result.value, hermeticCodexPlan };
+}
 
 async function expectReadOnlyCreatePlan(
   result: Result<RuntimeConfigReconciliation>,
@@ -47,7 +87,6 @@ async function expectReadOnlyCreatePlan(
 describe("agent config boundary compliance", () => {
   it("models Claude Code and Codex settings as agent-specific outputs under harness environment ownership", async () => {
     const harnessEnvironment = enabledHarnessEnvironment();
-
     const { productDir, deps, readFile } = createInMemoryAgentConfigEnv();
 
     const result = await reconcileRuntimeConfig({ productDir, harnessEnvironment, deps });
@@ -62,99 +101,38 @@ describe("agent config boundary compliance", () => {
     expect(result.value.files.every((file) => file.content !== undefined)).toBe(true);
 
     const codexState = readManagedRuntimeConfigState(parseToml(await readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH)));
-    expect(codexState).toEqual({
-      [RUNTIME_CONFIG_STATE_FIELDS.ENABLED]: true,
-      [RUNTIME_CONFIG_STATE_FIELDS.PRODUCT_DIR]: productDir,
-      [RUNTIME_CONFIG_STATE_FIELDS.AGENT]: AGENT.CODEX,
-      [RUNTIME_CONFIG_STATE_FIELDS.TARGET_KIND]: RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT,
-    });
+    expect(codexState).toEqual(expectedManagedState(productDir, AGENT.CODEX));
 
     const claudeCodeState = readManagedRuntimeConfigState(
       JSON.parse(await readFile(CLAUDE_CODE_RUNTIME_CONFIG_RELATIVE_PATH)),
     );
-    expect(claudeCodeState).toEqual({
-      [RUNTIME_CONFIG_STATE_FIELDS.ENABLED]: true,
-      [RUNTIME_CONFIG_STATE_FIELDS.PRODUCT_DIR]: productDir,
-      [RUNTIME_CONFIG_STATE_FIELDS.AGENT]: AGENT.CLAUDE_CODE,
-      [RUNTIME_CONFIG_STATE_FIELDS.TARGET_KIND]: RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT,
-    });
+    expect(claudeCodeState).toEqual(expectedManagedState(productDir, AGENT.CLAUDE_CODE));
   });
 
   it("keeps invoking-agent output paths separate from hermetic execution state paths", async () => {
-    const harnessEnvironment = enabledHarnessEnvironment();
-    const stateDirName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
+    const { stateDir, hermeticTarget, value } = await runHermeticReconciliation(true);
 
-    const { productDir, deps } = createInMemoryAgentConfigEnv();
-
-    const stateDir = join(productDir, stateDirName);
-    const hermeticTarget = {
-      kind: RUNTIME_CONFIG_TARGET_KIND.HERMETIC_EXECUTION,
-      stateDir,
-    } as const;
-
-    const result = await reconcileRuntimeConfig({
-      productDir,
-      harnessEnvironment,
-      target: hermeticTarget,
-      deps,
-      dryRun: true,
-    });
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error(result.error);
-    expect(result.value.target).toEqual(hermeticTarget);
-    expect(result.value.files.every((file) => file.path.startsWith(stateDir))).toBe(true);
-    const hermeticCodexPlan = result.value.files.find((file) => file.agent === AGENT.CODEX);
-    expect(hermeticCodexPlan).toBeDefined();
-    if (hermeticCodexPlan === undefined) throw new Error("missing Codex agent file plan");
-    expect(hermeticCodexPlan.path).toContain(HERMETIC_RUNTIME_CONFIG_DIRECTORY);
-    expect(result.value.files.map((file) => file.action)).toEqual([
+    expect(value.target).toEqual(hermeticTarget);
+    expect(value.files.every((file) => file.path.startsWith(stateDir))).toBe(true);
+    expect(value.files.map((file) => file.action)).toEqual([
       RUNTIME_CONFIG_ACTION.CREATE,
       RUNTIME_CONFIG_ACTION.CREATE,
     ]);
   });
 
   it("writes hermetic agent files under the supplied state directory only", async () => {
-    const harnessEnvironment = enabledHarnessEnvironment();
-    const stateDirName = sampleConfigTestValue(CONFIG_TEST_GENERATOR.key());
+    const { productDir, deps, readFile, hermeticCodexPlan } = await runHermeticReconciliation(false);
 
-    const { productDir, deps, readFile } = createInMemoryAgentConfigEnv();
-
-    const stateDir = join(productDir, stateDirName);
-    const hermeticTarget = {
-      kind: RUNTIME_CONFIG_TARGET_KIND.HERMETIC_EXECUTION,
-      stateDir,
-    } as const;
-
-    const result = await reconcileRuntimeConfig({
-      productDir,
-      harnessEnvironment,
-      target: hermeticTarget,
-      deps,
-    });
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error(result.error);
-    const hermeticCodexPlan = result.value.files.find((file) => file.agent === AGENT.CODEX);
-    expect(hermeticCodexPlan).toBeDefined();
-    if (hermeticCodexPlan === undefined) throw new Error("missing Codex agent file plan");
-    expect(hermeticCodexPlan.path).toContain(HERMETIC_RUNTIME_CONFIG_DIRECTORY);
     expect(
       readManagedRuntimeConfigState(
         parseToml(await deps.fs.readFile(hermeticCodexPlan.path, RUNTIME_CONFIG_TEXT_ENCODING)),
       ),
-    ).toEqual({
-      [RUNTIME_CONFIG_STATE_FIELDS.ENABLED]: true,
-      [RUNTIME_CONFIG_STATE_FIELDS.PRODUCT_DIR]: productDir,
-      [RUNTIME_CONFIG_STATE_FIELDS.AGENT]: AGENT.CODEX,
-      [RUNTIME_CONFIG_STATE_FIELDS.TARGET_KIND]: RUNTIME_CONFIG_TARGET_KIND.HERMETIC_EXECUTION,
-    });
+    ).toEqual(expectedManagedState(productDir, AGENT.CODEX, RUNTIME_CONFIG_TARGET_KIND.HERMETIC_EXECUTION));
     await expect(readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH)).rejects.toThrow();
   });
 
   it("plans agent config changes without writing agent files", async () => {
     const harnessEnvironment = enabledHarnessEnvironment();
-
     const { productDir, deps, readFile } = createInMemoryAgentConfigEnv();
 
     const result = await planRuntimeConfigReconciliation({ productDir, harnessEnvironment, deps });
@@ -164,7 +142,6 @@ describe("agent config boundary compliance", () => {
 
   it("keeps agent config planning read-only when callers pass dryRun false", async () => {
     const harnessEnvironment = enabledHarnessEnvironment();
-
     const { productDir, deps, readFile } = createInMemoryAgentConfigEnv();
 
     const result = await planRuntimeConfigReconciliation({ productDir, harnessEnvironment, deps, dryRun: false });
@@ -174,7 +151,6 @@ describe("agent config boundary compliance", () => {
 
   it("plans dry-run changes without writing agent files", async () => {
     const harnessEnvironment = enabledHarnessEnvironment();
-
     const { productDir, deps, readFile } = createInMemoryAgentConfigEnv();
 
     const result = await reconcileRuntimeConfig({ productDir, harnessEnvironment, deps, dryRun: true });
