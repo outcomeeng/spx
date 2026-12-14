@@ -22,10 +22,10 @@ CAN establish session continuity through one lifecycle hook invocation
   - Given a registered harness driver payload whose transcript path is a symbolic link inside that driver's configured session store to a file outside it
   - When `spx hook run session-start` runs through the packaged CLI in a git worktree
   - Then it exits zero with the outside-store diagnostic, exports no session identity, and leaves the worktree reading `free`
-
-## Test.Compliance: event operand
-
-- [session-start-event-operand](tests/session-start-cli.scenario.l1.test.ts): ALWAYS: the first required event operand is `session-start`, matching the lowercase hyphenated hook-runner naming used by established hook tools.
+- [session-start-event-operand](tests/session-start-cli.scenario.l1.test.ts):
+  - Given a plugin invokes `spx hook run` with the lowercase hyphenated `session-start` event operand matching established hook-runner naming
+  - When the hook CLI transport dispatches the event
+  - Then SPX resolves the registered `session-start` event handler and executes the startup orchestration
 
 ## Test.Mapping: [native-transcript-rejections](tests/session-start-rejection.mapping.l1.test.ts)
 
