@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { AGENT_SEARCH_DEFAULT_LIMIT, AGENT_SEARCH_MATCH_REASON, AGENT_SESSION_KIND } from "@/domains/agent/protocol";
-
 import { withConfiguredAgentHomeDiscoveryEvidence } from "@testing/harnesses/agent/home";
 import {
   withAgentSearchAllScopedSessionsEvidence,
@@ -18,21 +17,30 @@ import {
   withAgentSearchWorktreeRootEvidence,
 } from "@testing/harnesses/agent/search";
 
+function assertBranchMatches(
+  results: readonly { readonly sessionId: string; readonly matches: readonly string[] }[],
+  expectedSessionIds: readonly string[],
+): void {
+  expect(results.map((result) => result.sessionId)).toEqual(expectedSessionIds);
+  for (const result of results) {
+    expect(result.matches).toEqual([AGENT_SEARCH_MATCH_REASON.BRANCH]);
+  }
+}
+
 describe("agent session search compliance", () => {
   it("reads Codex, Claude Code, and Pi sessions from configured agent session stores", async () => {
     await withConfiguredAgentHomeDiscoveryEvidence((evidence) => {
-      expect(evidence.configuredSearchOutput).toContain(evidence.configuredCodexSessionId);
-      expect(evidence.configuredSearchOutput).toContain(evidence.configuredClaudeSessionId);
-      expect(evidence.configuredSearchOutput).toContain(evidence.configuredPiSessionId);
-      expect(evidence.configuredSearchOutput).not.toContain(evidence.defaultCodexSessionId);
-      expect(evidence.configuredSearchOutput).not.toContain(evidence.defaultClaudeSessionId);
-      expect(evidence.configuredSearchOutput).not.toContain(evidence.defaultPiSessionId);
-      expect(evidence.defaultSearchOutput).toContain(evidence.defaultCodexSessionId);
-      expect(evidence.defaultSearchOutput).toContain(evidence.defaultClaudeSessionId);
-      expect(evidence.defaultSearchOutput).toContain(evidence.defaultPiSessionId);
-      expect(evidence.defaultSearchOutput).not.toContain(evidence.configuredCodexSessionId);
-      expect(evidence.defaultSearchOutput).not.toContain(evidence.configuredClaudeSessionId);
-      expect(evidence.defaultSearchOutput).not.toContain(evidence.configuredPiSessionId);
+      const pairs = [
+        [evidence.configuredCodexSessionId, evidence.defaultCodexSessionId],
+        [evidence.configuredClaudeSessionId, evidence.defaultClaudeSessionId],
+        [evidence.configuredPiSessionId, evidence.defaultPiSessionId],
+      ] as const;
+      for (const [configuredId, defaultId] of pairs) {
+        expect(evidence.configuredSearchOutput).toContain(configuredId);
+        expect(evidence.configuredSearchOutput).not.toContain(defaultId);
+        expect(evidence.defaultSearchOutput).toContain(defaultId);
+        expect(evidence.defaultSearchOutput).not.toContain(configuredId);
+      }
     });
   });
 
@@ -78,16 +86,9 @@ describe("agent session search compliance", () => {
 
   it("reaches every worktree of the invocation's product and excludes other products", async () => {
     await withAgentSearchProductWideSelectorEvidence((evidence) => {
-      expect(evidence.pickupResults.map((result) => result.sessionId)).toEqual([
-        evidence.invocationSessionId,
-        evidence.siblingSessionId,
-        evidence.relocatedSessionId,
-      ]);
-      expect(evidence.containsResults.map((result) => result.sessionId)).toEqual([
-        evidence.invocationSessionId,
-        evidence.siblingSessionId,
-        evidence.relocatedSessionId,
-      ]);
+      const productIds = [evidence.invocationSessionId, evidence.siblingSessionId, evidence.relocatedSessionId];
+      expect(evidence.pickupResults.map((result) => result.sessionId)).toEqual(productIds);
+      expect(evidence.containsResults.map((result) => result.sessionId)).toEqual(productIds);
       expect(
         evidence.containsResults.find((result) => result.sessionId === evidence.relocatedSessionId)?.cwd,
       ).toBe(evidence.relocatedCwd);
@@ -117,10 +118,7 @@ describe("agent session search compliance", () => {
 
   it("includes sessions associated by branch metadata", async () => {
     await withAgentSearchMetadataBranchEvidence((evidence) => {
-      expect(evidence.results.map((result) => [result.sessionId, result.matches])).toEqual([
-        [evidence.sessionId, [AGENT_SEARCH_MATCH_REASON.BRANCH]],
-        [evidence.claudeSessionId, [AGENT_SEARCH_MATCH_REASON.BRANCH]],
-      ]);
+      assertBranchMatches(evidence.results, [evidence.sessionId, evidence.claudeSessionId]);
       expect(evidence.results.map((result) => result.cwd)).toEqual([evidence.cwd, evidence.claudeCwd]);
       expect(evidence.results.some((result) => result.sessionId === evidence.foreignSessionId)).toBe(false);
       expect(evidence.wrongBranchResults).toEqual([]);
@@ -129,10 +127,7 @@ describe("agent session search compliance", () => {
 
   it("includes sessions associated by same-product worktree root", async () => {
     await withAgentSearchWorktreeRootEvidence((evidence) => {
-      expect(evidence.results.map((result) => [result.sessionId, result.matches])).toEqual([[
-        evidence.sessionId,
-        [AGENT_SEARCH_MATCH_REASON.BRANCH],
-      ]]);
+      assertBranchMatches(evidence.results, [evidence.sessionId]);
       expect(evidence.results.map((result) => result.cwd)).toEqual([evidence.cwd]);
       expect(evidence.missingRootResults).toEqual([]);
     });
@@ -140,26 +135,15 @@ describe("agent session search compliance", () => {
 
   it("includes sessions associated by accepted transcript command evidence", async () => {
     await withAgentSearchBranchCommandEvidence((evidence) => {
-      expect(evidence.results.map((result) => [result.sessionId, result.matches])).toEqual([
-        [evidence.codexSessionId, [AGENT_SEARCH_MATCH_REASON.BRANCH]],
-        [evidence.claudeSessionId, [AGENT_SEARCH_MATCH_REASON.BRANCH]],
-      ]);
+      assertBranchMatches(evidence.results, [evidence.codexSessionId, evidence.claudeSessionId]);
     });
   });
 
   it("excludes subagent rows from branch-associated search results", async () => {
     await withAgentSearchSubagentMetadataEvidence((evidence) => {
-      expect(evidence.results.map((result) => [
-        result.sessionId,
-        result.cwd,
-        result.sourcePath,
-        result.matches,
-      ])).toEqual([[
-        evidence.sessionId,
-        evidence.evidenceCwd,
-        evidence.parentSourcePath,
-        [AGENT_SEARCH_MATCH_REASON.BRANCH],
-      ]]);
+      assertBranchMatches(evidence.results, [evidence.sessionId]);
+      expect(evidence.results[0]?.cwd).toBe(evidence.evidenceCwd);
+      expect(evidence.results[0]?.sourcePath).toBe(evidence.parentSourcePath);
       expect(evidence.results.some((result) => result.sessionId === evidence.subagentTranscriptId)).toBe(false);
     });
   });

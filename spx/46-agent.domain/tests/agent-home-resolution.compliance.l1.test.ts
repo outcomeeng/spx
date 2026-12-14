@@ -10,6 +10,19 @@ import {
   withPiSessionDirectoryEvidence,
 } from "@testing/harnesses/agent/home";
 
+function expectExclusiveSessionIds(
+  output: string,
+  included: readonly string[],
+  excluded: readonly string[],
+): void {
+  for (const id of included) {
+    expect(output).toContain(id);
+  }
+  for (const id of excluded) {
+    expect(output).not.toContain(id);
+  }
+}
+
 describe("agent home resolution compliance", () => {
   it("resolves configured Codex, Claude Code, and Pi homes before default homes", () => {
     withAgentHomeResolutionEvidence((evidence) => {
@@ -30,19 +43,23 @@ describe("agent home resolution compliance", () => {
         piAgent: evidence.piAgentHome,
         piSessions: join(evidence.piAgentHome, AGENT_SESSION_STORE.PI_SESSIONS_DIR),
       });
-      expect(evidence.resumeOutput).toContain(evidence.configuredSessionId);
-      expect(evidence.resumeOutput).not.toContain(evidence.defaultSessionId);
-      expect(evidence.defaultResumeOutput).toContain(evidence.defaultSessionId);
-      expect(evidence.defaultResumeOutput).not.toContain(evidence.configuredSessionId);
+      expectExclusiveSessionIds(evidence.resumeOutput, [evidence.configuredSessionId], [evidence.defaultSessionId]);
+      expectExclusiveSessionIds(
+        evidence.defaultResumeOutput,
+        [evidence.defaultSessionId],
+        [evidence.configuredSessionId],
+      );
     });
   });
 
   it("searches PI_CODING_AGENT_DIR sessions when no session-directory override exists", async () => {
     await withPiAgentDirectoryEvidence((evidence) => {
-      expect(evidence.searchOutput).toContain(evidence.configuredSessionId);
-      expect(evidence.searchOutput).not.toContain(evidence.defaultSessionId);
-      expect(evidence.defaultSearchOutput).toContain(evidence.defaultSessionId);
-      expect(evidence.defaultSearchOutput).not.toContain(evidence.configuredSessionId);
+      expectExclusiveSessionIds(evidence.searchOutput, [evidence.configuredSessionId], [evidence.defaultSessionId]);
+      expectExclusiveSessionIds(
+        evidence.defaultSearchOutput,
+        [evidence.defaultSessionId],
+        [evidence.configuredSessionId],
+      );
     });
   });
 
@@ -56,37 +73,27 @@ describe("agent home resolution compliance", () => {
     });
   });
 
-  it("uses configured Codex, Claude Code, and Pi homes for resume discovery", async () => {
+  it("uses configured Codex, Claude Code, and Pi homes for resume and search discovery", async () => {
     await withConfiguredAgentHomeDiscoveryEvidence((evidence) => {
-      expect(evidence.resumeOutput).toContain(evidence.configuredCodexSessionId);
-      expect(evidence.resumeOutput).toContain(evidence.configuredClaudeSessionId);
-      expect(evidence.resumeOutput).toContain(evidence.configuredPiSessionId);
-      expect(evidence.resumeOutput).not.toContain(evidence.defaultCodexSessionId);
-      expect(evidence.resumeOutput).not.toContain(evidence.defaultClaudeSessionId);
-      expect(evidence.resumeOutput).not.toContain(evidence.defaultPiSessionId);
-      expect(evidence.defaultResumeOutput).toContain(evidence.defaultCodexSessionId);
-      expect(evidence.defaultResumeOutput).toContain(evidence.defaultClaudeSessionId);
-      expect(evidence.defaultResumeOutput).toContain(evidence.defaultPiSessionId);
-      expect(evidence.defaultResumeOutput).not.toContain(evidence.configuredCodexSessionId);
-      expect(evidence.defaultResumeOutput).not.toContain(evidence.configuredClaudeSessionId);
-      expect(evidence.defaultResumeOutput).not.toContain(evidence.configuredPiSessionId);
-    });
-  });
-
-  it("uses configured Codex, Claude Code, and Pi homes for search discovery", async () => {
-    await withConfiguredAgentHomeDiscoveryEvidence((evidence) => {
-      expect(evidence.configuredSearchOutput).toContain(evidence.configuredCodexSessionId);
-      expect(evidence.configuredSearchOutput).toContain(evidence.configuredClaudeSessionId);
-      expect(evidence.configuredSearchOutput).toContain(evidence.configuredPiSessionId);
-      expect(evidence.configuredSearchOutput).not.toContain(evidence.defaultCodexSessionId);
-      expect(evidence.configuredSearchOutput).not.toContain(evidence.defaultClaudeSessionId);
-      expect(evidence.configuredSearchOutput).not.toContain(evidence.defaultPiSessionId);
-      expect(evidence.defaultSearchOutput).toContain(evidence.defaultCodexSessionId);
-      expect(evidence.defaultSearchOutput).toContain(evidence.defaultClaudeSessionId);
-      expect(evidence.defaultSearchOutput).toContain(evidence.defaultPiSessionId);
-      expect(evidence.defaultSearchOutput).not.toContain(evidence.configuredCodexSessionId);
-      expect(evidence.defaultSearchOutput).not.toContain(evidence.configuredClaudeSessionId);
-      expect(evidence.defaultSearchOutput).not.toContain(evidence.configuredPiSessionId);
+      const configuredIds = [
+        evidence.configuredCodexSessionId,
+        evidence.configuredClaudeSessionId,
+        evidence.configuredPiSessionId,
+      ];
+      const defaultIds = [
+        evidence.defaultCodexSessionId,
+        evidence.defaultClaudeSessionId,
+        evidence.defaultPiSessionId,
+      ];
+      for (
+        const [configuredOut, defaultOut] of [
+          [evidence.resumeOutput, evidence.defaultResumeOutput],
+          [evidence.configuredSearchOutput, evidence.defaultSearchOutput],
+        ] as const
+      ) {
+        expectExclusiveSessionIds(configuredOut, configuredIds, defaultIds);
+        expectExclusiveSessionIds(defaultOut, defaultIds, configuredIds);
+      }
     });
   });
 });

@@ -1,6 +1,6 @@
 # Encode Windows drive separators in Claude project names
 
-**Governing node:** `spx/46-agent.enabler/21-resume.enabler`
+**Governing node:** `spx/46-agent.domain/21-resume.capability`
 **Source:** `src/domains/agent/resume.ts`
 **Status:** open
 
