@@ -17,18 +17,18 @@ import {
   withPiUnknownActivityEvidence,
 } from "@testing/harnesses/agent/pi-resume";
 
+function assertOutputPartition(output: string, present: readonly string[], absent: readonly string[]): void {
+  expect(present.every((id) => output.includes(id))).toBe(true);
+  expect(absent.some((id) => output.includes(id))).toBe(false);
+}
+
 describe("Pi resume compliance", () => {
   it("applies the per-agent cap and total candidate bound to Pi sessions", async () => {
     await withPiPerAgentCapEvidence((evidence) => {
-      expect(evidence.codexSessionIds).toEqual(
-        evidence.codexInputSessionIds.slice(0, AGENT_RESUME_LIMITS.PER_AGENT_DISPLAYED_CANDIDATES),
-      );
-      expect(evidence.claudeSessionIds).toEqual(
-        evidence.claudeInputSessionIds.slice(0, AGENT_RESUME_LIMITS.PER_AGENT_DISPLAYED_CANDIDATES),
-      );
-      expect(evidence.piSessionIds).toEqual(
-        evidence.piInputSessionIds.slice(0, AGENT_RESUME_LIMITS.PER_AGENT_DISPLAYED_CANDIDATES),
-      );
+      const perAgentCap = AGENT_RESUME_LIMITS.PER_AGENT_DISPLAYED_CANDIDATES;
+      expect(evidence.codexSessionIds).toEqual(evidence.codexInputSessionIds.slice(0, perAgentCap));
+      expect(evidence.claudeSessionIds).toEqual(evidence.claudeInputSessionIds.slice(0, perAgentCap));
+      expect(evidence.piSessionIds).toEqual(evidence.piInputSessionIds.slice(0, perAgentCap));
       expect(evidence.totalCandidateCount).toBe(AGENT_RESUME_LIMITS.TOTAL_DISPLAYED_CANDIDATES);
       expect(evidence.overTotalCapInputCount).toBeGreaterThan(AGENT_RESUME_LIMITS.TOTAL_DISPLAYED_CANDIDATES);
       expect(evidence.totalBoundedCandidateCount).toBe(AGENT_RESUME_LIMITS.TOTAL_DISPLAYED_CANDIDATES);
@@ -57,10 +57,15 @@ describe("Pi resume compliance", () => {
   it("accepts a versioned opening session row and launches the exact source path", async () => {
     await withPiSessionHeaderEvidence((evidence) => {
       expect(evidence.discoveredSessionIds).toEqual([evidence.validSessionId]);
-      expect(evidence.discoveredSessionIds).not.toContain(evidence.zeroVersionSessionId);
-      expect(evidence.discoveredSessionIds).not.toContain(evidence.negativeVersionSessionId);
-      expect(evidence.discoveredSessionIds).not.toContain(evidence.fractionalVersionSessionId);
-      expect(evidence.discoveredSessionIds).not.toContain(evidence.nonNumericVersionSessionId);
+      const rejectedIds = [
+        evidence.zeroVersionSessionId,
+        evidence.negativeVersionSessionId,
+        evidence.fractionalVersionSessionId,
+        evidence.nonNumericVersionSessionId,
+      ];
+      for (const rejectedId of rejectedIds) {
+        expect(evidence.discoveredSessionIds).not.toContain(rejectedId);
+      }
       expect(evidence.launchCommand).toEqual({
         command: AGENT_RESUME_COMMAND.PI_BINARY,
         args: [AGENT_RESUME_COMMAND.PI_SESSION, evidence.sourcePath],
@@ -72,32 +77,29 @@ describe("Pi resume compliance", () => {
   it("resolves the default stores and discovers all three agent kinds", async () => {
     await withDefaultAgentSessionStoreEvidence((evidence) => {
       expect(evidence.resolvedHomeDirs).toEqual(agentHomeDirsFromHomeDir(evidence.homeDir));
-      expect(evidence.resumeOutput).toContain(evidence.codexSessionId);
-      expect(evidence.resumeOutput).toContain(evidence.claudeSessionId);
-      expect(evidence.resumeOutput).toContain(evidence.piSessionId);
+      assertOutputPartition(
+        evidence.resumeOutput,
+        [evidence.codexSessionId, evidence.claudeSessionId, evidence.piSessionId],
+        [],
+      );
     });
   });
 
   it("resolves PI_CODING_AGENT_DIR sessions before the default Pi store", async () => {
     await withPiAgentDirectoryEvidence((evidence) => {
-      expect(evidence.resolved).toEqual({
-        ...agentHomeDirsFromHomeDir(evidence.defaultHome),
-        piAgent: evidence.piAgentHome,
-        piSessions: join(evidence.piAgentHome, AGENT_SESSION_STORE.PI_SESSIONS_DIR),
-      });
-      expect(evidence.resumeOutput).toContain(evidence.configuredSessionId);
-      expect(evidence.resumeOutput).not.toContain(evidence.defaultSessionId);
-      expect(evidence.defaultResumeOutput).toContain(evidence.defaultSessionId);
-      expect(evidence.defaultResumeOutput).not.toContain(evidence.configuredSessionId);
+      expect(evidence.resolved.piAgent).toBe(evidence.piAgentHome);
+      expect(evidence.resolved.piSessions).toBe(join(evidence.piAgentHome, AGENT_SESSION_STORE.PI_SESSIONS_DIR));
+      expect(evidence.resolved.codex).toBe(agentHomeDirsFromHomeDir(evidence.defaultHome).codex);
+      expect(evidence.resolved.claudeCode).toBe(agentHomeDirsFromHomeDir(evidence.defaultHome).claudeCode);
+      assertOutputPartition(evidence.resumeOutput, [evidence.configuredSessionId], [evidence.defaultSessionId]);
+      assertOutputPartition(evidence.defaultResumeOutput, [evidence.defaultSessionId], [evidence.configuredSessionId]);
     });
   });
 
   it("discovers sessions from PI_CODING_AGENT_SESSION_DIR alone", async () => {
     await withPiSessionDirectoryEvidence((evidence) => {
-      expect(evidence.resolved).toEqual({
-        ...agentHomeDirsFromHomeDir(evidence.defaultHome),
-        piSessions: evidence.piSessionHome,
-      });
+      const defaults = agentHomeDirsFromHomeDir(evidence.defaultHome);
+      expect(evidence.resolved).toEqual({ ...defaults, piSessions: evidence.piSessionHome });
       expect(evidence.resumeOutput).toContain(evidence.sessionId);
     });
   });
@@ -110,18 +112,18 @@ describe("Pi resume compliance", () => {
 
   it("uses configured stores for all three agent kinds and excludes their defaults", async () => {
     await withConfiguredAgentHomeDiscoveryEvidence((evidence) => {
-      expect(evidence.resumeOutput).toContain(evidence.configuredCodexSessionId);
-      expect(evidence.resumeOutput).toContain(evidence.configuredClaudeSessionId);
-      expect(evidence.resumeOutput).toContain(evidence.configuredPiSessionId);
-      expect(evidence.resumeOutput).not.toContain(evidence.defaultCodexSessionId);
-      expect(evidence.resumeOutput).not.toContain(evidence.defaultClaudeSessionId);
-      expect(evidence.resumeOutput).not.toContain(evidence.defaultPiSessionId);
-      expect(evidence.defaultResumeOutput).toContain(evidence.defaultCodexSessionId);
-      expect(evidence.defaultResumeOutput).toContain(evidence.defaultClaudeSessionId);
-      expect(evidence.defaultResumeOutput).toContain(evidence.defaultPiSessionId);
-      expect(evidence.defaultResumeOutput).not.toContain(evidence.configuredCodexSessionId);
-      expect(evidence.defaultResumeOutput).not.toContain(evidence.configuredClaudeSessionId);
-      expect(evidence.defaultResumeOutput).not.toContain(evidence.configuredPiSessionId);
+      const configured = [
+        evidence.configuredCodexSessionId,
+        evidence.configuredClaudeSessionId,
+        evidence.configuredPiSessionId,
+      ];
+      const defaults = [
+        evidence.defaultCodexSessionId,
+        evidence.defaultClaudeSessionId,
+        evidence.defaultPiSessionId,
+      ];
+      assertOutputPartition(evidence.resumeOutput, configured, defaults);
+      assertOutputPartition(evidence.defaultResumeOutput, defaults, configured);
     });
   });
 });

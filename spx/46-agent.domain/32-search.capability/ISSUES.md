@@ -41,7 +41,7 @@ and row-by-row JSON parse of the located transcripts, which the released search 
 identically for the same transcripts after its byte scan. The session-id query costs more
 than the released store-address probe because it now reads and parses every transcript that
 mentions the id rather than probing one path per project directory; that trade is recorded
-in [spx/46-agent.enabler/32-search.enabler/21-search-adapters.adr.md](spx/46-agent.enabler/32-search.enabler/21-search-adapters.adr.md).
+in [spx/46-agent.domain/32-search.capability/21-search-adapters.adr.md](spx/46-agent.domain/32-search.capability/21-search-adapters.adr.md).
 
 **Impact:** a needle carried by many large transcripts still costs seconds of CPU after the
 locator has answered, and a branch query parses each located transcript twice.

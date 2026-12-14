@@ -142,39 +142,49 @@ describe("agent session search scenarios", () => {
 
   it("finds product-scoped sessions associated by branch metadata", async () => {
     await withAgentSearchMetadataBranchEvidence((evidence) => {
-      expect(evidence.results.map((result) => [result.sessionId, result.matches])).toEqual([
-        [evidence.sessionId, [AGENT_SEARCH_MATCH_REASON.BRANCH]],
-        [evidence.claudeSessionId, [AGENT_SEARCH_MATCH_REASON.BRANCH]],
+      expect(evidence.results).toEqual([
+        expect.objectContaining({
+          sessionId: evidence.sessionId,
+          cwd: evidence.cwd,
+          matches: [AGENT_SEARCH_MATCH_REASON.BRANCH],
+        }),
+        expect.objectContaining({
+          sessionId: evidence.claudeSessionId,
+          cwd: evidence.claudeCwd,
+          matches: [AGENT_SEARCH_MATCH_REASON.BRANCH],
+        }),
       ]);
-      expect(evidence.results.map((result) => result.cwd)).toEqual([evidence.cwd, evidence.claudeCwd]);
-      expect(evidence.results.some((result) => result.sessionId === evidence.foreignSessionId)).toBe(false);
-      expect(evidence.wrongBranchResults).toEqual([]);
+      expect(evidence.results.map((result) => result.sessionId)).not.toContain(evidence.foreignSessionId);
+      expect(evidence.wrongBranchResults).toHaveLength(0);
     });
   });
 
   it("finds sessions associated by accepted branch command evidence", async () => {
     await withAgentSearchBranchCommandEvidence((evidence) => {
-      expect(evidence.results.map((result) => [result.sessionId, result.matches])).toEqual([
-        [evidence.codexSessionId, [AGENT_SEARCH_MATCH_REASON.BRANCH]],
-        [evidence.claudeSessionId, [AGENT_SEARCH_MATCH_REASON.BRANCH]],
+      expect(evidence.results).toEqual([
+        expect.objectContaining({
+          sessionId: evidence.codexSessionId,
+          matches: [AGENT_SEARCH_MATCH_REASON.BRANCH],
+        }),
+        expect.objectContaining({
+          sessionId: evidence.claudeSessionId,
+          matches: [AGENT_SEARCH_MATCH_REASON.BRANCH],
+        }),
       ]);
     });
   });
 
   it("attributes Codex subagent branch evidence to the parent top-level session", async () => {
     await withAgentSearchSubagentMetadataEvidence((evidence) => {
-      expect(evidence.results.map((result) => [
-        result.sessionId,
-        result.cwd,
-        result.sourcePath,
-        result.matches,
-      ])).toEqual([[
-        evidence.sessionId,
-        evidence.evidenceCwd,
-        evidence.parentSourcePath,
-        [AGENT_SEARCH_MATCH_REASON.BRANCH],
-      ]]);
-      expect(evidence.results.some((result) => result.sessionId === evidence.subagentTranscriptId)).toBe(false);
+      expect(evidence.results).toEqual([
+        expect.objectContaining({
+          sessionId: evidence.sessionId,
+          cwd: evidence.evidenceCwd,
+          sourcePath: evidence.parentSourcePath,
+          matches: [AGENT_SEARCH_MATCH_REASON.BRANCH],
+        }),
+      ]);
+      expect(evidence.results.map((result) => result.sessionId)).not.toContain(evidence.subagentTranscriptId);
     });
   });
 
