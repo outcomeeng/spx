@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+
+import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
+import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
+import { PROBE_MANIFEST_FIELD } from "@/domains/verify/probe-manifest";
+import { TERMINAL_REQUIREMENT, VERIFY_DRIVE_MODE } from "@/domains/verify/verify";
+import { NODE_STATUS_CLAIM_FIELD, NODE_STATUS_EVIDENCE_OUTCOME } from "@/lib/node-status";
+import { sampleGeneratedValue } from "@testing/generators/sample";
+import { arbitraryDistinctProbeCompositePinPair, mutateCompositePinField } from "@testing/generators/verify/probe";
+import { type CloseAuditGateEnv, withCloseAuditGateEnv } from "@testing/harnesses/verify/audit-close-gate";
+
+async function expectCloseApprovalRefused(
+  env: CloseAuditGateEnv,
+  options: { readonly activeCompositePin?: CloseAuditGateEnv["validPin"] } = {},
+): Promise<void> {
+  const result = await env.runCloseAuditFinish({
+    terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
+    ...(options.activeCompositePin === undefined ? {} : { activeCompositePin: options.activeCompositePin }),
+  });
+
+  expect(result.finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+  expect(result.finished.output).toContain(TERMINAL_REQUIREMENT.AUDIT_REQUIRED_PROBES_VERIFIED);
+  expect(result.finished.output).toContain(env.expectedReportedPath);
+  expect(result.finished.output).toContain(env.probeSlug);
+  expect(result.eventsAfter).toEqual(result.eventsBefore);
+}
+
+describe("probe-existence-close-gate", () => {
+  it("refuses approval before sealing when a covered Node declares an unlinked Probe row, naming the spec path and slug", async () => {
+    await withCloseAuditGateEnv({ linkedProbe: false }, async (env) => {
+      await expectCloseApprovalRefused(env);
+    });
+  });
+
+  it("refuses approval before sealing when a linked Probe has no recorded Probe result or claim, naming the Probe path and slug", async () => {
+    await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
+      await expectCloseApprovalRefused(env);
+    });
+  });
+
+  it("refuses approval before sealing when a linked Probe is recorded only as not-run in spx.status.json", async () => {
+    await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
+      await env.writeCommittedProbeClaim({
+        [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN,
+      });
+
+      await expectCloseApprovalRefused(env);
+    });
+  });
+
+  it("refuses approval before sealing when the sealed driveMode spx Probe run failed", async () => {
+    await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
+      await env.recordProbeRun({
+        driveMode: VERIFY_DRIVE_MODE.SPX,
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.FAILED,
+      });
+
+      await expectCloseApprovalRefused(env);
+    });
+  });
+
+  it("refuses approval before sealing when the Probe is backed only by a driveMode caller run", async () => {
+    await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
+      await env.recordProbeRun({
+        driveMode: VERIFY_DRIVE_MODE.CALLER,
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED,
+        includeManifest: false,
+      });
+
+      await expectCloseApprovalRefused(env);
+    });
+  });
+
+  it("refuses approval before sealing when the Probe run is stale due to a later subject commit or compositePin drift", async () => {
+    await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
+      const { primary, alternate } = sampleGeneratedValue(
+        arbitraryDistinctProbeCompositePinPair({ commitSha: env.headCommit }),
+      );
+      await env.recordProbeRun({
+        driveMode: VERIFY_DRIVE_MODE.SPX,
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED,
+        compositePin: primary,
+      });
+
+      const driftedPin = mutateCompositePinField(primary, PROBE_MANIFEST_FIELD.SANDBOX_IMAGE_DIGEST, alternate);
+      await expectCloseApprovalRefused(env, { activeCompositePin: driftedPin });
+
+      await env.commitSubjectMutation();
+      await expectCloseApprovalRefused(env);
+    });
+  });
+
+  it("approves and seals the close audit once every declared Probe carries a current, passing, CI-signed driveMode spx result", async () => {
+    await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
+      await env.recordProbeRun({
+        driveMode: VERIFY_DRIVE_MODE.SPX,
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED,
+      });
+
+      const result = await env.runCloseAuditFinish({
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
+        activeCompositePin: env.validPin,
+      });
+
+      expect(result.finished.exitCode, result.finished.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(result.eventsAfter.length).toBeGreaterThan(result.eventsBefore.length);
+    });
+  });
+});

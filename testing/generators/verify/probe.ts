@@ -1,6 +1,14 @@
+import { generateKeyPairSync } from "node:crypto";
+
 import * as fc from "fast-check";
 
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
+import {
+  PROBE_MANIFEST_FIELD,
+  type ProbeCompositePin,
+  type ProbeManifestField,
+  signProbeManifest,
+} from "@/domains/verify/probe-manifest";
 import { PROBE_PAYLOAD_FIELD, PROBE_UNIT_KIND } from "@/domains/verify/verify";
 
 /** A slug: lowercase letters and digits in hyphen-joined groups, as Node directories and probe directories spell it. */
@@ -71,12 +79,153 @@ function nodeSpecPath(protocol: string): string {
   return `${node}/${name}.md`;
 }
 
-/** A probe run's units, all drawn for one protocol: an artifact beside it and an observed assertion. */
+/** A 40-character lowercase hex commit SHA. */
+export function arbitraryCommitSha(): fc.Arbitrary<string> {
+  return fc.stringMatching(/^[0-9a-f]{40}$/);
+}
+
+/** A `sha256:<64-hex>` digest string. */
+export function arbitrarySha256Digest(): fc.Arbitrary<string> {
+  return fc.stringMatching(/^[0-9a-f]{64}$/).map((hex) => `sha256:${hex}`);
+}
+
+/** An Ed25519 key pair in PEM format for signing and verifying trusted Probe manifests. */
+export interface ProbeSigningKeyPair {
+  readonly publicKeyPem: string;
+  readonly privateKeyPem: string;
+}
+
+/** Generate a fresh Ed25519 key pair in PEM format. */
+export function generateProbeKeyPair(): ProbeSigningKeyPair {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  return {
+    publicKeyPem: publicKey.export({ type: "spki", format: "pem" }).toString(),
+    privateKeyPem: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
+  };
+}
+
+/** A valid eight-digest `ProbeCompositePin` with optional field overrides. */
+export function arbitraryProbeCompositePin(
+  overrides: Partial<ProbeCompositePin> = {},
+): fc.Arbitrary<ProbeCompositePin> {
+  return fc
+    .tuple(
+      arbitraryCommitSha(),
+      arbitraryCommitSha(),
+      arbitrarySha256Digest(),
+      arbitrarySlug(),
+      arbitrarySha256Digest(),
+      arbitrarySha256Digest(),
+      arbitraryCommitSha(),
+      arbitrarySha256Digest(),
+      arbitraryArtifactName(),
+      arbitrarySha256Digest(),
+    )
+    .map(
+      ([
+        commitSha,
+        skillSubtreeSha,
+        sandboxImageDigest,
+        harnessName,
+        harnessDigest,
+        proxyPolicyDigest,
+        graderCommitSha,
+        canaryBundleDigest,
+        trajectoryKey,
+        trajectoryDigest,
+      ]) => ({
+        [PROBE_MANIFEST_FIELD.COMMIT_SHA]: overrides.commitSha ?? commitSha,
+        [PROBE_MANIFEST_FIELD.SKILL_SUBTREE_SHA]: overrides.skillSubtreeSha ?? skillSubtreeSha,
+        [PROBE_MANIFEST_FIELD.SANDBOX_IMAGE_DIGEST]: overrides.sandboxImageDigest ?? sandboxImageDigest,
+        [PROBE_MANIFEST_FIELD.HARNESS_BINARY_DIGESTS]: overrides.harnessBinaryDigests
+          ?? { [harnessName]: harnessDigest },
+        [PROBE_MANIFEST_FIELD.PROXY_POLICY_DIGEST]: overrides.proxyPolicyDigest ?? proxyPolicyDigest,
+        [PROBE_MANIFEST_FIELD.GRADER_COMMIT_SHA]: overrides.graderCommitSha ?? graderCommitSha,
+        [PROBE_MANIFEST_FIELD.CANARY_BUNDLE_DIGEST]: overrides.canaryBundleDigest ?? canaryBundleDigest,
+        [PROBE_MANIFEST_FIELD.TRAJECTORY_DIGESTS]: overrides.trajectoryDigests
+          ?? { [trajectoryKey]: trajectoryDigest },
+      }),
+    );
+}
+
+/** Two valid eight-digest `ProbeCompositePin` values whose every field is pairwise distinct. */
+export function arbitraryDistinctProbeCompositePinPair(
+  primaryOverrides: Partial<ProbeCompositePin> = {},
+): fc.Arbitrary<{ readonly primary: ProbeCompositePin; readonly alternate: ProbeCompositePin }> {
+  return fc
+    .tuple(arbitraryProbeCompositePin(primaryOverrides), arbitraryProbeCompositePin())
+    .filter(([primary, alternate]) =>
+      primary.commitSha !== alternate.commitSha
+      && primary.skillSubtreeSha !== alternate.skillSubtreeSha
+      && primary.sandboxImageDigest !== alternate.sandboxImageDigest
+      && JSON.stringify(primary.harnessBinaryDigests) !== JSON.stringify(alternate.harnessBinaryDigests)
+      && primary.proxyPolicyDigest !== alternate.proxyPolicyDigest
+      && primary.graderCommitSha !== alternate.graderCommitSha
+      && primary.canaryBundleDigest !== alternate.canaryBundleDigest
+      && JSON.stringify(primary.trajectoryDigests) !== JSON.stringify(alternate.trajectoryDigests)
+    )
+    .map(([primary, alternate]) => ({ primary, alternate }));
+}
+
+/** Return a copy of `pin` with exactly `field` replaced by a distinct valid value from `alternate`. */
+export function mutateCompositePinField(
+  pin: ProbeCompositePin,
+  field: ProbeManifestField,
+  alternate: ProbeCompositePin,
+): ProbeCompositePin {
+  switch (field) {
+    case PROBE_MANIFEST_FIELD.COMMIT_SHA:
+      return { ...pin, [PROBE_MANIFEST_FIELD.COMMIT_SHA]: alternate.commitSha };
+    case PROBE_MANIFEST_FIELD.SKILL_SUBTREE_SHA:
+      return { ...pin, [PROBE_MANIFEST_FIELD.SKILL_SUBTREE_SHA]: alternate.skillSubtreeSha };
+    case PROBE_MANIFEST_FIELD.SANDBOX_IMAGE_DIGEST:
+      return { ...pin, [PROBE_MANIFEST_FIELD.SANDBOX_IMAGE_DIGEST]: alternate.sandboxImageDigest };
+    case PROBE_MANIFEST_FIELD.HARNESS_BINARY_DIGESTS:
+      return { ...pin, [PROBE_MANIFEST_FIELD.HARNESS_BINARY_DIGESTS]: alternate.harnessBinaryDigests };
+    case PROBE_MANIFEST_FIELD.PROXY_POLICY_DIGEST:
+      return { ...pin, [PROBE_MANIFEST_FIELD.PROXY_POLICY_DIGEST]: alternate.proxyPolicyDigest };
+    case PROBE_MANIFEST_FIELD.GRADER_COMMIT_SHA:
+      return { ...pin, [PROBE_MANIFEST_FIELD.GRADER_COMMIT_SHA]: alternate.graderCommitSha };
+    case PROBE_MANIFEST_FIELD.CANARY_BUNDLE_DIGEST:
+      return { ...pin, [PROBE_MANIFEST_FIELD.CANARY_BUNDLE_DIGEST]: alternate.canaryBundleDigest };
+    case PROBE_MANIFEST_FIELD.TRAJECTORY_DIGESTS:
+      return { ...pin, [PROBE_MANIFEST_FIELD.TRAJECTORY_DIGESTS]: alternate.trajectoryDigests };
+  }
+}
+
+/** Build a signed `manifest` scope unit payload for a probe run. */
+export function buildSignedManifestScopeUnit(
+  subject: string,
+  manifest: ProbeCompositePin,
+  privateKeyPem: string,
+): {
+  readonly unitKind: typeof PROBE_UNIT_KIND.MANIFEST;
+  readonly subject: string;
+  readonly manifest: ProbeCompositePin;
+  readonly signature: string;
+} {
+  return {
+    [PROBE_PAYLOAD_FIELD.UNIT_KIND]: PROBE_UNIT_KIND.MANIFEST,
+    [PROBE_PAYLOAD_FIELD.SUBJECT]: subject,
+    [PROBE_PAYLOAD_FIELD.MANIFEST]: manifest,
+    [PROBE_PAYLOAD_FIELD.SIGNATURE]: signProbeManifest(manifest, privateKeyPem),
+  };
+}
+
+/** A probe run's units, all drawn for one protocol: an artifact beside it, an observed assertion, and a signed manifest. */
 export interface ProbeRunUnits {
   readonly protocol: string;
+  readonly keyPair: ProbeSigningKeyPair;
+  readonly manifest: ProbeCompositePin;
   readonly protocolUnit: { readonly unitKind: string; readonly subject: string };
   readonly artifactUnit: { readonly unitKind: string; readonly subject: string };
   readonly assertionUnit: { readonly unitKind: string; readonly subject: string; readonly slug: string };
+  readonly manifestUnit: {
+    readonly unitKind: string;
+    readonly subject: string;
+    readonly manifest: ProbeCompositePin;
+    readonly signature: string;
+  };
   readonly unexercisedUnit: { readonly unitKind: string; readonly subject: string; readonly reason: string };
 }
 
@@ -88,29 +237,44 @@ function arbitraryProbeRunUnits(shape?: NodePathShape): fc.Arbitrary<ProbeRunUni
       arbitrarySlug(),
       arbitrarySlug(),
       fc.string({ minLength: 1 }),
+      arbitraryProbeCompositePin(),
+      arbitrarySha256Digest(),
     )
-    .map(([protocol, artifact, assertionSlug, unexercisedSlug, reason]) => ({
-      protocol,
-      protocolUnit: {
-        [PROBE_PAYLOAD_FIELD.UNIT_KIND]: PROBE_UNIT_KIND.PROTOCOL,
-        [PROBE_PAYLOAD_FIELD.SUBJECT]: protocol,
-      },
-      artifactUnit: {
-        [PROBE_PAYLOAD_FIELD.UNIT_KIND]: PROBE_UNIT_KIND.ARTIFACT,
-        [PROBE_PAYLOAD_FIELD.SUBJECT]: `${protocolDirectory(protocol)}/${artifact}`,
-      },
-      assertionUnit: {
-        [PROBE_PAYLOAD_FIELD.UNIT_KIND]: PROBE_UNIT_KIND.ASSERTION,
-        [PROBE_PAYLOAD_FIELD.SUBJECT]: nodeSpecPath(protocol),
-        [PROBE_PAYLOAD_FIELD.SLUG]: assertionSlug,
-      },
-      unexercisedUnit: {
-        [PROBE_PAYLOAD_FIELD.UNIT_KIND]: PROBE_UNIT_KIND.UNEXERCISED,
-        [PROBE_PAYLOAD_FIELD.SUBJECT]: nodeSpecPath(protocol),
-        [PROBE_PAYLOAD_FIELD.SLUG]: unexercisedSlug,
-        [PROBE_PAYLOAD_FIELD.REASON]: reason,
-      },
-    }));
+    .map(([protocol, artifact, assertionSlug, unexercisedSlug, reason, basePin, artifactDigest]) => {
+      const artifactSubject = `${protocolDirectory(protocol)}/${artifact}`;
+      const keyPair = generateProbeKeyPair();
+      const manifest: ProbeCompositePin = {
+        ...basePin,
+        [PROBE_MANIFEST_FIELD.TRAJECTORY_DIGESTS]: {
+          [artifactSubject]: artifactDigest,
+        },
+      };
+      return {
+        protocol,
+        keyPair,
+        manifest,
+        protocolUnit: {
+          [PROBE_PAYLOAD_FIELD.UNIT_KIND]: PROBE_UNIT_KIND.PROTOCOL,
+          [PROBE_PAYLOAD_FIELD.SUBJECT]: protocol,
+        },
+        artifactUnit: {
+          [PROBE_PAYLOAD_FIELD.UNIT_KIND]: PROBE_UNIT_KIND.ARTIFACT,
+          [PROBE_PAYLOAD_FIELD.SUBJECT]: artifactSubject,
+        },
+        assertionUnit: {
+          [PROBE_PAYLOAD_FIELD.UNIT_KIND]: PROBE_UNIT_KIND.ASSERTION,
+          [PROBE_PAYLOAD_FIELD.SUBJECT]: nodeSpecPath(protocol),
+          [PROBE_PAYLOAD_FIELD.SLUG]: assertionSlug,
+        },
+        manifestUnit: buildSignedManifestScopeUnit(protocol, manifest, keyPair.privateKeyPem),
+        unexercisedUnit: {
+          [PROBE_PAYLOAD_FIELD.UNIT_KIND]: PROBE_UNIT_KIND.UNEXERCISED,
+          [PROBE_PAYLOAD_FIELD.SUBJECT]: nodeSpecPath(protocol),
+          [PROBE_PAYLOAD_FIELD.SLUG]: unexercisedSlug,
+          [PROBE_PAYLOAD_FIELD.REASON]: reason,
+        },
+      };
+    });
 }
 
 /** A finding departing from the run's assertion unit, shown by its artifact unit. */
@@ -223,6 +387,11 @@ function probeScopeUnitCases(): readonly ProbeScopeUnitCase[] {
     },
     { unitKind: PROBE_UNIT_KIND.ARTIFACT, unitOf: (units) => units.artifactUnit, furtherField: undefined },
     {
+      unitKind: PROBE_UNIT_KIND.MANIFEST,
+      unitOf: (units) => units.manifestUnit,
+      furtherField: PROBE_PAYLOAD_FIELD.MANIFEST,
+    },
+    {
       unitKind: PROBE_UNIT_KIND.UNEXERCISED,
       unitOf: (units) => units.unexercisedUnit,
       furtherField: PROBE_PAYLOAD_FIELD.REASON,
@@ -263,6 +432,9 @@ export const PROBE_TEST_GENERATOR = {
   scopeUnitCases: probeScopeUnitCases,
   terminalCases: probeTerminalCases,
   slug: arbitrarySlug,
+  commitSha: arbitraryCommitSha,
+  sha256Digest: arbitrarySha256Digest,
+  compositePin: arbitraryProbeCompositePin,
   protocolPath: arbitraryProtocolPath,
   artifactName: arbitraryArtifactName,
   runUnits: arbitraryProbeRunUnits,

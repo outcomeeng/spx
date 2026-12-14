@@ -65,7 +65,7 @@ Prior audit context selectors map audit class, audit kind, expected producer ide
 
 - [no-terminal-metadata](tests/audit-terminal-metadata.compliance.l1.test.ts): ALWAYS: audit finish rejects supplied terminal metadata because audit terminal status derives from coverage, finding, and required Probe-existence evidence only
 - [file-root-recheck](tests/audit-file-root.compliance.l1.test.ts): ALWAYS: audit finish rechecks that a file-scoped run contains exactly one required root unit anchored to its normalized file selector before approving the terminal projection
-- probe-existence-close-gate: ALWAYS: when a close-audit run covers a Node or Changeset whose spec declares one or more `Probe:` assertions, audit finish verifies that every declared Probe has a current, passing, CI-signed `driveMode: spx` Probe result and rejects the run before sealing when any required Probe is missing, `not-run`, `failed`, stale, or backed only by `driveMode: caller`, naming the missing or unverified Probe path and slug
+- [probe-existence-close-gate](tests/audit-probe-close-gate.compliance.l1.test.ts): ALWAYS: when a close-audit run covers a Node or Changeset whose spec declares one or more `Probe:` assertions, audit finish verifies that every declared Probe has a current, passing, CI-signed `driveMode: spx` Probe result and rejects the run before sealing when any required Probe is missing, `not-run`, `failed`, stale, or backed only by `driveMode: caller`, naming the missing or unverified Probe path and slug
 
 ## Audit: selectors
 

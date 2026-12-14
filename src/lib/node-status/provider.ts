@@ -27,7 +27,7 @@ import {
   governingDeclarationPaths,
 } from "./claim-state";
 import { classifyNodeStatus, hasNodeStatusVerificationReferences } from "./classify";
-import { createPinChangeReader, resultCurrency } from "./currency";
+import { type ActiveProbeCompositePinSource, createPinChangeReader, resultCurrency } from "./currency";
 import { createNodeStatusExcludeReader } from "./exclude";
 import { NODE_STATUS_FILENAME, parseNodeStatusFile } from "./read";
 import { collectNodeStatusFiles } from "./status-files";
@@ -40,6 +40,8 @@ export interface NodeStatusProviderOptions {
   readonly gitDependencies?: GitDependencies;
   /** The files of the product; the real file system when absent. */
   readonly files?: FileTree;
+  /** Active composite probe tuple for checking committed `probe` entry currency. */
+  readonly activeCompositePin?: ActiveProbeCompositePinSource;
 }
 
 /**
@@ -60,9 +62,14 @@ export async function createNodeStatusProvider(
   productDir: string,
   options: NodeStatusProviderOptions = {},
 ): Promise<SpecTreeEvidenceProvider> {
-  const { gitDependencies = defaultGitDependencies, files = nodeFileTree } = options;
+  const { gitDependencies = defaultGitDependencies, files = nodeFileTree, activeCompositePin } = options;
   const excludeReader = createNodeStatusExcludeReader(productDir, files);
-  const pinChanges = createPinChangeReader({ productDir, git: gitDependencies, files });
+  const pinChanges = createPinChangeReader({
+    productDir,
+    git: gitDependencies,
+    files,
+    ...(activeCompositePin === undefined ? {} : { activeCompositePin }),
+  });
   const history = createClaimHistoryReader({ productDir, git: gitDependencies });
   let trackedPaths: Promise<ReadonlySet<string>> | undefined;
   const readTrackedPaths = (): Promise<
@@ -107,9 +114,9 @@ export async function createNodeStatusProvider(
 
   async function classifyClaim(nodeId: string, claim: NodeStatusClaim): Promise<SpecTreeNodeState> {
     const results = await Promise.all(
-      nodeStatusClaimResults(claim).map(async ({ section, entry }) => ({
+      nodeStatusClaimResults(claim).map(async ({ section, key, entry }) => ({
         verdict: entry[NODE_STATUS_CLAIM_FIELD.VERDICT],
-        currency: await resultCurrency(section, entry, pinChanges),
+        currency: await resultCurrency(section, entry, pinChanges, key),
       })),
     );
     const nodePath = `${ROOT_PREFIX}${nodeId}`;

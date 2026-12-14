@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import {
+  AUDIT_PROBE_STATUS,
   TERMINAL_METADATA_VALIDATION_ERROR,
   TERMINAL_REQUIREMENT,
   validateAuditTerminal,
@@ -12,6 +13,7 @@ import {
   arbitraryChangesetCoherenceScenario,
   AUDIT_FILE_SCOPE_GENERATORS,
 } from "@testing/generators/verify/audit";
+import { PROBE_TEST_GENERATOR } from "@testing/generators/verify/probe";
 import { sampleVerifyTestValue } from "@testing/generators/verify/verify";
 
 describe.each(Object.entries(AUDIT_FILE_SCOPE_GENERATORS))("audit terminal rollup: %s", (_kind, scenarioArbitrary) => {
@@ -253,5 +255,53 @@ describe.each(Object.entries(AUDIT_FILE_SCOPE_GENERATORS))("audit terminal rollu
         scopeIdentity: sampleVerifyTestValue(scenarioArbitrary()).scopeIdentity,
       },
     })).toStrictEqual({ ok: true, value: undefined });
+  });
+
+  it("maps missing-required-probe on a close-audit run to rejected and approves when required probes are verified", () => {
+    const scenario = sampleVerifyTestValue(scenarioArbitrary());
+    const probePath = sampleVerifyTestValue(PROBE_TEST_GENERATOR.protocolPath());
+    const probeSlug = sampleVerifyTestValue(PROBE_TEST_GENERATOR.slug());
+    const unverifiedStatuses = [
+      AUDIT_PROBE_STATUS.MISSING,
+      AUDIT_PROBE_STATUS.NOT_RUN,
+      AUDIT_PROBE_STATUS.FAILED,
+      AUDIT_PROBE_STATUS.STALE,
+      AUDIT_PROBE_STATUS.CALLER_ONLY,
+    ] as const;
+
+    for (const status of unverifiedStatuses) {
+      const requiredProbes = [{ path: probePath, slug: probeSlug, status }];
+      expect(
+        validateAuditTerminal({
+          terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
+          events: [scenario.rootEvent],
+          selector: { scopeType: VERIFY_SCOPE_TYPE.FILE, scopeIdentity: scenario.scopeIdentity },
+          requiredProbes,
+        }),
+        status,
+      ).toStrictEqual({
+        ok: false,
+        error: TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
+        reason: expect.stringContaining(`${probePath}#${probeSlug}`),
+      });
+      expect(
+        validateAuditTerminal({
+          terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED,
+          events: [scenario.rootEvent],
+          selector: { scopeType: VERIFY_SCOPE_TYPE.FILE, scopeIdentity: scenario.scopeIdentity },
+          requiredProbes,
+        }),
+        status,
+      ).toStrictEqual({ ok: true, value: undefined });
+    }
+
+    expect(
+      validateAuditTerminal({
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
+        events: [scenario.rootEvent],
+        selector: { scopeType: VERIFY_SCOPE_TYPE.FILE, scopeIdentity: scenario.scopeIdentity },
+        requiredProbes: [{ path: probePath, slug: probeSlug, status: AUDIT_PROBE_STATUS.VERIFIED }],
+      }),
+    ).toStrictEqual({ ok: true, value: undefined });
   });
 });

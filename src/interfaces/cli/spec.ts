@@ -245,6 +245,7 @@ function registerSpecCommands(specCmd: Command, invocation: CliInvocation, deps:
             resolveOutcomeFor: (productDir) => statusResolversFor(productDir).resolveOutcome,
             resolveReadPathsFor: (productDir) => statusResolversFor(productDir).resolveReadPaths,
             resolveAttributedResultsFor: (productDir) => statusResolversFor(productDir).resolveAttributedResults,
+            resolveProbeResultsFor: (productDir) => statusResolversFor(productDir).resolveProbeResults,
           })
           : await statusCommand({ cwd: productDir(), format, files, gitDependencies, onWarning });
         writeOutput(invocation.io, output);

@@ -1,0 +1,285 @@
+/**
+ * Harness that sets up an in-memory git repository holding a 4.0 Node whose spec declares a
+ * `Probe:` assertion row, records optional sealed Probe runs or committed status claims, and
+ * drives a close-audit run through `verifyStartCommand`, `verifyAppendScopeCommand`, and
+ * `verifyFinishCommand`.
+ *
+ * @module testing/harnesses/verify/audit-close-gate
+ */
+import { join, posix } from "node:path";
+
+import { readJournalEvents } from "@/commands/journal/runtime";
+import {
+  verifyAppendScopeCommand,
+  type VerifyCliDeps,
+  verifyFinishCommand,
+  verifyStartCommand,
+  type VerifyStartReport,
+} from "@/commands/verify/cli";
+import { JOURNAL_RUN_STATE_STATUS, type JournalRunStateStatus } from "@/domains/journal/run-state";
+import { PROBE_MANIFEST_FIELD, type ProbeCompositePin } from "@/domains/verify/probe-manifest";
+import {
+  AUDIT_CLASS,
+  AUDIT_COVERAGE_REQUIREMENT,
+  AUDIT_COVERAGE_STATUS,
+  AUDIT_KIND,
+  VERIFY_DRIVE_MODE,
+  VERIFY_SCOPE_TYPE,
+  VERIFY_VERIFICATION_TYPE,
+  type VerifyDriveMode,
+} from "@/domains/verify/verify";
+import { JOURNAL_SEQ_BASE, type JournalEvent } from "@/lib/agent-run-journal";
+import {
+  NODE_STATUS_CLAIM_FIELD,
+  NODE_STATUS_CLAIM_SECTION,
+  NODE_STATUS_MALLEABILITY,
+  type NodeStatusClaim,
+  type NodeStatusClaimEntry,
+  serializeNodeStatusClaim,
+} from "@/lib/node-status";
+import { SPEC_TREE_NODE_STATE } from "@/lib/spec-tree";
+import { resolveVerificationBranchSlug } from "@/lib/state-store";
+import { NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node-status";
+import { sampleGeneratedValue } from "@testing/generators/sample";
+import { arbitraryAuditScopeUnit } from "@testing/generators/verify/audit";
+import {
+  arbitraryProbeCompositePin,
+  generateProbeKeyPair,
+  PROBE_TEST_GENERATOR,
+  type ProbeSigningKeyPair,
+} from "@testing/generators/verify/probe";
+import { sampleVerifyTestValue } from "@testing/generators/verify/verify";
+import { recordSealedProbeJournal } from "@testing/harnesses/node-status/composite-probe";
+import { currentMethodologyConfig, withPinnedNodeRepository } from "@testing/harnesses/node-status/node-status";
+import { UNWATCHED_SINK } from "@testing/harnesses/node-status/sealed-audit-journal";
+
+const CLOSE_RUN_TIME = new Date(Date.UTC(2026, 3, 1));
+
+export interface CloseGateCommandResult {
+  readonly exitCode: number;
+  readonly output: string;
+}
+
+export interface CloseGateProbeRunOptions {
+  readonly driveMode: VerifyDriveMode;
+  readonly terminalStatus?: JournalRunStateStatus;
+  readonly headCommit?: string;
+  readonly compositePin?: ProbeCompositePin;
+  readonly signingPrivateKeyPem?: string;
+  readonly includeManifest?: boolean;
+}
+
+export interface CloseAuditGateEnv {
+  readonly specPath: string;
+  readonly probeSlug: string;
+  readonly probePath: string;
+  readonly expectedReportedPath: string;
+  readonly subjectPath: string;
+  readonly headCommit: string;
+  readonly keyPair: ProbeSigningKeyPair;
+  readonly validPin: ProbeCompositePin;
+  recordProbeRun(options: CloseGateProbeRunOptions): Promise<void>;
+  writeCommittedProbeClaim(entry: NodeStatusClaimEntry): Promise<void>;
+  commitSubjectMutation(): Promise<string>;
+  runCloseAuditFinish(options: {
+    readonly terminalStatus: JournalRunStateStatus;
+    readonly activeCompositePin?: ProbeCompositePin;
+  }): Promise<{
+    readonly finished: CloseGateCommandResult;
+    readonly eventsBefore: readonly JournalEvent[];
+    readonly eventsAfter: readonly JournalEvent[];
+  }>;
+}
+
+export interface WithCloseAuditGateOptions {
+  readonly linkedProbe?: boolean;
+}
+
+/** Run `callback` against an in-memory git repository whose Node spec declares one `Probe:` row. */
+export function withCloseAuditGateEnv(
+  options: WithCloseAuditGateOptions,
+  callback: (env: CloseAuditGateEnv) => Promise<void>,
+): Promise<void> {
+  const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
+  const keyPair = generateProbeKeyPair();
+  const probeSlug = sampleVerifyTestValue(PROBE_TEST_GENERATOR.slug());
+  const artifactName = sampleVerifyTestValue(PROBE_TEST_GENERATOR.artifactName());
+  const linked = options.linkedProbe ?? true;
+
+  return withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+    const { env, git, stateFiles } = repository;
+    const { productDir } = env;
+    const probeRel = `probes/${probeSlug}/probe.md`;
+    const probePath = `${repository.nodePath}/${probeRel}`;
+    const artifactPath = `${posix.dirname(probePath)}/${artifactName}`;
+    const [subjectPath = ""] = repository.subjectPaths;
+
+    const probeRow = linked
+      ? `- [${probeSlug}](${probeRel}): Exercises the target behavior.`
+      : `- ${probeSlug}: Exercises the target behavior.`;
+    const specContent = [
+      "---",
+      "malleability: implementation",
+      "---",
+      "",
+      `# ${fixture.slug}`,
+      "",
+      "PROVIDES behavior",
+      "SO THAT callers",
+      "CAN observe it",
+      "",
+      "## Probe: target behavior",
+      "",
+      probeRow,
+      "",
+    ].join("\n");
+    await env.writeRaw(repository.specPath, specContent);
+    await env.writeRaw(probePath, `# Probe ${probeSlug}\n`);
+    const headCommit = await repository.commitAll();
+    const validPin: ProbeCompositePin = {
+      ...sampleGeneratedValue(arbitraryProbeCompositePin({ commitSha: headCommit })),
+      [PROBE_MANIFEST_FIELD.COMMIT_SHA]: headCommit,
+    };
+
+    let tick = 0;
+
+    const recordProbeRun = async (runOptions: CloseGateProbeRunOptions): Promise<void> => {
+      tick += 1;
+      const runHead = runOptions.headCommit ?? headCommit;
+      await recordSealedProbeJournal({
+        productDir,
+        git,
+        stateFiles,
+        probePath,
+        artifactPath,
+        specPath: repository.specPath,
+        assertionSlug: probeSlug,
+        driveMode: runOptions.driveMode,
+        headCommit: runHead,
+        compositePin: runOptions.compositePin ?? { ...validPin, [PROBE_MANIFEST_FIELD.COMMIT_SHA]: runHead },
+        judgedPaths: [subjectPath],
+        includeManifest: runOptions.includeManifest ?? (runOptions.driveMode === VERIFY_DRIVE_MODE.SPX),
+        signingPrivateKeyPem: runOptions.signingPrivateKeyPem ?? keyPair.privateKeyPem,
+        terminalStatus: runOptions.terminalStatus ?? JOURNAL_RUN_STATE_STATUS.PASSED,
+        keyPrefix: `close-probe-${tick}`,
+        at: new Date(CLOSE_RUN_TIME.getTime() + tick * 1000),
+      });
+    };
+
+    const writeCommittedProbeClaim = async (entry: NodeStatusClaimEntry): Promise<void> => {
+      const claim: NodeStatusClaim = {
+        [NODE_STATUS_CLAIM_FIELD.STATE]: SPEC_TREE_NODE_STATE.PASSING,
+        [NODE_STATUS_CLAIM_FIELD.MALLEABILITY]: NODE_STATUS_MALLEABILITY.IMPLEMENTATION,
+        [NODE_STATUS_CLAIM_FIELD.VERIFICATION]: {
+          [NODE_STATUS_CLAIM_SECTION.PROBE]: {
+            [probeRel]: entry,
+          },
+        },
+      };
+      await env.files.writeText(
+        join(productDir, repository.nodePath, "spx.status.json"),
+        serializeNodeStatusClaim(claim),
+      );
+    };
+
+    const commitSubjectMutation = async (): Promise<string> => {
+      await env.writeRaw(subjectPath, `// mutated ${tick += 1}\nexport const mutated = ${tick};\n`);
+      return repository.commitAll();
+    };
+
+    const runCloseAuditFinish = async (finishOpts: {
+      readonly terminalStatus: JournalRunStateStatus;
+      readonly activeCompositePin?: ProbeCompositePin;
+    }) => {
+      tick += 1;
+      const at = new Date(CLOSE_RUN_TIME.getTime() + (tick + 100) * 1000);
+      const branchSlug = await resolveVerificationBranchSlug({ cwd: productDir, isGitRepo: true, git });
+      const deps: VerifyCliDeps = {
+        cwd: productDir,
+        git,
+        fs: stateFiles,
+        files: env.files,
+        processEnv: {},
+        now: () => at,
+        probeTrustedPublicKey: keyPair.publicKeyPem,
+        ...(finishOpts.activeCompositePin === undefined ? {} : { activeCompositePin: finishOpts.activeCompositePin }),
+        readInputSource: async () => Buffer.from(specContent, "utf8"),
+        readPayloadSource: async (source) => source,
+        journalBinding: { localSink: UNWATCHED_SINK },
+      };
+      const started = await verifyStartCommand(
+        {
+          verificationType: VERIFY_VERIFICATION_TYPE.AUDIT,
+          scopeType: VERIFY_SCOPE_TYPE.FILE,
+          scope: repository.specPath,
+          input: repository.specPath,
+        },
+        deps,
+      );
+      if (started.exitCode !== 0) throw new Error(`start close audit failed: ${started.output}`);
+      const { runToken } = JSON.parse(started.output) as VerifyStartReport;
+      const drawn = sampleVerifyTestValue(arbitraryAuditScopeUnit());
+      const { parentUnitId: _ignored, ...rest } = drawn;
+      const closeUnit = {
+        ...rest,
+        auditClass: AUDIT_CLASS.COORDINATION,
+        auditKind: AUDIT_KIND.CHANGE,
+        subject: repository.specPath,
+        coverageRequirement: AUDIT_COVERAGE_REQUIREMENT.REQUIRED,
+        coverageStatus: AUDIT_COVERAGE_STATUS.AUDITED,
+        priorContext: {
+          ...rest.priorContext,
+          concernPartition: "close",
+        },
+      };
+      const added = await verifyAppendScopeCommand(
+        {
+          verificationType: VERIFY_VERIFICATION_TYPE.AUDIT,
+          scopeType: VERIFY_SCOPE_TYPE.FILE,
+          scope: repository.specPath,
+          run: runToken,
+          payload: JSON.stringify(closeUnit),
+          idempotencyKey: `close-root-${tick}`,
+        },
+        deps,
+      );
+      if (added.exitCode !== 0) throw new Error(`append close scope failed: ${added.output}`);
+      const scope = {
+        productDir,
+        branchSlug,
+        type: VERIFY_VERIFICATION_TYPE.AUDIT,
+        runToken,
+      };
+      const beforeResult = await readJournalEvents(scope, JOURNAL_SEQ_BASE, { fs: stateFiles });
+      const eventsBefore = beforeResult.ok ? beforeResult.value : [];
+      const finished = await verifyFinishCommand(
+        {
+          verificationType: VERIFY_VERIFICATION_TYPE.AUDIT,
+          scopeType: VERIFY_SCOPE_TYPE.FILE,
+          scope: repository.specPath,
+          run: runToken,
+          terminalStatus: finishOpts.terminalStatus,
+        },
+        deps,
+      );
+      const afterResult = await readJournalEvents(scope, JOURNAL_SEQ_BASE, { fs: stateFiles });
+      const eventsAfter = afterResult.ok ? afterResult.value : [];
+      return { finished, eventsBefore, eventsAfter };
+    };
+
+    await callback({
+      specPath: repository.specPath,
+      probeSlug,
+      probePath,
+      expectedReportedPath: linked ? probePath : repository.specPath,
+      subjectPath,
+      headCommit,
+      keyPair,
+      validPin,
+      recordProbeRun,
+      writeCommittedProbeClaim,
+      commitSubjectMutation,
+      runCloseAuditFinish,
+    });
+  });
+}

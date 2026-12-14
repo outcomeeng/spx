@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { PROBE_MANIFEST_FIELDS } from "@/domains/verify/probe-manifest";
 import {
   compareNodeStatusClaims,
   NODE_STATUS_CLAIM_DIFFERENCE,
@@ -10,6 +11,11 @@ import {
 import { SPEC_TREE_NODE_STATE } from "@/lib/spec-tree";
 import { NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
+import {
+  arbitraryDistinctProbeCompositePinPair,
+  mutateCompositePinField,
+  PROBE_TEST_GENERATOR,
+} from "@testing/generators/verify/probe";
 import {
   committedClaimSet,
   nodeStatusAttribution,
@@ -280,6 +286,59 @@ describe("ALWAYS: the committed-status comparison reports a difference exactly w
     ) {
       expect(differences).toHaveLength(expected.length);
       expect(differences).toEqual(expect.arrayContaining(expected));
+    }
+  });
+
+  it("reports the probe entry whenever any of its eight compositePin digests differs, and reports none when only its pin commit differs", () => {
+    const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.claimComparison());
+    const [nodeId = ""] = fixture.nodeIds;
+    const probeKey = sampleGeneratedValue(PROBE_TEST_GENERATOR.protocolPath());
+    const { primary: pin, alternate } = sampleGeneratedValue(
+      arbitraryDistinctProbeCompositePinPair({ commitSha: fixture.commits[0] }),
+    );
+    const base = committedClaimSet(fixture);
+    const probeEntry = {
+      [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
+      [NODE_STATUS_CLAIM_FIELD.COMMIT]: fixture.commits[0],
+      [NODE_STATUS_CLAIM_FIELD.READ]: fixture.readPaths,
+      [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: pin,
+    };
+    const withProbe = (entry: typeof probeEntry) => {
+      const next = new Map(base);
+      const claim = base.get(nodeId);
+      if (claim !== undefined) {
+        next.set(nodeId, {
+          ...claim,
+          [NODE_STATUS_CLAIM_FIELD.VERIFICATION]: {
+            ...claim[NODE_STATUS_CLAIM_FIELD.VERIFICATION],
+            [NODE_STATUS_CLAIM_SECTION.PROBE]: { [probeKey]: entry },
+          },
+        });
+      }
+      return next;
+    };
+    const committedWithProbe = withProbe(probeEntry);
+
+    expect(
+      compareNodeStatusClaims(
+        committedWithProbe,
+        withProbe({ ...probeEntry, [NODE_STATUS_CLAIM_FIELD.COMMIT]: fixture.commits[1] }),
+      ),
+    ).toEqual([]);
+
+    for (const field of PROBE_MANIFEST_FIELDS) {
+      const mutated = withProbe({
+        ...probeEntry,
+        [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: mutateCompositePinField(pin, field, alternate),
+      });
+      expect(compareNodeStatusClaims(committedWithProbe, mutated), field).toEqual([
+        {
+          nodeId,
+          kind: NODE_STATUS_CLAIM_DIFFERENCE.ENTRY,
+          section: NODE_STATUS_CLAIM_SECTION.PROBE,
+          key: probeKey,
+        },
+      ]);
     }
   });
 });

@@ -11,15 +11,28 @@ import {
   type JournalStreamBinding,
   readJournalCliEnvironment,
 } from "@/commands/journal/cli";
-import { isJournalRunSealed, JOURNAL_RUNTIME_ERROR, readJournalEvents } from "@/commands/journal/runtime";
+import {
+  isJournalRunSealed,
+  JOURNAL_RUNTIME_ERROR,
+  listJournalRuns,
+  readJournalEvents,
+} from "@/commands/journal/runtime";
 import { verificationContextCreateCommand } from "@/commands/verification-context/cli";
 import type { CliCommandResult, Result } from "@/config/types";
 import { type JournalEdgeBackend, resolveJournalBackend } from "@/domains/journal/backend-selection";
+import { JOURNAL_RUN_SEALED_FILTER } from "@/domains/journal/run-scope";
+import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import {
   normalizeVerificationContextFileSubjectPath,
   VERIFICATION_CONTEXT_SUBJECT_KIND,
 } from "@/domains/verification-context/context";
 import { verificationContextDir } from "@/domains/verification-context/path";
+import {
+  evaluateCloseAuditRequiredProbes,
+  resolveProbeTrustedPublicKey,
+  type SealedProbeRunEvents,
+} from "@/domains/verify/probe-close-gate";
+import { type ProbeCompositePin, sha256DigestOfBytes } from "@/domains/verify/probe-manifest";
 import {
   checkReconcilableRun,
   reconcileScope,
@@ -28,6 +41,7 @@ import {
 } from "@/domains/verify/reconciliation";
 import { renderVerifyRejection, VERIFY_REJECTION_TEXT } from "@/domains/verify/rejection-report";
 import {
+  type AuditRequiredProbeEvidence,
   type AuditScopeUnit,
   buildAppendEvent,
   buildRunContextEvent,
@@ -47,6 +61,7 @@ import {
   findTerminalEvent,
   headCommitOf,
   type InputDescriptor,
+  isCloseAuditRun,
   isInsidePayloadDirectory,
   isVerifyChangeIdentity,
   isVerifyTerminalStatus,
@@ -59,6 +74,8 @@ import {
   parseContentNormalization,
   parseStartContentExpectation,
   parseVerifyExpectations,
+  PROBE_UNIT_KIND,
+  probeScopeUnitsFromEvents,
   projectVerifyRun,
   type RecordedInput,
   runJudgedDeletionsOf,
@@ -87,6 +104,7 @@ import {
   VERIFY_SCOPE_SEPARATOR,
   VERIFY_SCOPE_TYPE,
   VERIFY_VERB,
+  VERIFY_VERIFICATION_TYPE,
   type VerifyAppendEventType,
   type VerifyChangeInventoryEntry,
   type VerifyDriveMode,
@@ -108,6 +126,7 @@ import {
 import { JOURNAL_SEQ_BASE, type JournalEvent, type JsonValue } from "@/lib/agent-run-journal";
 import { writeFileAtomic } from "@/lib/atomic-file-write";
 import { CONFIG_PROCESS_CWD } from "@/lib/config/cwd";
+import { type FileTree, nodeFileTree } from "@/lib/file-system/file-tree";
 import { changedPathsForCommittedRange, nameStatusForCommittedRange } from "@/lib/git/changed-paths";
 import { listCommitFiles } from "@/lib/git/commit-files";
 import {
@@ -120,6 +139,7 @@ import {
   resolveCommitSha,
   REVISION_COMMIT_OUTCOME,
 } from "@/lib/git/root";
+import { createPinChangeReader } from "@/lib/node-status";
 import {
   branchScopesDir,
   defaultStateStoreFileSystem,
@@ -237,6 +257,12 @@ export interface VerifyCliDeps {
   readonly journalBinding?: JournalStreamBinding;
   /** The run's drive mode recorded at start; the caller path defaults to caller-driven, spx execution supplies spx-driven. */
   readonly driveMode?: VerifyDriveMode;
+  /** Configured trusted-runner Ed25519 public key (PEM) for verifying signed `driveMode: spx` probe manifests. */
+  readonly probeTrustedPublicKey?: string;
+  /** Product file tree read for config, probe artifacts, and close-audit spec checks; defaults to the real file system. */
+  readonly files?: FileTree;
+  /** Active composite probe tuple for close-audit probe currency verification. */
+  readonly activeCompositePin?: ProbeCompositePin;
 }
 
 export interface VerifyStartCliOptions {
@@ -1838,11 +1864,17 @@ function validateAppendEvidence(
   payload: JsonValue,
   events: readonly JournalEvent[],
   selector: VerifyRunSelector,
+  probeTrustedPublicKey?: string,
 ): Result<JsonValue> {
   const evidenceKind = verb === VERIFY_VERB.APPEND_FINDING ? VERIFY_EVIDENCE_KIND.FINDING : VERIFY_EVIDENCE_KIND.SCOPE;
   const validator = evidenceValidatorFor(verificationType, evidenceKind);
   if (validator === undefined) return { ok: false, error: VERIFY_CLI_ERROR.UNSUPPORTED_VERIFICATION_TYPE };
-  const validated = validator({ payload, events, selector });
+  const validated = validator({
+    payload,
+    events,
+    selector,
+    ...(probeTrustedPublicKey === undefined ? {} : { probeTrustedPublicKey }),
+  });
   if (!validated.ok) {
     // The validator holds the exact check that failed, so the rejection carries its reason to the
     // producer instead of collapsing every malformed payload into one aggregate diagnostic.
@@ -1965,7 +1997,18 @@ async function verifyAppend(
   if (!rawPayload.ok) return errorResult(rawPayload.error);
   const parsed = parseAppendPayload(rawPayload.value);
   if (parsed === undefined) return errorResult(VERIFY_CLI_ERROR.PAYLOAD_INVALID);
-  const evidence = validateAppendEvidence(verb, options.verificationType, parsed, existingEvents, selector);
+  const probeTrustedPublicKey = options.verificationType === VERIFY_VERIFICATION_TYPE.PROBE
+      && verb === VERIFY_VERB.APPEND_SCOPE
+    ? await resolveProbeTrustedPublicKey(prepared.value.worktreeRoot, deps)
+    : undefined;
+  const evidence = validateAppendEvidence(
+    verb,
+    options.verificationType,
+    parsed,
+    existingEvents,
+    selector,
+    probeTrustedPublicKey,
+  );
   if (!evidence.ok) return errorResult(evidence.error);
   if (verb === VERIFY_VERB.APPEND_SCOPE) {
     const judged = await validateScopeJudgedPaths(evidence.value, options.verificationType, prepared.value, deps);
@@ -2221,12 +2264,19 @@ async function readTerminalMetadata(
   return { ok: true, value: parsed };
 }
 
+interface TerminalValidationContext {
+  readonly probeTrustedPublicKey?: string;
+  readonly artifactDigests?: ReadonlyMap<string, string>;
+  readonly requiredProbes?: readonly AuditRequiredProbeEvidence[];
+}
+
 function validateTerminalMetadata(
   verificationType: string,
   terminalStatus: string,
   metadata: JsonValue | undefined,
   events: readonly JournalEvent[],
   selector: VerifyRunSelector,
+  context: TerminalValidationContext = {},
 ): Result<JsonValue | undefined> {
   const validator = terminalMetadataValidatorFor(verificationType);
   if (validator === undefined) {
@@ -2234,7 +2284,15 @@ function validateTerminalMetadata(
       ? { ok: true, value: undefined }
       : { ok: false, error: VERIFY_CLI_ERROR.UNSUPPORTED_VERIFICATION_TYPE };
   }
-  const validated = validator({ terminalStatus, metadata, events, selector });
+  const validated = validator({
+    terminalStatus,
+    metadata,
+    events,
+    selector,
+    ...(context.probeTrustedPublicKey === undefined ? {} : { probeTrustedPublicKey: context.probeTrustedPublicKey }),
+    ...(context.artifactDigests === undefined ? {} : { artifactDigests: context.artifactDigests }),
+    ...(context.requiredProbes === undefined ? {} : { requiredProbes: context.requiredProbes }),
+  });
   if (validated.ok) return { ok: true, value: validated.value };
   return {
     ok: false,
@@ -2315,6 +2373,133 @@ function finishOptionError(options: VerifyFinishCliOptions): string | undefined 
   return undefined;
 }
 
+async function collectProbeArtifactDigests(
+  productDir: string,
+  events: readonly JournalEvent[],
+  deps: VerifyCliDeps,
+): Promise<ReadonlyMap<string, string> | undefined> {
+  const artifacts = probeScopeUnitsFromEvents(events).filter((unit) => unit.unitKind === PROBE_UNIT_KIND.ARTIFACT);
+  if (artifacts.length === 0) return undefined;
+  const digests = new Map<string, string>();
+  for (const artifact of artifacts) {
+    const bytes = await readOptionalArtifactBytes(productDir, artifact.subject, deps);
+    if (bytes !== undefined) digests.set(artifact.subject, sha256DigestOfBytes(bytes));
+  }
+  return digests.size === 0 ? undefined : digests;
+}
+
+async function readOptionalArtifactBytes(
+  productDir: string,
+  subject: string,
+  deps: VerifyCliDeps,
+): Promise<Uint8Array | undefined> {
+  const fullPath = join(productDir, subject);
+  if (deps.readCheckFile !== undefined) {
+    try {
+      return await deps.readCheckFile(fullPath);
+    } catch {
+      return undefined;
+    }
+  }
+  if (deps.files !== undefined) {
+    try {
+      return Buffer.from(await deps.files.readText(fullPath), "utf8");
+    } catch {
+      return undefined;
+    }
+  }
+  try {
+    return await readFile(fullPath);
+  } catch {
+    return undefined;
+  }
+}
+
+async function readSealedProbeRunsForBranch(
+  run: VerifyExistingRunAddress,
+  deps: VerifyCliDeps,
+): Promise<readonly SealedProbeRunEvents[]> {
+  const options = deps.fs === undefined ? {} : { fs: deps.fs };
+  const listed = await listJournalRuns(
+    {
+      productDir: run.productDir,
+      branchSlug: run.journalScope.branchSlug,
+      type: VERIFY_VERIFICATION_TYPE.PROBE,
+      sealed: JOURNAL_RUN_SEALED_FILTER.SEALED,
+      limit: Number.POSITIVE_INFINITY,
+    },
+    options,
+  );
+  if (!listed.ok) return [];
+  const runs: SealedProbeRunEvents[] = [];
+  for (const entry of listed.value) {
+    const events = await readJournalEvents(
+      {
+        productDir: run.productDir,
+        branchSlug: entry.branchSlug,
+        type: VERIFY_VERIFICATION_TYPE.PROBE,
+        runToken: entry.runToken,
+      },
+      JOURNAL_SEQ_BASE,
+      options,
+    );
+    if (events.ok) runs.push({ runToken: entry.runToken, events: events.value });
+  }
+  return runs;
+}
+
+async function buildTerminalValidationContext(
+  options: VerifyFinishCliOptions,
+  run: VerifyExistingRunAddress,
+  events: readonly JournalEvent[],
+  deps: VerifyCliDeps,
+): Promise<TerminalValidationContext> {
+  const worktreeDir = deps.cwd ?? run.productDir;
+  if (
+    options.verificationType === VERIFY_VERIFICATION_TYPE.PROBE
+    && options.terminalStatus === JOURNAL_RUN_STATE_STATUS.PASSED
+    && driveModeOf(events) === VERIFY_DRIVE_MODE.SPX
+  ) {
+    const [probeTrustedPublicKey, artifactDigests] = await Promise.all([
+      resolveProbeTrustedPublicKey(worktreeDir, deps),
+      collectProbeArtifactDigests(worktreeDir, events, deps),
+    ]);
+    return {
+      ...(probeTrustedPublicKey === undefined ? {} : { probeTrustedPublicKey }),
+      ...(artifactDigests === undefined ? {} : { artifactDigests }),
+    };
+  }
+  if (options.verificationType === VERIFY_VERIFICATION_TYPE.AUDIT) {
+    const auditScopes = projectVerifyRun(events).auditScopeUnits;
+    if (isCloseAuditRun(auditScopes)) {
+      const files = deps.files ?? nodeFileTree;
+      const git = deps.git ?? defaultGitDependencies;
+      const [probeTrustedPublicKey, sealedProbeRuns] = await Promise.all([
+        resolveProbeTrustedPublicKey(worktreeDir, deps),
+        readSealedProbeRunsForBranch(run, deps),
+      ]);
+      const pinChanges = createPinChangeReader({
+        productDir: worktreeDir,
+        git,
+        files,
+        ...(deps.activeCompositePin === undefined ? {} : { activeCompositePin: deps.activeCompositePin }),
+      });
+      const requiredProbes = await evaluateCloseAuditRequiredProbes({
+        productDir: worktreeDir,
+        scopes: auditScopes,
+        events,
+        sealedProbeRuns,
+        pinChanges,
+        probeTrustedPublicKey,
+        ...(deps.activeCompositePin === undefined ? {} : { activeCompositePin: deps.activeCompositePin }),
+        files,
+      });
+      return { requiredProbes };
+    }
+  }
+  return {};
+}
+
 /**
  * Record terminal completion for a started run, seal its journal, and report the terminal
  * projection folded from the event history. `finish` validates the terminal status against the
@@ -2345,12 +2530,14 @@ export async function verifyFinishCommand(
   }
   const rawTerminalMetadata = await readTerminalMetadata(options, run.value, deps);
   if (!rawTerminalMetadata.ok) return errorResult(rawTerminalMetadata.error);
+  const terminalContext = await buildTerminalValidationContext(options, run.value, before.value, deps);
   const terminalMetadata = validateTerminalMetadata(
     options.verificationType,
     options.terminalStatus,
     rawTerminalMetadata.value,
     before.value,
     run.value.selector,
+    terminalContext,
   );
   if (!terminalMetadata.ok) return errorResult(terminalMetadata.error);
 

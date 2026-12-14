@@ -94,7 +94,7 @@ The tracked-path query maps `git ls-files -z` outcomes in the product directory 
 | listing-succeeds | exit 0 with NUL-delimited tracked list | that tracked set |
 | listing-fails    | non-zero exit or unavailable runner    | no tracked set   |
 
-## Test.Mapping: composite-probe-pin
+## Test.Mapping: [composite-probe-pin](tests/composite-probe-pin.mapping.l1.test.ts)
 
 `spx spec status --update` folds a `probe` entry to `passed` only from a sealed `driveMode: spx` probe run carrying a verified signed `manifest`, pinning all eight composite tuple digests (`commitSha`, `skillSubtreeSha`, `sandboxImageDigest`, `harnessBinaryDigests`, `proxyPolicyDigest`, `graderCommitSha`, `canaryBundleDigest`, `trajectoryDigests`) on the entry; any drift in those digests invalidates pin currency.
 
@@ -123,8 +123,8 @@ The tracked-path query maps `git ls-files -z` outcomes in the product directory 
 
 ## Test.Compliance: probe proof
 
-- spx-signed-probe-only: NEVER: `spx spec status --update` records `passed` for a `probe` entry from a `driveMode: caller` run or from a run whose `manifest` signature failed verification.
-- composite-pin-drift-invalidates: ALWAYS: a committed `probe` entry reports not current whenever any of the eight digests in its `compositePin` differs from the checkout's active composite tuple.
+- [spx-signed-probe-only](tests/probe-proof.compliance.l1.test.ts): NEVER: `spx spec status --update` records `passed` for a `probe` entry from a `driveMode: caller` run or from a run whose `manifest` signature failed verification.
+- [composite-pin-drift-invalidates](tests/probe-proof.compliance.l1.test.ts): ALWAYS: a committed `probe` entry reports not current whenever any of the eight digests in its `compositePin` differs from the checkout's active composite tuple.
 
 ## Audit: status boundaries
 

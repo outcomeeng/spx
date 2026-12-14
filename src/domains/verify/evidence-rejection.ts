@@ -62,6 +62,8 @@ export const EVIDENCE_REQUIREMENT = {
   PROBE_PROTOCOL_IS_FIRST_UNIT: "a probe run records its protocol unit as its first unit only",
   PROBE_ARTIFACT_IN_PROTOCOL_DIRECTORY:
     "an artifact unit's subject names a file of the form <slug>.<ext>, other than probe.md, directly inside the protocol unit's directory",
+  PROBE_MANIFEST_SIGNATURE_VERIFIED:
+    "a manifest unit carries a valid signature verified against the configured trusted-runner public key",
   PROBE_FINDING_ASSERTION_IS_RECORDED:
     "a probe finding names, by its subject and slug, an assertion unit already recorded in the run",
   PROBE_FINDING_ARTIFACT_IS_RECORDED:

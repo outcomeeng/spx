@@ -233,6 +233,7 @@ describe("spx spec status --update under a 4.0 methodology over a node with link
           resolveOutcome: repository.passingOutcomes,
           resolveReadPaths: () => Promise.resolve([subject]),
           resolveAttributedResults: asking.resolveAttributedResults,
+          resolveProbeResults: repository.passedProbeResults([subject]),
         });
 
         const written = readNodeStatus(join(repository.env.productDir, repository.nodePath), repository.env.files);

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
-import { PROBE_TEST_GENERATOR } from "@testing/generators/verify/probe";
+import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
+import { PROBE_MANIFEST_FIELD } from "@/domains/verify/probe-manifest";
+import { TERMINAL_REQUIREMENT } from "@/domains/verify/verify";
+import { buildSignedManifestScopeUnit, PROBE_TEST_GENERATOR } from "@testing/generators/verify/probe";
 import { sampleVerifyTestValue } from "@testing/generators/verify/verify";
 import {
   addProbeFinding,
@@ -10,6 +13,7 @@ import {
   probeRunEvents,
   probeRunStatus,
   startProbeRun,
+  startSpxProbeRun,
 } from "@testing/harnesses/verify/probe";
 
 /** A probe run carrying its protocol, an assertion and an artifact, and a finding when asked. */
@@ -53,4 +57,60 @@ describe("probe terminal mapping", () => {
       expect(await probeRunEvents(run)).toEqual(before);
     },
   );
+
+  it("passed-clean (driveMode: spx): finish seals passed when a verified signed manifest matching HEAD is recorded", async () => {
+    const units = sampleVerifyTestValue(PROBE_TEST_GENERATOR.runUnits());
+    const run = await startSpxProbeRun(units.protocol, { probeTrustedPublicKey: units.keyPair.publicKeyPem });
+    const manifest = {
+      ...units.manifest,
+      [PROBE_MANIFEST_FIELD.COMMIT_SHA]: run.headCommit ?? units.manifest.commitSha,
+    };
+    const manifestUnit = buildSignedManifestScopeUnit(units.protocol, manifest, units.keyPair.privateKeyPem);
+    for (const unit of [units.protocolUnit, units.assertionUnit, units.artifactUnit, manifestUnit]) {
+      const added = await addProbeScope(run, unit);
+      expect(added.exitCode, added.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    }
+
+    const finished = await finishProbeRun(run, JOURNAL_RUN_STATE_STATUS.PASSED);
+
+    expect(finished.exitCode, finished.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    expect(await probeRunStatus(run)).toMatchObject({ sealed: true, terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED });
+  });
+
+  it("spx-missing-manifest: finish refuses passed on driveMode spx without a verified signed manifest and records nothing", async () => {
+    const units = sampleVerifyTestValue(PROBE_TEST_GENERATOR.runUnits());
+    const run = await startSpxProbeRun(units.protocol, { probeTrustedPublicKey: units.keyPair.publicKeyPem });
+    for (const unit of [units.protocolUnit, units.assertionUnit, units.artifactUnit]) {
+      const added = await addProbeScope(run, unit);
+      expect(added.exitCode, added.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    }
+    const before = await probeRunEvents(run);
+
+    const finished = await finishProbeRun(run, JOURNAL_RUN_STATE_STATUS.PASSED);
+
+    expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(finished.output).toContain(TERMINAL_REQUIREMENT.PROBE_SPX_MANIFEST_VERIFIED);
+    expect(await probeRunEvents(run)).toEqual(before);
+  });
+
+  it("spx-commit-mismatch: finish refuses passed on driveMode spx when manifest.commitSha differs from HEAD and records nothing", async () => {
+    const units = sampleVerifyTestValue(PROBE_TEST_GENERATOR.runUnits());
+    const run = await startSpxProbeRun(units.protocol, { probeTrustedPublicKey: units.keyPair.publicKeyPem });
+    const otherCommit = sampleVerifyTestValue(
+      PROBE_TEST_GENERATOR.commitSha().filter((sha) => sha !== run.headCommit),
+    );
+    const mismatchedManifest = { ...units.manifest, [PROBE_MANIFEST_FIELD.COMMIT_SHA]: otherCommit };
+    const manifestUnit = buildSignedManifestScopeUnit(units.protocol, mismatchedManifest, units.keyPair.privateKeyPem);
+    for (const unit of [units.protocolUnit, units.assertionUnit, units.artifactUnit, manifestUnit]) {
+      const added = await addProbeScope(run, unit);
+      expect(added.exitCode, added.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    }
+    const before = await probeRunEvents(run);
+
+    const finished = await finishProbeRun(run, JOURNAL_RUN_STATE_STATUS.PASSED);
+
+    expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(finished.output).toContain(TERMINAL_REQUIREMENT.PROBE_MANIFEST_COMMIT_MATCHES_HEAD);
+    expect(await probeRunEvents(run)).toEqual(before);
+  });
 });

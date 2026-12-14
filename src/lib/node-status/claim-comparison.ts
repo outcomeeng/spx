@@ -1,3 +1,4 @@
+import { sameOptionalProbeCompositePin } from "@/domains/verify/probe-manifest";
 import { compareAsciiStrings } from "@/lib/state-store";
 
 import {
@@ -65,7 +66,11 @@ function entryId({ section, key }: NodeStatusClaimResult): string {
 function sameResult(left: NodeStatusClaimEntry | undefined, right: NodeStatusClaimEntry | undefined): boolean {
   if (left === undefined || right === undefined) return left === right;
   return left[NODE_STATUS_CLAIM_FIELD.VERDICT] === right[NODE_STATUS_CLAIM_FIELD.VERDICT]
-    && readSet(left).join("\0") === readSet(right).join("\0");
+    && readSet(left).join("\0") === readSet(right).join("\0")
+    && sameOptionalProbeCompositePin(
+      left[NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN],
+      right[NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN],
+    );
 }
 
 function readSet(entry: NodeStatusClaimEntry): readonly string[] {

@@ -52,6 +52,7 @@ export {
   serializeNodeStatus,
 } from "./classify";
 export {
+  type ActiveProbeCompositePinSource,
   createPinChangeReader,
   NODE_STATUS_CURRENCY,
   type NodeStatusCurrency,
@@ -70,6 +71,8 @@ export {
   type NodeAttributedResult,
   type NodeAttributedResultResolver,
   type NodeAttributedResults,
+  type NodeProbeResult,
+  type NodeProbeResultResolver,
   type NodeReadPathResolver,
 } from "./fold";
 export { withoutLockfile } from "./lockfile";
