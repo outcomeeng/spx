@@ -9,13 +9,16 @@ import {
 } from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import {
+  headCommitOf,
   PROBE_PAYLOAD_FIELD,
   PROBE_UNIT_KIND,
   runJudgedPathsOf,
   VERIFY_APPEND_EVENT_FIELD,
   VERIFY_APPEND_EVENT_TYPE,
+  VERIFY_DRIVE_MODE,
   VERIFY_SCOPE_PAYLOAD_FIELD,
   VERIFY_VERIFICATION_TYPE,
+  type VerifyDriveMode,
 } from "@/domains/verify/verify";
 import type { JournalEvent } from "@/lib/agent-run-journal";
 import { PROBE_TEST_GENERATOR } from "@testing/generators/verify/probe";
@@ -36,9 +39,16 @@ import {
 } from "@testing/harnesses/verify/harness";
 import { sampleIdempotencyKey, type StagingPayloadRunLifecycle } from "@testing/harnesses/verify/payload-run";
 
-/** A started caller-driven `probe` run over a file scope, on its own in-memory state store. */
+/** A started `probe` run over a file scope, on its own in-memory state store. */
 export interface ProbeRunEnv extends VerifyAppendScenarioEnv {
   readonly runToken: string;
+  readonly headCommit: string | undefined;
+}
+
+export interface StartProbeRunOptions {
+  readonly driveMode?: VerifyDriveMode;
+  readonly probeTrustedPublicKey?: string;
+  readonly readCheckFile?: (path: string) => Promise<Uint8Array>;
 }
 
 /** A lifecycle command's exit code and output, as the command returned them. */
@@ -59,12 +69,33 @@ function nextIdempotencyKey(): string {
 }
 
 /** Start a `probe` run whose file scope is `scopePath`. */
-export async function startProbeRun(scopePath: string): Promise<ProbeRunEnv> {
-  const env = createVerifyAppendScenario(
+export async function startProbeRun(
+  scopePath: string,
+  options: StartProbeRunOptions = {},
+): Promise<ProbeRunEnv> {
+  const baseEnv = createVerifyAppendScenario(
     withFileScope(withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.PROBE), scopePath),
   );
+  const env: VerifyAppendScenarioEnv = {
+    ...baseEnv,
+    deps: {
+      ...baseEnv.deps,
+      ...(options.driveMode === undefined ? {} : { driveMode: options.driveMode }),
+      ...(options.probeTrustedPublicKey === undefined ? {} : { probeTrustedPublicKey: options.probeTrustedPublicKey }),
+      ...(options.readCheckFile === undefined ? {} : { readCheckFile: options.readCheckFile }),
+    },
+  };
   const runToken = await startedRunToken(env.scenario, env.deps);
-  return { ...env, runToken };
+  const events = await readVerifyRunEvents(env.scenario, runToken, env.fs);
+  return { ...env, runToken, headCommit: headCommitOf(events) };
+}
+
+/** Start a `driveMode: spx` probe run whose file scope is `scopePath`. */
+export function startSpxProbeRun(
+  scopePath: string,
+  options: Omit<StartProbeRunOptions, "driveMode"> = {},
+): Promise<ProbeRunEnv> {
+  return startProbeRun(scopePath, { ...options, driveMode: VERIFY_DRIVE_MODE.SPX });
 }
 
 /** Start a `probe` run over a changeset scope, which no probe protocol can root. */
@@ -73,7 +104,8 @@ export async function startProbeChangesetRun(): Promise<ProbeRunEnv> {
     withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.PROBE),
   );
   const runToken = await startedRunToken(env.scenario, env.deps);
-  return { ...env, runToken };
+  const events = await readVerifyRunEvents(env.scenario, runToken, env.fs);
+  return { ...env, runToken, headCommit: headCommitOf(events) };
 }
 
 /** Record one payload as `probe` scope evidence through `scope add`. */

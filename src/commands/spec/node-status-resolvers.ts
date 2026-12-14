@@ -1,4 +1,4 @@
-import { isAbsolute, relative, sep } from "node:path";
+import { isAbsolute, posix, relative, sep } from "node:path";
 
 import { listJournalRuns, readJournalEvents } from "@/commands/journal/runtime";
 import { JOURNAL_RUN_SEALED_FILTER } from "@/domains/journal/run-scope";
@@ -14,15 +14,22 @@ import {
   type ClaimEvidenceKind,
   scopeJudgedPathsByUnitOf,
 } from "@/domains/verify/audit-claim-entry";
+import { resolveProbeTrustedPublicKey } from "@/domains/verify/probe-close-gate";
+import { PROBE_DRIVE_MODE, verifyProbeManifestSignature } from "@/domains/verify/probe-manifest";
 import {
   AUDIT_PAYLOAD_FIELD,
+  driveModeOf,
   headCommitOf,
+  PROBE_UNIT_KIND,
+  probeManifestUnitFromEvents,
+  probeScopeUnitsFromEvents,
   projectVerifyRun,
   runJudgedPathsOf,
   validateTestFinding,
   validateTestScope,
   VERIFY_APPEND_EVENT_FIELD,
   VERIFY_APPEND_EVENT_TYPE,
+  VERIFY_DRIVE_MODE,
   VERIFY_FINDING_DISPOSITION,
   VERIFY_VERIFICATION_TYPE,
   type VerifyRunProjection,
@@ -35,6 +42,7 @@ import { createTrackedPathInclusion, listTrackedPaths } from "@/lib/git/tracked-
 import {
   createNodeStatusTreeSource,
   createPinChangeReader,
+  NODE_STATUS_ACTOR_KIND,
   NODE_STATUS_EVIDENCE_OUTCOME,
   NODE_STATUS_MALLEABILITY,
   type NodeAttributedRequest,
@@ -42,6 +50,8 @@ import {
   type NodeAttributedResultResolver,
   type NodeAttributedResults,
   type NodeOutcomeResolver,
+  type NodeProbeResult,
+  type NodeProbeResultResolver,
   type NodeReadPathResolver,
   type NodeStatusEvidenceOutcome,
   type PinChangeReader,
@@ -66,13 +76,16 @@ export interface NodeStatusResolverDependencies extends NodeOutcomeResolverDepen
   readonly journalFs?: StateStoreFileSystem;
   /** Environment the verification runs were recorded under; its branch override scopes the sealed runs read. */
   readonly processEnv?: NodeJS.ProcessEnv;
+  /** Configured trusted-runner Ed25519 public key (PEM) for verifying signed `driveMode: spx` probe manifests. */
+  readonly probeTrustedPublicKey?: string;
 }
 
-/** The three resolvers `spx spec status --update` injects into the node-status orchestration. */
+/** The resolvers `spx spec status --update` injects into the node-status orchestration. */
 export interface NodeStatusResolvers {
   readonly resolveOutcome: NodeOutcomeResolver;
   readonly resolveReadPaths: NodeReadPathResolver;
   readonly resolveAttributedResults: NodeAttributedResultResolver;
+  readonly resolveProbeResults: NodeProbeResultResolver;
 }
 
 /** One sealed verification run read from its journal. */
@@ -185,6 +198,19 @@ export function createNodeStatusResolvers(deps: NodeStatusResolverDependencies):
         (await nodeIds()).filter((candidate) => candidate.startsWith(`${nodeId}${PATH_SEPARATOR}`)),
         lockfileNamesOf(deps.registry),
       ),
+    resolveProbeResults: async (nodeId, probeEvidencePaths) =>
+      resolveSealedProbeResults({
+        runs: await sealedRuns(VERIFY_VERIFICATION_TYPE.PROBE),
+        pinChanges,
+        specPath: (await readNodeSpecDeclaration(deps.productDir, nodeId, files)).specPath,
+        probeEvidencePaths,
+        isTracked,
+        probeTrustedPublicKey: await resolveProbeTrustedPublicKey(deps.productDir, {
+          ...(deps.probeTrustedPublicKey === undefined ? {} : { probeTrustedPublicKey: deps.probeTrustedPublicKey }),
+          ...(deps.processEnv === undefined ? {} : { processEnv: deps.processEnv }),
+          files,
+        }),
+      }),
   };
 }
 
@@ -427,6 +453,92 @@ async function foldAssertionEntries(
     const read = withoutLockfile([entry.specPath, ...entry.judgedPaths], fold.lockfileNames);
     if (!(await unchangedSince(fold.pinChanges, run.headCommit, read))) continue;
     results[entry.slug] = { verdict: entry.verdict, read, actor: entry.actor, run: entry.run };
+  }
+  return results;
+}
+
+const PROBE_PROTOCOL_SUFFIX = `${PATH_SEPARATOR}probe.md`;
+const DEFAULT_SPX_PROBE_ACTOR = { kind: NODE_STATUS_ACTOR_KIND.AGENT, id: VERIFY_DRIVE_MODE.SPX } as const;
+
+interface ResolveSealedProbeResultsInput {
+  readonly runs: readonly SealedRun[];
+  readonly pinChanges: PinChangeReader;
+  readonly specPath: string;
+  readonly probeEvidencePaths: readonly string[];
+  readonly isTracked: (path: string) => Promise<boolean>;
+  readonly probeTrustedPublicKey: string | undefined;
+}
+
+function sealedProbeCovers(events: readonly JournalEvent[], probeEvidencePath: string): boolean {
+  const protocol = probeScopeUnitsFromEvents(events).find((unit) => unit.unitKind === PROBE_UNIT_KIND.PROTOCOL);
+  if (protocol === undefined) return false;
+  if (protocol.subject === probeEvidencePath) return true;
+  const dir = protocol.subject.endsWith(PROBE_PROTOCOL_SUFFIX)
+    ? posix.dirname(protocol.subject)
+    : protocol.subject;
+  return dir === probeEvidencePath;
+}
+
+/**
+ * Resolve recorded `probe` run results for each linked probe evidence path. Only a sealed
+ * `driveMode: spx` run with a verified signed `manifest` matching its head commit and unchanged
+ * judged paths yields a passing/failing verified result; `driveMode: caller` and unverified runs
+ * report `manifestVerified: false` so `foldNodeClaim` never promotes them to merge proof.
+ */
+async function resolveSealedProbeResults(
+  input: ResolveSealedProbeResultsInput,
+): Promise<Readonly<Partial<Record<string, NodeProbeResult>>>> {
+  const results: Record<string, NodeProbeResult> = {};
+  for (const probePath of input.probeEvidencePaths) {
+    const matching = input.runs.filter((candidate) => sealedProbeCovers(candidate.events, probePath));
+    const run = matching.find((candidate) => driveModeOf(candidate.events) === VERIFY_DRIVE_MODE.SPX) ?? matching.at(0);
+    if (run === undefined) continue;
+    const projection = projectVerifyRun(run.events);
+    const mode = driveModeOf(run.events);
+    const actor = projection.verifier ?? DEFAULT_SPX_PROBE_ACTOR;
+    if (mode !== VERIFY_DRIVE_MODE.SPX) {
+      results[probePath] = {
+        verdict: NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN,
+        driveMode: PROBE_DRIVE_MODE.CALLER,
+        manifestVerified: false,
+        read: [],
+        actor,
+        run: run.runToken,
+      };
+      continue;
+    }
+    const manifestUnit = probeManifestUnitFromEvents(run.events);
+    const manifestVerified = manifestUnit !== undefined
+      && verifyProbeManifestSignature(manifestUnit.manifest, manifestUnit.signature, input.probeTrustedPublicKey);
+    if (manifestUnit === undefined || !manifestVerified || run.headCommit === undefined) {
+      results[probePath] = {
+        verdict: NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN,
+        driveMode: PROBE_DRIVE_MODE.SPX,
+        manifestVerified: false,
+        read: [],
+        actor,
+        run: run.runToken,
+      };
+      continue;
+    }
+    const judged = runJudgedPathsOf(run.events);
+    const admitted = await Promise.all(judged.map(input.isTracked));
+    const trackedJudged = judged.filter((_, index) => admitted[index]);
+    if (!await unchangedSince(input.pinChanges, run.headCommit, [input.specPath, probePath, ...trackedJudged])) {
+      continue;
+    }
+    let verdict: NodeStatusEvidenceOutcome = NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN;
+    if (run.terminalStatus === JOURNAL_RUN_STATE_STATUS.PASSED) verdict = NODE_STATUS_EVIDENCE_OUTCOME.PASSED;
+    else if (run.terminalStatus === JOURNAL_RUN_STATE_STATUS.FAILED) verdict = NODE_STATUS_EVIDENCE_OUTCOME.FAILED;
+    results[probePath] = {
+      verdict,
+      driveMode: PROBE_DRIVE_MODE.SPX,
+      manifestVerified: true,
+      compositePin: manifestUnit.manifest,
+      read: trackedJudged,
+      actor,
+      run: run.runToken,
+    };
   }
   return results;
 }

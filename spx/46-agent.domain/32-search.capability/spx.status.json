@@ -5,7 +5,7 @@
     "test": {
       "tests/branch-association.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -190,6 +190,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -413,7 +415,7 @@
       },
       "tests/branch-association.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -598,6 +600,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -822,7 +826,7 @@
       },
       "tests/locator-availability.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -1007,6 +1011,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -1224,7 +1230,7 @@
       },
       "tests/locator-bound.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -1409,6 +1415,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -1633,7 +1641,7 @@
       },
       "tests/locator-run.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -1818,6 +1826,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -2168,7 +2178,7 @@
       },
       "tests/locator-runner.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -2353,6 +2363,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -2570,7 +2582,7 @@
       },
       "tests/locator.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -2756,6 +2768,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -2983,7 +2997,7 @@
       },
       "tests/reach-window.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -3168,6 +3182,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -3391,7 +3407,7 @@
       },
       "tests/reach-window.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -3576,6 +3592,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -3800,7 +3818,7 @@
       },
       "tests/scan-bound.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -3985,6 +4003,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -4208,7 +4228,7 @@
       },
       "tests/search.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -4393,6 +4413,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -4617,7 +4639,7 @@
       },
       "tests/search.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -4802,6 +4824,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -5026,7 +5050,7 @@
       },
       "tests/search.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -5211,6 +5235,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -5435,7 +5461,7 @@
       },
       "tests/selector-needle.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -5620,6 +5646,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -5838,7 +5866,7 @@
       },
       "tests/session-identity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -6023,6 +6051,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -6247,7 +6277,7 @@
       },
       "tests/store-listing.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -6432,6 +6462,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -6655,7 +6687,7 @@
       },
       "tests/store-placement.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -6840,6 +6872,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",

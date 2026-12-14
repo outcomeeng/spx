@@ -4,6 +4,7 @@ import { createNodeOutcomeResolver } from "@/commands/spec/node-outcome-resolver
 import { type RecordedTestRun, runNodeCommand } from "@/commands/test";
 import { DEFAULT_METHODOLOGY_SOURCE, METHODOLOGY_SECTION } from "@/config/methodology";
 import type { Config } from "@/config/types";
+import { PROBE_DRIVE_MODE } from "@/domains/verify/probe-manifest";
 import type { FileTree } from "@/lib/file-system/file-tree";
 import { GIT_NULL_DELIMITED_FLAG, GIT_NULL_RECORD_SEPARATOR } from "@/lib/git/name-status";
 import { GIT_ROOT_COMMAND, GIT_STATUS_PORCELAIN_ARGS, type GitDependencies } from "@/lib/git/root";
@@ -26,6 +27,7 @@ import {
   type NodeAttributedRequest,
   type NodeAttributedResultResolver,
   type NodeOutcomeResolver,
+  type NodeProbeResultResolver,
   type NodeReadPathResolver,
   type NodeStatusClaim,
   type NodeStatusClaimEntry,
@@ -85,6 +87,7 @@ import {
   type VariantParentFixture,
 } from "@testing/generators/node-status/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
+import { arbitraryProbeCompositePin } from "@testing/generators/verify/probe";
 import { listFilePaths } from "@testing/harnesses/file-tree-walk";
 import {
   type ProductFiles,
@@ -617,6 +620,8 @@ export type PinnedNodeRepository = {
   readonly passingOutcomes: NodeOutcomeResolver;
   /** A resolver answering every requested audit rule slug and evidence kind as passed, each reading `read`. */
   passedAttributedResults(read: readonly string[]): NodeAttributedResultResolver;
+  /** A resolver answering every requested probe path as passed with a verified `driveMode: spx` composite pin. */
+  passedProbeResults(read: readonly string[]): NodeProbeResultResolver;
   /** A resolver answering each audit rule slug of `audit` with its verdict, reading `read`, and no other result. */
   attributedResultsFor(
     audit: Readonly<Record<string, NodeStatusEvidenceOutcome>>,
@@ -783,6 +788,24 @@ export async function withPinnedNodeRepository(
           audit: answeredBy(passedFor(request.auditRuleSlugs), read),
           evidence: answeredBy(passedFor(request.evidenceKinds), read),
         }),
+      passedProbeResults: (read) => (_nodeId, paths) => {
+        const compositePin = sampleGeneratedValue(arbitraryProbeCompositePin({ commitSha: commit }));
+        return Promise.resolve(
+          Object.fromEntries(
+            paths.map((path) => [
+              path,
+              {
+                verdict: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
+                driveMode: PROBE_DRIVE_MODE.SPX,
+                manifestVerified: true,
+                compositePin,
+                read,
+                ...attribution,
+              },
+            ]),
+          ),
+        );
+      },
       attributedResultsFor: (audit, read) => () => Promise.resolve({ audit: answeredBy(audit, read) }),
       resolversOfRecordedRuns: (runs) => ({
         resolveOutcome: (_nodeId, evidencePaths) =>

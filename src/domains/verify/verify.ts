@@ -13,6 +13,12 @@ import {
   rejectEvidenceRequirement,
   rejectEvidenceRequirementAt,
 } from "@/domains/verify/evidence-rejection";
+import {
+  probeArtifactDigestsMatch,
+  type ProbeCompositePin,
+  validateProbeManifest,
+  verifyProbeManifestSignature,
+} from "@/domains/verify/probe-manifest";
 import type { JournalEvent, JournalEventInput, JsonValue } from "@/lib/agent-run-journal";
 import { RUNTIME_EVENT_NAMESPACE_DEFAULT } from "@/lib/agent-run-journal/config";
 import { GIT_ADD_STATUS_EXAMPLE } from "@/lib/git/name-status";
@@ -452,11 +458,41 @@ function auditProducerIdentityMatches(left: AuditProducerIdentity, right: AuditP
   );
 }
 
+/** The verification standing of one required declared Probe inspected by the close-audit gate. */
+export const AUDIT_PROBE_STATUS = {
+  VERIFIED: "verified",
+  MISSING: "missing",
+  NOT_RUN: "not-run",
+  FAILED: "failed",
+  STALE: "stale",
+  CALLER_ONLY: "caller-only",
+} as const;
+
+export type AuditProbeStatus = (typeof AUDIT_PROBE_STATUS)[keyof typeof AUDIT_PROBE_STATUS];
+
+/** One declared `Probe:` assertion on a Node covered by a close-audit run and its current proof standing. */
+export interface AuditRequiredProbeEvidence {
+  /** Product-relative path of the probe artifact or declaring spec. */
+  readonly path: string;
+  /** Leading slug of the declared `Probe:` assertion row. */
+  readonly slug: string;
+  /** Standing of the Probe's current CI-signed `driveMode: spx` evidence. */
+  readonly status: AuditProbeStatus;
+}
+
 export interface TerminalValidationInput {
   readonly terminalStatus: string;
   readonly metadata?: JsonValue;
   readonly events: readonly JournalEvent[];
   readonly selector: VerifyRunSelector;
+  /** Configured trusted-runner Ed25519 public key (PEM) for verifying signed `driveMode: spx` probe manifests. */
+  readonly probeTrustedPublicKey?: string;
+  /** Checked-out commit SHA override; defaults to `headCommitOf(events)`. */
+  readonly headCommit?: string;
+  /** Observed SHA-256 digests of recorded probe artifact files, keyed by product-relative path. */
+  readonly artifactDigests?: ReadonlyMap<string, string>;
+  /** Required declared `Probe:` assertions evaluated for a close-audit run. */
+  readonly requiredProbes?: readonly AuditRequiredProbeEvidence[];
 }
 
 export const TERMINAL_METADATA_VALIDATION_ERROR = {
@@ -489,6 +525,12 @@ export const TERMINAL_REQUIREMENT = {
   PASSED_HAS_NO_FINDINGS: "a run sealing as passed recorded no findings",
   PROBE_RETAINS_ARTIFACT: "a probe run recorded an artifact unit",
   PROBE_OBSERVES_ASSERTION: "a probe run recorded an assertion unit",
+  PROBE_SPX_MANIFEST_VERIFIED: "a driveMode spx probe run recorded a verified signed manifest unit",
+  PROBE_MANIFEST_COMMIT_MATCHES_HEAD: "the recorded manifest.commitSha matches the run's checked-out commit",
+  PROBE_MANIFEST_ARTIFACT_DIGEST_MATCHES:
+    "every recorded artifact digest matches the manifest.trajectoryDigests binding",
+  AUDIT_REQUIRED_PROBES_VERIFIED:
+    "every declared Probe on a close-audit run carries a current, passing, CI-signed driveMode spx result",
 } as const;
 
 export type TerminalRequirement = (typeof TERMINAL_REQUIREMENT)[keyof typeof TERMINAL_REQUIREMENT];
@@ -1133,6 +1175,8 @@ export interface EvidenceValidationInput {
   readonly payload: JsonValue;
   readonly events: readonly JournalEvent[];
   readonly selector: VerifyRunSelector;
+  /** Configured trusted-runner Ed25519 public key (PEM) for verifying signed probe `manifest` units. */
+  readonly probeTrustedPublicKey?: string;
 }
 
 export type EvidenceValidator = (input: EvidenceValidationInput) => EvidenceValidationResult<unknown>;
@@ -1888,6 +1932,8 @@ export const PROBE_PAYLOAD_FIELD = {
   SUBJECT: "subject",
   SLUG: "slug",
   REASON: "reason",
+  MANIFEST: "manifest",
+  SIGNATURE: "signature",
   ASSERTION_SUBJECT: "assertionSubject",
   ARTIFACT_SUBJECT: "artifactSubject",
   MESSAGE: "message",
@@ -1904,11 +1950,21 @@ export const PROBE_UNIT_KIND = {
   ASSERTION: "assertion",
   /** A retained artifact of the run, a file beside the protocol. */
   ARTIFACT: "artifact",
+  /** The CI-signed eight-digest trial manifest binding a trusted `driveMode: spx` run. */
+  MANIFEST: "manifest",
   /** A row or area the run left unexercised, with the reason. */
   UNEXERCISED: "unexercised",
 } as const;
 
 export type ProbeUnitKind = (typeof PROBE_UNIT_KIND)[keyof typeof PROBE_UNIT_KIND];
+
+/** A validated `manifest` scope unit binding eight composite tuple digests and a trusted-runner signature. */
+export interface ProbeManifestScopeUnit {
+  readonly unitKind: typeof PROBE_UNIT_KIND.MANIFEST;
+  readonly subject: string;
+  readonly manifest: ProbeCompositePin;
+  readonly signature: string;
+}
 
 /** One unit a `probe` run records as scope evidence, owned by the verify domain. */
 export type ProbeScopeUnit =
@@ -1917,6 +1973,7 @@ export type ProbeScopeUnit =
     readonly subject: string;
   }
   | { readonly unitKind: typeof PROBE_UNIT_KIND.ASSERTION; readonly subject: string; readonly slug: string }
+  | ProbeManifestScopeUnit
   | { readonly unitKind: typeof PROBE_UNIT_KIND.UNEXERCISED; readonly subject: string; readonly reason: string };
 
 /** One departure a `probe` run records as a finding, owned by the verify domain. */
@@ -1961,6 +2018,13 @@ export function validateProbeScope(payload: JsonValue): EvidenceValidationResult
     const slug = readRequiredString(payload, PROBE_PAYLOAD_FIELD.SLUG);
     if (slug === undefined || !PROBE_SLUG_PATTERN.test(slug)) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.SLUG);
     return acceptEvidence({ unitKind, subject, slug });
+  }
+  if (unitKind === PROBE_UNIT_KIND.MANIFEST) {
+    const manifest = validateProbeManifest(payload[PROBE_PAYLOAD_FIELD.MANIFEST], PROBE_PAYLOAD_FIELD.MANIFEST);
+    if (!manifest.ok) return forwardEvidenceRejection(manifest);
+    const signature = readRequiredString(payload, PROBE_PAYLOAD_FIELD.SIGNATURE);
+    if (signature === undefined) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.SIGNATURE);
+    return acceptEvidence({ unitKind, subject, manifest: manifest.value, signature });
   }
   if (unitKind === PROBE_UNIT_KIND.UNEXERCISED) {
     const reason = readRequiredString(payload, PROBE_PAYLOAD_FIELD.REASON);
@@ -2008,7 +2072,7 @@ function isProbeArtifactPath(path: string, protocolDirectory: string): boolean {
   return name !== PROBE_PROTOCOL_FILENAME && PROBE_ARTIFACT_NAME_PATTERN.test(name);
 }
 
-function probeScopeUnitsFromEvents(events: readonly JournalEvent[]): readonly ProbeScopeUnit[] {
+export function probeScopeUnitsFromEvents(events: readonly JournalEvent[]): readonly ProbeScopeUnit[] {
   return events.flatMap((event) => {
     if (event.type !== VERIFY_APPEND_EVENT_TYPE.SCOPE || !isJsonRecord(event.data)) return [];
     const scope = validateProbeScope(event.data[VERIFY_APPEND_EVENT_FIELD.PAYLOAD]);
@@ -2016,10 +2080,19 @@ function probeScopeUnitsFromEvents(events: readonly JournalEvent[]): readonly Pr
   });
 }
 
+/** The newest validated `manifest` scope unit recorded in a probe run, or `undefined` when none was recorded. */
+export function probeManifestUnitFromEvents(events: readonly JournalEvent[]): ProbeManifestScopeUnit | undefined {
+  const manifests = probeScopeUnitsFromEvents(events).filter(
+    (unit): unit is ProbeManifestScopeUnit => unit.unitKind === PROBE_UNIT_KIND.MANIFEST,
+  );
+  return manifests.at(-1);
+}
+
 /**
  * Validate a `probe` scope payload against the run: the first unit is the protocol unit equal to the
- * run's file scope, no later unit is a protocol unit, and an artifact unit names a file directly in
- * the protocol's directory.
+ * run's file scope, no later unit is a protocol unit, an artifact unit names a file directly in
+ * the protocol's directory, and a manifest unit carries a signature verified against the configured
+ * trusted-runner public key.
  */
 function validateProbeScopeForRun(input: EvidenceValidationInput): EvidenceValidationResult<ProbeScopeUnit> {
   const validated = validateProbeScope(input.payload);
@@ -2043,6 +2116,14 @@ function validateProbeScopeForRun(input: EvidenceValidationInput): EvidenceValid
   ) {
     return rejectEvidenceRequirementAt(EVIDENCE_REQUIREMENT.PROBE_ARTIFACT_IN_PROTOCOL_DIRECTORY, [[
       PROBE_PAYLOAD_FIELD.SUBJECT,
+    ]]);
+  }
+  if (
+    unit.unitKind === PROBE_UNIT_KIND.MANIFEST
+    && !verifyProbeManifestSignature(unit.manifest, unit.signature, input.probeTrustedPublicKey)
+  ) {
+    return rejectEvidenceRequirementAt(EVIDENCE_REQUIREMENT.PROBE_MANIFEST_SIGNATURE_VERIFIED, [[
+      PROBE_PAYLOAD_FIELD.SIGNATURE,
     ]]);
   }
   return validated;
@@ -2133,6 +2214,47 @@ export function validateProbeTerminal(input: TerminalValidationInput): TerminalM
       TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
       TERMINAL_REQUIREMENT.STATUS_MATCHES_EVIDENCE,
       [required],
+    );
+  }
+  if (
+    input.terminalStatus === JOURNAL_RUN_STATE_STATUS.PASSED
+    && driveModeOf(input.events) === VERIFY_DRIVE_MODE.SPX
+  ) {
+    return validateSpxProbeManifestAtFinish(input, recorded);
+  }
+  return { ok: true, value: undefined };
+}
+
+function validateSpxProbeManifestAtFinish(
+  input: TerminalValidationInput,
+  recorded: readonly ProbeScopeUnit[],
+): TerminalMetadataValidationResult {
+  const manifestUnit = recorded
+    .filter((unit): unit is ProbeManifestScopeUnit => unit.unitKind === PROBE_UNIT_KIND.MANIFEST)
+    .at(-1);
+  if (
+    manifestUnit === undefined
+    || !verifyProbeManifestSignature(manifestUnit.manifest, manifestUnit.signature, input.probeTrustedPublicKey)
+  ) {
+    return rejectTerminal(
+      TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
+      TERMINAL_REQUIREMENT.PROBE_SPX_MANIFEST_VERIFIED,
+    );
+  }
+  const runHeadCommit = input.headCommit ?? headCommitOf(input.events);
+  if (runHeadCommit === undefined || manifestUnit.manifest.commitSha !== runHeadCommit) {
+    return rejectTerminal(
+      TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
+      TERMINAL_REQUIREMENT.PROBE_MANIFEST_COMMIT_MATCHES_HEAD,
+    );
+  }
+  if (
+    input.artifactDigests !== undefined
+    && !probeArtifactDigestsMatch(manifestUnit.manifest, input.artifactDigests)
+  ) {
+    return rejectTerminal(
+      TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
+      TERMINAL_REQUIREMENT.PROBE_MANIFEST_ARTIFACT_DIGEST_MATCHES,
     );
   }
   return { ok: true, value: undefined };
@@ -2464,15 +2586,39 @@ function auditReviewUnitsRejectRun(scopes: readonly AuditScopeUnit[]): boolean {
   return scopes.filter((scope) => scope.auditKind === AUDIT_KIND.REVIEW_UNIT).length > 1;
 }
 
+const CLOSE_AUDIT_MARKER = "close";
+
+/** Whether recorded audit scope units identify a close-audit run subject to the Probe-existence close gate. */
+export function isCloseAuditRun(scopes: readonly AuditScopeUnit[]): boolean {
+  return scopes.some((scope) =>
+    (scope.auditClass === AUDIT_CLASS.COORDINATION && scope.auditKind === AUDIT_KIND.CHANGE)
+    || scope.priorContext.concernPartition.toLowerCase().startsWith(CLOSE_AUDIT_MARKER)
+    || scope.expectedProducer.invocationRole.toLowerCase().startsWith(CLOSE_AUDIT_MARKER)
+    || scope.expectedProducer.skillName.toLowerCase().includes(CLOSE_AUDIT_MARKER)
+  );
+}
+
+function unverifiedRequiredProbes(
+  probes: readonly AuditRequiredProbeEvidence[] | undefined,
+): readonly AuditRequiredProbeEvidence[] {
+  return (probes ?? []).filter((probe) => probe.status !== AUDIT_PROBE_STATUS.VERIFIED);
+}
+
+function formatUnverifiedProbe(probe: AuditRequiredProbeEvidence): string {
+  return `${probe.path}#${probe.slug} (${probe.status})`;
+}
+
 function expectedAuditTerminalStatus(input: TerminalValidationInput): string {
   const hasFinding = countDefectFindings(input.events) > 0;
   const auditScopes = auditScopeUnitsFromEvents(input.events);
   const hasUncoveredRequiredScope = auditScopes.some(auditCoverageRejectsRun);
+  const hasUnverifiedProbe = unverifiedRequiredProbes(input.requiredProbes).length > 0;
   return hasFinding
       || auditScopes.length === 0
       || hasUncoveredRequiredScope
       || auditReviewUnitsRejectRun(auditScopes)
       || !fileAuditRootMatchesSelector(auditScopes, input.selector)
+      || hasUnverifiedProbe
     ? JOURNAL_RUN_STATE_STATUS.REJECTED
     : JOURNAL_RUN_STATE_STATUS.APPROVED;
 }
@@ -2482,6 +2628,14 @@ export function validateAuditTerminal(input: TerminalValidationInput): TerminalM
     return rejectTerminal(
       TERMINAL_METADATA_VALIDATION_ERROR.METADATA_INVALID,
       TERMINAL_REQUIREMENT.NO_METADATA_ACCEPTED,
+    );
+  }
+  const missingProbes = unverifiedRequiredProbes(input.requiredProbes);
+  if (missingProbes.length > 0 && input.terminalStatus === JOURNAL_RUN_STATE_STATUS.APPROVED) {
+    return rejectTerminalNamingStatuses(
+      TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
+      TERMINAL_REQUIREMENT.AUDIT_REQUIRED_PROBES_VERIFIED,
+      missingProbes.map(formatUnverifiedProbe),
     );
   }
   if (input.terminalStatus !== expectedAuditTerminalStatus(input)) {

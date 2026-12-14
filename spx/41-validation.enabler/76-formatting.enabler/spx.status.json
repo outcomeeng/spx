@@ -5,7 +5,7 @@
     "test": {
       "tests/formatting.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/76-formatting.enabler/formatting.md",
@@ -36,6 +36,8 @@
           "src/domains/release/config.ts",
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
+          "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -163,7 +165,7 @@
       },
       "tests/formatting.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/76-formatting.enabler/formatting.md",
@@ -192,6 +194,8 @@
           "src/domains/release/config.ts",
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
+          "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -319,7 +323,7 @@
       },
       "tests/formatting.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/76-formatting.enabler/formatting.md",
@@ -348,6 +352,8 @@
           "src/domains/release/config.ts",
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
+          "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -475,7 +481,7 @@
       },
       "tests/formatting.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/76-formatting.enabler/formatting.md",
@@ -660,6 +666,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -876,7 +884,7 @@
       },
       "tests/formatting.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "dprint.jsonc",
           "pnpm-lock.yaml",
@@ -1062,6 +1070,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",

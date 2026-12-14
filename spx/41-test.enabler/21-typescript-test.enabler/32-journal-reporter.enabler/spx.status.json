@@ -5,7 +5,7 @@
     "test": {
       "tests/journal-reporter.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -32,6 +32,7 @@
           "src/domains/validation/literal-problem-kind.ts",
           "src/domains/verification-context/context.ts",
           "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
@@ -122,7 +123,7 @@
       },
       "tests/journal-reporter.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -149,6 +150,7 @@
           "src/domains/validation/literal-problem-kind.ts",
           "src/domains/verification-context/context.ts",
           "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
@@ -239,7 +241,7 @@
       },
       "tests/journal-reporter.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -266,6 +268,7 @@
           "src/domains/validation/literal-problem-kind.ts",
           "src/domains/verification-context/context.ts",
           "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",

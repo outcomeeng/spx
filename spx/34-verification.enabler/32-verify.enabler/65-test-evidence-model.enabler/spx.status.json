@@ -5,7 +5,7 @@
     "test": {
       "tests/test-evidence-validation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/test-evidence-model.md",
@@ -190,6 +190,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/review-run-set.ts",
@@ -414,7 +416,7 @@
       },
       "tests/test-finding.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/test-evidence-model.md",
@@ -599,6 +601,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/review-run-set.ts",
@@ -823,7 +827,7 @@
       },
       "tests/test-scope-read-paths.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/test-evidence-model.md",
@@ -1008,6 +1012,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/review-run-set.ts",
@@ -1241,7 +1247,7 @@
       },
       "tests/test-scope.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/test-evidence-model.md",
@@ -1426,6 +1432,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/review-run-set.ts",
@@ -1652,30 +1660,19 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "c685911fe10894e04c929b9a02ca30b21201e872",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/test-evidence-model.md",
-          "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/tests/test-evidence-validation.compliance.l1.test.ts",
-          "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/tests/test-finding.conformance.l1.test.ts",
-          "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/tests/test-scope-read-paths.compliance.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler/tests/test-scope.conformance.l1.test.ts",
           "src/commands/verify/cli.ts",
           "src/domains/verify/evidence-rejection.ts",
-          "src/domains/verify/verify.ts",
-          "src/lib/git/name-status.ts",
-          "testing/generators/state-store/state-store.ts",
-          "testing/generators/testing/journal-reporter.ts",
-          "testing/generators/verify/verify.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/verify/harness.ts",
-          "testing/harnesses/verify/in-memory-cli.ts",
-          "testing/harnesses/verify/in-memory-run-repositories.ts"
+          "src/domains/verify/verify.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_03-26-00-429-bec7842a57fe"
+        "run": "2026-12-14_04-59-30-887-d0c3d53e5a88"
       }
     }
   }

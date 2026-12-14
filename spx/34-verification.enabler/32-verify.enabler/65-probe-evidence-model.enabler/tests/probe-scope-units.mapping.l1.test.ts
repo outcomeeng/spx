@@ -8,7 +8,7 @@ import { addProbeScope, probeRunEvents, startProbeRun } from "@testing/harnesses
 
 /** A started probe run; every unit kind but the protocol follows the run's protocol unit. */
 async function runReadyFor(unitKind: string, units: ProbeRunUnits) {
-  const run = await startProbeRun(units.protocol);
+  const run = await startProbeRun(units.protocol, { probeTrustedPublicKey: units.keyPair.publicKeyPem });
   if (unitKind !== PROBE_UNIT_KIND.PROTOCOL) {
     const rooted = await addProbeScope(run, units.protocolUnit);
     expect(rooted.exitCode, rooted.output).toBe(VERIFY_CLI_EXIT_CODE.OK);

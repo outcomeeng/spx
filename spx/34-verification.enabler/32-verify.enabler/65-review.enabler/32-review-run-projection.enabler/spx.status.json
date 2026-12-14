@@ -5,7 +5,7 @@
     "test": {
       "tests/review-comment.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
@@ -190,6 +190,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/review-run-set.ts",
@@ -414,7 +416,7 @@
       },
       "tests/review-envelope.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
@@ -599,6 +601,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/review-run-set.ts",
@@ -823,7 +827,7 @@
       },
       "tests/review-run-set-identity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
@@ -885,6 +889,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/review-run-set.ts",
@@ -921,7 +927,9 @@
           "src/lib/git/commit-files.ts",
           "src/lib/git/environment.ts",
           "src/lib/git/name-status.ts",
+          "src/lib/git/release.ts",
           "src/lib/git/root.ts",
+          "src/lib/git/tracked-paths.ts",
           "src/lib/github-snapshot-sink/gh-api-runner.ts",
           "src/lib/github-snapshot-sink/index.ts",
           "src/lib/github-snapshot-sink/pull-request-comment-client.ts",
@@ -936,6 +944,24 @@
           "src/lib/methodology/provider-match.ts",
           "src/lib/methodology/tree-resource.ts",
           "src/lib/methodology/tree.ts",
+          "src/lib/node-status/claim-comparison.ts",
+          "src/lib/node-status/claim-shape.ts",
+          "src/lib/node-status/claim-state.ts",
+          "src/lib/node-status/claim.ts",
+          "src/lib/node-status/classify.ts",
+          "src/lib/node-status/currency.ts",
+          "src/lib/node-status/exclude.ts",
+          "src/lib/node-status/fold.ts",
+          "src/lib/node-status/index.ts",
+          "src/lib/node-status/link-format.ts",
+          "src/lib/node-status/lockfile.ts",
+          "src/lib/node-status/provider.ts",
+          "src/lib/node-status/read.ts",
+          "src/lib/node-status/report.ts",
+          "src/lib/node-status/spec-declaration.ts",
+          "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
+          "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
           "src/lib/spec-tree/context-manifest.ts",
@@ -993,7 +1019,7 @@
       },
       "tests/review-run-set.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
@@ -1055,6 +1081,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/review-run-set.ts",
@@ -1091,7 +1119,9 @@
           "src/lib/git/commit-files.ts",
           "src/lib/git/environment.ts",
           "src/lib/git/name-status.ts",
+          "src/lib/git/release.ts",
           "src/lib/git/root.ts",
+          "src/lib/git/tracked-paths.ts",
           "src/lib/github-snapshot-sink/gh-api-runner.ts",
           "src/lib/github-snapshot-sink/index.ts",
           "src/lib/github-snapshot-sink/pull-request-comment-client.ts",
@@ -1106,6 +1136,24 @@
           "src/lib/methodology/provider-match.ts",
           "src/lib/methodology/tree-resource.ts",
           "src/lib/methodology/tree.ts",
+          "src/lib/node-status/claim-comparison.ts",
+          "src/lib/node-status/claim-shape.ts",
+          "src/lib/node-status/claim-state.ts",
+          "src/lib/node-status/claim.ts",
+          "src/lib/node-status/classify.ts",
+          "src/lib/node-status/currency.ts",
+          "src/lib/node-status/exclude.ts",
+          "src/lib/node-status/fold.ts",
+          "src/lib/node-status/index.ts",
+          "src/lib/node-status/link-format.ts",
+          "src/lib/node-status/lockfile.ts",
+          "src/lib/node-status/provider.ts",
+          "src/lib/node-status/read.ts",
+          "src/lib/node-status/report.ts",
+          "src/lib/node-status/spec-declaration.ts",
+          "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
+          "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
           "src/lib/spec-tree/context-manifest.ts",
@@ -1163,7 +1211,7 @@
       },
       "tests/review-scope.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
@@ -1348,6 +1396,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/review-run-set.ts",
@@ -1574,30 +1624,18 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "c685911fe10894e04c929b9a02ca30b21201e872",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/review-run-projection.md",
-          "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/tests/review-comment.mapping.l1.test.ts",
-          "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/tests/review-envelope.mapping.l1.test.ts",
-          "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/tests/review-run-set-identity.property.l1.test.ts",
-          "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/tests/review-run-set.property.l1.test.ts",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler/tests/review-scope.scenario.l1.test.ts",
           "src/commands/verify/cli.ts",
-          "src/domains/journal/run-state.ts",
-          "src/domains/verify/review-run-set.ts",
-          "src/domains/verify/run-set.ts",
-          "src/domains/verify/verify.ts",
-          "src/lib/agent-run-journal/index.ts",
-          "testing/generators/verify/verify.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/verify/harness.ts",
-          "testing/harnesses/verify/in-memory-cli.ts"
+          "src/domains/verify/verify.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_03-26-00-429-35983120c53b"
+        "run": "2026-12-14_04-59-30-251-66b9257d5e5b"
       }
     }
   }

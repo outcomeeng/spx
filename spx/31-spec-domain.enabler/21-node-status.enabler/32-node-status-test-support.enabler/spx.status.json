@@ -5,7 +5,7 @@
     "test": {
       "tests/node-status-test-support.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -33,12 +33,17 @@
           "src/domains/agent-environment/config.ts",
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
+          "src/domains/journal/run-state.ts",
           "src/domains/release/config.ts",
           "src/domains/test/aggregation.ts",
           "src/domains/test/changed-set-planning.ts",
           "src/domains/test/evidence.ts",
           "src/domains/test/grouping.ts",
           "src/domains/test/index.ts",
+          "src/domains/verification-context/context.ts",
+          "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-manifest.ts",
+          "src/domains/verify/verify.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -111,6 +116,11 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/test-targeting/index.ts",
           "src/lib/verification-env.ts",
+          "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
+          "src/lib/verification-input/index.ts",
+          "src/lib/verification-input/inspect.ts",
+          "src/lib/verification-input/resolve-operand.ts",
           "src/outcomeeng/spec-tree/graph/source/order.ts",
           "src/test/config.ts",
           "src/test/languages/journal-reporter.ts",
@@ -141,6 +151,7 @@
           "testing/generators/testing/dispatch.ts",
           "testing/generators/testing/runner-paths.ts",
           "testing/generators/testing/typescript-runner.ts",
+          "testing/generators/verify/probe.ts",
           "testing/harnesses/file-tree-walk.ts",
           "testing/harnesses/node-status/in-memory-repository.ts",
           "testing/harnesses/node-status/node-status.ts",
@@ -160,7 +171,7 @@
     "audit": {
       "classification-tree-storage": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/node-status-test-support.md",
           "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/tests/node-status-test-support.property.l1.test.ts",
@@ -171,38 +182,29 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_13-54-37-684-d1e6a2e8c6a3"
+        "run": "2026-12-14_04-59-19-886-0413c3af670b"
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/node-status-test-support.md",
           "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/tests/node-status-test-support.property.l1.test.ts",
-          "src/lib/git/root.ts",
-          "src/lib/git/tracked-paths.ts",
           "src/lib/node-status/index.ts",
-          "src/lib/spec-tree/index.ts",
-          "src/lib/state-store/index.ts",
-          "src/test/run-state.ts",
-          "testing/fixtures/node-status/payloads.ts",
-          "testing/generators/node-status/node-status.ts",
           "testing/harnesses/node-status/in-memory-repository.ts",
           "testing/harnesses/node-status/node-status-boundary.ts",
           "testing/harnesses/node-status/node-status.ts",
-          "testing/harnesses/node-status/status-product.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/spec-tree/filename-grammar.ts"
+          "testing/harnesses/node-status/status-product.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-13_21-40-44-156-028fa829917c"
+        "run": "2026-12-14_04-59-25-136-4f31334bbf20"
       }
     }
   }

@@ -40,25 +40,15 @@
 
 **Settlement condition:** one shared function resolves a node's spec path, `foldTrackedNodeClaims` and `classifyClaim` both consume it, and evidence shows an untracked node with an on-disk canonical spec reads the same state on both paths.
 
-## The status-file-contract PDR mixes 3.x and 4.0 form
+## The node-status spec awaits its 4.0 directory and filename migration
 
-`15-status-file-contract.pdr.md` keeps its 3.x form: a prose opening with no GOVERNS, SO THAT and CAN RELY ON lines, `## Rationale` and `## Product properties` sections, an untyped `### Testing` group, and tagged rows with no slug. Beside them it holds the 4.0-form `pin-dependency-tree` row and the `### Test.Mapping: lockfile-pin` subsection.
+`node-status.md` now carries 4.0 YAML front matter and typed slugged sections, while its directory stays `21-node-status.enabler` and its filename stays `node-status.md` until `31-spec-domain.enabler` migrates to 4.0 kinds.
 
-**Evidence:** the file after outcomeeng/changes#1002, whose record writes 4.0-form lines into it. The SPX Advisor's record audit run `2026-11-21_00-07-36-116-6779554d5721` and Review run `2026-11-20_23-59-18-696-cba8dca80590` report the mix against the Audit rule of [spx/13-agent-capability-lifecycle.pdr.md](spx/13-agent-capability-lifecycle.pdr.md).
+**Evidence:** `spx/31-spec-domain.enabler/21-node-status.enabler/node-status.md` after outcomeeng/changes#1757 (which upgraded `15-status-file-contract.pdr.md` and `node-status.md` body sections to 4.0 form).
 
-**Impact:** a reader of the PDR meets two grammars, and the file breaks root PDR 13's rule that an artifact a coding agent changes leaves in the target methodology version's form.
+**Impact:** the directory suffix and spec filename remain in migrating 3.x form while inbound links from `31-spec-domain.enabler` still target `21-node-status.enabler`.
 
-**Settlement condition:** the PDR stands in 4.0 form as a Decision Record with its GOVERNS, SO THAT and CAN RELY ON opening and slugged rules in typed groups.
-
-## The node-status spec mixes 3.x and 4.0 form
-
-`node-status.md` keeps its 3.x name, no front matter and tagged rows, beside the 4.0-form `### Test.Mapping: lockfile-pin` subsection.
-
-**Evidence:** the file after outcomeeng/changes#1002, whose record writes the 4.0-form subsection into it. The SPX Advisor's record audit run `2026-11-21_00-07-36-116-6779554d5721` reports the mix against the Audit rule of [spx/13-agent-capability-lifecycle.pdr.md](spx/13-agent-capability-lifecycle.pdr.md).
-
-**Impact:** a reader of the spec meets two grammars, and the file breaks root PDR 13's rule that an artifact a coding agent changes leaves in the target methodology version's form.
-
-**Settlement condition:** the spec stands in 4.0 form as `node-status.spec.md`, with its front matter and slugged rows.
+**Settlement condition:** `21-node-status.enabler` migrates to a 4.0 kind directory with `node-status.spec.md` and updated inbound links.
 
 ## An `evidence` pin names only the spec and the tests, so an implementation edit leaves the Evidence result looking current
 

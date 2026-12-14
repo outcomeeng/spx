@@ -34,9 +34,14 @@ import {
   type NodeStatusVerification,
   serializeNodeStatus,
 } from "./classify";
-import { createPinChangeReader } from "./currency";
+import { type ActiveProbeCompositePinSource, createPinChangeReader } from "./currency";
 import { createNodeStatusExcludeReader } from "./exclude";
-import { foldNodeClaim, type NodeAttributedResultResolver, type NodeReadPathResolver } from "./fold";
+import {
+  foldNodeClaim,
+  type NodeAttributedResultResolver,
+  type NodeProbeResultResolver,
+  type NodeReadPathResolver,
+} from "./fold";
 import { readNodeStatus } from "./read";
 import { readNodeSpecDeclaration } from "./spec-declaration";
 import { collectNodeStatusFiles, nodeStatusPath } from "./status-files";
@@ -59,6 +64,10 @@ export interface UpdateNodeStatusOptions {
   readonly resolveReadPaths?: NodeReadPathResolver;
   /** The audit and evidence results sealed audit runs recorded; absent results read `not-run`. */
   readonly resolveAttributedResults?: NodeAttributedResultResolver;
+  /** The CI-signed `driveMode: spx` probe results sealed probe runs recorded; absent or unsigned probes read `not-run`. */
+  readonly resolveProbeResults?: NodeProbeResultResolver;
+  /** Active composite probe tuple for validating committed `probe` entry `compositePin` currency. */
+  readonly activeCompositePin?: ActiveProbeCompositePinSource;
   /**
    * Git runner used to resolve which node directories are git-tracked, so status
    * is written only into tracked node directories. Defaults to the production
@@ -162,7 +171,12 @@ async function foldTrackedNodeClaims(options: UpdateNodeStatusOptions): Promise<
   // visible, so the projection matches what CI regenerates once it is committed.
   const trackedPaths = await listTrackedPaths(productDir, gitDependencies);
   const isTrackedNodeDirectory = createTrackedPathInclusion(trackedPaths);
-  const pinChanges = createPinChangeReader({ productDir, git: gitDependencies, files });
+  const pinChanges = createPinChangeReader({
+    productDir,
+    git: gitDependencies,
+    files,
+    ...(options.activeCompositePin === undefined ? {} : { activeCompositePin: options.activeCompositePin }),
+  });
   const history = createClaimHistoryReader({ productDir, git: gitDependencies });
   const evidenceByNode = collectEvidenceByNode(snapshot);
   const claimFoldContext = {
@@ -176,6 +190,9 @@ async function foldTrackedNodeClaims(options: UpdateNodeStatusOptions): Promise<
     ...(options.resolveAttributedResults === undefined
       ? {}
       : { resolveAttributedResults: options.resolveAttributedResults }),
+    ...(options.resolveProbeResults === undefined
+      ? {}
+      : { resolveProbeResults: options.resolveProbeResults }),
   };
 
   const folded: FoldedNodeClaim[] = [];

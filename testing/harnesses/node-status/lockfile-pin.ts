@@ -9,7 +9,9 @@ import { posix } from "node:path";
 
 import { createNodeStatusResolvers } from "@/commands/spec/node-status-resolvers";
 import { statusCommand } from "@/commands/spec/status";
+import { PROBE_DRIVE_MODE, PROBE_MANIFEST_FIELD } from "@/domains/verify/probe-manifest";
 import {
+  NODE_STATUS_ACTOR_KIND,
   NODE_STATUS_CLAIM_SECTION,
   NODE_STATUS_EVIDENCE_OUTCOME,
   type NodeStatusClaimSection,
@@ -18,6 +20,7 @@ import { testingRegistry } from "@/test/registry";
 import { arbitraryLockfileContents } from "@testing/generators/node-status/lockfile-pin";
 import { NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
+import { arbitraryProbeCompositePin } from "@testing/generators/verify/probe";
 import {
   currentMethodologyConfig,
   PINNED_SPEC_FIXTURE,
@@ -77,8 +80,9 @@ export function withLockfilePinRepository(
     };
     const read = [subject, lockfilePath];
     const passed = { verdict: NODE_STATUS_EVIDENCE_OUTCOME.PASSED, read };
+    const baseProbePin = sampleGeneratedValue(arbitraryProbeCompositePin());
     const resolvers = repository.resolversOfRecordedRuns({
-      tests: { [testPath]: passed, [evalPath]: passed, [probePath]: passed },
+      tests: { [testPath]: passed, [evalPath]: passed },
       audit: { [auditSlug]: passed },
       evidence: {},
     });
@@ -110,6 +114,17 @@ export function withLockfilePinRepository(
         resolveAttributedResultsFor: () => async (nodeId, request) => ({
           audit: (await resolvers.resolveAttributedResults(nodeId, request)).audit,
           evidence: (await productionResolvers.resolveAttributedResults(nodeId, request)).evidence,
+        }),
+        resolveProbeResultsFor: () => async () => ({
+          [probePath]: {
+            verdict: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
+            driveMode: PROBE_DRIVE_MODE.SPX,
+            manifestVerified: true,
+            compositePin: { ...baseProbePin, [PROBE_MANIFEST_FIELD.COMMIT_SHA]: head },
+            read,
+            actor: { kind: NODE_STATUS_ACTOR_KIND.AGENT, id: PROBE_DRIVE_MODE.SPX },
+            run: "run-probe-lockfile",
+          },
         }),
       });
       head = await repository.commitAll();

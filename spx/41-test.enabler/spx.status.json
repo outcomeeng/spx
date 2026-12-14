@@ -5,7 +5,7 @@
     "test": {
       "tests/evidence-contract.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -51,6 +51,8 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/agent-run-journal/index.ts",
@@ -175,6 +177,7 @@
           "testing/generators/testing/run-state.ts",
           "testing/generators/testing/runner-paths.ts",
           "testing/generators/testing/typescript-runner.ts",
+          "testing/generators/verify/probe.ts",
           "testing/harnesses/file-tree-walk.ts",
           "testing/harnesses/node-status/in-memory-repository.ts",
           "testing/harnesses/node-status/node-status.ts",
@@ -469,7 +472,7 @@
       },
       "tests/recorded-run-reuse.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -655,6 +658,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -882,7 +887,7 @@
       },
       "tests/test.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -928,6 +933,8 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/agent-run-journal/index.ts",
@@ -1052,6 +1059,7 @@
           "testing/generators/testing/run-state.ts",
           "testing/generators/testing/runner-paths.ts",
           "testing/generators/testing/typescript-runner.ts",
+          "testing/generators/verify/probe.ts",
           "testing/harnesses/file-tree-walk.ts",
           "testing/harnesses/node-status/in-memory-repository.ts",
           "testing/harnesses/node-status/node-status.ts",
@@ -1293,7 +1301,7 @@
       },
       "tests/test.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1479,6 +1487,8 @@
           "src/domains/verify/change-runs.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/payload-fields.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/reconciliation.ts",
           "src/domains/verify/rejection-report.ts",
           "src/domains/verify/verify.ts",
@@ -1858,7 +1868,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "spx/41-test.enabler/test.md",
           "spx/41-test.enabler/tests/evidence-contract.property.l1.test.ts",
@@ -1872,45 +1882,13 @@
           "spx/41-test.enabler/tests/test.scenario.l2.test.ts",
           "src/commands/test/index.ts",
           "src/domains/test/index.ts",
-          "src/interfaces/cli/test-agent-output.ts",
-          "src/interfaces/cli/test-runner-deps.ts",
-          "src/interfaces/cli/test.ts",
-          "src/lib/node-status/index.ts",
-          "src/lib/process-lifecycle/index.ts",
-          "src/lib/state-store/index.ts",
-          "src/test/languages/typescript.ts",
-          "src/test/registry.ts",
-          "src/test/run-state.ts",
-          "src/validation/discovery/language-finder.ts",
-          "testing/generators/literal/literal.ts",
-          "testing/generators/sample.ts",
-          "testing/generators/testing/changed-set-planning.ts",
-          "testing/generators/testing/dispatch.ts",
-          "testing/generators/testing/evidence-contract.ts",
-          "testing/harnesses/constants.ts",
-          "testing/harnesses/node-status/node-status-boundary.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/test-environment/recording-process-runner.ts",
-          "testing/harnesses/testing/cli.ts",
-          "testing/harnesses/testing/command-support.ts",
-          "testing/harnesses/testing/execution-recording-scenarios.ts",
-          "testing/harnesses/testing/harness.ts",
-          "testing/harnesses/testing/in-memory-product.ts",
-          "testing/harnesses/testing/recorded-run.ts",
-          "testing/harnesses/testing/simulated-report.ts",
-          "testing/harnesses/testing/status-consumers.ts",
-          "testing/harnesses/testing/status-oracle.ts",
-          "testing/harnesses/testing/test-properties.ts",
-          "testing/harnesses/testing/test-scenarios.ts",
-          "testing/harnesses/testing/typescript-recording-runner.ts",
-          "testing/harnesses/testing/typescript-runner.ts",
-          "testing/harnesses/vitest-registration.ts"
+          "src/lib/node-status/index.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_14-01-36-906-060c4017c154"
+        "run": "2026-12-14_05-19-48-599-fa1ae8ef54ff"
       }
     }
   }
