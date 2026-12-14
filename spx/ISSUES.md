@@ -78,12 +78,12 @@ the template text.
 `/pickup`; the router's Change Lifecycle section routes continuation through
 the Transitions of `/manage-change` and through `/author-change`.
 Specs, a decision, and tests under `spx/36-session.enabler` and
-`spx/38-worktree.enabler` still name the two skills as the flows the product
+`spx/38-worktree.domain` still name the two skills as the flows the product
 serves: `spx/36-session.enabler/session.md` and
-`spx/38-worktree.enabler/worktree.md` name them in their `SO THAT` clauses;
+`spx/38-worktree.domain/worktree.spec.md` name them in their `SO THAT` clauses;
 `spx/36-session.enabler/87-session-pick.enabler/session-pick.md` asserts that
 `spx session pick` launches an agent with a `pickup <reference>` prompt;
-`spx/38-worktree.enabler/43-worktree-cli.enabler/worktree-cli.md` describes
+`spx/38-worktree.domain/43-worktree-cli.capability/worktree-cli.spec.md` describes
 them as the flows that invoke `spx worktree release` and `status`;
 [`spx/36-session.enabler/43-session-store.enabler/21-list-json-contract.adr.md`](spx/36-session.enabler/43-session-store.enabler/21-list-json-contract.adr.md)
 cites the `/pickup` skill as a convention driver; the co-located tests under
