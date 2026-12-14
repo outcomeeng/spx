@@ -21,5 +21,5 @@ SO THAT adding or removing a harness driver changes only its harness module and 
 - cli-boundary-duration-and-ui: ALWAYS: the CLI descriptor parses `--since <duration>` through `parse-duration-ms`, rejects absent, non-positive, non-finite, or unsafe values, passes only safe-integer milliseconds into command and domain layers, and owns Commander options, TTY checks, Ink rendering, and foreground process handoff under `src/interfaces/cli/`.
 - no-domain-duration-or-scanner: NEVER: pure resume domain code implements duration-string grammar, receives raw duration text, or shells out to an external file-scanning binary.
 - no-module-replacement-in-tests: NEVER: tests for resume discovery replace injected filesystem, clock, agent-directory, worktree-root, picker, or foreground-launch dependencies through framework-level module replacement.
-- no-handoff-session-io: NEVER: agent session discovery reads or writes `.spx/sessions/`; SPX handoff sessions remain under `spx/36-session.enabler`.
+- no-handoff-session-io: NEVER: agent session discovery reads or writes `.spx/sessions/`; SPX handoff sessions remain under `spx/36-session.domain`.
 - no-harness-named: NEVER: this ADR names a concrete coding-agent harness, agent id, CLI binary, or harness-specific environment variable.

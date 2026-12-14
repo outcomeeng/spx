@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { AGENT_SESSION_TOKEN_PATTERN, resolveAgentSessionId } from "@/domains/session/agent-session";
 import { DEFAULT_SESSION_METADATA, parseSessionMetadata } from "@/domains/session/list";
 import { generateSessionId, parseSessionId, SESSION_ID_PATTERN } from "@/domains/session/timestamp";
+import { REGISTERED_IDENTITY_VARIABLES } from "@/lib/agent-environment";
 import {
   arbitraryDistinctSessionInstantPair,
   arbitraryNonFrontMatterContent,
@@ -59,18 +60,19 @@ export function registerSessionIdentityPropertyEvidence(): void {
       assertProperty(
         arbitraryPathUnsafeAgentSessionIdentity(),
         (unsafeSessionToken) => {
-          const firstClaudeToken = resolveAgentSessionId({ CLAUDE_SESSION_ID: unsafeSessionToken });
-          const secondClaudeToken = resolveAgentSessionId({ CLAUDE_SESSION_ID: unsafeSessionToken });
-          const codexToken = resolveAgentSessionId({
-            CLAUDE_SESSION_ID: "",
-            CODEX_THREAD_ID: unsafeSessionToken,
+          const [primaryVar, secondaryVar] = REGISTERED_IDENTITY_VARIABLES;
+          const firstToken = resolveAgentSessionId({ [primaryVar]: unsafeSessionToken });
+          const secondToken = resolveAgentSessionId({ [primaryVar]: unsafeSessionToken });
+          const fallbackToken = resolveAgentSessionId({
+            [primaryVar]: "",
+            [secondaryVar]: unsafeSessionToken,
           });
 
-          expect(firstClaudeToken).toBeDefined();
-          expect(firstClaudeToken).toMatch(AGENT_SESSION_TOKEN_PATTERN);
-          expect(firstClaudeToken).not.toBe(unsafeSessionToken);
-          expect(secondClaudeToken).toBe(firstClaudeToken);
-          expect(codexToken).toBe(firstClaudeToken);
+          expect(firstToken).toBeDefined();
+          expect(firstToken).toMatch(AGENT_SESSION_TOKEN_PATTERN);
+          expect(firstToken).not.toBe(unsafeSessionToken);
+          expect(secondToken).toBe(firstToken);
+          expect(fallbackToken).toBe(firstToken);
         },
         { level: PROPERTY_LEVEL.L1 },
       );

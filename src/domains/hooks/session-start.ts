@@ -9,7 +9,7 @@ import { resolve } from "node:path";
 import type { Result } from "@/config/types";
 import { AGENT_SESSION_KIND, type AgentSessionKind, isAgentSearchSessionKind } from "@/domains/agent/protocol";
 import { parsePiHead } from "@/domains/agent/resume";
-import { normalizeAgentSessionToken, resolveAgentSessionId } from "@/domains/session/agent-session";
+import { nonEmptyEnvValue, normalizeAgentSessionToken, resolveAgentSessionId } from "@/domains/session/agent-session";
 
 export const HOOK_SESSION_START_PAYLOAD = {
   AGENT: "agent",
@@ -126,11 +126,16 @@ export function parseHookSessionStartPayload(content: string | undefined): Resul
   };
 }
 
+export function resolveHookEnvSessionId(env: HookSessionStartEnv): string | undefined {
+  const hookClaude = nonEmptyEnvValue(env[HOOK_SESSION_START_ENV.CLAUDE_SESSION_ID]);
+  return hookClaude === undefined ? resolveAgentSessionId(env) : normalizeAgentSessionToken(hookClaude);
+}
+
 export function resolveHookSessionStartSessionId(
   payload: HookSessionStartPayload,
   env: HookSessionStartEnv,
 ): string | undefined {
-  return payload.sessionId === undefined ? resolveAgentSessionId(env) : normalizeAgentSessionToken(payload.sessionId);
+  return payload.sessionId === undefined ? resolveHookEnvSessionId(env) : normalizeAgentSessionToken(payload.sessionId);
 }
 
 export function resolveHookSessionStartProductDir(payload: HookSessionStartPayload, cwd: string): string {

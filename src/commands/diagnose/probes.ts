@@ -36,8 +36,8 @@ import {
 } from "@/domains/diagnose/checks/session-store";
 import type { WorktreePoolProbe, WorktreePoolReading } from "@/domains/diagnose/checks/worktree-pool";
 import type { MarketplaceIdentity } from "@/domains/diagnose/facts";
-import { HOOK_SESSION_START_ENV } from "@/domains/hooks/session-start";
-import { normalizeAgentSessionToken, resolveAgentSessionId } from "@/domains/session/agent-session";
+import { HOOK_SESSION_START_ENV, resolveHookEnvSessionId } from "@/domains/hooks/session-start";
+import { normalizeAgentSessionToken } from "@/domains/session/agent-session";
 import type { SessionRecord } from "@/domains/session/list";
 import {
   classifyOccupancy,
@@ -413,7 +413,7 @@ export function sessionEnvironmentProbeFromSnapshotProvider(
   return {
     async probe(): Promise<SessionEnvironmentReading> {
       const hookPresent = HOOK_SESSION_START_ENV.SPX_WORKTREE_CLAIM_PATH in env;
-      const sessionIdentity = resolveAgentSessionId(env) !== undefined;
+      const sessionIdentity = resolveHookEnvSessionId(env) !== undefined;
       const snapshot = await provider.read();
       return sessionEnvironmentReadingFromSnapshot(snapshot, {
         hookPresent,

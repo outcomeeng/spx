@@ -90,8 +90,7 @@ async function showSingle(
 }
 
 /**
- * Renders one or more sessions as the parsed-frontmatter JSON record contract of
- * `spx/36-session.enabler/43-session-store.enabler`. A single id yields the bare
+ * Renders one or more sessions as the parsed-frontmatter JSON record contract. A single id yields the bare
  * record object; several ids yield a JSON array of records in the supplied order.
  * Every id is resolved before any failure is reported, mirroring the variadic
  * contract; any unresolved id throws {@link BatchError} naming the failed ids, so

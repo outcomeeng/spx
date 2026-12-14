@@ -26,10 +26,7 @@ async function runSpx(
 }
 
 function emptyAgentSessionEnv(): Readonly<Record<string, string>> {
-  return {
-    [AGENT_SESSION_ENV.CLAUDE_SESSION_ID]: "",
-    [AGENT_SESSION_ENV.CODEX_THREAD_ID]: "",
-  };
+  return Object.fromEntries(Object.values(AGENT_SESSION_ENV).map((key) => [key, ""]));
 }
 
 function compactStashPath(productDir: string, sessionToken: string): string {

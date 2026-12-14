@@ -8,6 +8,7 @@ import {
   SESSION_ID_SEPARATOR,
 } from "@/domains/session/timestamp";
 import { DEFAULT_PRIORITY, SESSION_FRONT_MATTER, SESSION_PRIORITY } from "@/domains/session/types";
+import { REGISTERED_IDENTITY_VARIABLES } from "@/lib/agent-environment";
 import { sampleDistinctSessionIds, samplePathUnsafeAgentSessionIdentity } from "@testing/generators/session/session";
 import { buildSessionMarkdownBody, DEFAULT_GIT_DEPS_BRANCH } from "@testing/harnesses/session/harness";
 import { describe, expect, it } from "vitest";
@@ -26,31 +27,41 @@ function expectedSessionId(instant: Date): string {
 
 export function registerSessionIdentityScenarioEvidence(): void {
   describe("resolveAgentSessionId", () => {
-    it("GIVEN agent session environment values WHEN resolved THEN Claude takes precedence and Codex is the fallback", () => {
-      const [claudeSession, codexSession] = sampleDistinctSessionIds(2);
+    it("GIVEN registered driver identity variables WHEN resolved THEN first non-empty in precedence order wins and empty falls through", () => {
+      const [primarySession, secondarySession, tertiarySession] = sampleDistinctSessionIds(3);
+      const [primaryVar, secondaryVar, tertiaryVar] = REGISTERED_IDENTITY_VARIABLES;
 
       expect(resolveAgentSessionId({
-        CLAUDE_SESSION_ID: claudeSession,
-        CODEX_THREAD_ID: codexSession,
-      })).toBe(claudeSession);
+        [primaryVar]: primarySession,
+        [secondaryVar]: secondarySession,
+        [tertiaryVar]: tertiarySession,
+      })).toBe(primarySession);
       expect(resolveAgentSessionId({
-        CODEX_THREAD_ID: codexSession,
-      })).toBe(codexSession);
+        [secondaryVar]: secondarySession,
+        [tertiaryVar]: tertiarySession,
+      })).toBe(secondarySession);
       expect(resolveAgentSessionId({
-        CLAUDE_SESSION_ID: "",
-        CODEX_THREAD_ID: codexSession,
-      })).toBe(codexSession);
+        [primaryVar]: "",
+        [secondaryVar]: secondarySession,
+      })).toBe(secondarySession);
       expect(resolveAgentSessionId({
-        CLAUDE_SESSION_ID: "",
-        CODEX_THREAD_ID: "",
+        [primaryVar]: "",
+        [secondaryVar]: "",
+        [tertiaryVar]: tertiarySession,
+      })).toBe(tertiarySession);
+      expect(resolveAgentSessionId({
+        [primaryVar]: "",
+        [secondaryVar]: "",
+        [tertiaryVar]: "",
       })).toBeUndefined();
       expect(resolveAgentSessionId({})).toBeUndefined();
     });
 
-    it("GIVEN path-unsafe Codex thread identity WHEN resolved THEN returns a safe token", () => {
+    it("GIVEN path-unsafe driver identity WHEN resolved THEN returns a safe token", () => {
       const pathUnsafeIdentity = samplePathUnsafeAgentSessionIdentity();
+      const [, secondaryVar] = REGISTERED_IDENTITY_VARIABLES;
       const resolved = resolveAgentSessionId({
-        CODEX_THREAD_ID: pathUnsafeIdentity,
+        [secondaryVar]: pathUnsafeIdentity,
       });
 
       expect(resolved).toBeDefined();
