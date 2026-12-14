@@ -339,7 +339,7 @@
       },
       "tests/spec-tree-fixtures.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "c86efa4c22059a992505514d4bbb897cc28b35d5",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",
@@ -724,10 +724,10 @@
           "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/tests/context-success.mapping.l1.test.ts",
           "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/tests/spec-cli-contract.scenario.l1.test.ts",
           "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/tests/spec-cli-contract.scenario.l2.test.ts",
-          "spx/33-harness-environment.substrate/32-agent-config.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
-          "spx/33-harness-environment.substrate/32-agent-config.enabler/tests/agent-config.compliance.l1.test.ts",
-          "spx/33-harness-environment.substrate/32-agent-config.enabler/tests/agent-config.scenario.l1.test.ts",
-          "spx/33-harness-environment.substrate/32-agent-config.enabler/tests/agent-config.scenario.l2.test.ts",
+          "spx/33-harness-environment.substrate/43-agent-config.substrate/21-test-harness.substrate/tests/test-harness.scenario.l1.test.ts",
+          "spx/33-harness-environment.substrate/43-agent-config.substrate/tests/agent-config.compliance.l1.test.ts",
+          "spx/33-harness-environment.substrate/43-agent-config.substrate/tests/agent-config.scenario.l1.test.ts",
+          "spx/33-harness-environment.substrate/43-agent-config.substrate/tests/agent-config.scenario.l2.test.ts",
           "spx/33-harness-environment.substrate/tests/agent-identification.mapping.l1.test.ts",
           "spx/33-harness-environment.substrate/tests/agent-names.compliance.l1.test.ts",
           "spx/33-harness-environment.substrate/tests/agent-registry.compliance.l1.test.ts",

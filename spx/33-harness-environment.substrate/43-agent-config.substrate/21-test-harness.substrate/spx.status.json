@@ -5,11 +5,11 @@
     "test": {
       "tests/test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
+        "commit": "c86efa4c22059a992505514d4bbb897cc28b35d5",
         "read": [
           "pnpm-lock.yaml",
-          "spx/33-harness-environment.substrate/32-agent-config.enabler/21-test-harness.enabler/test-harness.md",
-          "spx/33-harness-environment.substrate/32-agent-config.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
+          "spx/33-harness-environment.substrate/43-agent-config.substrate/21-test-harness.substrate/test-harness.spec.md",
+          "spx/33-harness-environment.substrate/43-agent-config.substrate/21-test-harness.substrate/tests/test-harness.scenario.l1.test.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
@@ -78,13 +78,45 @@
         ]
       }
     },
+    "audit": {
+      "descriptor-derived-agent-keys": {
+        "verdict": "passed",
+        "commit": "c86efa4c22059a992505514d4bbb897cc28b35d5",
+        "read": [
+          "spx/33-harness-environment.substrate/43-agent-config.substrate/21-test-harness.substrate/test-harness.spec.md",
+          "src/domains/agent-environment/config.ts",
+          "testing/harnesses/agent-environment/runtime-config.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_02-36-59-126-2294a6432437"
+      },
+      "no-agent-named": {
+        "verdict": "passed",
+        "commit": "c86efa4c22059a992505514d4bbb897cc28b35d5",
+        "read": [
+          "spx/33-harness-environment.substrate/43-agent-config.substrate/21-test-harness.substrate/test-harness.spec.md",
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_02-36-59-126-2294a6432437"
+      }
+    },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
+        "commit": "c86efa4c22059a992505514d4bbb897cc28b35d5",
         "read": [
-          "spx/33-harness-environment.substrate/32-agent-config.enabler/21-test-harness.enabler/test-harness.md",
-          "spx/33-harness-environment.substrate/32-agent-config.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
+          "spx/33-harness-environment.substrate/43-agent-config.substrate/21-test-harness.substrate/test-harness.spec.md",
+          "spx/33-harness-environment.substrate/43-agent-config.substrate/21-test-harness.substrate/tests/test-harness.scenario.l1.test.ts",
           "testing/generators/config/descriptors.ts",
           "testing/harnesses/agent-environment/runtime-config.ts"
         ],
@@ -92,7 +124,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-13_22-38-41-063-00a54c10fafb"
+        "run": "2026-12-14_02-37-04-482-e83eeace7e18"
       }
     }
   }

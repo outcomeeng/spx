@@ -2,7 +2,7 @@
 
 ## Tracked Follow-Ups
 
-- `src/domains/agent-environment/runtime-config.ts`: managed agent config state intentionally writes the absolute `productDir` into generated Codex and Claude Code config files. The invoking-agent outputs are local agent-tool state: `.claude/settings.local.json` is covered by `.claude/*`, and `.codex/` is ignored. Hermetic outputs must stay under their owning ignored local-state roots (`.spx/branch/{branch-slug}/audit/`, `.spx/branch/{branch-slug}/review/`, or another state-store scope explicitly added by the owning packet) before any user-visible command invokes reconciliation.
+- `src/domains/agent-environment/runtime-config.ts`: managed agent config state intentionally writes the absolute `productDir` into generated Codex and Claude Code config files. `.claude/settings.local.json` is ignored by `.claude/*` in `.gitignore`, whereas `.codex/config.toml` is explicitly un-ignored by `!.codex/config.toml` and tracked in Git (see the `local-state-not-tracked` issue below). Hermetic outputs must stay under their owning ignored local-state roots (`.spx/branch/{branch-slug}/audit/`, `.spx/branch/{branch-slug}/review/`, or another state-store scope explicitly added by the owning packet) before any user-visible command invokes reconciliation.
 - `src/domains/agent-environment/runtime-config.ts`: hermetic `stateDir` is caller-owned and not validated inside agent config reconciliation. The audit and review execution paths that once had to validate containment of the resolved agent state directory collapsed into the journal channel (`spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler/`) and were removed; if a future user-visible command derives a hermetic `stateDir` before invoking `HERMETIC_EXECUTION`, it must validate that the directory is contained by an ignored local-state boundary.
 - `src/domains/agent-environment/runtime-config.ts`: Claude Code JSON reconciliation does not define key position as a product invariant. When a file lacks the managed `spx` key, reconciliation appends the key after existing user-authored keys; when the key already exists, repeated reconciliation preserves its existing insertion position and byte-stable idempotency. Revisit only if future instruction or review output requires `spx` to appear first in generated JSON.
 - `src/domains/agent-environment/runtime-config.ts`: hermetic agent paths intentionally include both the agent namespace directory and the agent's own relative config path, for example `harness-environment/runtime-config/codex/.codex/config.toml`. Revisit only if a future agent owns a relative path that makes the duplication user-visible or ambiguous.
@@ -24,3 +24,11 @@ tool-written stanza is indistinguishable from an operator declaration.
 config are harness-managed and that a marketplace's `last_updated` is never
 committed; reconciliation preserves an agent-written marketplace `source`
 only when the product configuration declares that marketplace.
+
+## Invoking-agent Codex reconciliation writes `productDir` into tracked `.codex/config.toml`
+
+**Evidence:** Sealed Assertion Audit `2026-12-14_02-36-57-680-89346ed044f4` rejected `local-state-not-tracked` (`agent-config.spec.md:37`) against the pre-existing implementation: `src/domains/agent-environment/runtime-config.ts:34` sets `CODEX_RUNTIME_CONFIG_RELATIVE_PATH = ".codex/config.toml"` and writes the absolute `productDir` into that file for default `INVOKING_AGENT` targets, while `.gitignore:7-8` un-ignores `.codex/config.toml` (`!.codex/config.toml`) and Git tracks `.codex/config.toml`.
+
+**Impact:** `43-agent-config.substrate` truthfully projects `state: "failing"` on `audit.local-state-not-tracked` until invoking-agent local state is decoupled from tracked product files.
+
+**Settlement condition:** A dedicated implementation Change moves invoking-agent Codex local state that embeds `productDir` to an ignored local-state path (or stops embedding `productDir` in tracked `.codex/config.toml`), updates the corresponding tests, and re-seals `audit.local-state-not-tracked` `approved`.

@@ -30,6 +30,15 @@ import {
 } from "@testing/harnesses/agent-environment/runtime-config";
 import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
 
+function expectedInvokingManagedState(productDir: string, agent: Agent) {
+  return {
+    [RUNTIME_CONFIG_STATE_FIELDS.ENABLED]: true,
+    [RUNTIME_CONFIG_STATE_FIELDS.PRODUCT_DIR]: productDir,
+    [RUNTIME_CONFIG_STATE_FIELDS.AGENT]: agent,
+    [RUNTIME_CONFIG_STATE_FIELDS.TARGET_KIND]: RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT,
+  };
+}
+
 function codexManagedHeaderLines(productDir: string, extraManagedLines: readonly string[] = []): string[] {
   return [
     "[spx.harnessEnvironment]",
@@ -136,19 +145,11 @@ describe("agent config reconciliation scenarios", () => {
 
     expect(codexRaw).toContain(codexComment);
     expect(codex[codexField]).toBe(codexValue);
-    expect(readManagedRuntimeConfigState(codex)).toEqual({
-      [RUNTIME_CONFIG_STATE_FIELDS.ENABLED]: true,
-      [RUNTIME_CONFIG_STATE_FIELDS.PRODUCT_DIR]: productDir,
-      [RUNTIME_CONFIG_STATE_FIELDS.AGENT]: AGENT.CODEX,
-      [RUNTIME_CONFIG_STATE_FIELDS.TARGET_KIND]: RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT,
-    });
+    expect(readManagedRuntimeConfigState(codex)).toEqual(expectedInvokingManagedState(productDir, AGENT.CODEX));
     expect(claudeCode[claudeCodeField]).toBe(claudeCodeValue);
-    expect(readManagedRuntimeConfigState(claudeCode)).toEqual({
-      [RUNTIME_CONFIG_STATE_FIELDS.ENABLED]: true,
-      [RUNTIME_CONFIG_STATE_FIELDS.PRODUCT_DIR]: productDir,
-      [RUNTIME_CONFIG_STATE_FIELDS.AGENT]: AGENT.CLAUDE_CODE,
-      [RUNTIME_CONFIG_STATE_FIELDS.TARGET_KIND]: RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT,
-    });
+    expect(readManagedRuntimeConfigState(claudeCode)).toEqual(
+      expectedInvokingManagedState(productDir, AGENT.CLAUDE_CODE),
+    );
     expect(codexRaw).toContain(`${RUNTIME_CONFIG_STATE_FIELDS.AGENT} = "${AGENT.CODEX}"`);
     expect(claudeCodeRaw).toContain(`"${RUNTIME_CONFIG_STATE_FIELDS.AGENT}": "${AGENT.CLAUDE_CODE}"`);
 
@@ -179,12 +180,7 @@ describe("agent config reconciliation scenarios", () => {
       { name: firstTaskName },
       { name: secondTaskName },
     ]);
-    const managedState = {
-      [RUNTIME_CONFIG_STATE_FIELDS.ENABLED]: true,
-      [RUNTIME_CONFIG_STATE_FIELDS.PRODUCT_DIR]: productDir,
-      [RUNTIME_CONFIG_STATE_FIELDS.AGENT]: AGENT.CODEX,
-      [RUNTIME_CONFIG_STATE_FIELDS.TARGET_KIND]: RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT,
-    };
+    const managedState = expectedInvokingManagedState(productDir, AGENT.CODEX);
     const managedTable = stringifyToml({
       [RUNTIME_CONFIG_STATE_FIELDS.SPX]: { [RUNTIME_CONFIG_STATE_FIELDS.HARNESS_ENVIRONMENT]: managedState },
     }).trimEnd();
@@ -225,12 +221,7 @@ describe("agent config reconciliation scenarios", () => {
     expect(codex.tasks).toEqual([{ name: taskName }]);
     const managedState = readManagedRuntimeConfigState(codex);
     expect(managedState[matrixField]).toBeUndefined();
-    expect(managedState).toEqual({
-      [RUNTIME_CONFIG_STATE_FIELDS.ENABLED]: true,
-      [RUNTIME_CONFIG_STATE_FIELDS.PRODUCT_DIR]: productDir,
-      [RUNTIME_CONFIG_STATE_FIELDS.AGENT]: AGENT.CODEX,
-      [RUNTIME_CONFIG_STATE_FIELDS.TARGET_KIND]: RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT,
-    });
+    expect(managedState).toEqual(expectedInvokingManagedState(productDir, AGENT.CODEX));
   });
 
   it("does not split managed Codex TOML replacement at table-like text inside multiline strings", async () => {
@@ -333,12 +324,7 @@ describe("agent config reconciliation scenarios", () => {
     const managedTableOccurrences = codexRaw.match(/\[spx\.harnessEnvironment\]/gu);
     expect(managedTableOccurrences).toHaveLength(1);
     expect(codex.tasks).toEqual([{ name: taskName }]);
-    expect(readManagedRuntimeConfigState(codex)).toEqual({
-      [RUNTIME_CONFIG_STATE_FIELDS.ENABLED]: true,
-      [RUNTIME_CONFIG_STATE_FIELDS.PRODUCT_DIR]: productDir,
-      [RUNTIME_CONFIG_STATE_FIELDS.AGENT]: AGENT.CODEX,
-      [RUNTIME_CONFIG_STATE_FIELDS.TARGET_KIND]: RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT,
-    });
+    expect(readManagedRuntimeConfigState(codex)).toEqual(expectedInvokingManagedState(productDir, AGENT.CODEX));
   });
 
   it("normalizes an inline Codex managed TOML assignment to the managed table", async () => {
@@ -352,12 +338,7 @@ describe("agent config reconciliation scenarios", () => {
     ]);
 
     expect(codex[userField]).toBe(userValue);
-    expect(readManagedRuntimeConfigState(codex)).toEqual({
-      [RUNTIME_CONFIG_STATE_FIELDS.ENABLED]: true,
-      [RUNTIME_CONFIG_STATE_FIELDS.PRODUCT_DIR]: productDir,
-      [RUNTIME_CONFIG_STATE_FIELDS.AGENT]: AGENT.CODEX,
-      [RUNTIME_CONFIG_STATE_FIELDS.TARGET_KIND]: RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT,
-    });
+    expect(readManagedRuntimeConfigState(codex)).toEqual(expectedInvokingManagedState(productDir, AGENT.CODEX));
   });
 
   it("keeps Claude Code JSON unchanged when managed state is already the first key", async () => {
@@ -444,12 +425,9 @@ describe("agent config reconciliation scenarios", () => {
 
     expect(normalizedConfig[userField]).toBe(userValue);
     expect(spxConfig[spxUserField]).toBe(spxUserValue);
-    expect(readManagedRuntimeConfigState(normalizedConfig)).toEqual({
-      [RUNTIME_CONFIG_STATE_FIELDS.ENABLED]: true,
-      [RUNTIME_CONFIG_STATE_FIELDS.PRODUCT_DIR]: productDir,
-      [RUNTIME_CONFIG_STATE_FIELDS.AGENT]: AGENT.CLAUDE_CODE,
-      [RUNTIME_CONFIG_STATE_FIELDS.TARGET_KIND]: RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT,
-    });
+    expect(readManagedRuntimeConfigState(normalizedConfig)).toEqual(
+      expectedInvokingManagedState(productDir, AGENT.CLAUDE_CODE),
+    );
 
     const second = await reconcileRuntimeConfig({ productDir, harnessEnvironment, deps });
     expect(second.ok).toBe(true);
@@ -567,28 +545,7 @@ describe("agent config reconciliation scenarios", () => {
   });
 
   it("rolls back earlier agent writes when a later agent write fails", async () => {
-    const harnessEnvironment = enabledHarnessEnvironment();
-    const writeFailureMessage = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
-
-    const { productDir, deps, readFile } = createInMemoryAgentConfigEnv();
-
-    const claudeCodePath = runtimeConfigPath(productDir, AGENT.CLAUDE_CODE);
-    const failing = failingRuntimeConfig(deps, {
-      failWriteMessage: writeFailureMessage,
-      failWritePath: claudeCodePath,
-    });
-
-    const result = await reconcileRuntimeConfig({
-      productDir,
-      harnessEnvironment,
-      deps: failing,
-    });
-
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toContain(CLAUDE_CODE_RUNTIME_CONFIG_RELATIVE_PATH);
-      expect(result.error).toContain(writeFailureMessage);
-    }
+    const { readFile } = await runClaudeWriteFailureScenario();
     await expect(readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH)).rejects.toThrow();
   });
 
@@ -603,7 +560,6 @@ describe("agent config reconciliation scenarios", () => {
   });
 
   it("continues restoring previous agent file content after one restore step fails", async () => {
-    const harnessEnvironment = enabledHarnessEnvironment();
     const originalCodex = stringifyToml({
       [sampleConfigTestValue(CONFIG_TEST_GENERATOR.key())]: sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar()),
     });
@@ -612,29 +568,10 @@ describe("agent config reconciliation scenarios", () => {
         [sampleConfigTestValue(CONFIG_TEST_GENERATOR.key())]: sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar()),
       })
     }\n`;
-    const writeFailureMessage = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
-
-    const { productDir, deps, writeRaw, readFile } = createInMemoryAgentConfigEnv();
-
-    const claudeCodePath = runtimeConfigPath(productDir, AGENT.CLAUDE_CODE);
-    const failing = failingRuntimeConfig(deps, {
-      failWriteMessage: writeFailureMessage,
-      failWritePath: claudeCodePath,
+    const { readFile } = await runClaudeWriteFailureScenario({
+      [CODEX_RUNTIME_CONFIG_RELATIVE_PATH]: originalCodex,
+      [CLAUDE_CODE_RUNTIME_CONFIG_RELATIVE_PATH]: originalClaudeCode,
     });
-    await writeRaw(CODEX_RUNTIME_CONFIG_RELATIVE_PATH, originalCodex);
-    await writeRaw(CLAUDE_CODE_RUNTIME_CONFIG_RELATIVE_PATH, originalClaudeCode);
-
-    const result = await reconcileRuntimeConfig({
-      productDir,
-      harnessEnvironment,
-      deps: failing,
-    });
-
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toContain(CLAUDE_CODE_RUNTIME_CONFIG_RELATIVE_PATH);
-      expect(result.error).toContain(writeFailureMessage);
-    }
     await expect(readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH)).resolves.toBe(originalCodex);
   });
 
@@ -653,11 +590,30 @@ describe("agent config reconciliation scenarios", () => {
     ]);
     await expect(readFile(CODEX_RUNTIME_CONFIG_RELATIVE_PATH)).rejects.toThrow();
     expect(readManagedRuntimeConfigState(JSON.parse(await readFile(CLAUDE_CODE_RUNTIME_CONFIG_RELATIVE_PATH))))
-      .toEqual({
-        [RUNTIME_CONFIG_STATE_FIELDS.ENABLED]: true,
-        [RUNTIME_CONFIG_STATE_FIELDS.PRODUCT_DIR]: productDir,
-        [RUNTIME_CONFIG_STATE_FIELDS.AGENT]: AGENT.CLAUDE_CODE,
-        [RUNTIME_CONFIG_STATE_FIELDS.TARGET_KIND]: RUNTIME_CONFIG_TARGET_KIND.INVOKING_AGENT,
-      });
+      .toEqual(expectedInvokingManagedState(productDir, AGENT.CLAUDE_CODE));
   });
 });
+
+async function runClaudeWriteFailureScenario(
+  initialFiles: Readonly<Record<string, string>> = {},
+): Promise<{ readonly readFile: (relativePath: string) => Promise<string> }> {
+  const harnessEnvironment = enabledHarnessEnvironment();
+  const writeFailureMessage = sampleConfigTestValue(CONFIG_TEST_GENERATOR.scalar());
+  const { productDir, deps, writeRaw, readFile } = createInMemoryAgentConfigEnv();
+
+  for (const [relativePath, content] of Object.entries(initialFiles)) {
+    await writeRaw(relativePath, content);
+  }
+  const failing = failingRuntimeConfig(deps, {
+    failWriteMessage: writeFailureMessage,
+    failWritePath: runtimeConfigPath(productDir, AGENT.CLAUDE_CODE),
+  });
+  const result = await reconcileRuntimeConfig({ productDir, harnessEnvironment, deps: failing });
+
+  expect(result.ok).toBe(false);
+  if (!result.ok) {
+    expect(result.error).toContain(CLAUDE_CODE_RUNTIME_CONFIG_RELATIVE_PATH);
+    expect(result.error).toContain(writeFailureMessage);
+  }
+  return { readFile };
+}
