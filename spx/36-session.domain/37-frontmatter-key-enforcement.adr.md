@@ -1,8 +1,8 @@
 # Frontmatter Key Enforcement
 
-GOVERNS compile- and lint-time enforcement of session frontmatter keys through a custom ESLint rule tied to the `SESSION_FRONT_MATTER` runtime registry
-SO THAT session readers, writers, and tests
-CAN RELY ON AST-level validation catching raw frontmatter key string literals before they drift from [spx/36-session.domain/11-session-frontmatter.pdr.md](11-session-frontmatter.pdr.md)
+CONSTRAINS session frontmatter key references across production and test TypeScript modules
+TO a custom AST-based ESLint rule enforcing `SESSION_FRONT_MATTER` registry references outside the registry definition module
+SO THAT edit-time validation catches raw frontmatter key literals before they drift from [spx/36-session.domain/11-session-frontmatter.pdr.md](11-session-frontmatter.pdr.md)
 
 ## Audit: lint enforcement boundaries
 

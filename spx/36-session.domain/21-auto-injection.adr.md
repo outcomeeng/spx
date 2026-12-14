@@ -1,8 +1,8 @@
 # Session Auto-Injection
 
-GOVERNS fresh-read injection of files listed in a session's `specs` and `files` frontmatter arrays during `spx session pickup`
-SO THAT resuming agents
-CAN RELY ON receiving current referenced file contents delimited by path while unreadable or directory-targeted references degrade to warnings that never block or undo a committed claim
+CONSTRAINS file injection during `spx session pickup` over the session frontmatter's `specs` and `files` lists
+TO fresh per-pickup disk reads with path-delimited output and warn-and-continue degradation on unreadable or directory targets
+SO THAT resuming agents receive current file contents while unreadable references never block or undo a committed claim
 
 ## Audit: auto-injection boundaries
 
