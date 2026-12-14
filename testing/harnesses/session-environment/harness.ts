@@ -16,9 +16,19 @@ import { sampleWorktreeTestValue, WORKTREE_TEST_GENERATOR } from "@testing/gener
 import { createInMemoryHookFileSystem } from "@testing/harnesses/hooks/in-memory-claim-store";
 import { createProcessTable } from "@testing/harnesses/worktree/process-table";
 
+export const SESSION_ENVIRONMENT_CLAIM_STATE = {
+  LIVE: "live",
+  ABSENT: "absent",
+  DEAD: "dead",
+} as const;
+
+export type SessionEnvironmentClaimState =
+  (typeof SESSION_ENVIRONMENT_CLAIM_STATE)[keyof typeof SESSION_ENVIRONMENT_CLAIM_STATE];
+
 export interface SessionEnvironmentProbeFixtureOptions {
   readonly claimMatchesCurrentWorktree: boolean;
   readonly shellIdentity: boolean;
+  readonly claimState?: SessionEnvironmentClaimState;
 }
 
 export interface SessionEnvironmentProbeFixture {
@@ -41,15 +51,20 @@ export async function withLiveClaimSessionEnvironmentProbeFixture(
   const worktreesDir = join(productDir, sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName()));
   const claim = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
   const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
-  const written = await writeClaim(worktreesDir, worktreeClaimName(claimedWorktreeRoot), claim, {
-    fs,
-    randomBytes,
-  });
-  if (!written.ok) throw new Error(written.error);
+  const claimState = options.claimState ?? SESSION_ENVIRONMENT_CLAIM_STATE.LIVE;
+  let claimPath = join(worktreesDir, `${worktreeClaimName(claimedWorktreeRoot)}.absent.json`);
+  if (claimState !== SESSION_ENVIRONMENT_CLAIM_STATE.ABSENT) {
+    const written = await writeClaim(worktreesDir, worktreeClaimName(claimedWorktreeRoot), claim, {
+      fs,
+      randomBytes,
+    });
+    if (!written.ok) throw new Error(written.error);
+    claimPath = written.value;
+  }
 
   const env = {
     ...(options.shellIdentity ? { [HOOK_SESSION_START_ENV.CLAUDE_SESSION_ID]: claim.sessionId } : {}),
-    [HOOK_SESSION_START_ENV.SPX_WORKTREE_CLAIM_PATH]: written.value,
+    [HOOK_SESSION_START_ENV.SPX_WORKTREE_CLAIM_PATH]: claimPath,
   };
   const facts: GitFacts = {
     worktreeRoot: currentWorktreeRoot,
@@ -65,7 +80,9 @@ export async function withLiveClaimSessionEnvironmentProbeFixture(
     fs,
     processTable: createProcessTable({
       host: claim.host,
-      processes: new Map([[claim.pid, { alive: true, startTime: claim.startedAt }]]),
+      processes: claimState === SESSION_ENVIRONMENT_CLAIM_STATE.LIVE
+        ? new Map([[claim.pid, { alive: true, startTime: claim.startedAt }]])
+        : new Map(),
     }),
   });
 
