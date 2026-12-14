@@ -5,7 +5,7 @@
     "test": {
       "tests/markdown-validation-command.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
+        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -103,10 +103,10 @@
           "spx/21-infrastructure.enabler/11-atomic-file-write.enabler/21-atomic-file-write.adr.md",
           "spx/21-infrastructure.enabler/11-atomic-file-write.enabler/PLAN.md",
           "spx/21-infrastructure.enabler/11-atomic-file-write.enabler/atomic-file-write.md",
-          "spx/21-infrastructure.enabler/11-host-command-lock.enabler/15-host-command-lock.pdr.md",
-          "spx/21-infrastructure.enabler/11-host-command-lock.enabler/21-kernel-held-lock.adr.md",
-          "spx/21-infrastructure.enabler/11-host-command-lock.enabler/ISSUES.md",
-          "spx/21-infrastructure.enabler/11-host-command-lock.enabler/host-command-lock.md",
+          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/15-host-command-lock.pdr.md",
+          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/21-kernel-held-lock.adr.md",
+          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/ISSUES.md",
+          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
           "spx/21-infrastructure.enabler/21-result-delivery.enabler/15-result-delivery.pdr.md",
           "spx/21-infrastructure.enabler/21-result-delivery.enabler/21-backend-dispatch.adr.md",
           "spx/21-infrastructure.enabler/21-result-delivery.enabler/PLAN.md",
@@ -1294,7 +1294,7 @@
       },
       "tests/markdown-validation.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",

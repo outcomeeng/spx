@@ -1,7 +1,8 @@
 /**
- * Lock file compliance over an in-memory host: the guard starts its command only on the supported
- * platform, through a lock file that opens, that the invoking account owns, that is a regular file
- * on local storage, and whose inode is the one it locked.
+ * Lock file compliance over an in-memory host: on macOS arm64, the guard starts its command only
+ * through a lock file that opens, that the invoking account owns, that is a regular file on local
+ * storage, and whose inode is the one it locked; on every other platform it executes directly
+ * without opening any lock file.
  */
 
 import { describe, expect, it } from "vitest";
@@ -21,19 +22,19 @@ const cpuCount = sampleGeneratedValue(arbitraryCpuCount());
 const command = sampleGeneratedValue(arbitraryCommand());
 describe("the guard on a platform other than macOS arm64", () => {
   it.each(UNSUPPORTED_PLATFORMS)(
-    "fails $os $arch before it opens the lock file or starts the command",
+    "executes directly on $os $arch without opening any lock file even when lock-file checks would fail",
     async (platform) => {
-      const host = new MemoryHost({ cpuCount, samples: [quietSample()] });
+      const [, failingOpenOptions] = VIOLATING_LOCK_FILES[0];
+      const host = new MemoryHost({ cpuCount, samples: [quietSample()], ...failingOpenOptions });
 
-      const { exitCode, result } = await createHostCommandLock(host.deps({ platform, childExitCode: CLEAN_EXIT_CODE }))
-        .run({
-          command,
-        });
+      const report = await createHostCommandLock(host.deps({ platform, childExitCode: CLEAN_EXIT_CODE })).run({
+        command,
+      });
 
-      expect(result).toMatchObject({ started: false, status: RESULT_STATUS.UNSUPPORTED_PLATFORM });
-      expect(exitCode).not.toBe(CLEAN_EXIT_CODE);
+      expect(report).toEqual({ exitCode: CLEAN_EXIT_CODE });
+      expect(host.directoriesEnsured).toEqual([]);
       expect(host.lockDescriptors()).toEqual([]);
-      expect(host.spawns).toEqual([]);
+      expect(host.spawns).toHaveLength(1);
     },
   );
 });

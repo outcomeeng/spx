@@ -3,6 +3,7 @@
  * that exits 3, and collaborators that fail before the command runs.
  */
 
+import { constants as osConstants } from "node:os";
 import { dirname } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -13,8 +14,9 @@ import {
   NOT_READY_EXIT_CODE,
   RESULT_SCHEMA,
   RESULT_STATUS,
+  SIGNAL_EXIT_CODE_BASE,
 } from "@/lib/host-command-lock";
-import { GUARDED_DESCRIPTOR_NUMBER, INHERITED_STDIO } from "@/lib/process-lifecycle";
+import { GUARDED_DESCRIPTOR_NUMBER, GUARDED_SIGNALS, INHERITED_STDIO } from "@/lib/process-lifecycle";
 import {
   arbitraryCommand,
   arbitraryCpuCount,
@@ -23,8 +25,12 @@ import {
   BUSY_RETRY_COUNT,
   CLEAN_EXIT_CODE,
   quietSample,
+  UNSUPPORTED_PLATFORMS,
 } from "@testing/generators/host-command-lock/host-command-lock";
-import { arbitrarySpawnFailureMessage } from "@testing/generators/process-lifecycle/guarded-supervision";
+import {
+  arbitraryExitCode,
+  arbitrarySpawnFailureMessage,
+} from "@testing/generators/process-lifecycle/guarded-supervision";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { EVENT_KIND, MemoryHost } from "@testing/harnesses/host-command-lock/host-command-lock";
 
@@ -32,7 +38,9 @@ const cpuCount = sampleGeneratedValue(arbitraryCpuCount());
 const [firstRunId, secondRunId] = sampleGeneratedValue(arbitraryDistinctLabels(2));
 const command = sampleGeneratedValue(arbitraryCommand());
 const otherCommand = sampleGeneratedValue(arbitraryCommand());
+const directExitCode = sampleGeneratedValue(arbitraryExitCode());
 const failureMessage = sampleGeneratedValue(arbitrarySpawnFailureMessage());
+const terminatedSignal = GUARDED_SIGNALS[0];
 
 describe("a guarded command on a free slot and a quiet host", () => {
   it("takes the slot first, records the holder around the spawn, hands the child its descriptor, never unlocks, and reports completion", async () => {
@@ -165,6 +173,93 @@ describe("a guarded command whose collaborator fails before the command runs", (
       expect(host.spawns).toEqual([]);
       expect(host.openSupervisorDescriptors()).toBe(0);
       expect(host.slotHeld()).toBe(false);
+    },
+  );
+});
+
+describe("a guarded command on a platform other than macOS arm64", () => {
+  it.each(UNSUPPORTED_PLATFORMS)(
+    "executes directly on $os $arch without locking, load window, or result line, returning the child exit code",
+    async (platform) => {
+      const host = new MemoryHost({ cpuCount, samples: [quietSample()] });
+
+      const running = createHostCommandLock(host.deps({ platform, runId: firstRunId })).run({
+        command,
+        runId: firstRunId,
+      });
+      await host.untilSpawned(1);
+      host.exitChild(0, directExitCode);
+      const report = await running;
+
+      const [spawned] = host.spawns;
+      expect(report).toEqual({ exitCode: directExitCode });
+      expect(host.directoriesEnsured).toEqual([]);
+      expect(host.lockDescriptors()).toEqual([]);
+      expect(host.sampleTimesMs).toEqual([]);
+      expect(host.sleeps).toEqual([]);
+      expect(host.recordWrites).toEqual([]);
+      expect(host.unlocks).toEqual([]);
+      expect(spawned.command).toBe(command[0]);
+      expect(spawned.args).toEqual(command.slice(1));
+      expect(spawned.options.stdio).toEqual([INHERITED_STDIO, INHERITED_STDIO, INHERITED_STDIO]);
+      expect(spawned.options.detached).not.toBe(true);
+      expect(spawned.options.env).not.toHaveProperty(LOCK_ENV.FD);
+      expect(spawned.options.env).not.toHaveProperty(LOCK_ENV.FILE_ID);
+    },
+  );
+
+  it.each(UNSUPPORTED_PLATFORMS)(
+    "returns 128 plus signal number with no result line on $os $arch when a signal ends the child",
+    async (platform) => {
+      const host = new MemoryHost({ cpuCount, samples: [quietSample()] });
+
+      const running = createHostCommandLock(host.deps({ platform })).run({ command });
+      await host.untilSpawned(1);
+      host.exitChild(0, null, terminatedSignal);
+      const report = await running;
+
+      expect(report).toEqual({ exitCode: SIGNAL_EXIT_CODE_BASE + osConstants.signals[terminatedSignal] });
+      expect(host.lockDescriptors()).toEqual([]);
+      expect(host.sampleTimesMs).toEqual([]);
+    },
+  );
+
+  it.each(UNSUPPORTED_PLATFORMS)(
+    "reports spawn_failed nonzero on $os $arch only when spawn fails before the command starts",
+    async (platform) => {
+      const host = new MemoryHost({ cpuCount, samples: [quietSample()] });
+
+      const { exitCode, result } = await createHostCommandLock(
+        host.deps({ platform, runId: firstRunId, spawnFailure: new Error(failureMessage) }),
+      ).run({ command, runId: firstRunId });
+
+      expect(result).toEqual({
+        schema: RESULT_SCHEMA,
+        runId: firstRunId,
+        started: false,
+        status: RESULT_STATUS.SPAWN_FAILED,
+      });
+      expect(exitCode).not.toBe(CLEAN_EXIT_CODE);
+      expect(host.lockDescriptors()).toEqual([]);
+      expect(host.sampleTimesMs).toEqual([]);
+      expect(host.spawns).toEqual([]);
+    },
+  );
+
+  it.each(UNSUPPORTED_PLATFORMS)(
+    "rejects invalid arguments on $os $arch before direct execution starts anything",
+    async (platform) => {
+      const host = new MemoryHost({ cpuCount, samples: [quietSample()] });
+
+      const { exitCode, result } = await createHostCommandLock(host.deps({ platform, runId: firstRunId })).run({
+        command: [],
+        runId: firstRunId,
+      });
+
+      expect(result).toMatchObject({ runId: firstRunId, started: false, status: RESULT_STATUS.INVALID_ARGUMENTS });
+      expect(exitCode).not.toBe(CLEAN_EXIT_CODE);
+      expect(host.lockDescriptors()).toEqual([]);
+      expect(host.spawns).toEqual([]);
     },
   );
 });

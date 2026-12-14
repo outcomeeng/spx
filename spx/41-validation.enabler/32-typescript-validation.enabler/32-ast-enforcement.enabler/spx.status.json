@@ -173,7 +173,7 @@
       },
       "tests/eslint-config-exclusions.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
