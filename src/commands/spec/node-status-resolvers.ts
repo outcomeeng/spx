@@ -490,7 +490,8 @@ async function resolveSealedProbeResults(
 ): Promise<Readonly<Partial<Record<string, NodeProbeResult>>>> {
   const results: Record<string, NodeProbeResult> = {};
   for (const probePath of input.probeEvidencePaths) {
-    const run = input.runs.find((candidate) => sealedProbeCovers(candidate.events, probePath));
+    const matching = input.runs.filter((candidate) => sealedProbeCovers(candidate.events, probePath));
+    const run = matching.find((candidate) => driveModeOf(candidate.events) === VERIFY_DRIVE_MODE.SPX) ?? matching.at(0);
     if (run === undefined) continue;
     const projection = projectVerifyRun(run.events);
     const mode = driveModeOf(run.events);

@@ -51,6 +51,44 @@ describe("spx-signed-probe-only", () => {
       });
     });
   });
+
+  it("does not let a newer driveMode caller iteration run shadow a verified driveMode spx run in the journal", async () => {
+    await withCompositeProbeRepository(async (repo) => {
+      const verified = await repo.recordProbeRun({ driveMode: VERIFY_DRIVE_MODE.SPX });
+      await repo.recordProbeRun({ driveMode: VERIFY_DRIVE_MODE.CALLER, includeManifest: false });
+
+      await repo.projectStatus({ activeCompositePin: verified.compositePin });
+
+      const entry = repo.readClaim()?.[NODE_STATUS_CLAIM_FIELD.VERIFICATION][NODE_STATUS_CLAIM_SECTION.PROBE]?.[
+        repo.probeKey
+      ];
+      expect(entry).toMatchObject({
+        [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
+        [NODE_STATUS_CLAIM_FIELD.RUN]: verified.runToken,
+        [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: verified.compositePin,
+      });
+    });
+  });
+
+  it("preserves a current committed CI-signed probe entry when only a local driveMode caller run sits in the journal", async () => {
+    await withCompositeProbeRepository(async (repo) => {
+      const committedEntry = {
+        [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
+        [NODE_STATUS_CLAIM_FIELD.COMMIT]: repo.headCommit,
+        [NODE_STATUS_CLAIM_FIELD.READ]: [repo.specPath, repo.probePath, repo.subjectPath],
+        [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: repo.basePin,
+      };
+      await repo.writeCommittedProbeEntry(committedEntry);
+      await repo.recordProbeRun({ driveMode: VERIFY_DRIVE_MODE.CALLER, includeManifest: false });
+
+      await repo.projectStatus({ activeCompositePin: repo.basePin });
+
+      const entry = repo.readClaim()?.[NODE_STATUS_CLAIM_FIELD.VERIFICATION][NODE_STATUS_CLAIM_SECTION.PROBE]?.[
+        repo.probeKey
+      ];
+      expect(entry).toEqual(committedEntry);
+    });
+  });
 });
 
 describe("composite-pin-drift-invalidates", () => {

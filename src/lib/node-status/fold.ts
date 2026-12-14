@@ -273,15 +273,14 @@ function probeCoverage(
   trackedPaths: ReadonlySet<string>,
   head: string | undefined,
 ): { readonly candidate: PinCandidate | undefined; readonly coverage: ReferenceCoverage } {
-  if (result === undefined) return { candidate: undefined, coverage: REFERENCE_COVERAGE.UNCOVERED };
-  if (
-    result.driveMode !== PROBE_DRIVE_MODE.SPX
-    || !result.manifestVerified
-    || result.compositePin === undefined
-    || head === undefined
-    || result.compositePin.commitSha !== head
-  ) {
+  if (result === undefined || result.driveMode !== PROBE_DRIVE_MODE.SPX) {
+    return { candidate: undefined, coverage: REFERENCE_COVERAGE.UNCOVERED };
+  }
+  if (!result.manifestVerified || result.compositePin === undefined) {
     return { candidate: undefined, coverage: REFERENCE_COVERAGE.RECORDED };
+  }
+  if (head === undefined || result.compositePin.commitSha !== head) {
+    return { candidate: undefined, coverage: REFERENCE_COVERAGE.UNCOVERED };
   }
   const declared = [specPath, ...probeArtifactPaths(evidencePath, trackedPaths)];
   return {

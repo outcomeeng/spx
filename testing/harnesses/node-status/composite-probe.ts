@@ -30,13 +30,18 @@ import type { GitDependencies } from "@/lib/git/root";
 import {
   createNodeStatusProvider,
   createNodeStatusTreeSource,
+  NODE_STATUS_CLAIM_FIELD,
+  NODE_STATUS_CLAIM_SECTION,
   NODE_STATUS_CLAIM_SHAPE,
+  NODE_STATUS_MALLEABILITY,
   type NodeStatusClaim,
+  type NodeStatusClaimEntry,
   type NodeStatusResultReport,
   readNodeStatus,
   readNodeStatusReports,
+  serializeNodeStatusClaim,
 } from "@/lib/node-status";
-import { readSpecTree, type SpecTreeNodeState } from "@/lib/spec-tree";
+import { readSpecTree, SPEC_TREE_NODE_STATE, type SpecTreeNodeState } from "@/lib/spec-tree";
 import { resolveVerificationBranchSlug, type StateStoreFileSystem } from "@/lib/state-store";
 import { testingRegistry } from "@/test/registry";
 import { NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node-status";
@@ -82,6 +87,7 @@ export interface CompositeProbeRepository {
   recordProbeRun(
     options: RecordProbeJournalOptions,
   ): Promise<{ readonly runToken: string; readonly compositePin: ProbeCompositePin }>;
+  writeCommittedProbeEntry(entry: NodeStatusClaimEntry): Promise<void>;
   projectStatus(
     options?: { readonly activeCompositePin?: ProbeCompositePin; readonly trustedPublicKey?: string },
   ): Promise<void>;
@@ -255,6 +261,22 @@ export function withCompositeProbeRepository(
       return { runToken, compositePin: pin };
     };
 
+    const writeCommittedProbeEntry = async (entry: NodeStatusClaimEntry): Promise<void> => {
+      const claim: NodeStatusClaim = {
+        [NODE_STATUS_CLAIM_FIELD.STATE]: SPEC_TREE_NODE_STATE.PASSING,
+        [NODE_STATUS_CLAIM_FIELD.MALLEABILITY]: NODE_STATUS_MALLEABILITY.IMPLEMENTATION,
+        [NODE_STATUS_CLAIM_FIELD.VERIFICATION]: {
+          [NODE_STATUS_CLAIM_SECTION.PROBE]: {
+            [probeKey]: entry,
+          },
+        },
+      };
+      await env.files.writeText(
+        join(productDir, repository.nodePath, "spx.status.json"),
+        serializeNodeStatusClaim(claim),
+      );
+    };
+
     const projectStatus = async (
       options: { readonly activeCompositePin?: ProbeCompositePin; readonly trustedPublicKey?: string } = {},
     ): Promise<void> => {
@@ -323,6 +345,7 @@ export function withCompositeProbeRepository(
       keyPair,
       basePin,
       recordProbeRun,
+      writeCommittedProbeEntry,
       projectStatus,
       readClaim,
       readProbeReport,

@@ -106,4 +106,46 @@ describe("probe-existence-close-gate", () => {
       expect(result.eventsAfter.length).toBeGreaterThan(result.eventsBefore.length);
     });
   });
+
+  it("keeps a verified driveMode spx Probe run current across an unrelated commit outside its judged paths", async () => {
+    await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
+      await env.recordProbeRun({
+        driveMode: VERIFY_DRIVE_MODE.SPX,
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED,
+      });
+      await env.commitUnrelatedFile();
+
+      const result = await env.runCloseAuditFinish({
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
+        activeCompositePin: env.validPin,
+      });
+
+      expect(result.finished.exitCode, result.finished.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(result.eventsAfter.length).toBeGreaterThan(result.eventsBefore.length);
+    });
+  });
+
+  it("approves a close audit backed by a current committed CI-signed spx.status.json claim even when a local driveMode caller run sits in the journal", async () => {
+    await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
+      await env.writeCommittedProbeClaim({
+        [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
+        [NODE_STATUS_CLAIM_FIELD.COMMIT]: env.headCommit,
+        [NODE_STATUS_CLAIM_FIELD.READ]: [env.specPath, env.probePath, env.subjectPath],
+        [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: env.validPin,
+      });
+      await env.recordProbeRun({
+        driveMode: VERIFY_DRIVE_MODE.CALLER,
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED,
+        includeManifest: false,
+      });
+
+      const result = await env.runCloseAuditFinish({
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
+        activeCompositePin: env.validPin,
+      });
+
+      expect(result.finished.exitCode, result.finished.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(result.eventsAfter.length).toBeGreaterThan(result.eventsBefore.length);
+    });
+  });
 });

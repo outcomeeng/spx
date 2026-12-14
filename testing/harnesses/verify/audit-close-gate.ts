@@ -81,6 +81,7 @@ export interface CloseAuditGateEnv {
   recordProbeRun(options: CloseGateProbeRunOptions): Promise<void>;
   writeCommittedProbeClaim(entry: NodeStatusClaimEntry): Promise<void>;
   commitSubjectMutation(): Promise<string>;
+  commitUnrelatedFile(): Promise<string>;
   runCloseAuditFinish(options: {
     readonly terminalStatus: JournalRunStateStatus;
     readonly activeCompositePin?: ProbeCompositePin;
@@ -279,6 +280,7 @@ export function withCloseAuditGateEnv(
       recordProbeRun,
       writeCommittedProbeClaim,
       commitSubjectMutation,
+      commitUnrelatedFile: () => repository.commitUnrelatedFile(),
       runCloseAuditFinish,
     });
   });

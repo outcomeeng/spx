@@ -222,7 +222,6 @@ export async function evaluateCloseAuditRequiredProbes(
   input: EvaluateCloseAuditProbesInput,
 ): Promise<readonly AuditRequiredProbeEvidence[]> {
   const files = input.files ?? nodeFileTree;
-  const auditHead = headCommitOf(input.events);
   const nodeIds = coveredNodeIdsOfAuditRun(input.scopes, input.events);
   const results: AuditRequiredProbeEvidence[] = [];
 
@@ -240,7 +239,6 @@ export async function evaluateCloseAuditRequiredProbes(
         nodeId,
         specPath: probe.specPath,
         probePath: probe.probePath,
-        auditHead,
         sealedProbeRuns: input.sealedProbeRuns,
         pinChanges: input.pinChanges,
         probeTrustedPublicKey: input.probeTrustedPublicKey,
@@ -281,7 +279,6 @@ interface ProbeStandingInput {
   readonly nodeId: string;
   readonly specPath: string;
   readonly probePath: string;
-  readonly auditHead: string | undefined;
   readonly sealedProbeRuns: readonly SealedProbeRunEvents[];
   readonly pinChanges: PinChangeReader;
   readonly probeTrustedPublicKey: string | undefined;
@@ -322,9 +319,7 @@ async function evaluateOneSpxProbeRun(
     return AUDIT_PROBE_STATUS.MISSING;
   }
   const runHead = headCommitOf(run.events);
-  const headMatches = runHead !== undefined
-    && manifestUnit.manifest.commitSha === runHead
-    && (input.auditHead === undefined || runHead === input.auditHead);
+  const headMatches = runHead !== undefined && manifestUnit.manifest.commitSha === runHead;
   const compositeMatches = input.activeCompositePin === undefined
     || sameProbeCompositePin(manifestUnit.manifest, input.activeCompositePin);
   if (!headMatches || !compositeMatches) return AUDIT_PROBE_STATUS.STALE;
@@ -347,7 +342,11 @@ async function evaluateProbeJournalRuns(
     }
     return evaluateOneSpxProbeRun(run, input);
   }
-  return sawCallerOnly ? AUDIT_PROBE_STATUS.CALLER_ONLY : AUDIT_PROBE_STATUS.MISSING;
+  if (sawCallerOnly) {
+    const committed = await evaluateCommittedProbeClaim(input);
+    return committed === AUDIT_PROBE_STATUS.VERIFIED ? committed : AUDIT_PROBE_STATUS.CALLER_ONLY;
+  }
+  return AUDIT_PROBE_STATUS.MISSING;
 }
 
 async function evaluateCommittedProbeClaim(input: ProbeStandingInput): Promise<AuditProbeStatus> {
