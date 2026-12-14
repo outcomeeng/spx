@@ -5,7 +5,7 @@
     "test": {
       "tests/ast-enforcement.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -175,7 +175,7 @@
       },
       "tests/eslint-config-exclusions.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -425,6 +425,11 @@
           "src/interfaces/hooks/cli-runner.ts",
           "src/interfaces/hooks/registry.ts",
           "src/interfaces/hooks/session-start.ts",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts",
           "src/lib/agent-environment/session-token.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/agent-run-journal/index.ts",
@@ -604,7 +609,7 @@
       },
       "tests/eslint-rules.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/index.ts",
@@ -786,7 +791,7 @@
       },
       "tests/no-async-spawn-outside-lifecycle.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -956,7 +961,7 @@
       },
       "tests/no-hardcoded-session-frontmatter-keys.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -1126,7 +1131,7 @@
       },
       "tests/no-hardcoded-spec-tree-node-kinds.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -1296,7 +1301,7 @@
       },
       "tests/no-hardcoded-spec-tree-node-states.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -1466,7 +1471,7 @@
       },
       "tests/no-process-cwd-for-product-roots.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -1636,7 +1641,7 @@
       },
       "tests/no-registry-position-access.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -1806,7 +1811,7 @@
       },
       "tests/no-test-owned-domain-constants.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -1978,7 +1983,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-ast-enforcement.enabler/ast-enforcement.md",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-ast-enforcement.enabler/tests/ast-enforcement.mapping.l1.test.ts",
@@ -1990,16 +1995,13 @@
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-ast-enforcement.enabler/tests/no-hardcoded-spec-tree-node-states.mapping.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-ast-enforcement.enabler/tests/no-process-cwd-for-product-roots.mapping.l1.test.ts",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-ast-enforcement.enabler/tests/no-registry-position-access.mapping.l1.test.ts",
-          "spx/41-validation.enabler/32-typescript-validation.enabler/32-ast-enforcement.enabler/tests/no-test-owned-domain-constants.mapping.l1.test.ts",
-          "testing/generators/validation/ast-enforcement.ts",
-          "testing/harnesses/validation/eslint.ts",
-          "testing/harnesses/validation/rule-tester.ts"
+          "spx/41-validation.enabler/32-typescript-validation.enabler/32-ast-enforcement.enabler/tests/no-test-owned-domain-constants.mapping.l1.test.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_03-57-22-182-e4abd381d42a"
+        "run": "2026-12-14_21-39-17-581-da59f812e3d1"
       }
     }
   }

@@ -61,7 +61,7 @@
       },
       "tests/drafts.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
           "spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler/change-drafts.md",
@@ -296,6 +296,11 @@
           "src/interfaces/hooks/cli-runner.ts",
           "src/interfaces/hooks/registry.ts",
           "src/interfaces/hooks/session-start.ts",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts",
           "src/lib/agent-environment/session-token.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/agent-run-journal/index.ts",

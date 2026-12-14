@@ -5,11 +5,11 @@
     "test": {
       "tests/picker-test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/87-session-pick.enabler/21-picker-test-harness.enabler/picker-test-harness.md",
-          "spx/36-session.enabler/87-session-pick.enabler/21-picker-test-harness.enabler/tests/picker-test-harness.scenario.l1.test.ts",
+          "spx/36-session.domain/87-session-pick.enabler/21-picker-test-harness.enabler/picker-test-harness.md",
+          "spx/36-session.domain/87-session-pick.enabler/21-picker-test-harness.enabler/tests/picker-test-harness.scenario.l1.test.ts",
           "src/domains/session/create.ts",
           "src/domains/session/display-width.ts",
           "src/domains/session/errors.ts",

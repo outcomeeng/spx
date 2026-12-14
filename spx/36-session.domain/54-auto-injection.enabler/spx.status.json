@@ -5,11 +5,11 @@
     "test": {
       "tests/auto-injection.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/54-auto-injection.enabler/auto-injection.md",
-          "spx/36-session.enabler/54-auto-injection.enabler/tests/auto-injection.compliance.l1.test.ts",
+          "spx/36-session.domain/54-auto-injection.enabler/auto-injection.md",
+          "spx/36-session.domain/54-auto-injection.enabler/tests/auto-injection.compliance.l1.test.ts",
           "src/config/defaults.ts",
           "src/domains/session/create.ts",
           "src/domains/session/display-width.ts",
@@ -38,11 +38,11 @@
       },
       "tests/auto-injection.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/54-auto-injection.enabler/auto-injection.md",
-          "spx/36-session.enabler/54-auto-injection.enabler/tests/auto-injection.property.l1.test.ts",
+          "spx/36-session.domain/54-auto-injection.enabler/auto-injection.md",
+          "spx/36-session.domain/54-auto-injection.enabler/tests/auto-injection.property.l1.test.ts",
           "src/config/defaults.ts",
           "src/domains/session/create.ts",
           "src/domains/session/display-width.ts",
@@ -73,11 +73,11 @@
       },
       "tests/auto-injection.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/54-auto-injection.enabler/auto-injection.md",
-          "spx/36-session.enabler/54-auto-injection.enabler/tests/auto-injection.scenario.l1.test.ts",
+          "spx/36-session.domain/54-auto-injection.enabler/auto-injection.md",
+          "spx/36-session.domain/54-auto-injection.enabler/tests/auto-injection.scenario.l1.test.ts",
           "src/commands/session/file-system.ts",
           "src/commands/session/pickup.ts",
           "src/commands/session/resolve-config.ts",
@@ -189,26 +189,18 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
-          "spx/36-session.enabler/54-auto-injection.enabler/auto-injection.md",
-          "spx/36-session.enabler/54-auto-injection.enabler/tests/auto-injection.compliance.l1.test.ts",
-          "spx/36-session.enabler/54-auto-injection.enabler/tests/auto-injection.property.l1.test.ts",
-          "spx/36-session.enabler/54-auto-injection.enabler/tests/auto-injection.scenario.l1.test.ts",
-          "src/commands/session/pickup.ts",
-          "src/domains/session/create.ts",
-          "src/domains/session/list.ts",
-          "src/domains/session/types.ts",
-          "testing/generators/literal/literal.ts",
-          "testing/generators/session/session.ts",
-          "testing/harnesses/session/harness.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "spx/36-session.domain/54-auto-injection.enabler/auto-injection.md",
+          "spx/36-session.domain/54-auto-injection.enabler/tests/auto-injection.compliance.l1.test.ts",
+          "spx/36-session.domain/54-auto-injection.enabler/tests/auto-injection.property.l1.test.ts",
+          "spx/36-session.domain/54-auto-injection.enabler/tests/auto-injection.scenario.l1.test.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_01-47-28-237-27b9d45537b7"
+        "run": "2026-12-14_21-39-24-321-21d98e9f16e3"
       }
     }
   }

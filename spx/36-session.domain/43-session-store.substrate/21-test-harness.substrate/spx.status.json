@@ -5,11 +5,11 @@
     "test": {
       "tests/test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/43-session-store.enabler/21-test-harness.enabler/test-harness.md",
-          "spx/36-session.enabler/43-session-store.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
+          "spx/36-session.domain/43-session-store.substrate/21-test-harness.substrate/test-harness.spec.md",
+          "spx/36-session.domain/43-session-store.substrate/21-test-harness.substrate/tests/test-harness.scenario.l1.test.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
@@ -79,21 +79,61 @@
         ]
       }
     },
-    "evidence": {
-      "test": {
+    "audit": {
+      "no-agent-named": {
         "verdict": "passed",
-        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
-          "spx/36-session.enabler/43-session-store.enabler/21-test-harness.enabler/test-harness.md",
-          "spx/36-session.enabler/43-session-store.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
-          "testing/generators/config/descriptors.ts",
+          "spx/36-session.domain/43-session-store.substrate/21-test-harness.substrate/test-harness.spec.md",
           "testing/harnesses/session/session-store.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_04-21-24-779-2aa981f7bdba"
+        "run": "2026-12-14_22-08-09-393-20757935a95a"
+      },
+      "production-delimiters": {
+        "verdict": "passed",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
+        "read": [
+          "spx/36-session.domain/43-session-store.substrate/21-test-harness.substrate/test-harness.spec.md",
+          "src/domains/session/create.ts",
+          "testing/harnesses/session/session-store.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_14-59-52-709-93bbc54f81bf"
+      },
+      "pure-helpers-no-io": {
+        "verdict": "passed",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
+        "read": [
+          "spx/36-session.domain/43-session-store.substrate/21-test-harness.substrate/test-harness.spec.md",
+          "testing/harnesses/session/session-store.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_14-59-52-709-93bbc54f81bf"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
+        "read": [
+          "spx/36-session.domain/43-session-store.substrate/21-test-harness.substrate/test-harness.spec.md",
+          "spx/36-session.domain/43-session-store.substrate/21-test-harness.substrate/tests/test-harness.scenario.l1.test.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_21-39-23-570-9cf71cbd6cc2"
       }
     }
   }

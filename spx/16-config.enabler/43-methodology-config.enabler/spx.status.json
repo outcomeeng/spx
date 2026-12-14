@@ -362,7 +362,7 @@
       },
       "no-derived-install-coordinates": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "spx/16-config.enabler/43-methodology-config.enabler/methodology-config.md",
           "spx/16-config.enabler/43-methodology-config.enabler/tests/methodology-config.compliance.l1.test.ts",
@@ -381,9 +381,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_07-46-19-699-b82278e1d74b"
+        "run": "2026-12-14_21-46-57-413-f0dec41164bd"
       }
     }
   }

@@ -5,11 +5,11 @@
     "test": {
       "tests/launch-runner-test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/87-session-pick.enabler/21-launch-runner-test-harness.enabler/launch-runner-test-harness.md",
-          "spx/36-session.enabler/87-session-pick.enabler/21-launch-runner-test-harness.enabler/tests/launch-runner-test-harness.property.l1.test.ts",
+          "spx/36-session.domain/87-session-pick.enabler/21-launch-runner-test-harness.enabler/launch-runner-test-harness.md",
+          "spx/36-session.domain/87-session-pick.enabler/21-launch-runner-test-harness.enabler/tests/launch-runner-test-harness.property.l1.test.ts",
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
@@ -20,17 +20,16 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
-          "spx/36-session.enabler/87-session-pick.enabler/21-launch-runner-test-harness.enabler/launch-runner-test-harness.md",
-          "spx/36-session.enabler/87-session-pick.enabler/21-launch-runner-test-harness.enabler/tests/launch-runner-test-harness.property.l1.test.ts",
-          "testing/harnesses/session/launch-runner.ts"
+          "spx/36-session.domain/87-session-pick.enabler/21-launch-runner-test-harness.enabler/launch-runner-test-harness.md",
+          "spx/36-session.domain/87-session-pick.enabler/21-launch-runner-test-harness.enabler/tests/launch-runner-test-harness.property.l1.test.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_10-13-47-193-29b2b2cafe59"
+        "run": "2026-12-14_21-39-28-910-9dd47aa0e455"
       }
     }
   }

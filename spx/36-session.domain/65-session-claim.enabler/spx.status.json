@@ -5,11 +5,11 @@
     "test": {
       "tests/session-claim.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/65-session-claim.enabler/session-claim.md",
-          "spx/36-session.enabler/65-session-claim.enabler/tests/session-claim.scenario.l1.test.ts",
+          "spx/36-session.domain/65-session-claim.enabler/session-claim.md",
+          "spx/36-session.domain/65-session-claim.enabler/tests/session-claim.scenario.l1.test.ts",
           "src/commands/session/file-system.ts",
           "src/commands/session/pickup.ts",
           "src/commands/session/release.ts",
@@ -48,11 +48,11 @@
       },
       "tests/session-claim.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/65-session-claim.enabler/session-claim.md",
-          "spx/36-session.enabler/65-session-claim.enabler/tests/session-claim.scenario.l2.test.ts",
+          "spx/36-session.domain/65-session-claim.enabler/session-claim.md",
+          "spx/36-session.domain/65-session-claim.enabler/tests/session-claim.scenario.l2.test.ts",
           "src/commands/session/file-system.ts",
           "src/commands/session/pickup.ts",
           "src/commands/session/resolve-config.ts",
@@ -98,29 +98,17 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
-          "spx/36-session.enabler/65-session-claim.enabler/session-claim.md",
-          "spx/36-session.enabler/65-session-claim.enabler/tests/session-claim.scenario.l1.test.ts",
-          "spx/36-session.enabler/65-session-claim.enabler/tests/session-claim.scenario.l2.test.ts",
-          "src/commands/session/file-system.ts",
-          "src/commands/session/pickup.ts",
-          "src/commands/session/release.ts",
-          "src/domains/session/errors.ts",
-          "src/domains/session/list.ts",
-          "src/domains/session/pickup.ts",
-          "src/domains/session/release.ts",
-          "src/domains/session/types.ts",
-          "testing/generators/session/session.ts",
-          "testing/harnesses/session/harness.ts",
-          "testing/harnesses/state/appendable-journal-store.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "spx/36-session.domain/65-session-claim.enabler/session-claim.md",
+          "spx/36-session.domain/65-session-claim.enabler/tests/session-claim.scenario.l1.test.ts",
+          "spx/36-session.domain/65-session-claim.enabler/tests/session-claim.scenario.l2.test.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-14_18-12-48-254-3855b33f64e6"
+        "run": "2026-12-14_21-39-26-619-8829e0592395"
       }
     }
   }

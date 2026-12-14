@@ -5,11 +5,11 @@
     "test": {
       "tests/handoff-base-gate.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/43-session-store.enabler/session-store.md",
-          "spx/36-session.enabler/43-session-store.enabler/tests/handoff-base-gate.property.l1.test.ts",
+          "spx/36-session.domain/43-session-store.substrate/session-store.spec.md",
+          "spx/36-session.domain/43-session-store.substrate/tests/handoff-base-gate.property.l1.test.ts",
           "src/domains/session/errors.ts",
           "src/domains/session/handoff-base-checklist.ts",
           "src/domains/session/handoff-base.ts",
@@ -22,7 +22,7 @@
       },
       "tests/session-store.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -40,8 +40,8 @@
           "eslint-rules/restricted-syntax.ts",
           "eslint-rules/test-literal-context.ts",
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/43-session-store.enabler/session-store.md",
-          "spx/36-session.enabler/43-session-store.enabler/tests/session-store.compliance.l1.test.ts",
+          "spx/36-session.domain/43-session-store.substrate/session-store.spec.md",
+          "spx/36-session.domain/43-session-store.substrate/tests/session-store.compliance.l1.test.ts",
           "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/list.ts",
@@ -83,6 +83,11 @@
           "src/domains/validation/literal-problem-kind.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/probe-manifest.ts",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts",
           "src/lib/agent-environment/session-token.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
@@ -216,15 +221,16 @@
       },
       "tests/session-store.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/43-session-store.enabler/session-store.md",
-          "spx/36-session.enabler/43-session-store.enabler/tests/session-store.property.l1.test.ts",
+          "spx/36-session.domain/43-session-store.substrate/session-store.spec.md",
+          "spx/36-session.domain/43-session-store.substrate/tests/session-store.property.l1.test.ts",
           "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
           "src/commands/session/resolve-config.ts",
           "src/config/defaults.ts",
+          "src/config/methodology.ts",
           "src/domains/session/agent-session.ts",
           "src/domains/session/create.ts",
           "src/domains/session/display-width.ts",
@@ -235,10 +241,26 @@
           "src/domains/session/parse-handoff-input.ts",
           "src/domains/session/timestamp.ts",
           "src/domains/session/types.ts",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts",
           "src/lib/agent-environment/session-token.ts",
           "src/lib/config/cwd.ts",
+          "src/lib/file-system/pathContainment.ts",
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",
+          "src/lib/methodology/coding-agent.ts",
+          "src/lib/methodology/compact-recovery.ts",
+          "src/lib/methodology/declaration-fields.ts",
+          "src/lib/methodology/fetch.ts",
+          "src/lib/methodology/foundation-manifest.ts",
+          "src/lib/methodology/index.ts",
+          "src/lib/methodology/packaging.ts",
+          "src/lib/methodology/provider-match.ts",
+          "src/lib/methodology/tree-resource.ts",
+          "src/lib/methodology/tree.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
@@ -260,11 +282,11 @@
       },
       "tests/session-store.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/43-session-store.enabler/session-store.md",
-          "spx/36-session.enabler/43-session-store.enabler/tests/session-store.scenario.l1.test.ts",
+          "spx/36-session.domain/43-session-store.substrate/session-store.spec.md",
+          "spx/36-session.domain/43-session-store.substrate/tests/session-store.scenario.l1.test.ts",
           "src/commands/session/delete.ts",
           "src/commands/session/file-system.ts",
           "src/commands/session/handoff.ts",
@@ -304,6 +326,11 @@
           "src/domains/session/types.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/probe-manifest.ts",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts",
           "src/lib/agent-environment/session-token.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
@@ -402,11 +429,11 @@
       },
       "tests/session-store.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/43-session-store.enabler/session-store.md",
-          "spx/36-session.enabler/43-session-store.enabler/tests/session-store.scenario.l2.test.ts",
+          "spx/36-session.domain/43-session-store.substrate/session-store.spec.md",
+          "spx/36-session.domain/43-session-store.substrate/tests/session-store.scenario.l2.test.ts",
           "src/commands/session/file-system.ts",
           "src/config/defaults.ts",
           "src/domains/session/create.ts",
@@ -440,53 +467,77 @@
         ]
       }
     },
-    "evidence": {
-      "test": {
+    "audit": {
+      "no-agent-named": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
-          "spx/36-session.enabler/43-session-store.enabler/session-store.md",
-          "spx/36-session.enabler/43-session-store.enabler/tests/handoff-base-gate.property.l1.test.ts",
-          "spx/36-session.enabler/43-session-store.enabler/tests/session-store.compliance.l1.test.ts",
-          "spx/36-session.enabler/43-session-store.enabler/tests/session-store.property.l1.test.ts",
-          "spx/36-session.enabler/43-session-store.enabler/tests/session-store.scenario.l1.test.ts",
-          "spx/36-session.enabler/43-session-store.enabler/tests/session-store.scenario.l2.test.ts",
-          "src/commands/session/delete.ts",
+          "spx/36-session.domain/43-session-store.substrate/session-store.spec.md",
           "src/commands/session/handoff.ts",
-          "src/commands/session/list.ts",
-          "src/commands/session/pickup.ts",
-          "src/commands/session/release.ts",
-          "src/commands/session/show.ts",
-          "src/config/defaults.ts",
-          "src/domains/session/agent-session.ts",
-          "src/domains/session/create.ts",
-          "src/domains/session/delete.ts",
-          "src/domains/session/errors.ts",
-          "src/domains/session/handoff-base-checklist.ts",
-          "src/domains/session/handoff-base.ts",
-          "src/domains/session/list.ts",
-          "src/domains/session/show.ts",
-          "src/domains/session/types.ts",
-          "src/interfaces/cli/session/definition.ts",
-          "src/lib/git/root.ts",
-          "src/lib/state-store/index.ts",
-          "testing/generators/git-name/git-name.ts",
-          "testing/generators/session/handoff-base.ts",
-          "testing/generators/session/session.ts",
-          "testing/generators/spec-tree/spec-tree.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/session/harness.ts",
-          "testing/harnesses/session/session-store.ts",
-          "testing/harnesses/session/temp-harness.ts",
-          "testing/harnesses/validation/eslint.ts",
-          "testing/harnesses/validation/rule-tester.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "src/domains/session/create.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-14_18-12-47-610-39762ebeaf71"
+        "run": "2026-12-14_22-08-07-161-f42aa1eb1924"
+      },
+      "no-hardcoded-status-strings": {
+        "verdict": "passed",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
+        "read": [
+          "spx/36-session.domain/21-directory-structure.adr.md",
+          "spx/36-session.domain/43-session-store.substrate/session-store.spec.md",
+          "src/commands/session/delete.ts",
+          "src/commands/session/handoff.ts",
+          "src/commands/session/list.ts",
+          "src/commands/session/resolve-config.ts",
+          "src/commands/session/show.ts",
+          "src/config/defaults.ts",
+          "src/domains/session/list.ts",
+          "src/domains/session/show.ts",
+          "src/domains/session/types.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_21-47-04-360-5d1fd1d5f80b"
+      },
+      "paths-from-default-config": {
+        "verdict": "passed",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
+        "read": [
+          "spx/36-session.domain/21-directory-structure.adr.md",
+          "spx/36-session.domain/43-session-store.substrate/session-store.spec.md",
+          "src/commands/session/resolve-config.ts",
+          "src/config/defaults.ts",
+          "src/domains/session/show.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_14-59-49-803-7e57ce668feb"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
+        "read": [
+          "spx/36-session.domain/43-session-store.substrate/session-store.spec.md",
+          "spx/36-session.domain/43-session-store.substrate/tests/handoff-base-gate.property.l1.test.ts",
+          "spx/36-session.domain/43-session-store.substrate/tests/session-store.compliance.l1.test.ts",
+          "spx/36-session.domain/43-session-store.substrate/tests/session-store.property.l1.test.ts",
+          "spx/36-session.domain/43-session-store.substrate/tests/session-store.scenario.l1.test.ts",
+          "spx/36-session.domain/43-session-store.substrate/tests/session-store.scenario.l2.test.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_21-39-22-799-d48651f5b339"
       }
     }
   }

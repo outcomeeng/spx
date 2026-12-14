@@ -5,11 +5,11 @@
     "test": {
       "tests/session-test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/21-session-test-harness.enabler/session-test-harness.md",
-          "spx/36-session.enabler/21-session-test-harness.enabler/tests/session-test-harness.property.l1.test.ts",
+          "spx/36-session.domain/21-session-test-harness.substrate/session-test-harness.spec.md",
+          "spx/36-session.domain/21-session-test-harness.substrate/tests/session-test-harness.property.l1.test.ts",
           "src/config/defaults.ts",
           "src/domains/session/archive.ts",
           "src/domains/session/create.ts",
@@ -39,11 +39,11 @@
       },
       "tests/session-test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/21-session-test-harness.enabler/session-test-harness.md",
-          "spx/36-session.enabler/21-session-test-harness.enabler/tests/session-test-harness.scenario.l1.test.ts",
+          "spx/36-session.domain/21-session-test-harness.substrate/session-test-harness.spec.md",
+          "spx/36-session.domain/21-session-test-harness.substrate/tests/session-test-harness.scenario.l1.test.ts",
           "src/config/defaults.ts",
           "src/domains/session/archive.ts",
           "src/domains/session/create.ts",
@@ -76,11 +76,11 @@
       },
       "tests/session-test-harness.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/21-session-test-harness.enabler/session-test-harness.md",
-          "spx/36-session.enabler/21-session-test-harness.enabler/tests/session-test-harness.scenario.l2.test.ts",
+          "spx/36-session.domain/21-session-test-harness.substrate/session-test-harness.spec.md",
+          "spx/36-session.domain/21-session-test-harness.substrate/tests/session-test-harness.scenario.l2.test.ts",
           "src/commands/session/file-system.ts",
           "src/config/defaults.ts",
           "src/domains/session/archive.ts",
@@ -114,30 +114,71 @@
         ]
       }
     },
-    "evidence": {
-      "test": {
+    "audit": {
+      "no-agent-named": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
-          "spx/36-session.enabler/21-session-test-harness.enabler/session-test-harness.md",
-          "spx/36-session.enabler/21-session-test-harness.enabler/tests/session-test-harness.property.l1.test.ts",
-          "spx/36-session.enabler/21-session-test-harness.enabler/tests/session-test-harness.scenario.l1.test.ts",
-          "spx/36-session.enabler/21-session-test-harness.enabler/tests/session-test-harness.scenario.l2.test.ts",
-          "src/config/defaults.ts",
-          "src/domains/session/archive.ts",
-          "src/domains/session/list.ts",
-          "src/domains/session/types.ts",
-          "testing/generators/session/session.ts",
-          "testing/harnesses/property/property.ts",
+          "spx/36-session.domain/21-session-test-harness.substrate/session-test-harness.spec.md",
           "testing/harnesses/session/harness.ts",
-          "testing/harnesses/session/session-store.ts",
           "testing/harnesses/session/temp-harness.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-14_18-12-46-967-abeecb8529d0"
+        "run": "2026-12-14_22-07-59-468-050f1e6a2e3b"
+      },
+      "no-hardcoded-status-strings": {
+        "verdict": "passed",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
+        "read": [
+          "spx/36-session.domain/21-directory-structure.adr.md",
+          "spx/36-session.domain/21-session-test-harness.substrate/session-test-harness.spec.md",
+          "src/config/defaults.ts",
+          "src/domains/session/types.ts",
+          "testing/generators/session/session.ts",
+          "testing/harnesses/session/harness.ts",
+          "testing/harnesses/session/temp-harness.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_21-47-01-614-677ebcedcd57"
+      },
+      "status-dirs-from-config": {
+        "verdict": "passed",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
+        "read": [
+          "spx/36-session.domain/21-directory-structure.adr.md",
+          "spx/36-session.domain/21-session-test-harness.substrate/session-test-harness.spec.md",
+          "src/config/defaults.ts",
+          "testing/harnesses/session/harness.ts",
+          "testing/harnesses/session/temp-harness.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_21-47-01-614-677ebcedcd57"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
+        "read": [
+          "spx/36-session.domain/21-session-test-harness.substrate/session-test-harness.spec.md",
+          "spx/36-session.domain/21-session-test-harness.substrate/tests/session-test-harness.property.l1.test.ts",
+          "spx/36-session.domain/21-session-test-harness.substrate/tests/session-test-harness.scenario.l1.test.ts",
+          "spx/36-session.domain/21-session-test-harness.substrate/tests/session-test-harness.scenario.l2.test.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_21-39-21-264-e2dbccd3a700"
       }
     }
   }

@@ -5,11 +5,11 @@
     "test": {
       "tests/launch-agent.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
-          "spx/36-session.enabler/87-session-pick.enabler/tests/launch-agent.scenario.l1.test.ts",
+          "spx/36-session.domain/87-session-pick.enabler/session-pick.md",
+          "spx/36-session.domain/87-session-pick.enabler/tests/launch-agent.scenario.l1.test.ts",
           "src/domains/session/create.ts",
           "src/domains/session/display-width.ts",
           "src/domains/session/errors.ts",
@@ -30,11 +30,11 @@
       },
       "tests/picker-cli.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
-          "spx/36-session.enabler/87-session-pick.enabler/tests/picker-cli.compliance.l2.test.ts",
+          "spx/36-session.domain/87-session-pick.enabler/session-pick.md",
+          "spx/36-session.domain/87-session-pick.enabler/tests/picker-cli.compliance.l2.test.ts",
           "src/commands/session/file-system.ts",
           "src/config/defaults.ts",
           "src/domains/session/create.ts",
@@ -74,11 +74,11 @@
       },
       "tests/picker-model.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
-          "spx/36-session.enabler/87-session-pick.enabler/tests/picker-model.mapping.l1.test.ts",
+          "spx/36-session.domain/87-session-pick.enabler/session-pick.md",
+          "spx/36-session.domain/87-session-pick.enabler/tests/picker-model.mapping.l1.test.ts",
           "src/domains/session/display-width.ts",
           "src/domains/session/errors.ts",
           "src/domains/session/handoff-base-checklist.ts",
@@ -93,11 +93,11 @@
       },
       "tests/picker-model.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
-          "spx/36-session.enabler/87-session-pick.enabler/tests/picker-model.property.l1.test.ts",
+          "spx/36-session.domain/87-session-pick.enabler/session-pick.md",
+          "spx/36-session.domain/87-session-pick.enabler/tests/picker-model.property.l1.test.ts",
           "src/domains/session/create.ts",
           "src/domains/session/display-width.ts",
           "src/domains/session/errors.ts",
@@ -115,11 +115,11 @@
       },
       "tests/picker-render.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
-          "spx/36-session.enabler/87-session-pick.enabler/tests/picker-render.property.l1.test.ts",
+          "spx/36-session.domain/87-session-pick.enabler/session-pick.md",
+          "spx/36-session.domain/87-session-pick.enabler/tests/picker-render.property.l1.test.ts",
           "src/domains/session/create.ts",
           "src/domains/session/display-width.ts",
           "src/domains/session/errors.ts",
@@ -139,11 +139,11 @@
       },
       "tests/picker-render.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
-          "spx/36-session.enabler/87-session-pick.enabler/tests/picker-render.scenario.l1.test.ts",
+          "spx/36-session.domain/87-session-pick.enabler/session-pick.md",
+          "spx/36-session.domain/87-session-pick.enabler/tests/picker-render.scenario.l1.test.ts",
           "src/domains/session/create.ts",
           "src/domains/session/display-width.ts",
           "src/domains/session/errors.ts",
@@ -163,11 +163,11 @@
       },
       "tests/run-picker.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
-          "spx/36-session.enabler/87-session-pick.enabler/tests/run-picker.scenario.l1.test.ts",
+          "spx/36-session.domain/87-session-pick.enabler/session-pick.md",
+          "spx/36-session.domain/87-session-pick.enabler/tests/run-picker.scenario.l1.test.ts",
           "src/domains/session/create.ts",
           "src/domains/session/display-width.ts",
           "src/domains/session/errors.ts",
@@ -189,33 +189,22 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
-          "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
-          "spx/36-session.enabler/87-session-pick.enabler/tests/launch-agent.scenario.l1.test.ts",
-          "spx/36-session.enabler/87-session-pick.enabler/tests/picker-cli.compliance.l2.test.ts",
-          "spx/36-session.enabler/87-session-pick.enabler/tests/picker-model.mapping.l1.test.ts",
-          "spx/36-session.enabler/87-session-pick.enabler/tests/picker-model.property.l1.test.ts",
-          "spx/36-session.enabler/87-session-pick.enabler/tests/picker-render.property.l1.test.ts",
-          "spx/36-session.enabler/87-session-pick.enabler/tests/picker-render.scenario.l1.test.ts",
-          "spx/36-session.enabler/87-session-pick.enabler/tests/run-picker.scenario.l1.test.ts",
-          "src/domains/session/display-width.ts",
-          "src/domains/session/pick-model.ts",
-          "src/domains/session/types.ts",
-          "src/interfaces/cli/session/definition.ts",
-          "src/interfaces/cli/session/pick/SessionPicker.tsx",
-          "src/interfaces/cli/session/pick/launch-agent.ts",
-          "src/interfaces/cli/session/pick/run-picker.tsx",
-          "testing/generators/session/session.ts",
-          "testing/harnesses/session/launch-runner.ts",
-          "testing/harnesses/session/picker.ts",
-          "testing/harnesses/session/temp-harness.ts"
+          "spx/36-session.domain/87-session-pick.enabler/session-pick.md",
+          "spx/36-session.domain/87-session-pick.enabler/tests/launch-agent.scenario.l1.test.ts",
+          "spx/36-session.domain/87-session-pick.enabler/tests/picker-cli.compliance.l2.test.ts",
+          "spx/36-session.domain/87-session-pick.enabler/tests/picker-model.mapping.l1.test.ts",
+          "spx/36-session.domain/87-session-pick.enabler/tests/picker-model.property.l1.test.ts",
+          "spx/36-session.domain/87-session-pick.enabler/tests/picker-render.property.l1.test.ts",
+          "spx/36-session.domain/87-session-pick.enabler/tests/picker-render.scenario.l1.test.ts",
+          "spx/36-session.domain/87-session-pick.enabler/tests/run-picker.scenario.l1.test.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-14_18-12-49-542-6580bc2a5945"
+        "run": "2026-12-14_21-39-28-152-6da56cfac8fb"
       }
     }
   }

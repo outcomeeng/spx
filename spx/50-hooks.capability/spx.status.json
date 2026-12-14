@@ -5,7 +5,7 @@
     "test": {
       "tests/hook-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
           "spx/50-hooks.capability/hooks.spec.md",
@@ -29,6 +29,11 @@
           "src/interfaces/hooks/cli-runner.ts",
           "src/interfaces/hooks/registry.ts",
           "src/interfaces/hooks/session-start.ts",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts",
           "src/lib/agent-environment/session-token.ts",
           "src/lib/atomic-file-write.ts",
           "src/lib/config/cwd.ts",
@@ -80,7 +85,7 @@
       },
       "domain-state-preserved": {
         "verdict": "passed",
-        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "spx/50-hooks.capability/hooks.spec.md",
           "src/domains/hooks/session-start.ts",
@@ -91,7 +96,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-14_03-50-45-915-0a74f5e5ce1e"
+        "run": "2026-12-14_21-46-58-817-5f0fd72181c8"
       },
       "hyphenated-event-operand": {
         "verdict": "passed",

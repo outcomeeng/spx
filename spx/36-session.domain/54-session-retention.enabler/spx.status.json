@@ -5,11 +5,11 @@
     "test": {
       "tests/session-retention.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/54-session-retention.enabler/session-retention.md",
-          "spx/36-session.enabler/54-session-retention.enabler/tests/session-retention.compliance.l1.test.ts",
+          "spx/36-session.domain/54-session-retention.enabler/session-retention.md",
+          "spx/36-session.domain/54-session-retention.enabler/tests/session-retention.compliance.l1.test.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/file-system.ts",
           "src/commands/session/resolve-config.ts",
@@ -43,11 +43,11 @@
       },
       "tests/session-retention.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/54-session-retention.enabler/session-retention.md",
-          "spx/36-session.enabler/54-session-retention.enabler/tests/session-retention.property.l1.test.ts",
+          "spx/36-session.domain/54-session-retention.enabler/session-retention.md",
+          "spx/36-session.domain/54-session-retention.enabler/tests/session-retention.property.l1.test.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/file-system.ts",
           "src/commands/session/resolve-config.ts",
@@ -85,11 +85,11 @@
       },
       "tests/session-retention.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
           "pnpm-lock.yaml",
-          "spx/36-session.enabler/54-session-retention.enabler/session-retention.md",
-          "spx/36-session.enabler/54-session-retention.enabler/tests/session-retention.scenario.l1.test.ts",
+          "spx/36-session.domain/54-session-retention.enabler/session-retention.md",
+          "spx/36-session.domain/54-session-retention.enabler/tests/session-retention.scenario.l1.test.ts",
           "src/commands/session/archive.ts",
           "src/commands/session/file-system.ts",
           "src/commands/session/prune.ts",
@@ -129,28 +129,18 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "7fe1e69e81af12d342e699ff7aac2d6c5d5daaf0",
         "read": [
-          "spx/36-session.enabler/54-session-retention.enabler/session-retention.md",
-          "spx/36-session.enabler/54-session-retention.enabler/tests/session-retention.compliance.l1.test.ts",
-          "spx/36-session.enabler/54-session-retention.enabler/tests/session-retention.property.l1.test.ts",
-          "spx/36-session.enabler/54-session-retention.enabler/tests/session-retention.scenario.l1.test.ts",
-          "src/commands/session/archive.ts",
-          "src/commands/session/prune.ts",
-          "src/domains/session/archive.ts",
-          "src/domains/session/list.ts",
-          "src/domains/session/prune.ts",
-          "src/domains/session/timestamp.ts",
-          "src/domains/session/types.ts",
-          "testing/generators/session/session.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/session/harness.ts"
+          "spx/36-session.domain/54-session-retention.enabler/session-retention.md",
+          "spx/36-session.domain/54-session-retention.enabler/tests/session-retention.compliance.l1.test.ts",
+          "spx/36-session.domain/54-session-retention.enabler/tests/session-retention.property.l1.test.ts",
+          "spx/36-session.domain/54-session-retention.enabler/tests/session-retention.scenario.l1.test.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_01-47-29-307-4a43a2d8e5f6"
+        "run": "2026-12-14_21-39-25-868-a964c27dae2b"
       }
     }
   }
