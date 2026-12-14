@@ -1,11 +1,11 @@
 {
-  "state": "passing",
+  "state": "failing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/node-status-test-support.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -170,41 +170,12 @@
     },
     "audit": {
       "classification-tree-storage": {
-        "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
-        "read": [
-          "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/node-status-test-support.md",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/tests/node-status-test-support.property.l1.test.ts",
-          "testing/harnesses/node-status/in-memory-repository.ts",
-          "testing/harnesses/node-status/node-status-boundary.ts",
-          "testing/harnesses/node-status/node-status.ts",
-          "testing/harnesses/node-status/status-product.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-14_04-59-19-886-0413c3af670b"
+        "verdict": "not-run"
       }
     },
     "evidence": {
       "test": {
-        "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
-        "read": [
-          "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/node-status-test-support.md",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/tests/node-status-test-support.property.l1.test.ts",
-          "src/lib/node-status/index.ts",
-          "testing/harnesses/node-status/in-memory-repository.ts",
-          "testing/harnesses/node-status/node-status-boundary.ts",
-          "testing/harnesses/node-status/node-status.ts",
-          "testing/harnesses/node-status/status-product.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-14_04-59-25-136-4f31334bbf20"
+        "verdict": "not-run"
       }
     }
   }
