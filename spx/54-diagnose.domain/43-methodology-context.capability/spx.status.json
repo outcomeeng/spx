@@ -5,11 +5,11 @@
     "test": {
       "tests/methodology-context.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/43-methodology-context.enabler/methodology-context.md",
-          "spx/54-diagnose.enabler/43-methodology-context.enabler/tests/methodology-context.compliance.l1.test.ts",
+          "spx/54-diagnose.domain/43-methodology-context.capability/methodology-context.spec.md",
+          "spx/54-diagnose.domain/43-methodology-context.capability/tests/methodology-context.compliance.l1.test.ts",
           "src/commands/diagnose/index.ts",
           "src/commands/diagnose/probes.ts",
           "src/config/descriptor-digest.ts",
@@ -132,11 +132,11 @@
       },
       "tests/methodology-context.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/43-methodology-context.enabler/methodology-context.md",
-          "spx/54-diagnose.enabler/43-methodology-context.enabler/tests/methodology-context.scenario.l1.test.ts",
+          "spx/54-diagnose.domain/43-methodology-context.capability/methodology-context.spec.md",
+          "spx/54-diagnose.domain/43-methodology-context.capability/tests/methodology-context.scenario.l1.test.ts",
           "src/commands/diagnose/index.ts",
           "src/commands/diagnose/probes.ts",
           "src/config/descriptor-digest.ts",
@@ -250,35 +250,52 @@
         ]
       }
     },
-    "evidence": {
-      "test": {
+    "audit": {
+      "injected-probe-only": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
-          "spx/54-diagnose.enabler/43-methodology-context.enabler/methodology-context.md",
-          "spx/54-diagnose.enabler/43-methodology-context.enabler/tests/methodology-context.compliance.l1.test.ts",
-          "spx/54-diagnose.enabler/43-methodology-context.enabler/tests/methodology-context.scenario.l1.test.ts",
-          "src/config/methodology.ts",
-          "src/domains/agent-environment/config.ts",
-          "src/domains/diagnose/checks/methodology-context.ts",
-          "src/domains/diagnose/manifest.ts",
-          "src/domains/diagnose/report.ts",
-          "src/domains/diagnose/resolve.ts",
-          "src/domains/diagnose/types.ts",
-          "src/lib/harness-environment-section.ts",
-          "src/lib/methodology/index.ts",
-          "testing/generators/methodology/plugin.ts",
-          "testing/generators/methodology/tree.ts",
-          "testing/generators/sample.ts",
-          "testing/harnesses/diagnose/methodology-context.ts",
-          "testing/harnesses/methodology/in-memory-tree-root.ts",
-          "testing/harnesses/methodology/tree-root.ts"
+          "spx/54-diagnose.domain/43-methodology-context.capability/methodology-context.spec.md",
+          "src/domains/diagnose/checks/methodology-context.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_14-02-30-596-a99af69a54ce"
+        "run": "2026-12-14_15-26-03-197-0eef62ba12c0"
+      },
+      "no-agent-named": {
+        "verdict": "passed",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "read": [
+          "spx/54-diagnose.domain/31-composable-diagnostics.pdr.md",
+          "spx/54-diagnose.domain/43-methodology-context.capability/methodology-context.spec.md",
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "src/domains/diagnose/checks/methodology-context.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_15-26-03-197-0eef62ba12c0"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "read": [
+          "spx/54-diagnose.domain/43-methodology-context.capability/methodology-context.spec.md",
+          "spx/54-diagnose.domain/43-methodology-context.capability/tests/methodology-context.compliance.l1.test.ts",
+          "spx/54-diagnose.domain/43-methodology-context.capability/tests/methodology-context.scenario.l1.test.ts",
+          "src/domains/diagnose/checks/methodology-context.ts",
+          "testing/harnesses/diagnose/methodology-context.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_14-12-44-014-f59f3163c92a"
       }
     }
   }

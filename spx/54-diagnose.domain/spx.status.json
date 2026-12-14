@@ -5,11 +5,11 @@
     "test": {
       "tests/check-selection.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/diagnose.md",
-          "spx/54-diagnose.enabler/tests/check-selection.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "spx/54-diagnose.domain/tests/check-selection.mapping.l1.test.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
           "src/config/methodology-resolution.ts",
@@ -46,11 +46,11 @@
       },
       "tests/config.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/diagnose.md",
-          "spx/54-diagnose.enabler/tests/config.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "spx/54-diagnose.domain/tests/config.mapping.l1.test.ts",
           "src/config/methodology.ts",
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
@@ -63,11 +63,11 @@
       },
       "tests/determinism.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/diagnose.md",
-          "spx/54-diagnose.enabler/tests/determinism.property.l1.test.ts",
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "spx/54-diagnose.domain/tests/determinism.property.l1.test.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
           "src/config/methodology-resolution.ts",
@@ -105,11 +105,11 @@
       },
       "tests/diagnose-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/diagnose.md",
-          "spx/54-diagnose.enabler/tests/diagnose-cli.scenario.l1.test.ts",
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "spx/54-diagnose.domain/tests/diagnose-cli.scenario.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -521,11 +521,11 @@
       },
       "tests/diagnose-cli.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/diagnose.md",
-          "spx/54-diagnose.enabler/tests/diagnose-cli.scenario.l2.test.ts",
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "spx/54-diagnose.domain/tests/diagnose-cli.scenario.l2.test.ts",
           "src/commands/diagnose/index.ts",
           "src/commands/diagnose/probes.ts",
           "src/commands/diagnose/spx-reachability-probe.ts",
@@ -631,11 +631,11 @@
       },
       "tests/exit-code.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/diagnose.md",
-          "spx/54-diagnose.enabler/tests/exit-code.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "spx/54-diagnose.domain/tests/exit-code.mapping.l1.test.ts",
           "src/domains/diagnose/fold.ts",
           "src/domains/diagnose/types.ts",
           "src/test/languages/read-recorder-install.ts",
@@ -645,11 +645,11 @@
       },
       "tests/fold.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/diagnose.md",
-          "spx/54-diagnose.enabler/tests/fold.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "spx/54-diagnose.domain/tests/fold.mapping.l1.test.ts",
           "src/domains/diagnose/fold.ts",
           "src/domains/diagnose/types.ts",
           "src/test/languages/read-recorder-install.ts",
@@ -659,11 +659,11 @@
       },
       "tests/manifest.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/diagnose.md",
-          "spx/54-diagnose.enabler/tests/manifest.conformance.l1.test.ts",
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "spx/54-diagnose.domain/tests/manifest.conformance.l1.test.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
           "src/config/methodology-resolution.ts",
@@ -697,11 +697,11 @@
       },
       "tests/reading-escaping.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/diagnose.md",
-          "spx/54-diagnose.enabler/tests/reading-escaping.compliance.l1.test.ts",
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "spx/54-diagnose.domain/tests/reading-escaping.compliance.l1.test.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
           "src/config/methodology-resolution.ts",
@@ -776,11 +776,11 @@
       },
       "tests/report.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/diagnose.md",
-          "spx/54-diagnose.enabler/tests/report.conformance.l1.test.ts",
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "spx/54-diagnose.domain/tests/report.conformance.l1.test.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
           "src/config/methodology-resolution.ts",
@@ -844,11 +844,11 @@
       },
       "tests/resolve.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/diagnose.md",
-          "spx/54-diagnose.enabler/tests/resolve.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "spx/54-diagnose.domain/tests/resolve.mapping.l1.test.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
           "src/config/methodology-resolution.ts",
@@ -884,11 +884,11 @@
       },
       "tests/text-report.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/diagnose.md",
-          "spx/54-diagnose.enabler/tests/text-report.compliance.l1.test.ts",
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "spx/54-diagnose.domain/tests/text-report.compliance.l1.test.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
           "src/config/methodology-resolution.ts",
@@ -963,11 +963,11 @@
       },
       "tests/worktree-status-probe.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/diagnose.md",
-          "spx/54-diagnose.enabler/tests/worktree-status-probe.compliance.l1.test.ts",
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "spx/54-diagnose.domain/tests/worktree-status-probe.compliance.l1.test.ts",
           "src/commands/diagnose/probes.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
@@ -1065,66 +1065,54 @@
         ]
       }
     },
-    "evidence": {
-      "test": {
+    "audit": {
+      "no-agent-named": {
         "verdict": "passed",
-        "commit": "3aec05182019d2aaa771dba7800023c24c836df9",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
-          "spx/54-diagnose.enabler/diagnose.md",
-          "spx/54-diagnose.enabler/tests/check-selection.mapping.l1.test.ts",
-          "spx/54-diagnose.enabler/tests/config.mapping.l1.test.ts",
-          "spx/54-diagnose.enabler/tests/determinism.property.l1.test.ts",
-          "spx/54-diagnose.enabler/tests/diagnose-cli.scenario.l1.test.ts",
-          "spx/54-diagnose.enabler/tests/diagnose-cli.scenario.l2.test.ts",
-          "spx/54-diagnose.enabler/tests/exit-code.mapping.l1.test.ts",
-          "spx/54-diagnose.enabler/tests/fold.mapping.l1.test.ts",
-          "spx/54-diagnose.enabler/tests/manifest.conformance.l1.test.ts",
-          "spx/54-diagnose.enabler/tests/reading-escaping.compliance.l1.test.ts",
-          "spx/54-diagnose.enabler/tests/report.conformance.l1.test.ts",
-          "spx/54-diagnose.enabler/tests/resolve.mapping.l1.test.ts",
-          "spx/54-diagnose.enabler/tests/text-report.compliance.l1.test.ts",
-          "spx/54-diagnose.enabler/tests/worktree-status-probe.compliance.l1.test.ts",
-          "src/config/methodology.ts",
-          "src/domains/diagnose/checks/marketplace-install.ts",
-          "src/domains/diagnose/checks/methodology-context.ts",
-          "src/domains/diagnose/checks/session-environment.ts",
-          "src/domains/diagnose/checks/session-store.ts",
-          "src/domains/diagnose/checks/spx-reachability.ts",
-          "src/domains/diagnose/checks/worktree-pool.ts",
-          "src/domains/diagnose/config.ts",
-          "src/domains/diagnose/engine.ts",
-          "src/domains/diagnose/fold.ts",
-          "src/domains/diagnose/manifest.ts",
-          "src/domains/diagnose/report.ts",
-          "src/domains/diagnose/resolve.ts",
-          "src/domains/diagnose/types.ts",
-          "src/interfaces/cli/diagnose.ts",
-          "src/lib/methodology/index.ts",
-          "src/lib/sanitize-cli-argument.ts",
-          "src/lib/terminal-text/terminal-text.ts",
-          "testing/generators/diagnose/manifest.ts",
-          "testing/generators/diagnose/reachability.ts",
-          "testing/generators/diagnose/report.ts",
-          "testing/generators/literal/literal.ts",
-          "testing/generators/methodology/tree.ts",
-          "testing/generators/sample.ts",
-          "testing/generators/terminal-text/terminal-text.ts",
-          "testing/harnesses/constants.ts",
-          "testing/harnesses/diagnose/cli.ts",
-          "testing/harnesses/diagnose/in-memory-cli.ts",
-          "testing/harnesses/diagnose/report.ts",
-          "testing/harnesses/diagnose/worktree-snapshot-consumers.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/spec-tree/spec-tree-env.ts",
-          "testing/harnesses/spec/context.ts",
-          "testing/harnesses/worktree/process-table.ts",
-          "testing/vitest-policy.ts"
+          "spx/54-diagnose.domain/11-invocation-modes.pdr.md",
+          "spx/54-diagnose.domain/13-diagnose-engine.adr.md",
+          "spx/54-diagnose.domain/28-worktree-pool-snapshot.adr.md",
+          "spx/54-diagnose.domain/31-composable-diagnostics.pdr.md",
+          "spx/54-diagnose.domain/diagnose.spec.md"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_03-42-14-388-fa5707e029f3"
+        "run": "2026-12-14_14-12-40-537-2cc1640b8cac"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "read": [
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "spx/54-diagnose.domain/tests/check-selection.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/tests/config.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/tests/determinism.property.l1.test.ts",
+          "spx/54-diagnose.domain/tests/diagnose-cli.scenario.l1.test.ts",
+          "spx/54-diagnose.domain/tests/diagnose-cli.scenario.l2.test.ts",
+          "spx/54-diagnose.domain/tests/exit-code.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/tests/fold.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/tests/manifest.conformance.l1.test.ts",
+          "spx/54-diagnose.domain/tests/reading-escaping.compliance.l1.test.ts",
+          "spx/54-diagnose.domain/tests/report.conformance.l1.test.ts",
+          "spx/54-diagnose.domain/tests/resolve.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/tests/text-report.compliance.l1.test.ts",
+          "spx/54-diagnose.domain/tests/worktree-status-probe.compliance.l1.test.ts",
+          "src/commands/diagnose/index.ts",
+          "src/domains/diagnose/engine.ts",
+          "src/domains/diagnose/fold.ts",
+          "src/domains/diagnose/resolve.ts",
+          "src/interfaces/cli/diagnose.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_14-12-41-189-918ff946520a"
       }
     }
   }

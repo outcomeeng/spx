@@ -5,11 +5,11 @@
     "test": {
       "tests/worktree-pool-snapshot.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/43-worktree-pool.enabler/tests/worktree-pool-snapshot.mapping.l1.test.ts",
-          "spx/54-diagnose.enabler/43-worktree-pool.enabler/worktree-pool.md",
+          "spx/54-diagnose.domain/43-worktree-pool.enabler/tests/worktree-pool-snapshot.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-worktree-pool.enabler/worktree-pool.md",
           "src/commands/diagnose/probes.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
@@ -102,11 +102,11 @@
       },
       "tests/worktree-pool-snapshot.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/43-worktree-pool.enabler/tests/worktree-pool-snapshot.property.l1.test.ts",
-          "spx/54-diagnose.enabler/43-worktree-pool.enabler/worktree-pool.md",
+          "spx/54-diagnose.domain/43-worktree-pool.enabler/tests/worktree-pool-snapshot.property.l1.test.ts",
+          "spx/54-diagnose.domain/43-worktree-pool.enabler/worktree-pool.md",
           "src/commands/diagnose/probes.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
@@ -199,11 +199,11 @@
       },
       "tests/worktree-pool.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/43-worktree-pool.enabler/tests/worktree-pool.mapping.l1.test.ts",
-          "spx/54-diagnose.enabler/43-worktree-pool.enabler/worktree-pool.md",
+          "spx/54-diagnose.domain/43-worktree-pool.enabler/tests/worktree-pool.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-worktree-pool.enabler/worktree-pool.md",
           "src/commands/diagnose/probes.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
@@ -298,20 +298,20 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
-          "spx/54-diagnose.enabler/43-worktree-pool.enabler/tests/worktree-pool-snapshot.mapping.l1.test.ts",
-          "spx/54-diagnose.enabler/43-worktree-pool.enabler/tests/worktree-pool-snapshot.property.l1.test.ts",
-          "spx/54-diagnose.enabler/43-worktree-pool.enabler/tests/worktree-pool.mapping.l1.test.ts",
-          "spx/54-diagnose.enabler/43-worktree-pool.enabler/worktree-pool.md",
-          "testing/harnesses/diagnose/worktree-pool.ts",
-          "testing/harnesses/worktree/process-table.ts"
+          "spx/54-diagnose.domain/43-worktree-pool.enabler/tests/worktree-pool-snapshot.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-worktree-pool.enabler/tests/worktree-pool-snapshot.property.l1.test.ts",
+          "spx/54-diagnose.domain/43-worktree-pool.enabler/tests/worktree-pool.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-worktree-pool.enabler/worktree-pool.md",
+          "src/domains/diagnose/checks/worktree-pool.ts",
+          "testing/harnesses/diagnose/worktree-pool.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_08-03-44-000-c9a21655cbec"
+        "run": "2026-12-14_15-26-01-888-0537eab1fda0"
       }
     }
   }

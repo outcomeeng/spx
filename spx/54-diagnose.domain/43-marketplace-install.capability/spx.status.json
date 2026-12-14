@@ -1,15 +1,15 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/marketplace-install.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/43-marketplace-install.enabler/marketplace-install.md",
-          "spx/54-diagnose.enabler/43-marketplace-install.enabler/tests/marketplace-install.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-marketplace-install.capability/marketplace-install.spec.md",
+          "spx/54-diagnose.domain/43-marketplace-install.capability/tests/marketplace-install.mapping.l1.test.ts",
           "src/config/methodology.ts",
           "src/domains/diagnose/checks/marketplace-install.ts",
           "src/domains/diagnose/facts.ts",
@@ -22,9 +22,36 @@
         ]
       }
     },
+    "audit": {
+      "no-agent-named": {
+        "verdict": "passed",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "read": [
+          "spx/54-diagnose.domain/31-composable-diagnostics.pdr.md",
+          "spx/54-diagnose.domain/43-marketplace-install.capability/marketplace-install.spec.md",
+          "spx/54-diagnose.domain/diagnose.spec.md"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_15-26-02-557-f275da2f9863"
+      }
+    },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "read": [
+          "spx/54-diagnose.domain/43-marketplace-install.capability/marketplace-install.spec.md",
+          "spx/54-diagnose.domain/43-marketplace-install.capability/tests/marketplace-install.mapping.l1.test.ts",
+          "src/domains/diagnose/checks/marketplace-install.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_14-12-42-534-fb6570ebeeaa"
       }
     }
   }

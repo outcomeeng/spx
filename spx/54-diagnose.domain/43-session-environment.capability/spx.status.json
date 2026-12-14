@@ -5,11 +5,11 @@
     "test": {
       "tests/session-environment-probe.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/43-session-environment.enabler/session-environment.md",
-          "spx/54-diagnose.enabler/43-session-environment.enabler/tests/session-environment-probe.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-session-environment.capability/session-environment.spec.md",
+          "spx/54-diagnose.domain/43-session-environment.capability/tests/session-environment-probe.mapping.l1.test.ts",
           "src/commands/diagnose/probes.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
@@ -98,11 +98,11 @@
       },
       "tests/session-environment-snapshot.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/43-session-environment.enabler/session-environment.md",
-          "spx/54-diagnose.enabler/43-session-environment.enabler/tests/session-environment-snapshot.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-session-environment.capability/session-environment.spec.md",
+          "spx/54-diagnose.domain/43-session-environment.capability/tests/session-environment-snapshot.mapping.l1.test.ts",
           "src/commands/diagnose/probes.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
@@ -201,11 +201,11 @@
       },
       "tests/session-environment.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/43-session-environment.enabler/session-environment.md",
-          "spx/54-diagnose.enabler/43-session-environment.enabler/tests/session-environment.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-session-environment.capability/session-environment.spec.md",
+          "spx/54-diagnose.domain/43-session-environment.capability/tests/session-environment.mapping.l1.test.ts",
           "src/config/methodology.ts",
           "src/domains/agent/home.ts",
           "src/domains/agent/protocol.ts",
@@ -226,28 +226,41 @@
         ]
       }
     },
-    "evidence": {
-      "test": {
+    "audit": {
+      "no-agent-named": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
-          "spx/54-diagnose.enabler/43-session-environment.enabler/session-environment.md",
-          "spx/54-diagnose.enabler/43-session-environment.enabler/tests/session-environment-probe.mapping.l1.test.ts",
-          "spx/54-diagnose.enabler/43-session-environment.enabler/tests/session-environment-snapshot.mapping.l1.test.ts",
-          "spx/54-diagnose.enabler/43-session-environment.enabler/tests/session-environment.mapping.l1.test.ts",
-          "src/commands/diagnose/probes.ts",
-          "src/domains/diagnose/checks/session-environment.ts",
-          "src/domains/diagnose/types.ts",
-          "src/domains/hooks/session-start.ts",
-          "testing/harnesses/diagnose/worktree-snapshot-consumers.ts",
-          "testing/harnesses/session-environment/harness.ts",
-          "testing/harnesses/worktree/process-table.ts"
+          "spx/54-diagnose.domain/31-composable-diagnostics.pdr.md",
+          "spx/54-diagnose.domain/43-session-environment.capability/session-environment.spec.md",
+          "spx/54-diagnose.domain/diagnose.spec.md",
+          "src/domains/diagnose/checks/session-environment.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_08-03-43-991-ea71450aa994"
+        "run": "2026-12-14_15-26-03-979-b532302e0e22"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "read": [
+          "spx/54-diagnose.domain/43-session-environment.capability/session-environment.spec.md",
+          "spx/54-diagnose.domain/43-session-environment.capability/tests/session-environment-probe.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-session-environment.capability/tests/session-environment-snapshot.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-session-environment.capability/tests/session-environment.mapping.l1.test.ts",
+          "src/domains/diagnose/checks/session-environment.ts",
+          "testing/harnesses/diagnose/worktree-snapshot-consumers.ts",
+          "testing/harnesses/session-environment/harness.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_14-12-45-349-3a2658a3b04e"
       }
     }
   }

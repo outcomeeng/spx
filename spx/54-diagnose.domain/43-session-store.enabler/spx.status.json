@@ -5,11 +5,11 @@
     "test": {
       "tests/session-store-snapshot.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/43-session-store.enabler/session-store.md",
-          "spx/54-diagnose.enabler/43-session-store.enabler/tests/session-store-snapshot.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-session-store.enabler/session-store.md",
+          "spx/54-diagnose.domain/43-session-store.enabler/tests/session-store-snapshot.mapping.l1.test.ts",
           "src/commands/diagnose/probes.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
@@ -108,11 +108,11 @@
       },
       "tests/session-store.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/43-session-store.enabler/session-store.md",
-          "spx/54-diagnose.enabler/43-session-store.enabler/tests/session-store.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-session-store.enabler/session-store.md",
+          "spx/54-diagnose.domain/43-session-store.enabler/tests/session-store.mapping.l1.test.ts",
           "src/config/methodology.ts",
           "src/domains/diagnose/checks/session-store.ts",
           "src/domains/diagnose/facts.ts",
@@ -140,25 +140,19 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
-          "spx/54-diagnose.enabler/43-session-store.enabler/session-store.md",
-          "spx/54-diagnose.enabler/43-session-store.enabler/tests/session-store-snapshot.mapping.l1.test.ts",
-          "spx/54-diagnose.enabler/43-session-store.enabler/tests/session-store.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-session-store.enabler/session-store.md",
+          "spx/54-diagnose.domain/43-session-store.enabler/tests/session-store-snapshot.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-session-store.enabler/tests/session-store.mapping.l1.test.ts",
           "src/domains/diagnose/checks/session-store.ts",
-          "src/domains/diagnose/types.ts",
-          "src/domains/session/list.ts",
-          "src/domains/session/types.ts",
-          "src/interfaces/cli/session/definition.ts",
-          "testing/generators/session/session.ts",
-          "testing/harnesses/diagnose/worktree-snapshot-consumers.ts",
-          "testing/harnesses/worktree/process-table.ts"
+          "testing/harnesses/diagnose/worktree-snapshot-consumers.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_11-22-32-621-eb5c43fb3552"
+        "run": "2026-12-14_15-26-00-364-4ef612a3371e"
       }
     }
   }
