@@ -1,0 +1,69 @@
+{
+  "state": "declared",
+  "malleability": "implementation",
+  "verification": {
+    "audit": {
+      "liveness-decides-occupancy": {
+        "verdict": "passed",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "read": [
+          "spx/38-worktree.domain/worktree.spec.md",
+          "src/domains/worktree/controlling-process.ts",
+          "src/domains/worktree/occupancy-store.ts",
+          "src/domains/worktree/process-table.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_06-56-53-113-aadeb9083a4d"
+      },
+      "no-agent-named": {
+        "verdict": "passed",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "read": [
+          "spx/38-worktree.domain/21-occupancy-claim.adr.md",
+          "spx/38-worktree.domain/worktree.spec.md"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_06-56-53-113-aadeb9083a4d"
+      },
+      "pool-scoped-claims-only": {
+        "verdict": "passed",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "read": [
+          "spx/38-worktree.domain/worktree.spec.md",
+          "src/commands/worktree/claim.ts",
+          "src/commands/worktree/release.ts",
+          "src/commands/worktree/status.ts",
+          "src/domains/worktree/resolve.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_06-56-53-113-aadeb9083a4d"
+      },
+      "spx-owned-claim-access": {
+        "verdict": "passed",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "read": [
+          "spx/38-worktree.domain/worktree.spec.md",
+          "src/commands/worktree/claim.ts",
+          "src/commands/worktree/release.ts",
+          "src/commands/worktree/status.ts",
+          "src/domains/worktree/occupancy-store.ts",
+          "src/interfaces/cli/worktree.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_06-56-53-113-aadeb9083a4d"
+      }
+    }
+  }
+}
