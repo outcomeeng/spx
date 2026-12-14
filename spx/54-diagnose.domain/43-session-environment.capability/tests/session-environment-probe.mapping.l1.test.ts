@@ -7,7 +7,10 @@ import {
 } from "@/commands/diagnose/probes";
 import { classifySessionEnvironment, SESSION_ENVIRONMENT_VERDICT } from "@/domains/diagnose/checks/session-environment";
 import { HOOK_SESSION_START_ENV } from "@/domains/hooks/session-start";
-import { withLiveClaimSessionEnvironmentProbeFixture } from "@testing/harnesses/session-environment/harness";
+import {
+  SESSION_ENVIRONMENT_CLAIM_STATE,
+  withLiveClaimSessionEnvironmentProbeFixture,
+} from "@testing/harnesses/session-environment/harness";
 
 function snapshotProvider(snapshot: WorktreePoolSnapshot): WorktreePoolSnapshotProvider {
   return {
@@ -76,4 +79,27 @@ describe("the session-environment probe maps exported claim paths", () => {
       });
     });
   });
+
+  it.each([SESSION_ENVIRONMENT_CLAIM_STATE.ABSENT, SESSION_ENVIRONMENT_CLAIM_STATE.DEAD])(
+    "ignores a %s SPX_WORKTREE_CLAIM_PATH claim without marking the worktree running",
+    async (claimState) => {
+      await withLiveClaimSessionEnvironmentProbeFixture({
+        claimMatchesCurrentWorktree: true,
+        shellIdentity: true,
+        claimState,
+      }, async ({ env, snapshot }) => {
+        const reading = await sessionEnvironmentProbeFromSnapshotProvider(
+          snapshotProvider(snapshot),
+          env,
+        ).probe();
+
+        expect(reading).toEqual({
+          errored: claimState === SESSION_ENVIRONMENT_CLAIM_STATE.ABSENT,
+          hookPresent: true,
+          sessionIdentity: true,
+          worktreeClaimed: false,
+        });
+      });
+    },
+  );
 });

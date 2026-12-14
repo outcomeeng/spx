@@ -5,7 +5,7 @@
     "test": {
       "tests/driver-resume.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/21-resume.capability/resume.spec.md",
@@ -410,7 +410,7 @@
       },
       "tests/driver-resume.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/21-resume.capability/resume.spec.md",
@@ -813,7 +813,7 @@
       },
       "tests/driver-resume.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/21-resume.capability/resume.spec.md",
@@ -1216,7 +1216,7 @@
       },
       "tests/record-scope.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/21-resume.capability/resume.spec.md",
@@ -1619,7 +1619,7 @@
       },
       "tests/record-scope.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/21-resume.capability/resume.spec.md",
@@ -2022,7 +2022,7 @@
       },
       "tests/record-scope.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/21-resume.capability/resume.spec.md",
@@ -2425,7 +2425,7 @@
       },
       "tests/resume-cli.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/21-resume.capability/resume.spec.md",
@@ -2827,7 +2827,7 @@
       },
       "tests/resume.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/21-resume.capability/resume.spec.md",
@@ -3228,7 +3228,7 @@
       },
       "tests/resume.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/21-resume.capability/resume.spec.md",
@@ -3630,7 +3630,7 @@
       },
       "tests/resume.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/21-resume.capability/resume.spec.md",
@@ -4034,7 +4034,7 @@
       },
       "tests/resume.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "package.json",
           "pnpm-lock.yaml",

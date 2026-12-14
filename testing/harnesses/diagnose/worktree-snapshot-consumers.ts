@@ -119,6 +119,24 @@ export function assertSessionEnvironmentSnapshotMapping(): void {
   }
 }
 
+export function assertSessionEnvironmentErroredSnapshotMapping(): void {
+  const worktreeRoot = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolWorktreeName());
+  const snapshot: WorktreePoolSnapshot = {
+    ...healthySnapshot(worktreeRoot, OCCUPANCY_STATUS.FREE),
+    errored: true,
+  };
+  const reading = sessionEnvironmentReadingFromSnapshot(snapshot, {
+    hookPresent: false,
+    sessionIdentity: false,
+  });
+  const record = classifySessionEnvironment(reading);
+
+  expect(reading.errored).toBe(true);
+  expect(record.verdict).toBe(SESSION_ENVIRONMENT_VERDICT.UNKNOWN);
+  expect(record.bucket).toBe(VERDICT_BUCKET.UNKNOWN);
+  expect(record.remediation.length).toBeGreaterThan(0);
+}
+
 export function assertSessionStoreSnapshotMapping(): void {
   for (const includeOrphanedClaim of [false, true]) {
     const [backedSessionId, orphanedSessionId] = sampleDistinctSessionIds(2);

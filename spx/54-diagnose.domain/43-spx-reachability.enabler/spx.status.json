@@ -5,11 +5,11 @@
     "test": {
       "tests/reachability-readings.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/43-spx-reachability.enabler/spx-reachability.md",
-          "spx/54-diagnose.enabler/43-spx-reachability.enabler/tests/reachability-readings.property.l1.test.ts",
+          "spx/54-diagnose.domain/43-spx-reachability.enabler/spx-reachability.md",
+          "spx/54-diagnose.domain/43-spx-reachability.enabler/tests/reachability-readings.property.l1.test.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
           "src/config/methodology-resolution.ts",
@@ -46,11 +46,11 @@
       },
       "tests/reachability.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.enabler/43-spx-reachability.enabler/spx-reachability.md",
-          "spx/54-diagnose.enabler/43-spx-reachability.enabler/tests/reachability.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-spx-reachability.enabler/spx-reachability.md",
+          "spx/54-diagnose.domain/43-spx-reachability.enabler/tests/reachability.mapping.l1.test.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
           "src/config/methodology-resolution.ts",
@@ -89,19 +89,19 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
         "read": [
-          "spx/54-diagnose.enabler/43-spx-reachability.enabler/spx-reachability.md",
-          "spx/54-diagnose.enabler/43-spx-reachability.enabler/tests/reachability-readings.property.l1.test.ts",
-          "spx/54-diagnose.enabler/43-spx-reachability.enabler/tests/reachability.mapping.l1.test.ts",
-          "testing/generators/diagnose/manifest.ts",
+          "spx/54-diagnose.domain/43-spx-reachability.enabler/spx-reachability.md",
+          "spx/54-diagnose.domain/43-spx-reachability.enabler/tests/reachability-readings.property.l1.test.ts",
+          "spx/54-diagnose.domain/43-spx-reachability.enabler/tests/reachability.mapping.l1.test.ts",
+          "src/domains/diagnose/checks/spx-reachability.ts",
           "testing/generators/diagnose/reachability.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-11-30_03-49-59-051-866313ff25e6"
+        "run": "2026-12-14_15-26-01-216-bd9328320133"
       }
     }
   }
