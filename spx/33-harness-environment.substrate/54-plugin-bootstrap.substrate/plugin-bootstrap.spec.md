@@ -10,10 +10,10 @@ CAN depend on exact product-scoped capabilities without manual installation step
 
 ## Test.Compliance: capability reconciliation
 
-- [deterministic-offline-status](tests/capability-status.compliance.l1.test.ts): ALWAYS: `spx agent config status` reports installed, missing, stale, incompatible, and failed capability entries deterministically without writes or required network access.
-- [exact-committed-apply](tests/capability-apply.compliance.l1.test.ts): ALWAYS: `spx agent config apply` resolves network inputs and reproduces the exact committed capability versions for each explicitly enabled and available coding agent.
-- [methodology-compatible-update](tests/capability-update.compliance.l1.test.ts): ALWAYS: `spx agent config update` selects only package versions whose declared `methodology.supports` range contains the declared methodology version, persists exact pins through the config owner, and applies those versions.
-- [user-scope-and-participation-boundary](tests/capability-boundary.compliance.l1.test.ts): NEVER: capability reconciliation mutates user-scope coding-agent configuration or targets a disabled or unavailable coding agent.
+- deterministic-offline-status: ALWAYS: `spx agent config status` reports installed, missing, stale, incompatible, and failed capability entries deterministically without writes or required network access.
+- exact-committed-apply: ALWAYS: `spx agent config apply` resolves network inputs and reproduces the exact committed capability versions for each explicitly enabled and available coding agent.
+- methodology-compatible-update: ALWAYS: `spx agent config update` selects only package versions whose declared `methodology.supports` range contains the declared methodology version, persists exact pins through the config owner, and applies those versions.
+- user-scope-and-participation-boundary: NEVER: capability reconciliation mutates user-scope coding-agent configuration or targets a disabled or unavailable coding agent.
 
 ## Audit: capability boundaries
 
