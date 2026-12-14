@@ -345,7 +345,7 @@
       },
       "tests/spec-tree-fixtures.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "61506bf49d6979342ba2a3cad9ccbde64fedba57",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",

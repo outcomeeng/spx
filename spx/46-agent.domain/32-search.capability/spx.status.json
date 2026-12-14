@@ -5,7 +5,7 @@
     "test": {
       "tests/branch-association.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -415,7 +415,7 @@
       },
       "tests/branch-association.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -826,7 +826,7 @@
       },
       "tests/locator-availability.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -1230,7 +1230,7 @@
       },
       "tests/locator-bound.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -1641,7 +1641,7 @@
       },
       "tests/locator-run.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -2178,7 +2178,7 @@
       },
       "tests/locator-runner.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -2582,7 +2582,7 @@
       },
       "tests/locator.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -2997,7 +2997,7 @@
       },
       "tests/reach-window.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -3407,7 +3407,7 @@
       },
       "tests/reach-window.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -3818,7 +3818,7 @@
       },
       "tests/scan-bound.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -4228,7 +4228,7 @@
       },
       "tests/search.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -4639,7 +4639,7 @@
       },
       "tests/search.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -5050,7 +5050,7 @@
       },
       "tests/search.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -5461,7 +5461,7 @@
       },
       "tests/selector-needle.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -5866,7 +5866,7 @@
       },
       "tests/session-identity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -6277,7 +6277,7 @@
       },
       "tests/store-listing.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
@@ -6687,7 +6687,7 @@
       },
       "tests/store-placement.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/32-search.capability/search.spec.md",
