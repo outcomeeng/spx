@@ -5,7 +5,7 @@
     "test": {
       "tests/session-store-snapshot.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "61506bf49d6979342ba2a3cad9ccbde64fedba57",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.domain/43-session-store.enabler/session-store.md",
@@ -140,19 +140,17 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "61506bf49d6979342ba2a3cad9ccbde64fedba57",
         "read": [
           "spx/54-diagnose.domain/43-session-store.enabler/session-store.md",
           "spx/54-diagnose.domain/43-session-store.enabler/tests/session-store-snapshot.mapping.l1.test.ts",
-          "spx/54-diagnose.domain/43-session-store.enabler/tests/session-store.mapping.l1.test.ts",
-          "src/domains/diagnose/checks/session-store.ts",
-          "testing/harnesses/diagnose/worktree-snapshot-consumers.ts"
+          "spx/54-diagnose.domain/43-session-store.enabler/tests/session-store.mapping.l1.test.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-14_15-26-00-364-4ef612a3371e"
+        "run": "2026-12-14_21-15-00-598-2387f86aefd4"
       }
     }
   }

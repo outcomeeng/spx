@@ -5,7 +5,7 @@
     "test": {
       "tests/markdown-validation-command.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "61506bf49d6979342ba2a3cad9ccbde64fedba57",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -466,6 +466,7 @@
           "spx/54-diagnose.domain/13-diagnose-engine.adr.md",
           "spx/54-diagnose.domain/28-worktree-pool-snapshot.adr.md",
           "spx/54-diagnose.domain/31-composable-diagnostics.pdr.md",
+          "spx/54-diagnose.domain/43-marketplace-install.capability/ISSUES.md",
           "spx/54-diagnose.domain/43-marketplace-install.capability/marketplace-install.spec.md",
           "spx/54-diagnose.domain/43-methodology-context.capability/ISSUES.md",
           "spx/54-diagnose.domain/43-methodology-context.capability/methodology-context.spec.md",
