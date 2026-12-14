@@ -13,8 +13,8 @@ CAN find, continue, bind evidence to, and close the exact native coding-agent se
 
 - [resume-home-resolution](tests/agent-home-resolution.compliance.l1.test.ts): ALWAYS: agent resume coordination resolves each registered harness driver's session store from its declared agent-home environment variable precedence before falling back to its user-scope directory, per [spx/33-harness-environment.substrate/15-agent-harness.pdr.md](spx/33-harness-environment.substrate/15-agent-harness.pdr.md).
 - [search-home-resolution](tests/agent-home-resolution.compliance.l1.test.ts): ALWAYS: agent search coordination resolves each registered harness driver's session store from its declared agent-home environment variable precedence before falling back to its user-scope directory, per [spx/33-harness-environment.substrate/15-agent-harness.pdr.md](spx/33-harness-environment.substrate/15-agent-harness.pdr.md).
-- declared-harness-compliance: ALWAYS: agent-domain contract compliance exercises every registered coding-agent harness driver declaring resume or search support with zero skipped harnesses.
-- host-free-agent-execution: ALWAYS: agent-domain resume and search coordination tests execute and pass in a host-free environment with no host multiplexer binaries on `PATH` and no host multiplexer environment variables set.
+- [declared-harness-compliance](tests/declared-harness.compliance.l1.test.ts): ALWAYS: agent-domain contract compliance exercises every registered coding-agent harness driver declaring resume or search support with zero skipped harnesses.
+- [host-free-agent-execution](tests/host-free-agent.compliance.l2.test.ts): ALWAYS: agent-domain resume and search coordination tests execute and pass in a host-free environment with no host multiplexer binaries on `PATH` and no host multiplexer environment variables set.
 
 ## Audit: agent coordination boundaries
 
