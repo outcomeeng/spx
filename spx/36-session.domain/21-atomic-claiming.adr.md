@@ -1,8 +1,8 @@
 # Atomic Session Claiming
 
-GOVERNS concurrent session claiming through POSIX-atomic `fs.rename()` between sibling status directories under `.spx/sessions/`
-SO THAT concurrent agents racing to claim the same handoff session
-CAN RELY ON at most one winner moving the session into `doing/` while every losing claimer receives `SessionNotAvailableError` without lock files or external databases
+CONSTRAINS concurrent session claiming across status directories under `.spx/sessions/`
+TO POSIX-atomic `fs.rename()` between sibling status directories with `ENOENT` mapped to `SessionNotAvailableError`
+SO THAT at most one racing agent claims a session without lock files, databases, or check-then-rename race windows
 
 ## Audit: atomic claim mechanics
 

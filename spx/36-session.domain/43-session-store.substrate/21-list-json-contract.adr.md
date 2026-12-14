@@ -1,8 +1,8 @@
 # Session List JSON Contract
 
-GOVERNS the flat per-session JSON record shape and pure `--fields` projection emitted by `spx session list` and `spx session todo`
-SO THAT machine consumers and orchestration workflows
-CAN RELY ON a minimal, portable, source-owned field vocabulary without leaking absolute filesystem paths or coupling to nested metadata objects
+CONSTRAINS `spx session list` and `spx session todo` JSON output and `--fields` projection
+TO a flat per-session record backed by a source-owned registry extending `SESSION_FRONT_MATTER` with `id` and `status` and projected by a pure domain function
+SO THAT machine consumers receive a minimal, portable vocabulary without leaking absolute filesystem paths or duplicating field literals across layers
 
 ## Test.Scenario: json record and field selection
 

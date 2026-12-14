@@ -1,8 +1,8 @@
 # Session Directory Structure
 
-GOVERNS positional session status encoded by sibling directories `.spx/sessions/{todo,doing,archive}/` on a single filesystem
-SO THAT session enumeration and atomic status transitions
-CAN RELY ON `readdir()` returning one status without opening files and `fs.rename()` moving files atomically without filename prefixes or status metadata drift
+CONSTRAINS session status storage and path derivation under `.spx/sessions/`
+TO sibling status directories `{todo,doing,archive}/` derived from `DEFAULT_CONFIG.sessions.statusDirs` and `STATE_STORE_SCOPE_PATH` on a single filesystem
+SO THAT `readdir()` enumerates one status without opening files and `fs.rename()` moves sessions atomically without filename prefixes or hardcoded segments
 
 ## Audit: directory layout and config sourcing
 

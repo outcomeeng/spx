@@ -1,8 +1,8 @@
 # Session Timestamp Format
 
-GOVERNS the UTC `YYYY-MM-DD_HH-mm-ss` session identifier format that doubles as each session's on-disk filename
-SO THAT session listings and filesystems across operating systems
-CAN RELY ON human-readable, filesystem-safe, second-granularity UTC session identifiers whose lexicographic order matches chronological order
+CONSTRAINS session identifier generation and parsing across filenames and CLI labels
+TO zero-padded UTC `YYYY-MM-DD_HH-mm-ss` timestamps produced from an injectable clock using UTC getters and the UTC `Date` constructor
+SO THAT session identifiers remain human-readable, cross-platform filesystem-safe without colons, and lexicographically ordered to match chronological order
 
 ## Test.Property: timestamp ordering and round-trip
 
