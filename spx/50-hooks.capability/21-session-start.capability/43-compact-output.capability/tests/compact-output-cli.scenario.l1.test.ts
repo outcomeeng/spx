@@ -174,14 +174,18 @@ async function runHookCompactProgram(
     ],
     processCwd: () => invocationDir,
     resolveProductDir: () => ({ productDir: invocationDir, isGitRepo: true }),
-    writeStdout: (chunk) => stdout.push(chunk),
-    writeStderr: (chunk) => stderr.push(chunk),
-    setExitCode: (code) => {
-      exitCode = code;
+    writeStdout: (text) => {
+      stdout.push(text);
     },
-    exit: (code) => {
-      exitCode = code;
-      throw new ProgramExit(code);
+    writeStderr: (text) => {
+      stderr.push(text);
+    },
+    setExitCode: (status) => {
+      exitCode = status;
+    },
+    exit: (status) => {
+      exitCode = status;
+      throw new ProgramExit(status);
     },
   });
 
@@ -214,6 +218,34 @@ function sampleVersionLine(): { readonly version: string; readonly line: string 
   const line = methodologyLine(version.text);
   if (!line.ok) throw new Error(line.error);
   return { version: version.text, line: line.value };
+}
+
+async function runClaudeEnvFileOnlyCompact(options: { readonly directiveText?: string } = {}) {
+  const pool = await createInMemoryWorktreePool();
+  const packageRoot = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
+  const { version, line } = sampleVersionLine();
+  const envFile = posix.join(pool.container, sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.envFileName()));
+  await seedShippedTree(
+    pool,
+    packageRoot,
+    line,
+    options.directiveText === undefined ? undefined : {
+      directiveText: options.directiveText,
+    },
+  );
+  await writeMethodologyConfig(pool, version);
+
+  const result = await runHookCompactProgram(pool, {
+    packageRoot,
+    envFile,
+    env: {
+      [CONTROLLING_PID_ENV]: String(pool.holder.pid),
+      [HOOK_SESSION_START_ENV.CODEX_THREAD_ID]: "",
+      [HOOK_SESSION_START_ENV.CLAUDE_SESSION_ID]: "",
+      [HOOK_SESSION_START_ENV.CLAUDE_ENV_FILE]: envFile,
+    },
+  });
+  return { line, result };
 }
 
 describe("hook CLI compact stdout transport", () => {
@@ -249,47 +281,15 @@ describe("hook CLI compact stdout transport", () => {
   });
 
   it("resolves the Claude Code compact directive against the shipped tree when only CLAUDE_ENV_FILE is set", async () => {
-    const pool = await createInMemoryWorktreePool();
-    const packageRoot = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
-    const { version, line } = sampleVersionLine();
     const directiveText = sampleGeneratedValue(arbitraryCompactDirectiveText());
-    const envFile = posix.join(pool.container, sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.envFileName()));
-    await seedShippedTree(pool, packageRoot, line, { directiveText });
-    await writeMethodologyConfig(pool, version);
-
-    const result = await runHookCompactProgram(pool, {
-      packageRoot,
-      envFile,
-      env: {
-        [CONTROLLING_PID_ENV]: String(pool.holder.pid),
-        [HOOK_SESSION_START_ENV.CODEX_THREAD_ID]: "",
-        [HOOK_SESSION_START_ENV.CLAUDE_SESSION_ID]: "",
-        [HOOK_SESSION_START_ENV.CLAUDE_ENV_FILE]: envFile,
-      },
-    });
+    const { result } = await runClaudeEnvFileOnlyCompact({ directiveText });
 
     expect(result.exitCode, result.stderr).toBe(0);
     expect(result.stdout).toBe(directiveText);
   });
 
   it("writes no stdout and names the absent entry and resolved tree when the Claude Code manifest omits compact-recovery", async () => {
-    const pool = await createInMemoryWorktreePool();
-    const packageRoot = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
-    const { version, line } = sampleVersionLine();
-    const envFile = posix.join(pool.container, sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.envFileName()));
-    await seedShippedTree(pool, packageRoot, line);
-    await writeMethodologyConfig(pool, version);
-
-    const result = await runHookCompactProgram(pool, {
-      packageRoot,
-      envFile,
-      env: {
-        [CONTROLLING_PID_ENV]: String(pool.holder.pid),
-        [HOOK_SESSION_START_ENV.CODEX_THREAD_ID]: "",
-        [HOOK_SESSION_START_ENV.CLAUDE_SESSION_ID]: "",
-        [HOOK_SESSION_START_ENV.CLAUDE_ENV_FILE]: envFile,
-      },
-    });
+    const { line, result } = await runClaudeEnvFileOnlyCompact();
 
     expect(result.exitCode, result.stderr).toBe(0);
     expect(result.stdout).toHaveLength(0);

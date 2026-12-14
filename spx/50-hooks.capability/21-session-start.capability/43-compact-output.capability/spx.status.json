@@ -5,11 +5,11 @@
     "test": {
       "tests/compact-output-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
           "pnpm-lock.yaml",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/compact-output.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output-cli.scenario.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/compact-output.spec.md",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/tests/compact-output-cli.scenario.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -410,11 +410,11 @@
       },
       "tests/compact-output.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
           "pnpm-lock.yaml",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/compact-output.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.compliance.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/compact-output.spec.md",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/tests/compact-output.compliance.l1.test.ts",
           "src/commands/validation/literal.ts",
           "src/commands/validation/messages.ts",
           "src/commands/validation/types.ts",
@@ -534,11 +534,11 @@
       },
       "tests/compact-output.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
           "pnpm-lock.yaml",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/compact-output.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.conformance.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/compact-output.spec.md",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/tests/compact-output.conformance.l1.test.ts",
           "src/commands/validation/literal.ts",
           "src/commands/validation/messages.ts",
           "src/commands/validation/types.ts",
@@ -658,11 +658,11 @@
       },
       "tests/compact-output.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
           "pnpm-lock.yaml",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/compact-output.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.mapping.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/compact-output.spec.md",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/tests/compact-output.mapping.l1.test.ts",
           "src/commands/validation/literal.ts",
           "src/commands/validation/messages.ts",
           "src/commands/validation/types.ts",
@@ -782,11 +782,11 @@
       },
       "tests/compact-output.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
           "pnpm-lock.yaml",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/compact-output.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.scenario.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/compact-output.spec.md",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/tests/compact-output.scenario.l1.test.ts",
           "src/commands/validation/literal.ts",
           "src/commands/validation/messages.ts",
           "src/commands/validation/types.ts",
@@ -906,12 +906,12 @@
       },
       "tests/compact-output.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
           "methodology/4.0/claude/spec-tree/skills/understand/manifest.json",
           "pnpm-lock.yaml",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/compact-output.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.scenario.l2.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/compact-output.spec.md",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/tests/compact-output.scenario.l2.test.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
@@ -1009,35 +1009,46 @@
         ]
       }
     },
-    "evidence": {
-      "test": {
+    "audit": {
+      "no-agent-named": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/compact-output.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output-cli.scenario.l1.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.compliance.l1.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.conformance.l1.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.mapping.l1.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.scenario.l1.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/43-compact-output.enabler/tests/compact-output.scenario.l2.test.ts",
-          "src/config/methodology.ts",
-          "src/domains/hooks/session-start.ts",
-          "src/domains/worktree/controlling-process.ts",
-          "src/interfaces/hooks/cli-runner.ts",
-          "src/lib/methodology/index.ts",
-          "testing/generators/hooks/session-start.ts",
-          "testing/generators/sample.ts",
-          "testing/generators/worktree/worktree.ts",
-          "testing/harnesses/hooks/compact-output-cli.ts",
-          "testing/harnesses/hooks/compact-recovery.ts",
-          "testing/harnesses/methodology/shipped-tree.ts"
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/compact-output.spec.md",
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_01-47-26-663-a850fd5f359e"
+        "run": "2026-12-14_03-50-49-270-0c4ace0da93e"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
+        "read": [
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/compact-output.spec.md",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/tests/compact-output-cli.scenario.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/tests/compact-output.compliance.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/tests/compact-output.conformance.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/tests/compact-output.mapping.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/tests/compact-output.scenario.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/43-compact-output.capability/tests/compact-output.scenario.l2.test.ts",
+          "testing/harnesses/hooks/compact-output-cli.ts",
+          "testing/harnesses/hooks/compact-recovery.ts",
+          "testing/harnesses/hooks/in-memory-claim-store.ts",
+          "testing/harnesses/hooks/in-memory-worktree-pool.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_03-50-52-376-08c2c07e0d6f"
       }
     }
   }

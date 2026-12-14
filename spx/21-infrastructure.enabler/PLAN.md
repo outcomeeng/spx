@@ -53,7 +53,7 @@ Govern the still-ungoverned infrastructure and remaining cross-domain test harne
 Modules to govern (place each governing node beside its owning domain node):
 
 - `testing/harnesses/github-snapshot-client.ts` → `spx/21-infrastructure.enabler/43-github-ci.enabler/21-snapshot-adapter.enabler`
-- `testing/harnesses/hook-cli.ts` plus duplicated session-start hook test helpers for env-file reading, env export assertions, holder env setup, and hook payload construction → `spx/21-infrastructure.enabler/54-hooks.enabler`
+- `testing/harnesses/hook-cli.ts` plus duplicated session-start hook test helpers for env-file reading, env export assertions, holder env setup, and hook payload construction → `spx/50-hooks.capability`
 - `testing/harnesses/agent-run-journal/in-memory-backend.ts` → `spx/15-agent-run-journal.enabler`
 - `testing/harnesses/with-markdown-env.ts` → `spx/41-validation.enabler/65-markdown-validation.enabler` (reconcile with the validation batch)
 - Shared helpers `testing/harnesses/{constants,crypto,git-test-constants}.ts` → govern beside their most-cited domain (crypto → `spx/16-config.enabler/54-canonical-descriptor-digest.enabler`; git-test-constants → `spx/16-config.enabler/21-config-cli.enabler`; constants → its dominant consumer) or extract a shared infrastructure node if genuinely cross-domain
