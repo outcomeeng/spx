@@ -42,7 +42,7 @@ export async function runSessionCli(
   cwd: string = process.cwd(),
   env?: Record<string, string>,
 ): Promise<SessionCliResult> {
-  const result = await execa("node", [SESSION_CLI_ENTRY, ...args], { cwd, input, reject: false, env });
+  const result = await execa(process.execPath, [SESSION_CLI_ENTRY, ...args], { cwd, input, reject: false, env });
   return { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode ?? 1 };
 }
 

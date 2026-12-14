@@ -30,7 +30,7 @@ describe("Scenario L2: precommit git environment test harness", () => {
 
     await env.writeFile(fileName, content);
 
-    const staged = await env.exec(`${GIT_TEST_COMMAND} ${GIT_TEST_SUBCOMMANDS.ADD} ${fileName}`);
+    const staged = await env.exec([GIT_TEST_COMMAND, GIT_TEST_SUBCOMMANDS.ADD, fileName]);
     expect(staged.exitCode).toBe(0);
     expect(staged.stdout).toHaveLength(0);
     expect(staged.stderr).toHaveLength(0);

@@ -42,7 +42,11 @@ import {
   runGit,
 } from "@testing/harnesses/git-test-constants";
 import { sampleIdempotencyKey, samplePayloadFileName } from "@testing/harnesses/verify/payload-run";
-import { initializeVerifyRepository, snapshotRepositoryState } from "@testing/harnesses/verify/repository";
+import {
+  GIT_COMMIT_IDENTITY_ARGS,
+  initializeVerifyRepository,
+  snapshotRepositoryState,
+} from "@testing/harnesses/verify/repository";
 import type { RepositoryStateEntry } from "@testing/harnesses/verify/run-repositories";
 
 /** The bundle `bin/spx.js` loads; absent until `pnpm run build` produces it. */
@@ -135,7 +139,12 @@ async function commitRepositoryFiles(
     await writeFile(absoluteFile, file.content);
     await runGit(productDir, [GIT_TEST_SUBCOMMANDS.ADD, file.path]);
   }
-  await runGit(productDir, [GIT_TEST_SUBCOMMANDS.COMMIT, GIT_TEST_FLAGS.COMMIT_MESSAGE, COMMIT_FILES_MESSAGE]);
+  await runGit(productDir, [
+    ...GIT_COMMIT_IDENTITY_ARGS,
+    GIT_TEST_SUBCOMMANDS.COMMIT,
+    GIT_TEST_FLAGS.COMMIT_MESSAGE,
+    COMMIT_FILES_MESSAGE,
+  ]);
   return readGit(productDir, [GIT_TEST_SUBCOMMANDS.REV_PARSE, GIT_TEST_REF.HEAD_NAME]);
 }
 

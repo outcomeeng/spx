@@ -6,7 +6,7 @@ import { VITEST_PROJECT_NAME, VITEST_PROJECT_POOL, VITEST_TEST_TIMEOUT } from ".
 const root = import.meta.dirname;
 const cpuCount = cpus().length;
 const L1_MAX_WORKERS = Math.max(2, Math.floor(cpuCount / 2));
-const L2_MAX_WORKERS = Math.min(3, Math.max(1, Math.floor(cpuCount / 4)));
+const L2_MAX_WORKERS = Math.min(2, Math.max(1, Math.floor(cpuCount / 4)));
 
 export const CLI_EXCLUDE_PROPAGATION_PLUGIN_NAME = "spx:propagate-cli-excludes";
 

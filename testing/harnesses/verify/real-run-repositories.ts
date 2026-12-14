@@ -24,6 +24,7 @@ import {
   runGit,
 } from "@testing/harnesses/git-test-constants";
 import {
+  GIT_COMMIT_IDENTITY_ARGS,
   initializeVerifyRepository,
   realVerifyGitDependencies,
   snapshotRepositoryState,
@@ -187,7 +188,12 @@ export async function withVerifyChangeInventoryRepository<T>(
     const baseCommit = operation === VERIFY_CHANGE_OPERATION.ADD ? initial.baseCommit : initial.headCommit;
     if (operation !== VERIFY_CHANGE_OPERATION.ADD) {
       await applyChangeOperation(productDir, operation, layout.sourcePath, layout.targetPath);
-      await runGit(productDir, [GIT_TEST_SUBCOMMANDS.COMMIT, GIT_TEST_FLAGS.COMMIT_MESSAGE, operation]);
+      await runGit(productDir, [
+        ...GIT_COMMIT_IDENTITY_ARGS,
+        GIT_TEST_SUBCOMMANDS.COMMIT,
+        GIT_TEST_FLAGS.COMMIT_MESSAGE,
+        operation,
+      ]);
     }
     const headCommit = await readGit(productDir, [GIT_ROOT_COMMAND.REV_PARSE, GIT_ROOT_COMMAND.HEAD]);
     await runGit(productDir, [GIT_TEST_SUBCOMMANDS.CHECKOUT, GIT_TEST_FLAGS.DETACH, baseCommit]);
