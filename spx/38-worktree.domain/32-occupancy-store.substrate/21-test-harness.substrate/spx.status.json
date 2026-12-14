@@ -5,11 +5,11 @@
     "test": {
       "tests/test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
         "read": [
           "pnpm-lock.yaml",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/21-test-harness.enabler/test-harness.md",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/21-test-harness.substrate/test-harness.spec.md",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/21-test-harness.substrate/tests/test-harness.scenario.l1.test.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
@@ -87,25 +87,63 @@
         ]
       }
     },
-    "evidence": {
-      "test": {
+    "audit": {
+      "implements-production-interface": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
         "read": [
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/21-test-harness.enabler/test-harness.md",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/21-test-harness.substrate/test-harness.spec.md",
           "src/domains/worktree/occupancy-store.ts",
-          "testing/generators/config/descriptors.ts",
-          "testing/generators/state-store/state-store.ts",
-          "testing/harnesses/hooks/in-memory-claim-store.ts",
-          "testing/harnesses/worktree/harness.ts",
-          "testing/harnesses/worktree/process-table.ts"
+          "testing/harnesses/worktree/harness.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_01-47-31-871-258f5452c0e1"
+        "run": "2026-12-14_06-56-55-536-94f8aa9bcdad"
+      },
+      "no-agent-named": {
+        "verdict": "passed",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "read": [
+          "spx/38-worktree.domain/32-occupancy-store.substrate/21-test-harness.substrate/test-harness.spec.md",
+          "testing/harnesses/worktree/harness.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_06-56-55-536-94f8aa9bcdad"
+      },
+      "source-owned-operation-tags": {
+        "verdict": "passed",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "read": [
+          "spx/38-worktree.domain/32-occupancy-store.substrate/21-test-harness.substrate/test-harness.spec.md",
+          "testing/harnesses/worktree/harness.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_06-56-55-536-94f8aa9bcdad"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "read": [
+          "spx/38-worktree.domain/32-occupancy-store.substrate/21-test-harness.substrate/test-harness.spec.md",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/21-test-harness.substrate/tests/test-harness.scenario.l1.test.ts",
+          "src/domains/worktree/occupancy-store.ts",
+          "testing/harnesses/worktree/harness.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_06-56-58-527-2652f12d2976"
       }
     }
   }

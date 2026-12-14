@@ -5,11 +5,11 @@
     "test": {
       "tests/occupancy-store.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
         "read": [
           "pnpm-lock.yaml",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/occupancy-store.md",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.compliance.l1.test.ts",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/occupancy-store.spec.md",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/tests/occupancy-store.compliance.l1.test.ts",
           "src/config/defaults.ts",
           "src/config/methodology.ts",
           "src/domains/session/create.ts",
@@ -55,11 +55,11 @@
       },
       "tests/occupancy-store.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
         "read": [
           "pnpm-lock.yaml",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/occupancy-store.md",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.mapping.l1.test.ts",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/occupancy-store.spec.md",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/tests/occupancy-store.mapping.l1.test.ts",
           "src/config/methodology.ts",
           "src/domains/worktree/controlling-process.ts",
           "src/domains/worktree/occupancy-store.ts",
@@ -96,11 +96,11 @@
       },
       "tests/occupancy-store.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
         "read": [
           "pnpm-lock.yaml",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/occupancy-store.md",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.property.l1.test.ts",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/occupancy-store.spec.md",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/tests/occupancy-store.property.l1.test.ts",
           "src/config/methodology.ts",
           "src/domains/worktree/controlling-process.ts",
           "src/domains/worktree/occupancy-store.ts",
@@ -132,16 +132,17 @@
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/hooks/in-memory-claim-store.ts",
           "testing/harnesses/worktree/harness.ts",
+          "testing/harnesses/worktree/occupancy-fs-wrapper.ts",
           "testing/harnesses/worktree/process-table.ts"
         ]
       },
       "tests/occupancy-store.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
         "read": [
           "pnpm-lock.yaml",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/occupancy-store.md",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.scenario.l1.test.ts",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/occupancy-store.spec.md",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/tests/occupancy-store.scenario.l1.test.ts",
           "src/config/methodology.ts",
           "src/domains/worktree/controlling-process.ts",
           "src/domains/worktree/occupancy-store.ts",
@@ -173,16 +174,17 @@
           "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/hooks/in-memory-claim-store.ts",
           "testing/harnesses/worktree/harness.ts",
+          "testing/harnesses/worktree/occupancy-fs-wrapper.ts",
           "testing/harnesses/worktree/process-table.ts"
         ]
       },
       "tests/occupancy-store.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
         "read": [
           "pnpm-lock.yaml",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/occupancy-store.md",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.scenario.l2.test.ts",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/occupancy-store.spec.md",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/tests/occupancy-store.scenario.l2.test.ts",
           "src/config/methodology.ts",
           "src/domains/worktree/controlling-process.ts",
           "src/domains/worktree/occupancy-store.ts",
@@ -221,37 +223,56 @@
         ]
       }
     },
-    "evidence": {
-      "test": {
+    "audit": {
+      "no-agent-named": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
         "read": [
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/occupancy-store.md",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.compliance.l1.test.ts",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.mapping.l1.test.ts",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.property.l1.test.ts",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.scenario.l1.test.ts",
-          "spx/38-worktree.enabler/32-occupancy-store.enabler/tests/occupancy-store.scenario.l2.test.ts",
-          "src/domains/worktree/occupancy-store.ts",
-          "src/lib/atomic-file-write.ts",
-          "src/lib/error-message.ts",
-          "src/lib/state-store/index.ts",
-          "src/lib/terminal-text/terminal-text.ts",
-          "src/lib/worktree-occupancy-file-system.ts",
-          "testing/generators/state-store/state-store.ts",
-          "testing/generators/terminal-text/terminal-text.ts",
-          "testing/generators/worktree/worktree.ts",
-          "testing/harnesses/hooks/in-memory-claim-store.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/session/harness.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/harnesses/worktree/harness.ts"
+          "spx/38-worktree.domain/32-occupancy-store.substrate/occupancy-store.spec.md",
+          "src/domains/worktree/occupancy-store.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_01-47-31-353-9229b32856b6"
+        "run": "2026-12-14_06-56-54-490-ab74fd81f72f"
+      },
+      "state-api-path-addressing": {
+        "verdict": "passed",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "read": [
+          "spx/38-worktree.domain/32-occupancy-store.substrate/occupancy-store.spec.md",
+          "src/domains/worktree/occupancy-store.ts",
+          "src/domains/worktree/resolve.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_06-56-54-490-ab74fd81f72f"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "read": [
+          "spx/38-worktree.domain/32-occupancy-store.substrate/occupancy-store.spec.md",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/tests/occupancy-store.compliance.l1.test.ts",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/tests/occupancy-store.mapping.l1.test.ts",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/tests/occupancy-store.property.l1.test.ts",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/tests/occupancy-store.scenario.l1.test.ts",
+          "spx/38-worktree.domain/32-occupancy-store.substrate/tests/occupancy-store.scenario.l2.test.ts",
+          "src/domains/worktree/occupancy-store.ts",
+          "src/domains/worktree/resolve.ts",
+          "testing/harnesses/worktree/harness.ts",
+          "testing/harnesses/worktree/occupancy-fs-wrapper.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_06-56-57-650-f9d8fbfaa8af"
       }
     }
   }
