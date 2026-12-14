@@ -5,7 +5,7 @@
     "test": {
       "tests/multi-target-composition.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/76-multi-target-composition.enabler/multi-target-composition.md",
@@ -59,6 +59,8 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
           "src/interfaces/cli/coding-agent.ts",
           "src/interfaces/cli/product-context.ts",
@@ -189,7 +191,7 @@
       },
       "tests/multi-target-composition.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/76-multi-target-composition.enabler/multi-target-composition.md",
@@ -243,6 +245,8 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
           "src/interfaces/cli/coding-agent.ts",
           "src/interfaces/cli/product-context.ts",
@@ -374,7 +378,7 @@
       },
       "tests/multi-target-composition.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/76-multi-target-composition.enabler/multi-target-composition.md",
@@ -428,6 +432,8 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
           "src/interfaces/cli/coding-agent.ts",
           "src/interfaces/cli/product-context.ts",

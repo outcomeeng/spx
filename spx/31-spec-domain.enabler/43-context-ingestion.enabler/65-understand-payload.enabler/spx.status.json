@@ -5,7 +5,7 @@
     "test": {
       "tests/understand-payload.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-understand-payload.enabler/tests/understand-payload.compliance.l1.test.ts",
@@ -59,6 +59,8 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
           "src/interfaces/cli/coding-agent.ts",
           "src/interfaces/cli/product-context.ts",
@@ -195,7 +197,7 @@
       },
       "tests/understand-payload.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-understand-payload.enabler/tests/understand-payload.mapping.l1.test.ts",
@@ -249,6 +251,8 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
           "src/interfaces/cli/coding-agent.ts",
           "src/interfaces/cli/product-context.ts",
@@ -385,7 +389,7 @@
       },
       "tests/understand-payload.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-understand-payload.enabler/tests/understand-payload.scenario.l1.test.ts",
@@ -439,6 +443,8 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
           "src/interfaces/cli/coding-agent.ts",
           "src/interfaces/cli/product-context.ts",
@@ -575,7 +581,7 @@
       },
       "tests/understand-payload.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
         "read": [
           "methodology/4.0/claude/spec-tree/skills/understand/SKILL.md",
           "methodology/4.0/claude/spec-tree/skills/understand/manifest.json",
@@ -644,6 +650,8 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-close-gate.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
           "src/interfaces/cli/coding-agent.ts",
           "src/interfaces/cli/product-context.ts",
