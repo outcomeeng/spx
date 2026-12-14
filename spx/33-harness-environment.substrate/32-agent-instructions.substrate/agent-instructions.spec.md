@@ -10,10 +10,10 @@ CAN keep `AGENTS.md` and coding-agent-native instruction files aligned with conf
 
 ## Test.Compliance: reconciliation
 
-- [idempotent-managed-sections](tests/instruction-reconciliation.compliance.l1.test.ts): ALWAYS: repeated reconciliation over the same inputs produces byte-identical managed sections.
-- [exact-methodology-markers](tests/methodology-markers.compliance.l1.test.ts): ALWAYS: managed Spec Tree instruction markers match the exact methodology version declared by product configuration.
-- [no-unintended-marker-advance](tests/methodology-markers.compliance.l1.test.ts): NEVER: routine instruction or capability reconciliation advances managed instruction markers to a different methodology version.
-- [enabled-and-available-only](tests/agent-participation.compliance.l1.test.ts): NEVER: reconcile instruction outputs for a coding agent that is not both explicitly enabled and detected as available.
+- idempotent-managed-sections: ALWAYS: repeated reconciliation over the same inputs produces byte-identical managed sections.
+- exact-methodology-markers: ALWAYS: managed Spec Tree instruction markers match the exact methodology version declared by product configuration.
+- no-unintended-marker-advance: NEVER: routine instruction or capability reconciliation advances managed instruction markers to a different methodology version.
+- enabled-and-available-only: NEVER: reconcile instruction outputs for a coding agent that is not both explicitly enabled and detected as available.
 
 ## Audit: instruction boundaries
 
