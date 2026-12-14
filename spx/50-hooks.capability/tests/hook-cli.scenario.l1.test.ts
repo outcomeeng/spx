@@ -7,6 +7,7 @@ import {
   createProcessHookIo,
   ERROR_DETAIL_SEPARATOR,
   HOOK_PROCESS_IO_EVENT,
+  type HookCliRunOptions,
   type HookProcessIo,
   runHookCli,
   STDIN_READ_ERROR,
@@ -66,30 +67,33 @@ async function readErroringStdin(failure: unknown): Promise<Result<string | unde
   return read;
 }
 
+async function runUnreadableStdinHookCli(runEvent?: HookCliRunOptions["runEvent"]) {
+  const cwd = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
+  const stdinFailure = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId());
+  const io = new RecordingHookIo(stdinFailure);
+  const processTable = createProcessTable({
+    host: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.host()),
+    processes: new Map(),
+  });
+  const result = await runHookCli({
+    claimRandomBytes: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes()),
+    compactStdout: false,
+    cwd,
+    env: {},
+    event: HOOK_EVENT.SESSION_START,
+    fs: createInMemoryHookFileSystem().claims,
+    gitDeps: createRecordingGitRunner({ commands: [] }),
+    io,
+    processTable,
+    ...(runEvent === undefined ? {} : { runEvent }),
+    selfPid: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.pid()),
+  });
+  return { stdinFailure, io, result };
+}
+
 describe("hook CLI runner", () => {
   it("records a diagnostic when hook stdin cannot be read", async () => {
-    const cwd = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const stdinFailure = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId());
-    const claimRandomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
-    const selfPid = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.pid());
-    const io = new RecordingHookIo(stdinFailure);
-    const processTable = createProcessTable({
-      host: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.host()),
-      processes: new Map(),
-    });
-
-    const result = await runHookCli({
-      claimRandomBytes,
-      compactStdout: false,
-      cwd,
-      env: {},
-      event: HOOK_EVENT.SESSION_START,
-      fs: createInMemoryHookFileSystem().claims,
-      gitDeps: createRecordingGitRunner({ commands: [] }),
-      io,
-      processTable,
-      selfPid,
-    });
+    const { stdinFailure, io, result } = await runUnreadableStdinHookCli();
 
     expect(result.ok).toBe(true);
     expect(io.stderr).toContain(stdinFailure);
@@ -97,30 +101,11 @@ describe("hook CLI runner", () => {
   });
 
   it("records a stdin diagnostic before a hook handler rejection", async () => {
-    const cwd = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const stdinFailure = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId());
     const handlerFailure = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId());
-    const claimRandomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
-    const selfPid = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.pid());
-    const io = new RecordingHookIo(stdinFailure);
-    const processTable = createProcessTable({
-      host: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.host()),
-      processes: new Map(),
-    });
-
-    const result = await runHookCli({
-      claimRandomBytes,
-      compactStdout: false,
-      cwd,
-      env: {},
-      event: HOOK_EVENT.SESSION_START,
-      fs: createInMemoryHookFileSystem().claims,
-      gitDeps: createRecordingGitRunner({ commands: [] }),
-      io,
-      processTable,
-      runEvent: async () => ({ ok: false, error: handlerFailure }),
-      selfPid,
-    });
+    const { stdinFailure, io, result } = await runUnreadableStdinHookCli(async () => ({
+      ok: false,
+      error: handlerFailure,
+    }));
 
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected hook CLI to return the handler failure");
