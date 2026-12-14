@@ -1,4 +1,5 @@
-import { join } from "node:path";
+import { accessSync, constants, existsSync, statSync } from "node:fs";
+import { delimiter, join } from "node:path";
 
 import { execa } from "execa";
 
@@ -9,14 +10,57 @@ export * from "./git-test-vocabulary";
 const TEST_TYPESCRIPT_RUNNER_RELATIVE_PATH = ["node_modules", ".bin", "tsx"] as const;
 const TEST_TYPESCRIPT_EXECUTION_ARGS = ["--input-type=module", "--eval"] as const;
 
+let cachedGitExecutable: string | undefined;
+
+function findExecutableOnPath(command: string, pathValue: string | undefined): string {
+  if (!pathValue) {
+    return command;
+  }
+  for (const dir of pathValue.split(delimiter)) {
+    if (!dir) {
+      continue;
+    }
+    const candidate = join(dir, command);
+    try {
+      if (statSync(candidate).isFile()) {
+        accessSync(candidate, constants.X_OK);
+        return candidate;
+      }
+    } catch {
+      // Continue scanning remaining PATH entries.
+    }
+  }
+  return command;
+}
+
+/**
+ * Resolves `GIT_TEST_COMMAND` once per process against the cleaned default `PATH`,
+ * re-resolving when `hasPathOverride` is true or the cached path no longer exists.
+ */
+export function resolveGitExecutable(
+  env: NodeJS.ProcessEnv = buildGitTestEnvironment(),
+  hasPathOverride = false,
+): string {
+  if (hasPathOverride) {
+    return findExecutableOnPath(GIT_TEST_COMMAND, env.PATH);
+  }
+  if (cachedGitExecutable !== undefined && existsSync(cachedGitExecutable)) {
+    return cachedGitExecutable;
+  }
+  const resolved = findExecutableOnPath(GIT_TEST_COMMAND, env.PATH);
+  cachedGitExecutable = resolved !== GIT_TEST_COMMAND ? resolved : undefined;
+  return resolved;
+}
+
 export async function runGit(
   cwd: string,
   args: readonly string[],
   envOverrides: GitTestEnvironmentOverrides = {},
 ): Promise<void> {
-  await execa(GIT_TEST_COMMAND, [...args], {
+  const env = buildGitTestEnvironment(envOverrides);
+  await execa(resolveGitExecutable(env, "PATH" in envOverrides), [...args], {
     cwd,
-    env: buildGitTestEnvironment(envOverrides),
+    env,
     extendEnv: false,
   });
 }
@@ -26,9 +70,10 @@ export async function readGit(
   args: readonly string[],
   envOverrides: GitTestEnvironmentOverrides = {},
 ): Promise<string> {
-  const result = await execa(GIT_TEST_COMMAND, [...args], {
+  const env = buildGitTestEnvironment(envOverrides);
+  const result = await execa(resolveGitExecutable(env, "PATH" in envOverrides), [...args], {
     cwd,
-    env: buildGitTestEnvironment(envOverrides),
+    env,
     extendEnv: false,
   });
   return result.stdout.trim();

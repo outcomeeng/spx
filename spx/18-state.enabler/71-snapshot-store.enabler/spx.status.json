@@ -5,7 +5,7 @@
     "test": {
       "tests/snapshot-store.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-snapshot-store.enabler/snapshot-store.md",
@@ -27,7 +27,7 @@
       },
       "tests/snapshot-store.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/71-snapshot-store.enabler/snapshot-store.md",

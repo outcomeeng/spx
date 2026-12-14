@@ -20,6 +20,7 @@ import {
   GIT_TEST_REF,
   GIT_TEST_SUBCOMMANDS,
   readGit,
+  resolveGitExecutable,
   runGit,
 } from "@testing/harnesses/git-test-constants";
 import {
@@ -66,7 +67,8 @@ export function realVerifyGitDependencies(discoveryCeiling?: string): GitDepende
     : { ...buildGitTestEnvironment(), [GIT_TEST_ENVIRONMENT_KEYS.CEILING_DIRECTORIES]: discoveryCeiling };
   return {
     execa: async (command, args, options) => {
-      const result = await execa(command, [...args], {
+      const executable = command === GIT_ROOT_COMMAND.EXECUTABLE ? resolveGitExecutable(env) : command;
+      const result = await execa(executable, [...args], {
         ...(options?.cwd === undefined ? {} : { cwd: options.cwd }),
         env,
         extendEnv: false,
@@ -81,14 +83,20 @@ export function realVerifyGitDependencies(discoveryCeiling?: string): GitDepende
  * Initialize a real Git repository in `productDir` with an empty base commit and a head commit that
  * adds `filePath`, and return both commits as Git reported them when they were created.
  */
+export const GIT_COMMIT_IDENTITY_ARGS = [
+  GIT_TEST_FLAGS.CONFIG_OVERRIDE,
+  `${GIT_TEST_CONFIG.EMAIL_KEY}=${GIT_TEST_CONFIG.EMAIL}`,
+  GIT_TEST_FLAGS.CONFIG_OVERRIDE,
+  `${GIT_TEST_CONFIG.USER_NAME_KEY}=${GIT_TEST_CONFIG.USER_NAME}`,
+] as const;
+
 export async function initializeVerifyRepository(
   productDir: string,
   filePath: string,
 ): Promise<VerifyRepositoryCommits> {
   await runGit(productDir, [GIT_TEST_SUBCOMMANDS.INIT]);
-  await runGit(productDir, [GIT_ROOT_COMMAND.CONFIG, GIT_TEST_CONFIG.EMAIL_KEY, GIT_TEST_CONFIG.EMAIL]);
-  await runGit(productDir, [GIT_ROOT_COMMAND.CONFIG, GIT_TEST_CONFIG.USER_NAME_KEY, GIT_TEST_CONFIG.USER_NAME]);
   await runGit(productDir, [
+    ...GIT_COMMIT_IDENTITY_ARGS,
     GIT_TEST_SUBCOMMANDS.COMMIT,
     GIT_TEST_FLAGS.ALLOW_EMPTY,
     GIT_TEST_FLAGS.COMMIT_MESSAGE,
@@ -99,7 +107,12 @@ export async function initializeVerifyRepository(
   await mkdir(dirname(absoluteFile), { recursive: true });
   await writeFile(absoluteFile, HEAD_COMMIT_MESSAGE);
   await runGit(productDir, [GIT_TEST_SUBCOMMANDS.ADD, filePath]);
-  await runGit(productDir, [GIT_TEST_SUBCOMMANDS.COMMIT, GIT_TEST_FLAGS.COMMIT_MESSAGE, HEAD_COMMIT_MESSAGE]);
+  await runGit(productDir, [
+    ...GIT_COMMIT_IDENTITY_ARGS,
+    GIT_TEST_SUBCOMMANDS.COMMIT,
+    GIT_TEST_FLAGS.COMMIT_MESSAGE,
+    HEAD_COMMIT_MESSAGE,
+  ]);
   const headCommit = await readGit(productDir, [GIT_ROOT_COMMAND.REV_PARSE, GIT_ROOT_COMMAND.HEAD]);
   return { baseCommit, headCommit };
 }
@@ -177,7 +190,12 @@ export async function createRealFinishRepositoryWorld(
       await mkdir(dirname(file), { recursive: true });
       await writeFile(file, content);
       await runGit(productDir, [GIT_TEST_SUBCOMMANDS.ADD, path]);
-      await runGit(productDir, [GIT_TEST_SUBCOMMANDS.COMMIT, GIT_TEST_FLAGS.COMMIT_MESSAGE, path]);
+      await runGit(productDir, [
+        ...GIT_COMMIT_IDENTITY_ARGS,
+        GIT_TEST_SUBCOMMANDS.COMMIT,
+        GIT_TEST_FLAGS.COMMIT_MESSAGE,
+        path,
+      ]);
       const commit = await readGit(productDir, [GIT_ROOT_COMMAND.REV_PARSE, GIT_ROOT_COMMAND.HEAD]);
       await runGit(productDir, [GIT_TEST_SUBCOMMANDS.CHECKOUT, GIT_TEST_FLAGS.DETACH, initial.headCommit]);
       return commit;
@@ -246,6 +264,7 @@ export async function createRealChangeRunsWorld(root: string, scenario: ChangeRu
         await runGit(productDir, [GIT_TEST_SUBCOMMANDS.ADD, file.path]);
       }
       await runGit(productDir, [
+        ...GIT_COMMIT_IDENTITY_ARGS,
         GIT_TEST_SUBCOMMANDS.COMMIT,
         GIT_TEST_FLAGS.COMMIT_MESSAGE,
         CHANGE_RUNS_COMMIT_FILES_MESSAGE,

@@ -34,6 +34,7 @@ import {
   type PayloadDirectoryWorld,
 } from "@testing/harnesses/verify/payload-run";
 import {
+  GIT_COMMIT_IDENTITY_ARGS,
   initializeVerifyRepository,
   realVerifyGitDependencies,
   VERIFY_REPOSITORY_TEMP_PREFIX,
@@ -125,7 +126,12 @@ export async function observeRealRunContext(paths: VerifyMixedChangesetPaths): P
     const productDir = await realpath(tempDir);
     const commitAll = async (message: string): Promise<string> => {
       await runGit(productDir, [GIT_TEST_SUBCOMMANDS.ADD, "."]);
-      await runGit(productDir, [GIT_TEST_SUBCOMMANDS.COMMIT, GIT_TEST_FLAGS.COMMIT_MESSAGE, message]);
+      await runGit(productDir, [
+        ...GIT_COMMIT_IDENTITY_ARGS,
+        GIT_TEST_SUBCOMMANDS.COMMIT,
+        GIT_TEST_FLAGS.COMMIT_MESSAGE,
+        message,
+      ]);
       return readGit(productDir, [GIT_TEST_SUBCOMMANDS.REV_PARSE, GIT_TEST_REF.HEAD_NAME]);
     };
     const writeProductFile = async (path: string, content: string): Promise<void> => {

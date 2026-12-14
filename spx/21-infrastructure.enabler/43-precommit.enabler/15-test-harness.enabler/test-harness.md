@@ -10,3 +10,7 @@ CAN drive real git, lefthook, and `spx test` behavior against the actual product
 
 - Given a provisioned git environment, when the callback writes a file through `writeFile` and runs both a zero-exit command and a command whose process exits non-zero through `exec`, then `writeFile` creates the file under the environment root and each `exec` call returns an `ExecResult` carrying the command's exit code, stdout, and stderr — a non-zero process exit reported through the returned result rather than thrown ([test](tests/test-harness.scenario.l2.test.ts))
 - Given a provisioned git environment, when `exec` runs a command that cannot be spawned, then the error propagates to the caller rather than being reported as an `ExecResult` ([test](tests/test-harness.scenario.l2.test.ts))
+
+### Audit: direct argv execution
+
+- no-shell-wrapper: ALWAYS: `testing/harnesses/with-git-env.ts` invokes commands through direct argument arrays without `shell: true`, preserving `argv`, fixture `cwd`, sanitized environment, exit code, `stderr`, actual hook execution, and non-Git `argv` callers while retaining any shell boundary that tested product behavior itself depends on

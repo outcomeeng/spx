@@ -5,7 +5,7 @@
     "test": {
       "tests/agent-home-resolution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/agent.spec.md",
@@ -410,7 +410,7 @@
       },
       "tests/declared-harness.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/agent.spec.md",
@@ -547,7 +547,7 @@
       },
       "tests/host-free-agent.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/46-agent.domain/agent.spec.md",

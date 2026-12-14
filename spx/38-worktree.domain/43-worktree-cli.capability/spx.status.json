@@ -5,7 +5,7 @@
     "test": {
       "tests/output-escaping.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/output-escaping.compliance.l1.test.ts",
@@ -60,7 +60,7 @@
       },
       "tests/worktree-cli.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/worktree-cli.compliance.l1.test.ts",
@@ -463,7 +463,7 @@
       },
       "tests/worktree-cli.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/worktree-cli.compliance.l2.test.ts",
@@ -511,7 +511,7 @@
       },
       "tests/worktree-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/worktree-cli.scenario.l1.test.ts",
@@ -920,7 +920,7 @@
       },
       "tests/worktree-controlling-process.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/worktree-controlling-process.scenario.l1.test.ts",
@@ -961,7 +961,7 @@
       },
       "tests/worktree-name-resolution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/worktree-name-resolution.compliance.l1.test.ts",
@@ -1363,7 +1363,7 @@
       },
       "tests/worktree-name-resolution.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/worktree-name-resolution.mapping.l1.test.ts",
@@ -1765,7 +1765,7 @@
       },
       "tests/worktree-name.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "2b4275ebfde320c4640c397dfd5024d56bd2015f",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/worktree-name.property.l1.test.ts",

@@ -5,7 +5,7 @@
     "test": {
       "tests/agent-config.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c86efa4c22059a992505514d4bbb897cc28b35d5",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.substrate/43-agent-config.substrate/agent-config.spec.md",
@@ -83,7 +83,7 @@
       },
       "tests/agent-config.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c86efa4c22059a992505514d4bbb897cc28b35d5",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.substrate/43-agent-config.substrate/agent-config.spec.md",
@@ -161,7 +161,7 @@
       },
       "tests/agent-config.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "c86efa4c22059a992505514d4bbb897cc28b35d5",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.substrate/43-agent-config.substrate/agent-config.spec.md",

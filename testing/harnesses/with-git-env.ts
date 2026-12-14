@@ -17,9 +17,11 @@ import { PREPARE_HOOK_ENTRYPOINT } from "@/interfaces/cli/invocation";
 import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
 import {
   buildGitTestEnvironment,
+  GIT_TEST_COMMAND,
   GIT_TEST_CONFIG,
   GIT_TEST_FLAGS,
   GIT_TEST_SUBCOMMANDS,
+  resolveGitExecutable,
   runGit,
   runTsxFile,
 } from "./git-test-constants";
@@ -49,12 +51,12 @@ export interface GitTestEnvContext {
   path: string;
 
   /**
-   * Execute a shell command in the test environment
-   * @param command - Command and arguments as single string or array
+   * Execute a command in the test environment using a direct argument array.
+   * @param command - Command and arguments as an array
    * @param options - Execa options (reject: false to not throw on non-zero exit)
    */
   exec: (
-    command: string | string[],
+    command: readonly string[],
     options?: { reject?: boolean },
   ) => Promise<ExecResult>;
 
@@ -99,20 +101,21 @@ async function copyProductPath(relativePath: string, tempDir: string): Promise<v
 
 async function runGitEnvCommand(
   tempDir: string,
-  command: string | string[],
+  command: readonly string[],
   options?: GitEnvExecOptions,
 ): Promise<ExecResult> {
+  const env = buildGitTestEnvironment();
   const execaOpts: ExecaOptions = {
     cwd: tempDir,
     reject: options?.reject ?? true,
-    env: buildGitTestEnvironment(),
+    env,
     extendEnv: false,
   };
 
   try {
-    const result = Array.isArray(command)
-      ? await execa(command[0], command.slice(1), execaOpts)
-      : await execa(command, { ...execaOpts, shell: true });
+    const [program, ...args] = command;
+    const executable = program === GIT_TEST_COMMAND ? resolveGitExecutable(env) : program;
+    const result = await execa(executable, args, execaOpts);
     return toExecResult(result);
   } catch (error) {
     const result = execResultFromError(error);
@@ -167,7 +170,7 @@ export async function createGitEnv(): Promise<DisposableGitTestEnvContext> {
     await runTsxFile(tempDir, PREPARE_HOOK_ENTRYPOINT);
 
     const exec = async (
-      command: string | string[],
+      command: readonly string[],
       options?: GitEnvExecOptions,
     ): Promise<ExecResult> => {
       return await runGitEnvCommand(tempDir, command, options);
@@ -205,8 +208,8 @@ export async function createGitEnv(): Promise<DisposableGitTestEnvContext> {
  *     it("passes", () => expect(1).toBe(1));
  *   `);
  *
- *   await exec("git add .");
- *   const result = await exec("git commit -m 'test'", { reject: false });
+ *   await exec(["git", "add", "."]);
+ *   const result = await exec(["git", "commit", "-m", "test"], { reject: false });
  *   expect(result.exitCode).toBe(0);
  * });
  */

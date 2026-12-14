@@ -9,32 +9,42 @@
  */
 
 import { existsSync } from "node:fs";
-import { readdir } from "node:fs/promises";
+import { mkdir, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { defaultSessionFileSystem } from "@/commands/session/file-system";
 import { pickupCommand } from "@/commands/session/pickup";
 import { SESSION_OUTPUT_MARKER, SESSION_PRIORITY, SESSION_STATUSES } from "@/domains/session/types";
 import { sampleDistinctSessionIds, sampleSessionId } from "@testing/generators/session/session";
-import type { SessionHarness } from "@testing/harnesses/session/temp-harness";
-import { createSessionHarness } from "@testing/harnesses/session/temp-harness";
+import { createSessionStore, type SessionStore } from "@testing/harnesses/session/harness";
 import { isFulfilledOutcome } from "@testing/harnesses/state/appendable-journal-store";
+import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
 
 const [TODO, DOING] = SESSION_STATUSES;
 const concurrentAgents = 5;
 
 describe("concurrent pickup atomicity (P1)", () => {
-  let harness: SessionHarness;
+  let baseDir: string;
 
-  beforeEach(async () => {
-    harness = await createSessionHarness();
+  beforeAll(async () => {
+    baseDir = await createTempDir("spx-session-claim-");
   });
 
-  afterEach(async () => {
-    await harness.cleanup();
+  afterAll(async () => {
+    if (baseDir) {
+      await removeTempDir(baseDir);
+    }
   });
+
+  async function createCaseStore(name: string): Promise<SessionStore> {
+    const dir = join(baseDir, name);
+    await mkdir(dir, { recursive: true });
+    return createSessionStore(dir, defaultSessionFileSystem);
+  }
 
   it("GIVEN one session WHEN multiple agents pickup concurrently THEN exactly one succeeds", async () => {
+    const harness = await createCaseStore("single-session");
     const sessionId = sampleSessionId();
     await harness.writeSession(TODO, sessionId, { priority: SESSION_PRIORITY.HIGH });
 
@@ -59,6 +69,7 @@ describe("concurrent pickup atomicity (P1)", () => {
   });
 
   it("GIVEN multiple sessions WHEN agents pickup --auto concurrently THEN no double-claiming", async () => {
+    const harness = await createCaseStore("auto-pickup");
     const sessionCount = 3;
     for (const id of sampleDistinctSessionIds(sessionCount)) {
       await harness.writeSession(TODO, id, { priority: SESSION_PRIORITY.HIGH });

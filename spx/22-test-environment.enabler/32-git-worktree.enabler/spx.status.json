@@ -5,7 +5,7 @@
     "test": {
       "tests/git-worktree.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
@@ -34,7 +34,7 @@
       },
       "tests/lifecycle.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
@@ -51,7 +51,7 @@
       },
       "tests/process-env.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
@@ -66,7 +66,7 @@
       },
       "tests/safety.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
@@ -86,7 +86,7 @@
     "audit": {
       "async-only": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -103,11 +103,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       },
       "cleaned-subprocess-environment": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -124,11 +124,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       },
       "finally-cleanup": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -145,11 +145,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       },
       "generated-values": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -166,11 +166,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       },
       "no-concurrent-callers": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -187,11 +187,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       },
       "no-config-parameter": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -208,11 +208,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       },
       "no-filesystem-mocks": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -229,11 +229,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       },
       "shared-git-helpers": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -250,7 +250,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       }
     },
     "evidence": {

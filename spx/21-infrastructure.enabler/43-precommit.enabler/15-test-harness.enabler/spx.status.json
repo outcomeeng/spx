@@ -5,7 +5,7 @@
     "test": {
       "tests/test-harness.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -86,10 +86,28 @@
         ]
       }
     },
+    "audit": {
+      "no-shell-wrapper": {
+        "verdict": "passed",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "read": [
+          "spx/21-infrastructure.enabler/43-precommit.enabler/15-test-harness.enabler/test-harness.md",
+          "spx/21-infrastructure.enabler/43-precommit.enabler/15-test-harness.enabler/tests/test-harness.scenario.l2.test.ts",
+          "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/precommit/subprocess-env.ts",
+          "testing/harnesses/with-git-env.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_18-12-40-351-4bbc5e00b49c"
+      }
+    },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "d052a5b5c3cd0ef6cdb6959905b76db7f626187a",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/21-infrastructure.enabler/43-precommit.enabler/15-test-harness.enabler/test-harness.md",
           "spx/21-infrastructure.enabler/43-precommit.enabler/15-test-harness.enabler/tests/test-harness.scenario.l2.test.ts",
@@ -102,7 +120,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_23-55-26-038-9b7a4b18a23e"
+        "run": "2026-12-14_18-12-44-337-bf3fecddcfdf"
       }
     }
   }
