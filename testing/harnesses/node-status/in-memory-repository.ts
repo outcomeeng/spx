@@ -131,7 +131,15 @@ export function createInMemoryRepository(files: FileTree, productDir: string): P
   }
 
   function commitAt(revision: string): Commit | undefined {
-    return revision === GIT_ROOT_COMMAND.HEAD ? commits.at(-1) : commits.find(({ id }) => id === revision);
+    const peeled = revision.endsWith("^{commit}") ? revision.slice(0, -"^{commit}".length) : revision;
+    if (peeled.endsWith("^1") || peeled.endsWith("^")) {
+      const target = peeled.endsWith("^1") ? peeled.slice(0, -2) : peeled.slice(0, -1);
+      const child = commitAt(target);
+      if (child === undefined) return undefined;
+      const position = commits.indexOf(child);
+      return position > 0 ? commits[position - 1] : undefined;
+    }
+    return peeled === GIT_ROOT_COMMAND.HEAD ? commits.at(-1) : commits.find(({ id }) => id === peeled);
   }
 
   function headTree(): TreeText {
@@ -139,6 +147,18 @@ export function createInMemoryRepository(files: FileTree, productDir: string): P
   }
 
   async function diffFrom(revision: string, tracked: TreeText): Promise<ExecResult> {
+    if (revision.includes("..")) {
+      const [baseRev = "", headRev = ""] = revision.split("..", 2);
+      const base = commitAt(baseRev);
+      const head = commitAt(headRev);
+      if (base === undefined || head === undefined) return REFUSED;
+      return records(
+        sortedPaths(base.tree, head.tree).flatMap((path) => {
+          const change = changeBetween(base.tree, head.tree, path);
+          return change === undefined ? [] : [change, path];
+        }),
+      );
+    }
     const base = commitAt(revision);
     if (base === undefined) return REFUSED;
     const working = await workingTree();
@@ -209,6 +229,10 @@ export function createInMemoryRepository(files: FileTree, productDir: string): P
     const head = commits.at(-1);
     if (equals(args, GIT_CURRENT_BRANCH_ARGS)) return head === undefined ? REFUSED : succeed(BRANCH_NAME);
     if (equals(args, GIT_HEAD_SHA_ARGS)) return head === undefined ? REFUSED : succeed(head.id);
+    if (args.length >= 3 && args[1] === "--verify") {
+      const resolved = commitAt(args.at(-1) ?? "");
+      return resolved === undefined ? REFUSED : succeed(resolved.id);
+    }
     return undefined;
   }
 
@@ -230,7 +254,7 @@ export function createInMemoryRepository(files: FileTree, productDir: string): P
     const last = args.at(-1) ?? "";
     if (startsWith(args, [GIT_ROOT_COMMAND.REV_PARSE])) return revParse(args);
     if (startsWith(args, [GIT_LS_FILES_COMMAND])) return listFiles(args, tracked);
-    if (startsWith(args, [GIT_DIFF_COMMAND, GIT_NAME_STATUS_FLAG, GIT_NULL_DELIMITED_FLAG])) {
+    if (startsWith(args, [GIT_DIFF_COMMAND, GIT_NAME_STATUS_FLAG]) && args.includes(GIT_NULL_DELIMITED_FLAG)) {
       return diffFrom(last, tracked);
     }
     if (equals(args, [...GIT_STATUS_PORCELAIN_ARGS, GIT_NULL_DELIMITED_FLAG])) return status(tracked);

@@ -27,6 +27,7 @@ import {
   VERIFY_SCOPE_TYPE,
   VERIFY_VERIFICATION_TYPE,
   type VerifyDriveMode,
+  type VerifyScopeType,
 } from "@/domains/verify/verify";
 import { JOURNAL_SEQ_BASE, type JournalEvent } from "@/lib/agent-run-journal";
 import {
@@ -85,6 +86,7 @@ export interface CloseAuditGateEnv {
   runCloseAuditFinish(options: {
     readonly terminalStatus: JournalRunStateStatus;
     readonly activeCompositePin?: ProbeCompositePin;
+    readonly scopeType?: VerifyScopeType;
   }): Promise<{
     readonly finished: CloseGateCommandResult;
     readonly eventsBefore: readonly JournalEvent[];
@@ -94,6 +96,10 @@ export interface CloseAuditGateEnv {
 
 export interface WithCloseAuditGateOptions {
   readonly linkedProbe?: boolean;
+  readonly declarationOnlyChangeset?: boolean;
+  readonly interveningUnverifiedNode?: boolean;
+  readonly nonDeclarationProbeFixturePath?: boolean;
+  readonly outsideSpxSpecLikePath?: boolean;
 }
 
 /** Run `callback` against an in-memory git repository whose Node spec declares one `Probe:` row. */
@@ -134,8 +140,46 @@ export function withCloseAuditGateEnv(
       probeRow,
       "",
     ].join("\n");
+    const baseCommit = await repository.commitAll();
+    if (options.interveningUnverifiedNode) {
+      const otherSlug = sampleVerifyTestValue(PROBE_TEST_GENERATOR.slug());
+      const otherNodePath = `spx/99-${otherSlug}.enabler`;
+      await env.writeRaw(
+        `${otherNodePath}/${otherSlug}.md`,
+        [
+          "---",
+          "malleability: implementation",
+          "---",
+          "",
+          `# ${otherSlug}`,
+          "",
+          "## Probe: intervening behavior",
+          "",
+          `- ${otherSlug}: Unverified intervening probe.`,
+          "",
+        ].join("\n"),
+      );
+      await repository.commitAll();
+    }
+    if (!options.declarationOnlyChangeset) {
+      await env.writeRaw(probePath, `# Probe ${probeSlug}\n`);
+    } else if (linked) {
+      await env.writeRaw(probePath, `# Probe ${probeSlug}\n`);
+      await repository.commitAll();
+    }
+    if (options.nonDeclarationProbeFixturePath) {
+      await env.writeRaw(
+        `${posix.dirname(probePath)}/fixtures/${artifactName}.spec.md`,
+        `# Fixture ${artifactName}\n`,
+      );
+    }
+    if (options.outsideSpxSpecLikePath) {
+      await env.writeRaw(
+        `skills/${probeSlug}/templates/${artifactName}.spec.md`,
+        `# Template ${artifactName}\n`,
+      );
+    }
     await env.writeRaw(repository.specPath, specContent);
-    await env.writeRaw(probePath, `# Probe ${probeSlug}\n`);
     const headCommit = await repository.commitAll();
     const validPin: ProbeCompositePin = {
       ...sampleGeneratedValue(arbitraryProbeCompositePin({ commitSha: headCommit })),
@@ -191,10 +235,15 @@ export function withCloseAuditGateEnv(
     const runCloseAuditFinish = async (finishOpts: {
       readonly terminalStatus: JournalRunStateStatus;
       readonly activeCompositePin?: ProbeCompositePin;
+      readonly scopeType?: VerifyScopeType;
     }) => {
       tick += 1;
       const at = new Date(CLOSE_RUN_TIME.getTime() + (tick + 100) * 1000);
       const branchSlug = await resolveVerificationBranchSlug({ cwd: productDir, isGitRepo: true, git });
+      const scopeType = finishOpts.scopeType ?? VERIFY_SCOPE_TYPE.FILE;
+      const scopeValue = scopeType === VERIFY_SCOPE_TYPE.CHANGESET
+        ? `${baseCommit}..${headCommit}`
+        : repository.specPath;
       const deps: VerifyCliDeps = {
         cwd: productDir,
         git,
@@ -211,8 +260,8 @@ export function withCloseAuditGateEnv(
       const started = await verifyStartCommand(
         {
           verificationType: VERIFY_VERIFICATION_TYPE.AUDIT,
-          scopeType: VERIFY_SCOPE_TYPE.FILE,
-          scope: repository.specPath,
+          scopeType,
+          scope: scopeValue,
           input: repository.specPath,
         },
         deps,
@@ -236,8 +285,8 @@ export function withCloseAuditGateEnv(
       const added = await verifyAppendScopeCommand(
         {
           verificationType: VERIFY_VERIFICATION_TYPE.AUDIT,
-          scopeType: VERIFY_SCOPE_TYPE.FILE,
-          scope: repository.specPath,
+          scopeType,
+          scope: scopeValue,
           run: runToken,
           payload: JSON.stringify(closeUnit),
           idempotencyKey: `close-root-${tick}`,
@@ -256,8 +305,8 @@ export function withCloseAuditGateEnv(
       const finished = await verifyFinishCommand(
         {
           verificationType: VERIFY_VERIFICATION_TYPE.AUDIT,
-          scopeType: VERIFY_SCOPE_TYPE.FILE,
-          scope: repository.specPath,
+          scopeType,
+          scope: scopeValue,
           run: runToken,
           terminalStatus: finishOpts.terminalStatus,
         },

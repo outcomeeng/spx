@@ -61,7 +61,7 @@
       },
       "tests/drafts.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler/change-drafts.md",

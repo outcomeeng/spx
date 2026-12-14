@@ -2,7 +2,7 @@
 
 GOVERNS the structured payload contract, unit nesting, severity taxonomy, and terminal rollup of `--verification-type audit` runs, including the mechanical Probe-existence close gate
 SO THAT audit run drivers, leaf skill producers, merge workflows, and close gates
-CAN RELY ON one public `audit` verification type whose terminal verdict derives solely from recorded coverage, unit-scoped findings, review-unit decomposition, and verified `driveMode: spx` Probe evidence on every declared Probe, never from producer-asserted terminal metadata
+CAN RELY ON one public `audit` verification type whose terminal verdict derives solely from recorded coverage, unit-scoped findings, review-unit decomposition, and verified `driveMode: spx` Probe evidence on every required declared Probe of audited Nodes, never from producer-asserted terminal metadata
 
 ## Test.Mapping: changeset-class-kinds
 
@@ -19,18 +19,18 @@ Every registered audit kind maps to accepted or rejected under audit class `chan
 
 Audit terminal rollup maps recorded coverage, findings, review-unit count, and required Probe evidence on close audits to `approved` or `rejected`.
 
-| Case                   | Recorded evidence                                                                                                                                                                   | Terminal status |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| covered-clean          | every required non-gap unit `audited` or `not-applicable`, matching file root if file-scoped, no blocking/debt findings, all required Probes current and CI-signed `driveMode: spx` | `approved`      |
-| no-units               | zero valid scope units                                                                                                                                                              | `rejected`      |
-| root-missing           | file-scoped run with a missing or mismatched file root                                                                                                                              | `rejected`      |
-| required-gap           | any required coverage-gap unit                                                                                                                                                      | `rejected`      |
-| required-uncovered     | any required unit with coverage status `unsupported`, `missing-skill`, `skipped`, or `incomplete`                                                                                   | `rejected`      |
-| several-review-units   | more than one recorded `changeset`/`review-unit` unit                                                                                                                               | `rejected`      |
-| blocking-or-debt       | any finding with severity `blocking` or `debt`                                                                                                                                      | `rejected`      |
-| missing-required-probe | close-audit run covering a Node with a declared `Probe:` assertion lacking a current, passing, CI-signed `driveMode: spx` Probe result                                              | `rejected`      |
-| filed-or-stale-only    | covered as in `covered-clean`, and every finding `filed` or `stale`                                                                                                                 | `approved`      |
-| optional-uncovered     | covered as in `covered-clean`, and an optional uncovered unit                                                                                                                       | `approved`      |
+| Case                   | Recorded evidence                                                                                                                                                                                    | Terminal status |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| covered-clean          | every required non-gap unit `audited` or `not-applicable`, matching file root if file-scoped, no blocking/debt findings, all required Probes on audited Nodes current and CI-signed `driveMode: spx` | `approved`      |
+| no-units               | zero valid scope units                                                                                                                                                                               | `rejected`      |
+| root-missing           | file-scoped run with a missing or mismatched file root                                                                                                                                               | `rejected`      |
+| required-gap           | any required coverage-gap unit                                                                                                                                                                       | `rejected`      |
+| required-uncovered     | any required unit with coverage status `unsupported`, `missing-skill`, `skipped`, or `incomplete`                                                                                                    | `rejected`      |
+| several-review-units   | more than one recorded `changeset`/`review-unit` unit                                                                                                                                                | `rejected`      |
+| blocking-or-debt       | any finding with severity `blocking` or `debt`                                                                                                                                                       | `rejected`      |
+| missing-required-probe | close-audit run covering a Node with a required declared `Probe:` assertion lacking a current, passing, CI-signed `driveMode: spx` Probe result                                                      | `rejected`      |
+| filed-or-stale-only    | covered as in `covered-clean`, and every finding `filed` or `stale`                                                                                                                                  | `approved`      |
+| optional-uncovered     | covered as in `covered-clean`, and an optional uncovered unit                                                                                                                                        | `approved`      |
 
 ## Test.Mapping: prior-context-selectors
 
@@ -64,7 +64,7 @@ Prior audit context selectors map audit payload fields to run-set context filter
 - changeset-root-anchored: ALWAYS: a run whose first scope unit carries audit class `changeset` accepts that unit only when the run is changeset-scoped and the unit is required, has no parent, and its subject equals the run's changeset scope identity — whether its audit kind is `coherence` or `coverage-gap`; every later `changeset`/`review-unit` unit names a recorded `coherence` root as its parent.
 - filed-stale-reference-required: ALWAYS: a `filed` or `stale` audit finding without its entry reference, or a `filed` finding without base-ref evidence, is rejected before any journal event appends, naming the missing field path.
 - no-terminal-metadata: ALWAYS: audit finish rejects any supplied terminal metadata because audit terminal state derives only from audit coverage, finding evidence, and required Probe-existence checks.
-- probe-existence-close-gate: ALWAYS: when a close-audit run covers a Node or Changeset whose spec declares one or more `Probe:` assertions, terminal rollup verifies that every declared Probe has a current, passing, CI-signed `driveMode: spx` Probe result; any missing, `not-run`, `failed`, stale, or `driveMode: caller`-only Probe rejects the close audit before sealing, naming the missing or unverified Probe path and slug.
+- probe-existence-close-gate: ALWAYS: on a close-audit run, covered Nodes derive from the union of explicit scope units, judged paths, and the merged Changeset's own changed paths (`headCommit^1..headCommit` for a merge commit or `headCommit^..headCommit` for a single-parent commit, excluding intervening default-branch merges since `Base`); every linked `Probe:` row on every covered Node is required, while an unlinked `Probe:` row is exempt only when the merged Changeset modifies solely declaration/governance files (`.spec.md`, `.md` spec, `.adr.md`, `.pdr.md`, `ISSUES.md`, `spx.status.json`) and zero governed skill, probe, or implementation files for that Node; terminal rollup verifies that every required declared Probe has a current, passing, CI-signed `driveMode: spx` Probe result and rejects the close audit before sealing on any missing, `not-run`, `failed`, stale, or `driveMode: caller`-only required Probe, naming the missing or unverified Probe path and slug.
 
 ## Audit: payload separation
 

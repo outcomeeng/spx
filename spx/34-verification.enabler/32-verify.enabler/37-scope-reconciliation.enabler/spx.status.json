@@ -1,11 +1,11 @@
 {
-  "state": "passing",
+  "state": "failing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/reconciliation-determinism.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
@@ -534,7 +534,7 @@
       },
       "tests/reconciliation-read-only.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
@@ -954,7 +954,7 @@
       },
       "tests/reconciliation-rejection.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
@@ -1484,7 +1484,7 @@
       },
       "tests/scope-reconciliation.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
@@ -1912,19 +1912,7 @@
     },
     "evidence": {
       "test": {
-        "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
-        "read": [
-          "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
-          "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/tests/reconciliation-result.property.l1.test.ts",
-          "src/commands/verify/cli.ts",
-          "src/domains/verify/verify.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-14_04-59-27-067-5101d054bc99"
+        "verdict": "not-run"
       }
     }
   }

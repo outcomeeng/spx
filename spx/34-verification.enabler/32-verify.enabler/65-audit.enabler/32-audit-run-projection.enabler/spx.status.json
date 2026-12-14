@@ -5,7 +5,7 @@
     "test": {
       "tests/audit-context-selectors.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/audit-run-projection.md",
@@ -199,7 +199,7 @@
       },
       "tests/audit-file-root.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/audit-run-projection.md",
@@ -617,7 +617,7 @@
       },
       "tests/audit-probe-close-gate.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -844,7 +844,7 @@
       },
       "tests/audit-review-unit.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/audit-run-projection.md",
@@ -1038,7 +1038,7 @@
       },
       "tests/audit-rollup.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/audit-run-projection.md",
@@ -1231,7 +1231,7 @@
       },
       "tests/audit-run-projection.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/audit-run-projection.md",
@@ -1657,7 +1657,7 @@
       },
       "tests/audit-scope.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/audit-run-projection.md",
@@ -1850,7 +1850,7 @@
       },
       "tests/audit-terminal-metadata.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/audit-run-projection.md",
@@ -2270,25 +2270,22 @@
     "audit": {
       "selector-fields-preserved": {
         "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/audit-run-projection.md",
-          "src/commands/spec/node-status-resolvers.ts",
-          "src/commands/verify/cli.ts",
-          "src/domains/verify/probe-close-gate.ts",
           "src/domains/verify/verify.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-14_05-11-00-342-d88c101f687a"
+        "run": "2026-12-14_15-21-53-418-6f0c7434ceca"
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/audit-run-projection.md",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/tests/audit-context-selectors.mapping.l1.test.ts",
@@ -2308,7 +2305,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-14_05-11-01-605-34d5c842a483"
+        "run": "2026-12-14_15-35-57-963-6f0106aa6a22"
       }
     }
   }

@@ -1,11 +1,11 @@
 {
-  "state": "passing",
+  "state": "failing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/verify.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/tests/verify.scenario.l2.test.ts",
@@ -432,7 +432,7 @@
       },
       "tests/write-paths.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/tests/write-paths.compliance.l1.test.ts",
@@ -852,7 +852,7 @@
       },
       "tests/write-paths.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/tests/write-paths.mapping.l1.test.ts",
@@ -1274,76 +1274,16 @@
     },
     "audit": {
       "any-driving-party": {
-        "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
-        "read": [
-          ".gitignore",
-          "spx/34-verification.enabler/32-verify.enabler/verify.md",
-          "src/commands/verification-exec/recorder-operations.ts",
-          "src/commands/verify/cli.ts",
-          "src/domains/verify/verify.ts",
-          "src/interfaces/cli/verify.ts",
-          "testing/harnesses/verify/in-memory-cli.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-14_04-59-20-535-34c77bb36144"
+        "verdict": "not-run"
       },
       "no-agent-selection": {
-        "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
-        "read": [
-          ".gitignore",
-          "spx/34-verification.enabler/32-verify.enabler/verify.md",
-          "src/commands/verification-exec/recorder-operations.ts",
-          "src/commands/verify/cli.ts",
-          "src/domains/verify/verify.ts",
-          "src/interfaces/cli/verify.ts",
-          "testing/harnesses/verify/in-memory-cli.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-14_04-59-20-535-34c77bb36144"
+        "verdict": "not-run"
       },
       "payload-working-input": {
-        "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
-        "read": [
-          ".gitignore",
-          "spx/34-verification.enabler/32-verify.enabler/verify.md",
-          "src/commands/verification-exec/recorder-operations.ts",
-          "src/commands/verify/cli.ts",
-          "src/domains/verify/verify.ts",
-          "src/interfaces/cli/verify.ts",
-          "testing/harnesses/verify/in-memory-cli.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-14_04-59-20-535-34c77bb36144"
+        "verdict": "not-run"
       },
       "typed-journal-events": {
-        "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
-        "read": [
-          ".gitignore",
-          "spx/34-verification.enabler/32-verify.enabler/verify.md",
-          "src/commands/verification-exec/recorder-operations.ts",
-          "src/commands/verify/cli.ts",
-          "src/domains/verify/verify.ts",
-          "src/interfaces/cli/verify.ts",
-          "testing/harnesses/verify/in-memory-cli.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-14_04-59-20-535-34c77bb36144"
+        "verdict": "not-run"
       }
     },
     "evidence": {

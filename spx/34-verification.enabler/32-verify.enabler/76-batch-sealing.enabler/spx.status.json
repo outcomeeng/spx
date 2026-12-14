@@ -1,11 +1,11 @@
 {
-  "state": "passing",
+  "state": "failing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/batch-sealing.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/76-batch-sealing.enabler/batch-sealing.md",
@@ -421,7 +421,7 @@
       },
       "tests/batch-sealing.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/76-batch-sealing.enabler/batch-sealing.md",
@@ -837,7 +837,7 @@
       },
       "tests/batch-sealing.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/76-batch-sealing.enabler/batch-sealing.md",
@@ -1253,7 +1253,7 @@
       },
       "tests/batch-sealing.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/76-batch-sealing.enabler/batch-sealing.md",
@@ -1690,37 +1690,12 @@
         "run": "2026-12-11_15-38-29-457-a6c068bebb1c"
       },
       "single-validation-source": {
-        "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
-        "read": [
-          "spx/34-verification.enabler/32-verify.enabler/76-batch-sealing.enabler/batch-sealing.md",
-          "src/commands/verify/batch-seal.ts",
-          "src/commands/verify/cli.ts",
-          "src/domains/verify/batch-seal.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-14_04-59-24-492-42ae2d6b9a87"
+        "verdict": "not-run"
       }
     },
     "evidence": {
       "test": {
-        "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
-        "read": [
-          "spx/34-verification.enabler/32-verify.enabler/76-batch-sealing.enabler/batch-sealing.md",
-          "spx/34-verification.enabler/32-verify.enabler/76-batch-sealing.enabler/tests/batch-sealing.scenario.l1.test.ts",
-          "src/commands/verify/batch-seal.ts",
-          "src/commands/verify/cli.ts",
-          "src/domains/verify/verify.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-14_04-59-31-523-0f1bc579fdd8"
+        "verdict": "not-run"
       }
     }
   }

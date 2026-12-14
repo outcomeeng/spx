@@ -1,11 +1,11 @@
 {
-  "state": "passing",
+  "state": "failing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/evidence-contract.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -472,7 +472,7 @@
       },
       "tests/recorded-run-reuse.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -887,7 +887,7 @@
       },
       "tests/test.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1301,7 +1301,7 @@
       },
       "tests/test.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1867,28 +1867,7 @@
     },
     "evidence": {
       "test": {
-        "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
-        "read": [
-          "spx/41-test.enabler/test.md",
-          "spx/41-test.enabler/tests/evidence-contract.property.l1.test.ts",
-          "spx/41-test.enabler/tests/execution-recording.scenario.l1.test.ts",
-          "spx/41-test.enabler/tests/recorded-run-reuse.mapping.l1.test.ts",
-          "spx/41-test.enabler/tests/recorded-run-reuse.scenario.l1.test.ts",
-          "spx/41-test.enabler/tests/test.compliance.l1.test.ts",
-          "spx/41-test.enabler/tests/test.mapping.l1.test.ts",
-          "spx/41-test.enabler/tests/test.property.l1.test.ts",
-          "spx/41-test.enabler/tests/test.scenario.l1.test.ts",
-          "spx/41-test.enabler/tests/test.scenario.l2.test.ts",
-          "src/commands/test/index.ts",
-          "src/domains/test/index.ts",
-          "src/lib/node-status/index.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-14_05-19-48-599-fa1ae8ef54ff"
+        "verdict": "not-run"
       }
     }
   }

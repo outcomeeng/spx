@@ -1,11 +1,11 @@
 {
-  "state": "passing",
+  "state": "failing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/assertion-audit-fold.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -233,7 +233,7 @@
       },
       "tests/assertion-audit-fold.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -461,7 +461,7 @@
       },
       "tests/claim-comparison.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -623,7 +623,7 @@
       },
       "tests/composite-probe-pin.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -849,7 +849,7 @@
       },
       "tests/lockfile-pin.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1077,7 +1077,7 @@
       },
       "tests/node-status.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1241,7 +1241,7 @@
       },
       "tests/node-status.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1403,7 +1403,7 @@
       },
       "tests/node-status.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1566,7 +1566,7 @@
       },
       "tests/node-status.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1728,7 +1728,7 @@
       },
       "tests/node-status.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1898,7 +1898,7 @@
       },
       "tests/probe-proof.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -2124,7 +2124,7 @@
       },
       "tests/tracked-path-inclusion.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/21-node-status.enabler/node-status.md",
@@ -2230,7 +2230,7 @@
       },
       "tests/tracked-paths.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "c913202f791027792d3e9b771dbcc6a765df8540",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/21-node-status.enabler/node-status.md",
@@ -2438,40 +2438,7 @@
     },
     "evidence": {
       "test": {
-        "verdict": "passed",
-        "commit": "bbf4d7e4e0a5273d246ba8203064d726c83cde7d",
-        "read": [
-          "spx/31-spec-domain.enabler/21-node-status.enabler/node-status.md",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/tests/assertion-audit-fold.mapping.l1.test.ts",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/tests/assertion-audit-fold.scenario.l1.test.ts",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/tests/claim-comparison.compliance.l1.test.ts",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/tests/composite-probe-pin.mapping.l1.test.ts",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/tests/lockfile-pin.mapping.l1.test.ts",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/tests/node-status.compliance.l1.test.ts",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/tests/node-status.mapping.l1.test.ts",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/tests/node-status.property.l1.test.ts",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/tests/node-status.scenario.l1.test.ts",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/tests/node-status.scenario.l2.test.ts",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/tests/probe-proof.compliance.l1.test.ts",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/tests/tracked-path-inclusion.property.l1.test.ts",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/tests/tracked-paths.mapping.l1.test.ts",
-          "src/commands/spec/node-status-resolvers.ts",
-          "src/commands/spec/status.ts",
-          "src/lib/node-status/claim-comparison.ts",
-          "src/lib/node-status/claim.ts",
-          "src/lib/node-status/currency.ts",
-          "src/lib/node-status/fold.ts",
-          "src/lib/node-status/index.ts",
-          "src/lib/node-status/provider.ts",
-          "src/lib/node-status/report.ts",
-          "src/lib/node-status/status-files.ts",
-          "src/lib/node-status/update.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-14_08-55-45-973-9be0eb9a310c"
+        "verdict": "not-run"
       }
     }
   }
