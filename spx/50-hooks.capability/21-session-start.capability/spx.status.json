@@ -5,11 +5,11 @@
     "test": {
       "tests/session-start-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
           "pnpm-lock.yaml",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/session-start.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start-cli.scenario.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/session-start.spec.md",
+          "spx/50-hooks.capability/21-session-start.capability/tests/session-start-cli.scenario.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -416,11 +416,11 @@
       },
       "tests/session-start-rejection.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
           "pnpm-lock.yaml",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/session-start.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start-rejection.mapping.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/session-start.spec.md",
+          "spx/50-hooks.capability/21-session-start.capability/tests/session-start-rejection.mapping.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -825,11 +825,11 @@
       },
       "tests/session-start.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
           "pnpm-lock.yaml",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/session-start.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start.scenario.l2.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/session-start.spec.md",
+          "spx/50-hooks.capability/21-session-start.capability/tests/session-start.scenario.l2.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -1240,35 +1240,73 @@
         ]
       }
     },
-    "evidence": {
-      "test": {
+    "audit": {
+      "degraded-responsibility-nonblocking": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/session-start.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start-cli.scenario.l1.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start-rejection.mapping.l1.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/tests/session-start.scenario.l2.test.ts",
-          "src/domains/agent/home.ts",
-          "src/domains/agent/protocol.ts",
-          "src/domains/hooks/session-start.ts",
-          "src/domains/worktree/controlling-process.ts",
-          "src/domains/worktree/occupancy-store.ts",
-          "src/domains/worktree/worktree-name.ts",
-          "src/interfaces/hooks/registry.ts",
-          "src/interfaces/hooks/session-start.ts",
-          "src/lib/state-store/index.ts",
-          "testing/generators/worktree/worktree.ts",
-          "testing/harnesses/hooks/in-memory-worktree-pool.ts",
-          "testing/harnesses/hooks/pi-transcripts.ts",
-          "testing/harnesses/hooks/session-start.ts",
-          "testing/vitest-policy.ts"
+          "spx/50-hooks.capability/21-session-start.capability/session-start.spec.md",
+          "src/interfaces/hooks/cli-runner.ts",
+          "src/interfaces/hooks/session-start.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_01-47-24-954-a041f6255e68"
+        "run": "2026-12-14_03-50-46-988-d053ea2fcfd8"
+      },
+      "domain-rules-stay-owned": {
+        "verdict": "passed",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
+        "read": [
+          "spx/50-hooks.capability/21-session-start.capability/session-start.spec.md",
+          "src/domains/hooks/session-start.ts",
+          "src/domains/worktree/claim.ts",
+          "src/interfaces/hooks/session-start.ts",
+          "src/lib/methodology/compact-recovery.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_03-50-46-988-d053ea2fcfd8"
+      },
+      "no-agent-named": {
+        "verdict": "passed",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
+        "read": [
+          "spx/50-hooks.capability/21-session-start.capability/session-start.spec.md",
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_03-50-46-988-d053ea2fcfd8"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
+        "read": [
+          "spx/50-hooks.capability/21-session-start.capability/session-start.spec.md",
+          "spx/50-hooks.capability/21-session-start.capability/tests/session-start-cli.scenario.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/tests/session-start-rejection.mapping.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/tests/session-start.scenario.l2.test.ts",
+          "testing/harnesses/hooks/in-memory-claim-store.ts",
+          "testing/harnesses/hooks/in-memory-worktree-pool.ts",
+          "testing/harnesses/hooks/pi-transcripts.ts",
+          "testing/harnesses/hooks/session-start.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_03-50-50-511-43984eb4aaf6"
       }
     }
   }

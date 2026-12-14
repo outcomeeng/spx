@@ -5,11 +5,11 @@
     "test": {
       "tests/session-id.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
           "pnpm-lock.yaml",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/session-id.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/tests/session-id.compliance.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/21-session-id.capability/session-id.spec.md",
+          "spx/50-hooks.capability/21-session-start.capability/21-session-id.capability/tests/session-id.compliance.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -415,11 +415,11 @@
       },
       "tests/session-id.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
           "pnpm-lock.yaml",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/session-id.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/tests/session-id.mapping.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/21-session-id.capability/session-id.spec.md",
+          "spx/50-hooks.capability/21-session-start.capability/21-session-id.capability/tests/session-id.mapping.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -825,11 +825,11 @@
       },
       "tests/session-id.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
           "pnpm-lock.yaml",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/session-id.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/tests/session-id.scenario.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/21-session-id.capability/session-id.spec.md",
+          "spx/50-hooks.capability/21-session-start.capability/21-session-id.capability/tests/session-id.scenario.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -1234,25 +1234,41 @@
         ]
       }
     },
-    "evidence": {
-      "test": {
+    "audit": {
+      "no-agent-named": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/session-id.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/tests/session-id.compliance.l1.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/tests/session-id.mapping.l1.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/21-session-id.enabler/tests/session-id.scenario.l1.test.ts",
-          "src/domains/hooks/session-start.ts",
-          "src/domains/session/agent-session.ts",
-          "testing/harnesses/hooks/session-identity.ts",
-          "testing/harnesses/hooks/session-start.ts"
+          "spx/50-hooks.capability/21-session-start.capability/21-session-id.capability/session-id.spec.md",
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_01-47-25-521-e51ef51c891b"
+        "run": "2026-12-14_03-50-47-868-578008dd6131"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
+        "read": [
+          "spx/50-hooks.capability/21-session-start.capability/21-session-id.capability/session-id.spec.md",
+          "spx/50-hooks.capability/21-session-start.capability/21-session-id.capability/tests/session-id.compliance.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/21-session-id.capability/tests/session-id.mapping.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/21-session-id.capability/tests/session-id.scenario.l1.test.ts",
+          "testing/harnesses/hooks/pi-transcripts.ts",
+          "testing/harnesses/hooks/session-identity.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_03-50-51-131-3a12198bc653"
       }
     }
   }

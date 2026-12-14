@@ -5,11 +5,11 @@
     "test": {
       "tests/worktree-claim.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
           "pnpm-lock.yaml",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/tests/worktree-claim.scenario.l1.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/worktree-claim.md",
+          "spx/50-hooks.capability/21-session-start.capability/32-worktree-claim.capability/tests/worktree-claim.scenario.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/32-worktree-claim.capability/worktree-claim.spec.md",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
           "src/config/methodology-resolution.ts",
@@ -62,11 +62,11 @@
       },
       "tests/worktree-claim.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
           "pnpm-lock.yaml",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/tests/worktree-claim.scenario.l2.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/worktree-claim.md",
+          "spx/50-hooks.capability/21-session-start.capability/32-worktree-claim.capability/tests/worktree-claim.scenario.l2.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/32-worktree-claim.capability/worktree-claim.spec.md",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
           "src/config/methodology-resolution.ts",
@@ -131,12 +131,10 @@
     "audit": {
       "claim-store-harness": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/tests/worktree-claim.scenario.l1.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/worktree-claim.md",
-          "src/domains/worktree/occupancy-store.ts",
-          "src/interfaces/hooks/session-start.ts",
+          "spx/50-hooks.capability/21-session-start.capability/32-worktree-claim.capability/tests/worktree-claim.scenario.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/32-worktree-claim.capability/worktree-claim.spec.md",
           "testing/harnesses/hooks/in-memory-claim-store.ts",
           "testing/harnesses/hooks/in-memory-worktree-pool.ts"
         ],
@@ -144,32 +142,42 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_01-47-23-869-6777d4f72953"
-      }
-    },
-    "evidence": {
-      "test": {
+        "run": "2026-12-14_03-50-48-519-2a08b5d52cb0"
+      },
+      "no-agent-named": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/tests/worktree-claim.scenario.l1.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/tests/worktree-claim.scenario.l2.test.ts",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/21-session-start.enabler/32-worktree-claim.enabler/worktree-claim.md",
-          "src/domains/hooks/session-start.ts",
-          "src/domains/worktree/controlling-process.ts",
-          "src/domains/worktree/occupancy-store.ts",
-          "src/domains/worktree/worktree-name.ts",
-          "src/interfaces/hooks/session-start.ts",
-          "testing/generators/worktree/worktree.ts",
-          "testing/harnesses/hooks/in-memory-worktree-pool.ts",
-          "testing/harnesses/hooks/worktree-claim-boundary.ts",
-          "testing/harnesses/worktree/harness.ts"
+          "spx/50-hooks.capability/21-session-start.capability/32-worktree-claim.capability/worktree-claim.spec.md",
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_01-47-26-083-91df7eb71ea4"
+        "run": "2026-12-14_03-50-48-519-2a08b5d52cb0"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
+        "read": [
+          "spx/50-hooks.capability/21-session-start.capability/32-worktree-claim.capability/tests/worktree-claim.scenario.l1.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/32-worktree-claim.capability/tests/worktree-claim.scenario.l2.test.ts",
+          "spx/50-hooks.capability/21-session-start.capability/32-worktree-claim.capability/worktree-claim.spec.md",
+          "testing/harnesses/hooks/in-memory-claim-store.ts",
+          "testing/harnesses/hooks/in-memory-worktree-pool.ts",
+          "testing/harnesses/hooks/worktree-claim-boundary.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_03-50-51-748-c878069c2e94"
       }
     }
   }

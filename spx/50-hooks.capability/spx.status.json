@@ -5,11 +5,11 @@
     "test": {
       "tests/hook-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
           "pnpm-lock.yaml",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/hooks.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/tests/hook-cli.scenario.l1.test.ts",
+          "spx/50-hooks.capability/hooks.spec.md",
+          "spx/50-hooks.capability/tests/hook-cli.scenario.l1.test.ts",
           "src/config/field-errors.ts",
           "src/config/filenames.ts",
           "src/config/methodology-resolution.ts",
@@ -62,27 +62,97 @@
         ]
       }
     },
-    "evidence": {
-      "test": {
+    "audit": {
+      "cross-domain-ownership": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
         "read": [
-          "spx/21-infrastructure.enabler/54-hooks.enabler/hooks.md",
-          "spx/21-infrastructure.enabler/54-hooks.enabler/tests/hook-cli.scenario.l1.test.ts",
-          "src/config/types.ts",
-          "src/interfaces/hooks/cli-runner.ts",
+          "spx/50-hooks.capability/hooks.spec.md",
+          "src/interfaces/cli/hook.ts",
           "src/interfaces/hooks/registry.ts",
-          "testing/generators/worktree/worktree.ts",
-          "testing/harnesses/hooks/in-memory-claim-store.ts",
-          "testing/harnesses/test-environment/recording-git-runner.ts",
-          "testing/harnesses/worktree/harness.ts",
-          "testing/harnesses/worktree/process-table.ts"
+          "src/interfaces/hooks/session-start.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_01-47-24-414-6e3bee09f960"
+        "run": "2026-12-14_03-50-45-915-0a74f5e5ce1e"
+      },
+      "domain-state-preserved": {
+        "verdict": "passed",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
+        "read": [
+          "spx/50-hooks.capability/hooks.spec.md",
+          "src/domains/hooks/session-start.ts",
+          "src/domains/worktree/claim.ts",
+          "src/interfaces/hooks/session-start.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_03-50-45-915-0a74f5e5ce1e"
+      },
+      "hyphenated-event-operand": {
+        "verdict": "passed",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
+        "read": [
+          "spx/50-hooks.capability/hooks.spec.md",
+          "src/interfaces/cli/hook.ts",
+          "src/interfaces/hooks/registry.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_03-50-45-915-0a74f5e5ce1e"
+      },
+      "no-agent-named": {
+        "verdict": "passed",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
+        "read": [
+          "spx/50-hooks.capability/hooks.spec.md",
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_03-50-45-915-0a74f5e5ce1e"
+      },
+      "no-domain-hook-command": {
+        "verdict": "passed",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
+        "read": [
+          "spx/50-hooks.capability/hooks.spec.md",
+          "src/interfaces/cli/hook.ts",
+          "src/interfaces/cli/session.ts",
+          "src/interfaces/cli/worktree.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_03-50-45-915-0a74f5e5ce1e"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "030d2ceb03ea1cff4727e496ab0ce3e0deb8ba58",
+        "read": [
+          "spx/50-hooks.capability/hooks.spec.md",
+          "spx/50-hooks.capability/tests/hook-cli.scenario.l1.test.ts",
+          "testing/harnesses/hooks/in-memory-claim-store.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_03-50-49-888-b1979d543f6c"
       }
     }
   }
