@@ -5,7 +5,7 @@
     "test": {
       "tests/markdown-validation-command.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -260,10 +260,10 @@
           "spx/33-harness-environment.substrate/15-agent-harness.pdr.md",
           "spx/33-harness-environment.substrate/21-agent-instructions.enabler/PLAN.md",
           "spx/33-harness-environment.substrate/21-agent-instructions.enabler/agent-instructions.md",
+          "spx/33-harness-environment.substrate/21-antigravity.substrate/antigravity.spec.md",
+          "spx/33-harness-environment.substrate/21-claude-code.substrate/claude-code.spec.md",
+          "spx/33-harness-environment.substrate/21-codex.substrate/codex.spec.md",
           "spx/33-harness-environment.substrate/21-harness-environment-descriptor.adr.md",
-          "spx/33-harness-environment.substrate/26-antigravity.enabler/antigravity.md",
-          "spx/33-harness-environment.substrate/26-claude-code.enabler/claude-code.md",
-          "spx/33-harness-environment.substrate/26-codex.enabler/codex.md",
           "spx/33-harness-environment.substrate/32-agent-config.enabler/21-test-harness.enabler/test-harness.md",
           "spx/33-harness-environment.substrate/32-agent-config.enabler/ISSUES.md",
           "spx/33-harness-environment.substrate/32-agent-config.enabler/PLAN.md",

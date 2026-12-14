@@ -4,34 +4,141 @@
   "verification": {
     "audit": {
       "agent-home": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-claude-code.substrate/claude-code.spec.md",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/claude-code.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-23-889-a9c23b14c1f9"
       },
       "compact-stdout-default": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-claude-code.substrate/claude-code.spec.md",
+          "src/lib/agent-environment/agents/claude-code.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-23-889-a9c23b14c1f9"
       },
       "identity-variable": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-claude-code.substrate/claude-code.spec.md",
+          "src/lib/agent-environment/agents/claude-code.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-23-889-a9c23b14c1f9"
       },
       "marketplace-listing": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-claude-code.substrate/claude-code.spec.md",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/claude-code.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-23-889-a9c23b14c1f9"
       },
       "methodology-bundle": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-claude-code.substrate/claude-code.spec.md",
+          "src/lib/agent-environment/agents/claude-code.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-23-889-a9c23b14c1f9"
       },
       "plugin-listing": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-claude-code.substrate/claude-code.spec.md",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/claude-code.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-23-889-a9c23b14c1f9"
       },
       "process-name": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-claude-code.substrate/claude-code.spec.md",
+          "src/lib/agent-environment/agents/claude-code.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-23-889-a9c23b14c1f9"
       },
       "session-id": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-claude-code.substrate/claude-code.spec.md",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/index.ts",
+          "src/lib/agent-environment/session-token.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-23-889-a9c23b14c1f9"
       },
       "session-store": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-claude-code.substrate/claude-code.spec.md",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/claude-code.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-23-889-a9c23b14c1f9"
       },
       "transcript-records": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-claude-code.substrate/claude-code.spec.md",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/claude-code.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-23-889-a9c23b14c1f9"
       }
     }
   }
