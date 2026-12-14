@@ -5,7 +5,7 @@
     "test": {
       "tests/markdown-validation-command.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -862,6 +862,8 @@
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",
@@ -920,7 +922,7 @@
       },
       "tests/markdown-validation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -1033,6 +1035,9 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",
@@ -1074,7 +1079,7 @@
       },
       "tests/markdown-validation.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -1161,6 +1166,9 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/languages/markdown.ts",
@@ -1182,7 +1190,7 @@
       },
       "tests/markdown-validation.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -1267,6 +1275,9 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/literal/config.ts",
           "src/validation/steps/markdown-leading-slug-rule.ts",
@@ -1283,7 +1294,7 @@
       },
       "tests/markdown-validation.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -1635,6 +1646,8 @@
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",

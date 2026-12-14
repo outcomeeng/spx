@@ -5,7 +5,7 @@
     "test": {
       "tests/digests.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/digests.property.l1.test.ts",
@@ -22,6 +22,9 @@
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/sample.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/generators/verification-input.ts",
@@ -32,7 +35,7 @@
       },
       "tests/inspection-effects.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection-effects.compliance.l1.test.ts",
@@ -49,6 +52,9 @@
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/sample.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/generators/verification-input.ts",
@@ -58,7 +64,7 @@
       },
       "tests/inspection.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/inspection.scenario.l1.test.ts",
@@ -75,6 +81,9 @@
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/sample.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/generators/verification-input.ts",
@@ -84,7 +93,7 @@
       },
       "tests/operand-resolution.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/operand-resolution.mapping.l1.test.ts",
@@ -101,6 +110,9 @@
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/sample.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/generators/verification-input.ts",
@@ -110,7 +122,7 @@
       },
       "tests/rejection.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/rejection.compliance.l1.test.ts",
@@ -127,6 +139,9 @@
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/sample.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/generators/verification-input.ts",
@@ -136,7 +151,7 @@
       },
       "tests/verification-input.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/21-verification-input.enabler/tests/verification-input.scenario.l2.test.ts",
@@ -153,6 +168,9 @@
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/sample.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/generators/verification-input.ts",

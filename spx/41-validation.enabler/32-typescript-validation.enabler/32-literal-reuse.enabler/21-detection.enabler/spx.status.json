@@ -5,7 +5,7 @@
     "test": {
       "tests/detection.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler/detection.md",
@@ -77,6 +77,9 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",
@@ -99,7 +102,7 @@
       },
       "tests/detection.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler/detection.md",
@@ -171,6 +174,9 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",
@@ -191,7 +197,7 @@
       },
       "tests/detection.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler/detection.md",
@@ -263,6 +269,9 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",
@@ -284,7 +293,7 @@
       },
       "tests/detection.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler/detection.md",
@@ -356,6 +365,9 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",

@@ -5,7 +5,7 @@
     "test": {
       "tests/marketplace-install.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/43-marketplace-install.enabler/marketplace-install.md",
@@ -15,7 +15,10 @@
           "src/domains/diagnose/facts.ts",
           "src/domains/diagnose/manifest.ts",
           "src/domains/diagnose/types.ts",
-          "src/lib/methodology/declaration-fields.ts"
+          "src/lib/methodology/declaration-fields.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts"
         ]
       }
     },

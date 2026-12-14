@@ -5,7 +5,7 @@
     "test": {
       "tests/output-escaping.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/output-escaping.compliance.l1.test.ts",
@@ -43,6 +43,9 @@
           "src/lib/styled-output/styled-output.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/generators/terminal-text/terminal-text.ts",
           "testing/generators/worktree/command-output.ts",
@@ -57,7 +60,7 @@
       },
       "tests/worktree-cli.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/worktree-cli.compliance.l1.test.ts",
@@ -409,6 +412,8 @@
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",
@@ -458,7 +463,7 @@
       },
       "tests/worktree-cli.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/worktree-cli.compliance.l2.test.ts",
@@ -488,6 +493,9 @@
           "src/lib/worktree-occupancy-file-system.ts",
           "src/lib/worktree-path-info.ts",
           "src/lib/worktree-process-table.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/worktree/worktree.ts",
           "testing/harnesses/constants.ts",
           "testing/harnesses/git-test-constants.ts",
@@ -503,7 +511,7 @@
       },
       "tests/worktree-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/worktree-cli.scenario.l1.test.ts",
@@ -855,6 +863,8 @@
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",
@@ -910,7 +920,7 @@
       },
       "tests/worktree-controlling-process.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/worktree-controlling-process.scenario.l1.test.ts",
@@ -938,6 +948,9 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/generators/worktree/worktree.ts",
           "testing/harnesses/git-test-vocabulary.ts",
@@ -948,7 +961,7 @@
       },
       "tests/worktree-name-resolution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/worktree-name-resolution.compliance.l1.test.ts",
@@ -1300,6 +1313,8 @@
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",
@@ -1348,7 +1363,7 @@
       },
       "tests/worktree-name-resolution.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/worktree-name-resolution.mapping.l1.test.ts",
@@ -1700,6 +1715,8 @@
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",
@@ -1748,7 +1765,7 @@
       },
       "tests/worktree-name.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/38-worktree.domain/43-worktree-cli.capability/tests/worktree-name.property.l1.test.ts",
@@ -1765,6 +1782,9 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/worktree/worktree.ts"
         ]
       }

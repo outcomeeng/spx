@@ -5,7 +5,7 @@
     "test": {
       "tests/atomic-jsonl-publication.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/43-record-store.enabler/record-store.md",
@@ -17,6 +17,9 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/harnesses/state/atomic-jsonl-publication.ts",
           "testing/harnesses/state/in-memory-file-system.ts"
@@ -24,7 +27,7 @@
       },
       "tests/atomic-jsonl-publication.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/43-record-store.enabler/record-store.md",
@@ -36,6 +39,9 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/harnesses/state/atomic-jsonl-publication.ts",
           "testing/harnesses/state/in-memory-file-system.ts"
@@ -43,7 +49,7 @@
       },
       "tests/atomic-jsonl-publication.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/43-record-store.enabler/record-store.md",
@@ -55,6 +61,9 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/state/in-memory-file-system.ts"
@@ -62,7 +71,7 @@
       },
       "tests/jsonl-records.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/43-record-store.enabler/record-store.md",
@@ -74,13 +83,16 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/harnesses/state/in-memory-file-system.ts"
         ]
       },
       "tests/record-store.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/43-record-store.enabler/record-store.md",
@@ -92,6 +104,9 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
           "testing/harnesses/state/record-store.ts"
@@ -99,7 +114,7 @@
       },
       "tests/record-store.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/43-record-store.enabler/record-store.md",
@@ -111,6 +126,9 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
           "testing/harnesses/temp-root.ts",
@@ -119,7 +137,7 @@
       },
       "tests/run-file.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/43-record-store.enabler/record-store.md",
@@ -131,13 +149,16 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/harnesses/state/in-memory-file-system.ts"
         ]
       },
       "tests/run-record.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/18-state.enabler/43-record-store.enabler/record-store.md",
@@ -149,6 +170,9 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/harnesses/property/property.ts"
         ]

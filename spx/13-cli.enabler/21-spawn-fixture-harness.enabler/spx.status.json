@@ -5,11 +5,14 @@
     "test": {
       "tests/spawn-fixture-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/tests/spawn-fixture-harness.property.l1.test.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/process-lifecycle/spawn-fixture.ts",
           "testing/generators/sample.ts",
           "testing/harnesses/process-lifecycle/spawn-fixture-exit.ts",
@@ -18,7 +21,7 @@
       },
       "tests/spawn-fixture-harness.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-spawn-fixture-harness.enabler/spawn-fixture-harness.md",
@@ -32,6 +35,9 @@
           "src/lib/process-lifecycle/managed-subprocess.ts",
           "src/lib/process-lifecycle/registry.ts",
           "src/lib/process-lifecycle/runner.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/process-lifecycle/spawn-fixture.ts",
           "testing/generators/sample.ts",
           "testing/harnesses/process-lifecycle/spawn-fixture-exit.ts",

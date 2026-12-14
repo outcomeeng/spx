@@ -5,7 +5,7 @@
     "test": {
       "tests/typescript-source-graph.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/25-outcomeeng.enabler/31-spec-tree.enabler/21-graph.enabler/43-source.enabler/32-typescript-source-graph.enabler/tests/typescript-source-graph.compliance.l1.test.ts",
@@ -22,6 +22,9 @@
           "src/outcomeeng/spec-tree/graph/source/providers/typescript/coverage.ts",
           "src/outcomeeng/spec-tree/graph/source/providers/typescript/emit.ts",
           "src/outcomeeng/spec-tree/graph/source/providers/typescript/module-graph.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/outcomeeng/source-graph.ts",
           "testing/generators/outcomeeng/typescript-source-graph.ts",
           "testing/harnesses/property/property.ts"
@@ -29,7 +32,7 @@
       },
       "tests/typescript-source-graph.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
         "read": [
           "pnpm-lock.yaml",
           "spx/25-outcomeeng.enabler/31-spec-tree.enabler/21-graph.enabler/43-source.enabler/32-typescript-source-graph.enabler/tests/typescript-source-graph.mapping.l1.test.ts",
@@ -46,6 +49,9 @@
           "src/outcomeeng/spec-tree/graph/source/providers/typescript/coverage.ts",
           "src/outcomeeng/spec-tree/graph/source/providers/typescript/emit.ts",
           "src/outcomeeng/spec-tree/graph/source/providers/typescript/module-graph.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/outcomeeng/source-graph.ts",
           "testing/generators/outcomeeng/typescript-source-graph.ts",
           "testing/harnesses/property/property.ts"
