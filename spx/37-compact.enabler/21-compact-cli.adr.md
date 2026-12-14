@@ -30,7 +30,7 @@ The CLI remains presentation-free because runtime hooks own their own resume pro
 ### Audit
 
 - ALWAYS: parse transcript markers in the compact domain, not in the command handler or state-store library ([audit])
-- ALWAYS: resolve the compact session token by normalizing `--session-id` through `spx/36-session.enabler/32-session-identity.enabler`'s token normalizer when it is supplied with a non-empty value, otherwise through that enabler's agent-session environment resolver ([audit])
+- ALWAYS: resolve the compact session token by normalizing `--session-id` through `spx/36-session.domain/32-session-identity.substrate`'s token normalizer when it is supplied with a non-empty value, otherwise through that enabler's agent-session environment resolver ([audit])
 - ALWAYS: resolve compact storage through state-store worktree-session scope helpers in the command handler ([audit])
 - ALWAYS: write only `active_node` and `has_foundation` in compact records ([audit])
 - ALWAYS: keep command handlers as the only compact layer that performs transcript reads, state-store writes, and state-store reads ([audit])

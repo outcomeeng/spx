@@ -21,5 +21,5 @@ CAN restore spec-tree context from deterministic worktree-session state
 
 - ALWAYS: compact state is stored under `.spx/worktree/{session-token}/compact/stash.jsonl` at the local worktree root ([test](tests/compact.scenario.l1.test.ts))
 - ALWAYS: compact store and retrieve use the shared state-store scope and JSONL helpers ([test](tests/compact-cli.scenario.l1.test.ts))
-- ALWAYS: compact store and retrieve resolve the session token from the `--session-id` argument when it is supplied with a non-empty value, otherwise through `spx/36-session.enabler/32-session-identity.enabler`'s agent-session environment resolver ([test](tests/compact-cli.scenario.l1.test.ts))
+- ALWAYS: compact store and retrieve resolve the session token from the `--session-id` argument when it is supplied with a non-empty value, otherwise through `spx/36-session.domain/32-session-identity.substrate`'s agent-session environment resolver ([test](tests/compact-cli.scenario.l1.test.ts))
 - NEVER: compact emits `/spec-tree:*` instructions or presentation prose ([test](tests/compact-cli.scenario.l1.test.ts))

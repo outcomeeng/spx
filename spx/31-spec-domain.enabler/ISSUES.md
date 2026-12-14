@@ -2,7 +2,7 @@
 
 ## `spx spec status` offers no path scope and no direct per-node record lookup
 
-`spx spec status` declares no positional operand. Its usage line is `spx spec status [options]` with `--json`, `--format`, `--update`, and `-h`, so a caller naming a node — `spx spec status spx/36-session.enabler` — has the argument silently ignored and receives the whole tree.
+`spx spec status` declares no positional operand. Its usage line is `spx spec status [options]` with `--json`, `--format`, `--update`, and `-h`, so a caller naming a node — `spx spec status spx/36-session.domain` — has the argument silently ignored and receives the whole tree.
 
 [`spx/29-verification-path-scope.pdr.md`](spx/29-verification-path-scope.pdr.md) names status refresh in the operand vocabulary it shares across validation, testing, and verification launchers, and forbids introducing a scope flag where positional operands express the same product path scope. Against that decision the two halves of this command differ:
 
@@ -17,4 +17,4 @@ The projection has a second, independent shape gap. `--json` returns `{version, 
 
 **Resolution:** admit zero or more positional product path operands on `spx spec status`, resolving them before any surface-specific filter and preserving unscoped execution when none are supplied, per [`spx/29-verification-path-scope.pdr.md`](spx/29-verification-path-scope.pdr.md). Expose a direct per-node record lookup by tree-relative id — or a flat node index beside the tree — so a caller retrieves one record without walking `children`. Introduce no `--node` or `--nodes` flag; the decision forbids a path-scope flag where operands express the same scope.
 
-**Consumer awaiting this:** [`spx/36-session.enabler/54-session-reconciliation.enabler`](spx/36-session.enabler/54-session-reconciliation.enabler/session-reconciliation.md) reserves a node-status reference kind that stays undeclared until this lookup exists.
+**Consumer awaiting this:** [`spx/36-session.domain/54-session-reconciliation.enabler`](spx/36-session.domain/54-session-reconciliation.enabler/session-reconciliation.md) reserves a node-status reference kind that stays undeclared until this lookup exists.

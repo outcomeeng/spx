@@ -38,5 +38,5 @@ Subcommand dispatch, argument parsing, and unknown-subcommand safety are CLI-fra
 
 - PATTERN: `spx/{NN}-{domain}.enabler/21-{domain}-cli.enabler/{domain}-cli.md` — typed dispatcher, handler signatures, argument sanitization.
 - REQUIRED: place cross-cutting CLI concerns in the owning domain's CLI child enabler or a shared current enabler, never in a specific subcommand's leaf node.
-- REFERENCE implementations: [16-config.enabler/21-config-cli.enabler](spx/16-config.enabler/21-config-cli.enabler), [41-validation.enabler/21-validation-cli.enabler](spx/41-validation.enabler/21-validation-cli.enabler), [36-session.enabler/76-session-cli.enabler](spx/36-session.enabler/76-session-cli.enabler).
+- REFERENCE implementations: [16-config.enabler/21-config-cli.enabler](spx/16-config.enabler/21-config-cli.enabler), [41-validation.enabler/21-validation-cli.enabler](spx/41-validation.enabler/21-validation-cli.enabler), [36-session.domain/76-session-cli.enabler](spx/36-session.domain/76-session-cli.enabler).
 - Shared pure helpers (e.g., `sanitizeCliArgument`) live in `src/lib/` so any domain's CLI enabler can import them.

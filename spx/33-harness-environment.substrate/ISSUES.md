@@ -16,7 +16,7 @@
 - `resolveInvokingAgent` in `src/interfaces/cli/coding-agent.ts` reads `CODEX_THREAD_ID`, then `CLAUDE_SESSION_ID`;
 - the session-start hook in `src/domains/hooks/session-start.ts` exports `CLAUDE_SESSION_ID`.
 
-The specs under `spx/36-session.enabler` assert `CLAUDE_SESSION_ID`.
+The specs under `spx/36-session.domain` assert `CLAUDE_SESSION_ID`.
 
 **Impact:** with only `CLAUDE_CODE_SESSION_ID` set, the registry identifies Claude Code while the legacy derivations find no session. With only `CLAUDE_SESSION_ID` set, the reverse holds. With several identity variables set, the legacy derivations pick one where the registry identifies none. No consumer reads the registry yet, so users observe only the legacy behavior.
 
