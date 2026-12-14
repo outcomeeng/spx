@@ -77,17 +77,14 @@ the template text.
 **Evidence:** the installed spec-tree plugin ships neither `/handoff` nor
 `/pickup`; the router's Change Lifecycle section routes continuation through
 the Transitions of `/manage-change` and through `/author-change`.
-Specs, a decision, and tests under `spx/36-session.domain` and
+Specs and tests under `spx/36-session.domain` and
 `spx/38-worktree.domain` still name the two skills as the flows the product
-serves: `spx/36-session.domain/session.spec.md` and
-`spx/38-worktree.domain/worktree.spec.md` name them in their `SO THAT` clauses;
-`spx/36-session.domain/87-session-pick.enabler/session-pick.md` asserts that
-`spx session pick` launches an agent with a `pickup <reference>` prompt;
+serves: `spx/38-worktree.domain/worktree.spec.md` names them in its `SO THAT`
+clause; `spx/36-session.domain/87-session-pick.enabler/session-pick.md` asserts
+that `spx session pick` launches an agent with a `pickup <reference>` prompt;
 `spx/38-worktree.domain/43-worktree-cli.capability/worktree-cli.spec.md` describes
-them as the flows that invoke `spx worktree release` and `status`;
-[`spx/36-session.domain/43-session-store.substrate/21-list-json-contract.adr.md`](spx/36-session.domain/43-session-store.substrate/21-list-json-contract.adr.md)
-cites the `/pickup` skill as a convention driver; the co-located tests under
-`spx/36-session.domain/43-session-store.substrate`,
+them as the flows that invoke `spx worktree release` and `status`; and the
+co-located tests under `spx/36-session.domain/43-session-store.substrate`,
 `54-auto-injection.enabler`, `65-session-claim.enabler`, and
 `76-session-cli.enabler` carry the same names. The current-head review of the
 instruction-file change that retired the names from `CLAUDE.md` and

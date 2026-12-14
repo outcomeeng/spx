@@ -1,6 +1,6 @@
 /**
  * Property tests for the JSON-prefix input contract declared by
- * `spx/36-session.enabler/11-session-frontmatter.pdr.md`.
+ * `spx/36-session.domain/11-session-frontmatter.pdr.md`.
  *
  * Tests express the round-trip invariant: every caller-supplied string field
  * survives unchanged from JSON-header input to parsed session-file metadata,
@@ -8,9 +8,9 @@
  * fails for any implementation that destroys caller content during parsing
  * (e.g., the YAML-comment truncation that motivates this contract).
  *
- * Spec: spx/36-session.enabler/43-session-store.enabler/session-store.md
+ * Spec: spx/36-session.domain/43-session-store.substrate/session-store.spec.md
  *
- * @module spx/36-session.enabler/43-session-store.enabler/tests/property
+ * @module spx/36-session.domain/43-session-store.substrate/tests/property
  */
 
 import * as fc from "fast-check";
