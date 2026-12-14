@@ -1,11 +1,11 @@
 {
-  "state": "failing",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/reconciliation-determinism.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
+        "commit": "1c1cb95894ca9dcdac2336bc1afeb21d64e123ff",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
@@ -425,7 +425,7 @@
       },
       "tests/reconciliation-expectations.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
+        "commit": "1c1cb95894ca9dcdac2336bc1afeb21d64e123ff",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
@@ -534,7 +534,7 @@
       },
       "tests/reconciliation-read-only.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
+        "commit": "1c1cb95894ca9dcdac2336bc1afeb21d64e123ff",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
@@ -954,7 +954,7 @@
       },
       "tests/reconciliation-rejection.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
+        "commit": "1c1cb95894ca9dcdac2336bc1afeb21d64e123ff",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
@@ -1376,7 +1376,7 @@
       },
       "tests/reconciliation-result.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
+        "commit": "1c1cb95894ca9dcdac2336bc1afeb21d64e123ff",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
@@ -1485,7 +1485,7 @@
       },
       "tests/scope-reconciliation.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
+        "commit": "1c1cb95894ca9dcdac2336bc1afeb21d64e123ff",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
@@ -1913,7 +1913,22 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "1c1cb95894ca9dcdac2336bc1afeb21d64e123ff",
+        "read": [
+          "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/scope-reconciliation.md",
+          "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/tests/reconciliation-determinism.property.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/tests/reconciliation-expectations.property.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/tests/reconciliation-read-only.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/tests/reconciliation-rejection.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/tests/reconciliation-result.property.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler/tests/scope-reconciliation.scenario.l2.test.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_21-27-01-001-952cb54bf337"
       }
     }
   }

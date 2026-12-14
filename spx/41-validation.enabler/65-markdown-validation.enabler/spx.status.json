@@ -1,11 +1,11 @@
 {
-  "state": "failing",
+  "state": "passing",
   "malleability": "spec",
   "verification": {
     "test": {
       "tests/markdown-validation-command.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "d60bc9a8a8fce9838a2795f38a4f1729b525b89e",
+        "commit": "1c1cb95894ca9dcdac2336bc1afeb21d64e123ff",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
