@@ -5,11 +5,11 @@
     "test": {
       "tests/branch-association.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/branch-association.compliance.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/branch-association.compliance.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -413,11 +413,11 @@
       },
       "tests/branch-association.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/branch-association.property.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/branch-association.property.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -822,11 +822,11 @@
       },
       "tests/locator-availability.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/locator-availability.mapping.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/locator-availability.mapping.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -1224,11 +1224,11 @@
       },
       "tests/locator-bound.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/locator-bound.compliance.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/locator-bound.compliance.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -1633,11 +1633,11 @@
       },
       "tests/locator-run.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/locator-run.mapping.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/locator-run.mapping.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -2035,11 +2035,11 @@
       },
       "tests/locator-run.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/locator-run.property.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/locator-run.property.l1.test.ts",
           "src/commands/agent/index.ts",
           "src/commands/agent/resume.ts",
           "src/commands/agent/search.ts",
@@ -2168,11 +2168,11 @@
       },
       "tests/locator-runner.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/locator-runner.mapping.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/locator-runner.mapping.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -2570,12 +2570,12 @@
       },
       "tests/locator.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/locator.scenario.l2.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/locator.scenario.l2.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -2983,11 +2983,11 @@
       },
       "tests/reach-window.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/reach-window.compliance.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/reach-window.compliance.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -3391,11 +3391,11 @@
       },
       "tests/reach-window.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/reach-window.property.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/reach-window.property.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -3800,11 +3800,11 @@
       },
       "tests/scan-bound.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/scan-bound.compliance.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/scan-bound.compliance.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -4208,11 +4208,11 @@
       },
       "tests/search.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/search.compliance.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/search.compliance.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -4617,11 +4617,11 @@
       },
       "tests/search.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/search.mapping.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/search.mapping.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -5026,11 +5026,11 @@
       },
       "tests/search.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/search.scenario.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/search.scenario.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -5435,11 +5435,11 @@
       },
       "tests/selector-needle.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/selector-needle.property.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/selector-needle.property.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -5838,11 +5838,11 @@
       },
       "tests/session-identity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/session-identity.property.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/session-identity.property.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -6247,11 +6247,11 @@
       },
       "tests/store-listing.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/store-listing.compliance.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/store-listing.compliance.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -6655,11 +6655,11 @@
       },
       "tests/store-placement.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/store-placement.property.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/store-placement.property.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -7063,49 +7063,56 @@
         ]
       }
     },
-    "evidence": {
-      "test": {
+    "audit": {
+      "no-harness-named": {
         "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
-          "spx/46-agent.enabler/32-search.enabler/search.md",
-          "spx/46-agent.enabler/32-search.enabler/tests/branch-association.compliance.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/branch-association.property.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/locator-availability.mapping.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/locator-bound.compliance.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/locator-run.mapping.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/locator-run.property.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/locator-runner.mapping.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/locator.scenario.l2.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/reach-window.compliance.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/reach-window.property.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/scan-bound.compliance.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/search.compliance.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/search.mapping.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/search.scenario.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/selector-needle.property.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/session-identity.property.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/store-listing.compliance.l1.test.ts",
-          "spx/46-agent.enabler/32-search.enabler/tests/store-placement.property.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "src/domains/agent/home.ts",
           "src/domains/agent/protocol.ts",
-          "src/domains/agent/search/index.ts",
-          "src/interfaces/cli/agent.ts",
-          "src/lib/ripgrep/runner.ts",
-          "testing/generators/agent/locator.ts",
-          "testing/generators/agent/search.ts",
-          "testing/generators/sample.ts",
-          "testing/harnesses/agent/home.ts",
-          "testing/harnesses/agent/locator-boundary.ts",
-          "testing/harnesses/agent/locator.ts",
-          "testing/harnesses/agent/pi-search.ts",
-          "testing/harnesses/agent/search.ts",
-          "testing/harnesses/property/property.ts"
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_14-02-27-184-cb249ed9cf99"
+        "run": "2026-12-14_02-00-58-995-f37d09464804"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "read": [
+          "spx/46-agent.domain/32-search.capability/search.spec.md",
+          "spx/46-agent.domain/32-search.capability/tests/branch-association.compliance.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/branch-association.property.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/locator-availability.mapping.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/locator-bound.compliance.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/locator-run.mapping.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/locator-run.property.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/locator-runner.mapping.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/locator.scenario.l2.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/reach-window.compliance.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/reach-window.property.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/scan-bound.compliance.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/search.compliance.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/search.mapping.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/search.scenario.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/selector-needle.property.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/session-identity.property.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/store-listing.compliance.l1.test.ts",
+          "spx/46-agent.domain/32-search.capability/tests/store-placement.property.l1.test.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_01-29-55-763-44581c366781"
       }
     }
   }

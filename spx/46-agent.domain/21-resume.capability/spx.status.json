@@ -3,13 +3,13 @@
   "malleability": "implementation",
   "verification": {
     "test": {
-      "tests/pi-resume.compliance.l1.test.ts": {
+      "tests/driver-resume.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/21-resume.enabler/resume.md",
-          "spx/46-agent.enabler/21-resume.enabler/tests/pi-resume.compliance.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/resume.spec.md",
+          "spx/46-agent.domain/21-resume.capability/tests/driver-resume.compliance.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -406,13 +406,13 @@
           "testing/harnesses/session/launch-runner.ts"
         ]
       },
-      "tests/pi-resume.mapping.l1.test.ts": {
+      "tests/driver-resume.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/21-resume.enabler/resume.md",
-          "spx/46-agent.enabler/21-resume.enabler/tests/pi-resume.mapping.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/resume.spec.md",
+          "spx/46-agent.domain/21-resume.capability/tests/driver-resume.mapping.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -807,13 +807,13 @@
           "testing/harnesses/session/launch-runner.ts"
         ]
       },
-      "tests/pi-resume.scenario.l1.test.ts": {
+      "tests/driver-resume.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/21-resume.enabler/resume.md",
-          "spx/46-agent.enabler/21-resume.enabler/tests/pi-resume.scenario.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/resume.spec.md",
+          "spx/46-agent.domain/21-resume.capability/tests/driver-resume.scenario.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -1210,11 +1210,11 @@
       },
       "tests/record-scope.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/21-resume.enabler/resume.md",
-          "spx/46-agent.enabler/21-resume.enabler/tests/record-scope.compliance.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/resume.spec.md",
+          "spx/46-agent.domain/21-resume.capability/tests/record-scope.compliance.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -1611,11 +1611,11 @@
       },
       "tests/record-scope.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/21-resume.enabler/resume.md",
-          "spx/46-agent.enabler/21-resume.enabler/tests/record-scope.mapping.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/resume.spec.md",
+          "spx/46-agent.domain/21-resume.capability/tests/record-scope.mapping.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -2012,11 +2012,11 @@
       },
       "tests/record-scope.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/21-resume.enabler/resume.md",
-          "spx/46-agent.enabler/21-resume.enabler/tests/record-scope.scenario.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/resume.spec.md",
+          "spx/46-agent.domain/21-resume.capability/tests/record-scope.scenario.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -2413,11 +2413,11 @@
       },
       "tests/resume-cli.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/21-resume.enabler/resume.md",
-          "spx/46-agent.enabler/21-resume.enabler/tests/resume-cli.compliance.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/resume.spec.md",
+          "spx/46-agent.domain/21-resume.capability/tests/resume-cli.compliance.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -2813,11 +2813,11 @@
       },
       "tests/resume.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/21-resume.enabler/resume.md",
-          "spx/46-agent.enabler/21-resume.enabler/tests/resume.compliance.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/resume.spec.md",
+          "spx/46-agent.domain/21-resume.capability/tests/resume.compliance.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -3212,11 +3212,11 @@
       },
       "tests/resume.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/21-resume.enabler/resume.md",
-          "spx/46-agent.enabler/21-resume.enabler/tests/resume.mapping.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/resume.spec.md",
+          "spx/46-agent.domain/21-resume.capability/tests/resume.mapping.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -3612,11 +3612,11 @@
       },
       "tests/resume.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/21-resume.enabler/resume.md",
-          "spx/46-agent.enabler/21-resume.enabler/tests/resume.scenario.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/resume.spec.md",
+          "spx/46-agent.domain/21-resume.capability/tests/resume.scenario.l1.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -4014,12 +4014,12 @@
       },
       "tests/resume.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
-          "spx/46-agent.enabler/21-resume.enabler/resume.md",
-          "spx/46-agent.enabler/21-resume.enabler/tests/resume.scenario.l2.test.ts",
+          "spx/46-agent.domain/21-resume.capability/resume.spec.md",
+          "spx/46-agent.domain/21-resume.capability/tests/resume.scenario.l2.test.ts",
           "src/agent/agent-runner.ts",
           "src/agent/claude-agent-runner.ts",
           "src/commands/agent/index.ts",
@@ -4425,67 +4425,70 @@
       }
     },
     "audit": {
-      "transcript-store": {
+      "no-harness-named": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
-          "spx/46-agent.enabler/21-resume.enabler/resume.md",
-          "spx/46-agent.enabler/21-resume.enabler/tests/pi-resume.compliance.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/pi-resume.mapping.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/pi-resume.scenario.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/record-scope.compliance.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/record-scope.mapping.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/record-scope.scenario.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/resume-cli.compliance.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/resume.compliance.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/resume.mapping.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/resume.scenario.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/resume.scenario.l2.test.ts",
-          "testing/harnesses/agent/locator-boundary.ts",
-          "testing/harnesses/agent/locator.ts",
-          "testing/harnesses/agent/pi-resume.ts",
-          "testing/harnesses/agent/record-scope.ts",
-          "testing/harnesses/agent/resume.ts"
+          "spx/46-agent.domain/21-resume.capability/resume.spec.md",
+          "src/domains/agent/home.ts",
+          "src/domains/agent/protocol.ts",
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_08-52-05-804-0e02a16d8dfa"
+        "run": "2026-12-14_02-00-58-254-3cfc8b16e7e7"
+      },
+      "transcript-store": {
+        "verdict": "passed",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
+        "read": [
+          "spx/46-agent.domain/21-resume.capability/resume.spec.md",
+          "spx/46-agent.domain/21-resume.capability/tests/driver-resume.compliance.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/driver-resume.mapping.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/driver-resume.scenario.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/record-scope.compliance.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/record-scope.mapping.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/record-scope.scenario.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/resume-cli.compliance.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/resume.compliance.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/resume.mapping.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/resume.scenario.l1.test.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_01-29-53-781-bbd72da1da3c"
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "8fe606113e6e2873164f8cd4f8d255218297367d",
+        "commit": "f484ce30658808e5afaa6051613ce11a5c96126e",
         "read": [
-          "spx/46-agent.enabler/21-resume.enabler/resume.md",
-          "spx/46-agent.enabler/21-resume.enabler/tests/pi-resume.compliance.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/pi-resume.mapping.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/pi-resume.scenario.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/record-scope.compliance.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/record-scope.mapping.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/record-scope.scenario.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/resume-cli.compliance.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/resume.compliance.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/resume.mapping.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/resume.scenario.l1.test.ts",
-          "spx/46-agent.enabler/21-resume.enabler/tests/resume.scenario.l2.test.ts",
-          "src/domains/agent/home.ts",
-          "src/domains/agent/protocol.ts",
-          "src/interfaces/cli/agent.ts",
-          "src/interfaces/cli/foreground-launch.ts",
-          "testing/harnesses/agent/home.ts",
-          "testing/harnesses/agent/locator-boundary.ts",
-          "testing/harnesses/agent/pi-resume.ts",
-          "testing/harnesses/agent/record-scope.ts",
-          "testing/harnesses/agent/resume.ts"
+          "spx/46-agent.domain/21-resume.capability/resume.spec.md",
+          "spx/46-agent.domain/21-resume.capability/tests/driver-resume.compliance.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/driver-resume.mapping.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/driver-resume.scenario.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/record-scope.compliance.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/record-scope.mapping.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/record-scope.scenario.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/resume-cli.compliance.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/resume.compliance.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/resume.mapping.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/resume.scenario.l1.test.ts",
+          "spx/46-agent.domain/21-resume.capability/tests/resume.scenario.l2.test.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_08-54-25-017-8976d8f3bc9e"
+        "run": "2026-12-14_01-29-55-127-a928fe037b1a"
       }
     }
   }
