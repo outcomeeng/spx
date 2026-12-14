@@ -106,20 +106,24 @@ describe("resolveHandoffGitRef — refusals", () => {
     );
   });
 
+  const makeDetachedFacts = (
+    facts: HandoffGitFacts,
+    { isClean, headSha, tipSha }: { isClean: boolean; headSha: string; tipSha: string },
+  ): HandoffGitFacts => ({
+    ...facts,
+    isGitRepo: true,
+    isMainCheckout: false,
+    isClean,
+    branch: null,
+    headSha,
+    defaultTipSha: tipSha,
+  });
+
   it("marks the clean prerequisite met when the working tree is clean", () => {
     fc.assert(
       fc.property(arbitraryHandoffGitFacts(), arbitraryDistinctShas(), (facts, [headSha, tipSha]) => {
         // Clean but off the tip → refused with the clean prerequisite met.
-        const refused = {
-          ...facts,
-          isGitRepo: true,
-          isMainCheckout: false,
-          isClean: true,
-          branch: null,
-          headSha,
-          defaultTipSha: tipSha,
-        };
-        const checklist = captureRefusal(refused).checklist;
+        const checklist = captureRefusal(makeDetachedFacts(facts, { isClean: true, headSha, tipSha })).checklist;
 
         expect(checklist?.prerequisites[0]).toEqual({
           label: HANDOFF_BASE_PREREQUISITE_LABEL.CLEAN_WORKING_TREE,
@@ -134,16 +138,8 @@ describe("resolveHandoffGitRef — refusals", () => {
     fc.assert(
       fc.property(arbitraryHandoffGitFacts(), arbitraryCommitSha(), (facts, tipSha) => {
         // Dirty forces refusal; detached at the tip → at-tip met.
-        const refused = {
-          ...facts,
-          isGitRepo: true,
-          isMainCheckout: false,
-          isClean: false,
-          branch: null,
-          headSha: tipSha,
-          defaultTipSha: tipSha,
-        };
-        const checklist = captureRefusal(refused).checklist;
+        const checklist =
+          captureRefusal(makeDetachedFacts(facts, { isClean: false, headSha: tipSha, tipSha })).checklist;
 
         expect(checklist?.prerequisites[1]).toEqual({
           label: HANDOFF_BASE_PREREQUISITE_LABEL.DETACHED_AT_DEFAULT_TIP,
@@ -157,16 +153,7 @@ describe("resolveHandoffGitRef — refusals", () => {
   it("marks the at-tip prerequisite unmet with the detach remedy when off a resolved tip", () => {
     fc.assert(
       fc.property(arbitraryHandoffGitFacts(), arbitraryDistinctShas(), (facts, [headSha, tipSha]) => {
-        const refused = {
-          ...facts,
-          isGitRepo: true,
-          isMainCheckout: false,
-          isClean: true,
-          branch: null,
-          headSha,
-          defaultTipSha: tipSha,
-        };
-        const checklist = captureRefusal(refused).checklist;
+        const checklist = captureRefusal(makeDetachedFacts(facts, { isClean: true, headSha, tipSha })).checklist;
 
         expect(checklist?.prerequisites[1]).toEqual({
           label: HANDOFF_BASE_PREREQUISITE_LABEL.DETACHED_AT_DEFAULT_TIP,

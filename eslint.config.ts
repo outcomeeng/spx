@@ -345,7 +345,7 @@ export function buildEslintConfig(options: BuildEslintConfigOptions = {}) {
       files: [
         "src/commands/session/**/*.ts",
         "src/domains/session/**/*.ts",
-        "spx/36-session.enabler/**/*.ts",
+        "spx/36-session.domain/**/*.ts",
         "testing/harnesses/session/**/*.ts",
       ],
       plugins: {
