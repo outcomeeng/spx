@@ -5,7 +5,7 @@
     "test": {
       "tests/agent-identification.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.substrate/harness-environment.spec.md",
@@ -83,9 +83,6 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",
@@ -106,7 +103,7 @@
       },
       "tests/agent-names.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.substrate/harness-environment.spec.md",
@@ -184,9 +181,6 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",
@@ -208,7 +202,7 @@
       },
       "tests/agent-registry.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.substrate/harness-environment.spec.md",
@@ -286,9 +280,6 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",
@@ -311,7 +302,7 @@
       },
       "tests/harness-environment-descriptor.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "778e7d06efb2debea3b77e43653f95c550193400",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.substrate/harness-environment.spec.md",
@@ -371,9 +362,6 @@
           "src/lib/spec-tree/path-ownership.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/literal/config.ts",
           "testing/generators/config/descriptors.ts",
@@ -387,7 +375,7 @@
       },
       "tests/harness-environment-descriptor.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "9aa4328b056b55456b3c4f23c866d1639e367ca0",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.substrate/harness-environment.spec.md",
@@ -448,9 +436,6 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/literal/config.ts",
           "testing/generators/config/descriptors.ts",

@@ -5,7 +5,7 @@
     "test": {
       "tests/value-allowlist.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/tests/value-allowlist.compliance.l1.test.ts",
@@ -77,9 +77,6 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",
@@ -99,7 +96,7 @@
       },
       "tests/value-allowlist.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/tests/value-allowlist.mapping.l1.test.ts",
@@ -171,9 +168,6 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",
@@ -193,7 +187,7 @@
       },
       "tests/value-allowlist.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/tests/value-allowlist.scenario.l1.test.ts",
@@ -265,9 +259,6 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",

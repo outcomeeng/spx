@@ -5,7 +5,7 @@
     "test": {
       "tests/read-recorder.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/read-recorder.md",
@@ -79,7 +79,6 @@
           "src/outcomeeng/spec-tree/graph/source/order.ts",
           "src/test/config.ts",
           "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
@@ -104,7 +103,7 @@
       },
       "tests/read-recorder.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/read-recorder.md",
@@ -178,7 +177,6 @@
           "src/outcomeeng/spec-tree/graph/source/order.ts",
           "src/test/config.ts",
           "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
@@ -203,7 +201,7 @@
       },
       "tests/read-recorder.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/read-recorder.md",
@@ -290,7 +288,6 @@
           "src/test/config.ts",
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",

@@ -5,7 +5,7 @@
     "test": {
       "tests/configuration.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/configuration.compliance.l1.test.ts",
@@ -357,8 +357,6 @@
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",
@@ -412,7 +410,7 @@
       },
       "tests/registry.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/registry.compliance.l1.test.ts",
@@ -764,8 +762,6 @@
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",
@@ -815,7 +811,7 @@
       },
       "tests/scope-resolution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/scope-resolution.compliance.l1.test.ts",
@@ -1167,8 +1163,6 @@
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",
@@ -1218,7 +1212,7 @@
       },
       "tests/tool-discovery.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/tool-discovery.compliance.l1.test.ts",
@@ -1290,9 +1284,6 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",
@@ -1313,7 +1304,7 @@
       },
       "tests/validation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/validation.compliance.l1.test.ts",
@@ -1665,8 +1656,6 @@
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",
@@ -1713,7 +1702,7 @@
       },
       "tests/validation.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/validation.property.l1.test.ts",
@@ -2065,8 +2054,6 @@
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",
@@ -2114,7 +2101,7 @@
       },
       "tests/validation.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/validation.scenario.l1.test.ts",
@@ -2466,8 +2453,6 @@
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",
@@ -2516,7 +2501,7 @@
       },
       "tests/validation.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "306fb1c1ca9b55a777c473a98489f626fb4e39f5",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/tests/validation.scenario.l2.test.ts",
@@ -2868,8 +2853,6 @@
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",

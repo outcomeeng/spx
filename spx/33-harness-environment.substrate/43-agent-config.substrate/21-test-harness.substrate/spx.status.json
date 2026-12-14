@@ -5,7 +5,7 @@
     "test": {
       "tests/test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c86efa4c22059a992505514d4bbb897cc28b35d5",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.substrate/43-agent-config.substrate/21-test-harness.substrate/test-harness.spec.md",
@@ -65,9 +65,6 @@
           "src/lib/spec-tree/path-ownership.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/literal/config.ts",
           "testing/generators/config/descriptors.ts",

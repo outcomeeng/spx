@@ -5,7 +5,7 @@
     "test": {
       "tests/session-store-snapshot.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/43-session-store.enabler/session-store.md",
@@ -92,9 +92,6 @@
           "src/lib/worktree-occupancy-file-system.ts",
           "src/lib/worktree-process-table.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/literal/config.ts",
           "testing/generators/git-name/git-name.ts",
@@ -108,7 +105,7 @@
       },
       "tests/session-store.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.enabler/43-session-store.enabler/session-store.md",
@@ -129,9 +126,6 @@
           "src/interfaces/cli/session/definition.ts",
           "src/lib/agent-environment/session-token.ts",
           "src/lib/methodology/declaration-fields.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts"
         ]

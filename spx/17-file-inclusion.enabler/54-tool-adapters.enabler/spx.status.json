@@ -5,7 +5,7 @@
     "test": {
       "tests/tool-adapters.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/54-tool-adapters.enabler/tests/tool-adapters.mapping.l1.test.ts",
@@ -20,16 +20,13 @@
           "src/lib/file-inclusion/adapters/vitest.ts",
           "src/lib/file-inclusion/ignore-source.ts",
           "src/lib/git/environment.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/harnesses/file-inclusion/tool-adapters.ts",
           "testing/harnesses/spec-tree/generators.ts"
         ]
       },
       "tests/tool-adapters.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/54-tool-adapters.enabler/tests/tool-adapters.property.l1.test.ts",
@@ -44,16 +41,13 @@
           "src/lib/file-inclusion/adapters/vitest.ts",
           "src/lib/file-inclusion/ignore-source.ts",
           "src/lib/git/environment.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/harnesses/file-inclusion/tool-adapters.ts",
           "testing/harnesses/spec-tree/generators.ts"
         ]
       },
       "tests/tool-adapters.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/54-tool-adapters.enabler/tests/tool-adapters.scenario.l1.test.ts",
@@ -125,9 +119,6 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",

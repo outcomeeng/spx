@@ -5,7 +5,7 @@
     "test": {
       "tests/admission.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
@@ -28,9 +28,6 @@
           "src/lib/process-lifecycle/managed-subprocess.ts",
           "src/lib/process-lifecycle/registry.ts",
           "src/lib/process-lifecycle/runner.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/host-command-lock/host-command-lock.ts",
           "testing/generators/process-lifecycle/guarded-supervision.ts",
           "testing/generators/sample.ts",
@@ -41,7 +38,7 @@
       },
       "tests/load-gate.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
@@ -64,9 +61,6 @@
           "src/lib/process-lifecycle/managed-subprocess.ts",
           "src/lib/process-lifecycle/registry.ts",
           "src/lib/process-lifecycle/runner.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/host-command-lock/host-command-lock.ts",
           "testing/generators/process-lifecycle/guarded-supervision.ts",
           "testing/generators/sample.ts",
@@ -77,7 +71,7 @@
       },
       "tests/lock-file.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
@@ -100,9 +94,6 @@
           "src/lib/process-lifecycle/managed-subprocess.ts",
           "src/lib/process-lifecycle/registry.ts",
           "src/lib/process-lifecycle/runner.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/host-command-lock/host-command-lock.ts",
           "testing/generators/process-lifecycle/guarded-supervision.ts",
           "testing/generators/sample.ts",
@@ -113,7 +104,7 @@
       },
       "tests/lock-path.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
@@ -136,16 +127,13 @@
           "src/lib/process-lifecycle/managed-subprocess.ts",
           "src/lib/process-lifecycle/registry.ts",
           "src/lib/process-lifecycle/runner.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/host-command-lock/host-command-lock.ts",
           "testing/generators/sample.ts"
         ]
       },
       "tests/nested.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
@@ -168,9 +156,6 @@
           "src/lib/process-lifecycle/managed-subprocess.ts",
           "src/lib/process-lifecycle/registry.ts",
           "src/lib/process-lifecycle/runner.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/host-command-lock/host-command-lock.ts",
           "testing/generators/process-lifecycle/guarded-supervision.ts",
           "testing/generators/sample.ts",
@@ -181,7 +166,7 @@
       },
       "tests/nested.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
@@ -204,9 +189,6 @@
           "src/lib/process-lifecycle/managed-subprocess.ts",
           "src/lib/process-lifecycle/registry.ts",
           "src/lib/process-lifecycle/runner.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/host-command-lock/host-command-lock.ts",
           "testing/generators/process-lifecycle/guarded-supervision.ts",
           "testing/generators/sample.ts",
@@ -217,7 +199,7 @@
       },
       "tests/supervisor-death.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
@@ -240,9 +222,6 @@
           "src/lib/process-lifecycle/managed-subprocess.ts",
           "src/lib/process-lifecycle/registry.ts",
           "src/lib/process-lifecycle/runner.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/host-command-lock/host-command-lock.ts",
           "testing/generators/process-lifecycle/guarded-supervision.ts",
           "testing/generators/sample.ts",
@@ -253,7 +232,7 @@
       },
       "tests/terminal-result.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
@@ -276,15 +255,12 @@
           "src/lib/process-lifecycle/managed-subprocess.ts",
           "src/lib/process-lifecycle/registry.ts",
           "src/lib/process-lifecycle/runner.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/process-lifecycle/guarded-supervision.ts"
         ]
       },
       "tests/wait-cap.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
@@ -307,9 +283,6 @@
           "src/lib/process-lifecycle/managed-subprocess.ts",
           "src/lib/process-lifecycle/registry.ts",
           "src/lib/process-lifecycle/runner.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/host-command-lock/host-command-lock.ts",
           "testing/generators/process-lifecycle/guarded-supervision.ts",
           "testing/generators/sample.ts",

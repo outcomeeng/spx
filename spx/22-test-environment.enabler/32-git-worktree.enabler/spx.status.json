@@ -5,7 +5,7 @@
     "test": {
       "tests/git-worktree.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
@@ -15,9 +15,6 @@
           "src/lib/git/root.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/terminal-text/terminal-text.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/git-worktree/git-worktree.ts",
           "testing/harnesses/constants.ts",
@@ -34,15 +31,12 @@
       },
       "tests/lifecycle.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/lifecycle.scenario.l1.test.ts",
           "src/lib/git/environment.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/git-worktree/git-worktree.ts",
           "testing/harnesses/git-worktree/process-git-env.ts",
@@ -51,14 +45,11 @@
       },
       "tests/process-env.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/process-env.scenario.l1.test.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/git-worktree/git-worktree.ts",
           "testing/harnesses/process-env/process-env.ts"
@@ -66,15 +57,12 @@
       },
       "tests/safety.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/safety.compliance.l1.test.ts",
           "src/lib/git/environment.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/git-worktree/git-worktree.ts",
           "testing/harnesses/git-test-vocabulary.ts",
@@ -86,7 +74,7 @@
     "audit": {
       "async-only": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -103,11 +91,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       },
       "cleaned-subprocess-environment": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -124,11 +112,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       },
       "finally-cleanup": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -145,11 +133,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       },
       "generated-values": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -166,11 +154,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       },
       "no-concurrent-callers": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -187,11 +175,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       },
       "no-config-parameter": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -208,11 +196,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       },
       "no-filesystem-mocks": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -229,11 +217,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       },
       "shared-git-helpers": {
         "verdict": "passed",
-        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/22-test-environment.enabler/32-git-worktree.enabler/git-worktree.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/tests/git-worktree.scenario.l2.test.ts",
@@ -250,7 +238,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_06-09-28-733-0de593148f9c"
+        "run": "2026-12-14_18-12-41-972-f564c9d69393"
       }
     },
     "evidence": {

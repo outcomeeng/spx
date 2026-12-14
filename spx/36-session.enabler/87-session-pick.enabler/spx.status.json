@@ -5,7 +5,7 @@
     "test": {
       "tests/launch-agent.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
@@ -20,9 +20,6 @@
           "src/domains/session/types.ts",
           "src/interfaces/cli/foreground-launch.ts",
           "src/interfaces/cli/session/pick/launch-agent.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts",
           "testing/harnesses/session/launch-runner.ts"
@@ -30,7 +27,7 @@
       },
       "tests/picker-cli.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
@@ -55,9 +52,6 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/harnesses/git-test-constants.ts",
           "testing/harnesses/git-test-vocabulary.ts",
@@ -74,7 +68,7 @@
       },
       "tests/picker-model.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
@@ -85,15 +79,12 @@
           "src/domains/session/list.ts",
           "src/domains/session/pick-model.ts",
           "src/domains/session/timestamp.ts",
-          "src/domains/session/types.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts"
+          "src/domains/session/types.ts"
         ]
       },
       "tests/picker-model.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
@@ -106,16 +97,13 @@
           "src/domains/session/pick-model.ts",
           "src/domains/session/timestamp.ts",
           "src/domains/session/types.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts"
         ]
       },
       "tests/picker-render.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
@@ -129,9 +117,6 @@
           "src/domains/session/timestamp.ts",
           "src/domains/session/types.ts",
           "src/interfaces/cli/session/pick/SessionPicker.tsx",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts",
           "testing/harnesses/session/picker.ts"
@@ -139,7 +124,7 @@
       },
       "tests/picker-render.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
@@ -153,9 +138,6 @@
           "src/domains/session/timestamp.ts",
           "src/domains/session/types.ts",
           "src/interfaces/cli/session/pick/SessionPicker.tsx",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts",
           "testing/harnesses/session/picker.ts"
@@ -163,7 +145,7 @@
       },
       "tests/run-picker.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
@@ -178,9 +160,6 @@
           "src/domains/session/types.ts",
           "src/interfaces/cli/session/pick/SessionPicker.tsx",
           "src/interfaces/cli/session/pick/run-picker.tsx",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts"
         ]
@@ -189,7 +168,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "spx/36-session.enabler/87-session-pick.enabler/session-pick.md",
           "spx/36-session.enabler/87-session-pick.enabler/tests/launch-agent.scenario.l1.test.ts",
@@ -213,9 +192,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-11_10-16-03-579-fc8118b8ebd2"
+        "run": "2026-12-14_18-12-49-542-6580bc2a5945"
       }
     }
   }

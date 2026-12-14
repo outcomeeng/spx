@@ -5,7 +5,7 @@
     "test": {
       "tests/source.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/25-outcomeeng.enabler/31-spec-tree.enabler/21-graph.enabler/43-source.enabler/source.md",
@@ -22,16 +22,13 @@
           "src/outcomeeng/spec-tree/graph/source/providers/typescript/coverage.ts",
           "src/outcomeeng/spec-tree/graph/source/providers/typescript/emit.ts",
           "src/outcomeeng/spec-tree/graph/source/providers/typescript/module-graph.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/outcomeeng/source-graph.ts",
           "testing/harnesses/property/property.ts"
         ]
       },
       "tests/source.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/25-outcomeeng.enabler/31-spec-tree.enabler/21-graph.enabler/43-source.enabler/source.md",
@@ -48,9 +45,6 @@
           "src/outcomeeng/spec-tree/graph/source/providers/typescript/coverage.ts",
           "src/outcomeeng/spec-tree/graph/source/providers/typescript/emit.ts",
           "src/outcomeeng/spec-tree/graph/source/providers/typescript/module-graph.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/outcomeeng/source-graph.ts",
           "testing/harnesses/property/property.ts"
         ]

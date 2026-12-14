@@ -5,14 +5,11 @@
     "test": {
       "tests/test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "4fd2738e31d5423b9333e4808250da487ddda62c",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/26-test-harness.enabler/test-harness.md",
           "spx/41-test.enabler/26-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/harnesses/testing/vitest-registration-scenarios.ts",
           "testing/harnesses/vitest-registration.ts"
         ]
