@@ -9,7 +9,6 @@ import {
   type OccupancyFsOptions,
   type OccupancyWriteOptions,
   type ProcessProbe,
-  readClaim,
   removeClaim as removeClaimBase,
   type WorktreeClaimRecord,
   writeClaim,
@@ -22,11 +21,10 @@ import {
   createRecordingOccupancyFileSystem,
   OCCUPANCY_FS_OP,
 } from "@testing/harnesses/worktree/harness";
-
-type OccupancyReadFile = OccupancyFileSystem extends {
-  readFile: infer ReadFile extends (...args: never[]) => Promise<string>;
-} ? ReadFile
-  : never;
+import {
+  createDelegatingOccupancyFileSystem,
+  readClaimOrThrow,
+} from "@testing/harnesses/worktree/occupancy-fs-wrapper";
 
 function acquireClaim(
   worktreesDir: string,
@@ -48,110 +46,98 @@ function removeClaim(
   return removeClaimBase(worktreesDir, name, owner, probe, { ...options, operation: owner });
 }
 
-class PausingClaimWriteFileSystem implements OccupancyFileSystem {
-  private resumeWrite: (() => void) | undefined;
-  private readonly tempWritten: Promise<void>;
-  private markTempWritten: (() => void) | undefined;
-
-  constructor(private readonly backing: OccupancyFileSystem) {
-    this.tempWritten = new Promise((resolve) => {
-      this.markTempWritten = resolve;
-    });
-  }
-
-  async mkdir(path: string, options?: { readonly recursive?: boolean }): Promise<void> {
-    await this.backing.mkdir(path, options);
-  }
-
-  async writeFile(path: string, data: string): Promise<void> {
-    await this.backing.writeFile(path, data);
-    this.markTempWritten?.();
-    await new Promise<void>((resolve) => {
-      this.resumeWrite = resolve;
-    });
-  }
-
-  async rename(from: string, to: string): Promise<void> {
-    await this.backing.rename(from, to);
-  }
-
-  async readFile(...args: Parameters<OccupancyReadFile>): Promise<string> {
-    return this.backing.readFile(...args);
-  }
-
-  async symlink(target: string, path: string): Promise<void> {
-    await this.backing.symlink(target, path);
-  }
-
-  async readlink(path: string): Promise<string> {
-    return this.backing.readlink(path);
-  }
-
-  async rm(path: string, options?: { readonly force?: boolean; readonly recursive?: boolean }): Promise<void> {
-    await this.backing.rm(path, options);
-  }
-
-  async waitUntilTempWritten(): Promise<void> {
-    await this.tempWritten;
-  }
-
-  continueWrite(): void {
-    this.resumeWrite?.();
-  }
+interface PausingGate {
+  readonly fs: OccupancyFileSystem;
+  readonly waitUntilPaused: () => Promise<void>;
+  readonly resume: () => void;
 }
 
-class PausingClaimAcquisitionFileSystem implements OccupancyFileSystem {
-  private resumeAcquisition: (() => void) | undefined;
-  private readonly lockAcquired: Promise<void>;
-  private markLockAcquired: (() => void) | undefined;
+function createPausingOccupancyFs(
+  backing: OccupancyFileSystem,
+  pauseOnWrite: boolean,
+): PausingGate {
+  let resumeFn: (() => void) | undefined;
+  let markPaused: (() => void) | undefined;
+  const paused = new Promise<void>((resolve) => {
+    markPaused = resolve;
+  });
 
-  constructor(private readonly backing: OccupancyFileSystem) {
-    this.lockAcquired = new Promise((resolve) => {
-      this.markLockAcquired = resolve;
+  const pauseHere = async (): Promise<void> => {
+    markPaused?.();
+    await new Promise<void>((resolve) => {
+      resumeFn = resolve;
     });
-  }
+  };
 
-  async mkdir(path: string, options?: { readonly recursive?: boolean }): Promise<void> {
-    await this.backing.mkdir(path, options);
-  }
+  const fs = createDelegatingOccupancyFileSystem(backing, {
+    writeFile: pauseOnWrite
+      ? async (path, data) => {
+        await backing.writeFile(path, data);
+        await pauseHere();
+      }
+      : undefined,
+    symlink: pauseOnWrite
+      ? undefined
+      : async (target, path) => {
+        await backing.symlink(target, path);
+        if (path.endsWith(OCCUPANCY_CLAIM.LOCK_EXTENSION)) {
+          await pauseHere();
+        }
+      },
+  });
 
-  async symlink(target: string, path: string): Promise<void> {
-    await this.backing.symlink(target, path);
-    if (path.endsWith(OCCUPANCY_CLAIM.LOCK_EXTENSION)) {
-      this.markLockAcquired?.();
-      await new Promise<void>((resolve) => {
-        this.resumeAcquisition = resolve;
-      });
-    }
-  }
+  return {
+    fs,
+    waitUntilPaused: () => paused,
+    resume: () => {
+      resumeFn?.();
+    },
+  };
+}
 
-  async writeFile(path: string, data: string): Promise<void> {
-    await this.backing.writeFile(path, data);
-  }
+async function assertSerializedAgainstOverlappingAcquire(
+  isRelease: boolean,
+): Promise<void> {
+  await fc.assert(
+    fc.asyncProperty(
+      WORKTREE_TEST_GENERATOR.worktreeName(),
+      WORKTREE_TEST_GENERATOR.claimRecord(),
+      WORKTREE_TEST_GENERATOR.claimRecord(),
+      WORKTREE_TEST_GENERATOR.distinctRandomBytes(),
+      async (name, firstRecord, secondRecord, [firstWriteToken, secondWriteToken]) => {
+        const worktreesDir = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
+        const backing = createInMemoryHookFileSystem().claims;
+        if (isRelease) {
+          await writeClaim(worktreesDir, name, firstRecord, { fs: backing, randomBytes: firstWriteToken });
+        }
+        const pausing = createPausingOccupancyFs(backing, false);
+        const inFlight = isRelease
+          ? removeClaim(worktreesDir, name, firstRecord, createLiveHolderProbe(firstRecord), { fs: pausing.fs })
+          : acquireClaim(worktreesDir, name, firstRecord, createLiveHolderProbe(firstRecord), {
+            fs: pausing.fs,
+            randomBytes: firstWriteToken,
+          });
 
-  async rename(from: string, to: string): Promise<void> {
-    await this.backing.rename(from, to);
-  }
+        await pausing.waitUntilPaused();
 
-  async readFile(...args: Parameters<OccupancyReadFile>): Promise<string> {
-    return this.backing.readFile(...args);
-  }
+        const overlapping = await acquireClaim(worktreesDir, name, secondRecord, createLiveHolderProbe(firstRecord), {
+          fs: backing,
+          randomBytes: secondWriteToken,
+        });
+        expect(overlapping).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_LOCK_BUSY });
 
-  async readlink(path: string): Promise<string> {
-    return this.backing.readlink(path);
-  }
-
-  async rm(path: string, options?: { readonly force?: boolean; readonly recursive?: boolean }): Promise<void> {
-    await this.backing.rm(path, options);
-  }
-
-  async waitUntilLockAcquired(): Promise<void> {
-    await this.lockAcquired;
-  }
-
-  continueAcquisition(): void {
-    this.resumeAcquisition?.();
-  }
+        pausing.resume();
+        expect((await inFlight).ok).toBe(true);
+        const finalClaim = await readClaimOrThrow(worktreesDir, name, backing);
+        if (isRelease) {
+          expect(finalClaim).toBeUndefined();
+        } else {
+          expect(finalClaim).toEqual(firstRecord);
+        }
+      },
+    ),
+    { numRuns: WORKTREE_TEST_GENERATOR.counts.roundTripRunCount },
+  );
 }
 
 describe("worktree occupancy claim store properties", () => {
@@ -170,11 +156,7 @@ describe("worktree occupancy claim store properties", () => {
             randomBytes,
           });
           expect(written.ok).toBe(true);
-
-          const readBack = await readClaim(worktreesDir, name, { fs });
-          expect(readBack.ok).toBe(true);
-          if (!readBack.ok) throw new Error(readBack.error);
-          expect(readBack.value).toEqual(record);
+          expect(await readClaimOrThrow(worktreesDir, name, fs)).toEqual(record);
         },
       ),
       { numRuns: WORKTREE_TEST_GENERATOR.counts.roundTripRunCount },
@@ -190,18 +172,14 @@ describe("worktree occupancy claim store properties", () => {
         async (name, record, randomBytes) => {
           const worktreesDir = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
           const backing = createInMemoryHookFileSystem().claims;
-          const pausing = new PausingClaimWriteFileSystem(backing);
-          const recording = createRecordingOccupancyFileSystem(pausing);
+          const pausing = createPausingOccupancyFs(backing, true);
+          const recording = createRecordingOccupancyFileSystem(pausing.fs);
           const write = writeClaim(worktreesDir, name, record, { fs: recording, randomBytes });
 
-          await pausing.waitUntilTempWritten();
+          await pausing.waitUntilPaused();
+          expect(await readClaimOrThrow(worktreesDir, name, backing)).toBeUndefined();
 
-          const concurrentRead = await readClaim(worktreesDir, name, { fs: backing });
-          expect(concurrentRead.ok).toBe(true);
-          if (!concurrentRead.ok) throw new Error(concurrentRead.error);
-          expect(concurrentRead.value).toBeUndefined();
-
-          pausing.continueWrite();
+          pausing.resume();
           const written = await write;
           expect(written.ok).toBe(true);
           if (!written.ok) throw new Error(written.error);
@@ -219,10 +197,7 @@ describe("worktree occupancy claim store properties", () => {
           expect(renameCall?.paths[1]).toBe(claimPath);
           expect(claimPath.endsWith(OCCUPANCY_CLAIM.FILE_EXTENSION)).toBe(true);
 
-          const finalRead = await readClaim(worktreesDir, name, { fs: backing });
-          expect(finalRead.ok).toBe(true);
-          if (!finalRead.ok) throw new Error(finalRead.error);
-          expect(finalRead.value).toEqual(record);
+          expect(await readClaimOrThrow(worktreesDir, name, backing)).toEqual(record);
         },
       ),
       { numRuns: WORKTREE_TEST_GENERATOR.counts.roundTripRunCount },
@@ -230,81 +205,10 @@ describe("worktree occupancy claim store properties", () => {
   });
 
   it("serializes claim acquisition so an overlapping claimant cannot overwrite the in-progress claim", async () => {
-    await fc.assert(
-      fc.asyncProperty(
-        WORKTREE_TEST_GENERATOR.worktreeName(),
-        WORKTREE_TEST_GENERATOR.claimRecord(),
-        WORKTREE_TEST_GENERATOR.claimRecord(),
-        WORKTREE_TEST_GENERATOR.distinctRandomBytes(),
-        async (name, firstRecord, secondRecord, [firstWriteToken, secondWriteToken]) => {
-          const worktreesDir = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
-          const backing = createInMemoryHookFileSystem().claims;
-          const pausing = new PausingClaimAcquisitionFileSystem(backing);
-          const first = acquireClaim(worktreesDir, name, firstRecord, createLiveHolderProbe(firstRecord), {
-            fs: pausing,
-            randomBytes: firstWriteToken,
-          });
-
-          await pausing.waitUntilLockAcquired();
-
-          const second = await acquireClaim(worktreesDir, name, secondRecord, createLiveHolderProbe(firstRecord), {
-            fs: backing,
-            randomBytes: secondWriteToken,
-          });
-          expect(second).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_LOCK_BUSY });
-
-          pausing.continueAcquisition();
-          const firstResult = await first;
-          expect(firstResult.ok).toBe(true);
-
-          const finalRead = await readClaim(worktreesDir, name, { fs: backing });
-          expect(finalRead.ok).toBe(true);
-          if (!finalRead.ok) throw new Error(finalRead.error);
-          expect(finalRead.value).toEqual(firstRecord);
-        },
-      ),
-      { numRuns: WORKTREE_TEST_GENERATOR.counts.roundTripRunCount },
-    );
+    await assertSerializedAgainstOverlappingAcquire(false);
   });
 
   it("serializes claim release so an overlapping claimant cannot publish a successor before removal finishes", async () => {
-    await fc.assert(
-      fc.asyncProperty(
-        WORKTREE_TEST_GENERATOR.worktreeName(),
-        WORKTREE_TEST_GENERATOR.claimRecord(),
-        WORKTREE_TEST_GENERATOR.claimRecord(),
-        WORKTREE_TEST_GENERATOR.distinctRandomBytes(),
-        async (name, firstRecord, secondRecord, [firstWriteToken, secondWriteToken]) => {
-          const worktreesDir = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
-          const backing = createInMemoryHookFileSystem().claims;
-          await writeClaim(worktreesDir, name, firstRecord, {
-            fs: backing,
-            randomBytes: firstWriteToken,
-          });
-          const pausing = new PausingClaimAcquisitionFileSystem(backing);
-          const release = removeClaim(worktreesDir, name, firstRecord, createLiveHolderProbe(firstRecord), {
-            fs: pausing,
-          });
-
-          await pausing.waitUntilLockAcquired();
-
-          const acquire = await acquireClaim(worktreesDir, name, secondRecord, createLiveHolderProbe(firstRecord), {
-            fs: backing,
-            randomBytes: secondWriteToken,
-          });
-          expect(acquire).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_LOCK_BUSY });
-
-          pausing.continueAcquisition();
-          const releaseResult = await release;
-          expect(releaseResult.ok).toBe(true);
-
-          const finalRead = await readClaim(worktreesDir, name, { fs: backing });
-          expect(finalRead.ok).toBe(true);
-          if (!finalRead.ok) throw new Error(finalRead.error);
-          expect(finalRead.value).toBeUndefined();
-        },
-      ),
-      { numRuns: WORKTREE_TEST_GENERATOR.counts.roundTripRunCount },
-    );
+    await assertSerializedAgainstOverlappingAcquire(true);
   });
 });

@@ -9,11 +9,9 @@ import {
   claimLockTarget,
   OCCUPANCY_CLAIM,
   OCCUPANCY_ERROR,
-  OCCUPANCY_FS_TEXT_ENCODING,
   OCCUPANCY_STATUS,
   type OccupancyFileSystem,
   type ProcessProbe,
-  readClaim,
   readOccupancy,
   removeClaim as removeClaimBase,
   unreadableStartedAt,
@@ -34,6 +32,10 @@ import {
   removeClaimAsOperation as removeClaim,
   removeClaimBySessionIdAsOperation as removeClaimBySessionId,
 } from "@testing/harnesses/worktree/harness";
+import {
+  createDelegatingOccupancyFileSystem,
+  readClaimOrThrow,
+} from "@testing/harnesses/worktree/occupancy-fs-wrapper";
 
 let occupancyFs: OccupancyFileSystem;
 
@@ -77,90 +79,85 @@ async function expectLinkRecord(path: string, record: WorktreeClaimRecord): Prom
   expect(parsed).toEqual(record);
 }
 
-class ReplacingStaleLockFileSystem implements OccupancyFileSystem {
-  private replaced = false;
-
-  constructor(
-    private readonly backing: OccupancyFileSystem,
-    private readonly lockPath: string,
-    private readonly staleTarget: string,
-    private readonly freshTarget: string,
-  ) {}
-
-  async mkdir(path: string, options?: { readonly recursive?: boolean }): Promise<void> {
-    await this.backing.mkdir(path, options);
-  }
-
-  async writeFile(path: string, data: string): Promise<void> {
-    await this.backing.writeFile(path, data);
-  }
-
-  async rename(from: string, to: string): Promise<void> {
-    await this.backing.rename(from, to);
-  }
-
-  async symlink(target: string, path: string): Promise<void> {
-    await this.backing.symlink(target, path);
-  }
-
-  async readlink(path: string): Promise<string> {
-    const target = await this.backing.readlink(path);
-    if (!this.replaced && path === this.lockPath && target === this.staleTarget) {
-      this.replaced = true;
-      await this.backing.rm(path, { force: true, recursive: true });
-      await this.backing.symlink(this.freshTarget, path);
-    }
-    return target;
-  }
-
-  async readFile(path: string, encoding: typeof OCCUPANCY_FS_TEXT_ENCODING): Promise<string> {
-    return this.backing.readFile(path, encoding);
-  }
-
-  async rm(path: string, options?: { readonly force?: boolean; readonly recursive?: boolean }): Promise<void> {
-    await this.backing.rm(path, options);
-  }
+function resolveLockPath(worktreesDir: string, name: string): string {
+  const claimPath = claimFilePath(worktreesDir, name);
+  expect(claimPath.ok).toBe(true);
+  if (!claimPath.ok) throw new Error(claimPath.error);
+  return claimLockPath(claimPath.value);
 }
 
-class FailingLockRemovalFileSystem implements OccupancyFileSystem {
-  private failed = false;
+async function seedLockSymlink(worktreesDir: string, name: string, owner: WorktreeClaimRecord): Promise<string> {
+  const lockPath = resolveLockPath(worktreesDir, name);
+  await occupancyFs.mkdir(worktreesDir, { recursive: true });
+  await occupancyFs.symlink(claimLockTarget(owner), lockPath);
+  return lockPath;
+}
 
-  constructor(
-    private readonly backing: OccupancyFileSystem,
-    private readonly lockPath: string,
-  ) {}
+function createReplacingStaleLockFs(
+  backing: OccupancyFileSystem,
+  lockPath: string,
+  staleTarget: string,
+  freshTarget: string,
+): OccupancyFileSystem {
+  let replaced = false;
+  return createDelegatingOccupancyFileSystem(backing, {
+    readlink: async (path) => {
+      const target = await backing.readlink(path);
+      if (!replaced && path === lockPath && target === staleTarget) {
+        replaced = true;
+        await backing.rm(path, { force: true, recursive: true });
+        await backing.symlink(freshTarget, path);
+      }
+      return target;
+    },
+  });
+}
 
-  async mkdir(path: string, options?: { readonly recursive?: boolean }): Promise<void> {
-    await this.backing.mkdir(path, options);
-  }
+function createFailingLockRemovalFs(backing: OccupancyFileSystem, lockPath: string): OccupancyFileSystem {
+  let failed = false;
+  return createDelegatingOccupancyFileSystem(backing, {
+    rm: async (path, options) => {
+      if (!failed && path === lockPath) {
+        failed = true;
+        throw new Error(OCCUPANCY_ERROR.CLAIM_UNLOCK_FAILED);
+      }
+      await backing.rm(path, options);
+    },
+  });
+}
 
-  async writeFile(path: string, data: string): Promise<void> {
-    await this.backing.writeFile(path, data);
-  }
+function sampleThreeOperationFixture(liveMask: readonly [boolean, boolean, boolean]) {
+  const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
+  const name = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName());
+  const claimBase = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
+  const [holderPid, firstOpPid, secondOpPid] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctPids());
+  const holderStartedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
+  const firstOpStartedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
+  const secondOpStartedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
+  const record = { ...claimBase, pid: holderPid, startedAt: holderStartedAt };
+  const firstOperation = { ...claimBase, pid: firstOpPid, startedAt: firstOpStartedAt };
+  const secondOperation = { ...claimBase, pid: secondOpPid, startedAt: secondOpStartedAt };
+  const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
+  const entries = [
+    [holderPid, holderStartedAt, liveMask[0]],
+    [firstOpPid, firstOpStartedAt, liveMask[1]],
+    [secondOpPid, secondOpStartedAt, liveMask[2]],
+  ] as const;
+  const alivePids = new Set(entries.filter(([, , alive]) => alive).map(([pid]) => pid));
+  const startTimes = new Map(entries.filter(([, , alive]) => alive).map(([pid, startedAt]) => [pid, startedAt]));
+  const probe = createProcessProbe({ host: claimBase.host, alivePids, startTimes });
+  return { prefix, name, record, firstOperation, secondOperation, randomBytes, probe };
+}
 
-  async rename(from: string, to: string): Promise<void> {
-    await this.backing.rename(from, to);
-  }
-
-  async symlink(target: string, path: string): Promise<void> {
-    await this.backing.symlink(target, path);
-  }
-
-  async readlink(path: string): Promise<string> {
-    return this.backing.readlink(path);
-  }
-
-  async readFile(path: string, encoding: typeof OCCUPANCY_FS_TEXT_ENCODING): Promise<string> {
-    return this.backing.readFile(path, encoding);
-  }
-
-  async rm(path: string, options?: { readonly force?: boolean; readonly recursive?: boolean }): Promise<void> {
-    if (!this.failed && path === this.lockPath) {
-      this.failed = true;
-      throw new Error(OCCUPANCY_ERROR.CLAIM_UNLOCK_FAILED);
-    }
-    await this.backing.rm(path, options);
-  }
+function sampleDistinctSessionRecords() {
+  const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
+  const name = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName());
+  const claimBase = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
+  const [firstSessionId, secondSessionId] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctSessionIds());
+  const firstRecord = { ...claimBase, sessionId: firstSessionId };
+  const secondRecord = { ...claimBase, sessionId: secondSessionId };
+  const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
+  return { prefix, name, firstRecord, secondRecord, randomBytes };
 }
 
 describe("worktree occupancy claim store", () => {
@@ -173,11 +170,7 @@ describe("worktree occupancy claim store", () => {
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       const written = await writeClaim(worktreesDir, name, record, { fs: occupancyFs, randomBytes });
       expect(written.ok).toBe(true);
-
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toEqual(record);
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toEqual(record);
     });
   });
 
@@ -193,11 +186,7 @@ describe("worktree occupancy claim store", () => {
         fs: occupancyFs,
       });
       expect(removed.ok).toBe(true);
-
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toBeUndefined();
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toBeUndefined();
     });
   });
 
@@ -217,16 +206,10 @@ describe("worktree occupancy claim store", () => {
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, storedRecord, { fs: occupancyFs, randomBytes });
-
-      const removed = await removeClaim(worktreesDir, name, releaseRecord, probe, {
-        fs: occupancyFs,
-      });
+      const removed = await removeClaim(worktreesDir, name, releaseRecord, probe, { fs: occupancyFs });
 
       expect(removed.ok).toBe(true);
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toBeUndefined();
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toBeUndefined();
     });
   });
 
@@ -244,27 +227,16 @@ describe("worktree occupancy claim store", () => {
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, storedRecord, { fs: occupancyFs, randomBytes });
-
-      const removed = await removeClaim(worktreesDir, name, releaseRecord, probe, {
-        fs: occupancyFs,
-      });
+      const removed = await removeClaim(worktreesDir, name, releaseRecord, probe, { fs: occupancyFs });
 
       expect(removed).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_RELEASE_NOT_OWNER });
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toEqual(storedRecord);
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toEqual(storedRecord);
     });
   });
 
   it("removes a claim by its session id although its live process is not the caller's", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const name = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName());
-    const claimBase = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
-    const [ownerSessionId, callerSessionId] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctSessionIds());
-    const storedRecord = { ...claimBase, sessionId: ownerSessionId };
-    const callerOperation = { ...storedRecord, sessionId: callerSessionId, pid: storedRecord.pid + 1 };
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
+    const { prefix, name, firstRecord: storedRecord, secondRecord, randomBytes } = sampleDistinctSessionRecords();
+    const callerOperation = { ...secondRecord, pid: storedRecord.pid + 1 };
     const probe = createProcessProbe({
       host: storedRecord.host,
       alivePids: new Set([storedRecord.pid, callerOperation.pid]),
@@ -273,7 +245,6 @@ describe("worktree occupancy claim store", () => {
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, storedRecord, { fs: occupancyFs, randomBytes });
-
       const removed = await removeClaimBySessionId(
         worktreesDir,
         name,
@@ -284,20 +255,12 @@ describe("worktree occupancy claim store", () => {
       );
 
       expect(removed.ok).toBe(true);
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toBeUndefined();
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toBeUndefined();
     });
   });
 
   it("refuses release by a session id other than the claim's and leaves the claim unchanged", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const name = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName());
-    const claimBase = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
-    const [ownerSessionId, otherSessionId] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctSessionIds());
-    const storedRecord = { ...claimBase, sessionId: ownerSessionId };
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
+    const { prefix, name, firstRecord: storedRecord, secondRecord, randomBytes } = sampleDistinctSessionRecords();
     const probe = createProcessProbe({
       host: storedRecord.host,
       alivePids: new Set([storedRecord.pid]),
@@ -306,36 +269,26 @@ describe("worktree occupancy claim store", () => {
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, storedRecord, { fs: occupancyFs, randomBytes });
-
       const removed = await removeClaimBySessionId(
         worktreesDir,
         name,
-        otherSessionId,
+        secondRecord.sessionId,
         storedRecord,
         probe,
         { fs: occupancyFs },
       );
 
       expect(removed).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_RELEASE_NOT_OWNER });
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toEqual(storedRecord);
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toEqual(storedRecord);
     });
   });
 
   it("refuses to replace a live-held claim and leaves the existing holder unchanged", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const name = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName());
-    const claimBase = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
-    const [existingSessionId, nextSessionId] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctSessionIds());
-    const existingRecord = { ...claimBase, sessionId: existingSessionId };
-    const nextRecord = { ...claimBase, sessionId: nextSessionId };
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
+    const { prefix, name, firstRecord: existingRecord, secondRecord: nextRecord, randomBytes } =
+      sampleDistinctSessionRecords();
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, existingRecord, { fs: occupancyFs, randomBytes });
-
       const acquired = await acquireClaim(
         worktreesDir,
         name,
@@ -345,10 +298,7 @@ describe("worktree occupancy claim store", () => {
       );
 
       expect(acquired).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_HELD });
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toEqual(existingRecord);
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toEqual(existingRecord);
     });
   });
 
@@ -360,20 +310,13 @@ describe("worktree occupancy claim store", () => {
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, record, { fs: occupancyFs, randomBytes });
-
-      const acquired = await acquireClaim(
-        worktreesDir,
-        name,
-        record,
-        createLiveHolderProbe(record),
-        { fs: occupancyFs, randomBytes },
-      );
+      const acquired = await acquireClaim(worktreesDir, name, record, createLiveHolderProbe(record), {
+        fs: occupancyFs,
+        randomBytes,
+      });
 
       expect(acquired.ok).toBe(true);
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toEqual(record);
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toEqual(record);
     });
   });
 
@@ -393,17 +336,10 @@ describe("worktree occupancy claim store", () => {
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, storedRecord, { fs: occupancyFs, randomBytes });
-
-      const acquired = await acquireClaim(worktreesDir, name, retryRecord, probe, {
-        fs: occupancyFs,
-        randomBytes,
-      });
-
-      expect(acquired.ok).toBe(true);
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toEqual(storedRecord);
+      expect((await acquireClaim(worktreesDir, name, retryRecord, probe, { fs: occupancyFs, randomBytes })).ok).toBe(
+        true,
+      );
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toEqual(storedRecord);
     });
   });
 
@@ -421,64 +357,41 @@ describe("worktree occupancy claim store", () => {
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, storedRecord, { fs: occupancyFs, randomBytes });
-
-      const acquired = await acquireClaim(worktreesDir, name, retryRecord, probe, {
-        fs: occupancyFs,
-        randomBytes,
-      });
-
+      const acquired = await acquireClaim(worktreesDir, name, retryRecord, probe, { fs: occupancyFs, randomBytes });
       expect(acquired).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_HELD });
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toEqual(storedRecord);
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toEqual(storedRecord);
     });
   });
 
   it("keeps another holder's claim when an old holder releases after the claim has changed", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const name = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName());
-    const newRecord = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
-    const [oldSessionId, newSessionId] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctSessionIds());
-    const oldRecord = { ...newRecord, sessionId: oldSessionId };
-    const currentRecord = { ...newRecord, sessionId: newSessionId };
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
+    const { prefix, name, firstRecord: oldRecord, secondRecord: currentRecord, randomBytes } =
+      sampleDistinctSessionRecords();
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, currentRecord, { fs: occupancyFs, randomBytes });
-
       const removed = await removeClaim(worktreesDir, name, oldRecord, createLiveHolderProbe(oldRecord), {
         fs: occupancyFs,
       });
 
       expect(removed).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_RELEASE_NOT_OWNER });
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toEqual(currentRecord);
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toEqual(currentRecord);
     });
   });
 
   it("does not remove a fresh claim-acquisition lock while releasing an old owner", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const name = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName());
-    const claimBase = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
-    const [oldSessionId, freshSessionId] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctSessionIds());
-    const oldRecord = { ...claimBase, sessionId: oldSessionId };
-    const freshRecord = { ...claimBase, sessionId: freshSessionId };
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
+    const { prefix, name, firstRecord: oldRecord, secondRecord: freshRecord, randomBytes } =
+      sampleDistinctSessionRecords();
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, oldRecord, { fs: occupancyFs, randomBytes });
-      const claimPath = claimFilePath(worktreesDir, name);
-      expect(claimPath.ok).toBe(true);
-      if (!claimPath.ok) throw new Error(claimPath.error);
-      const lockPath = claimLockPath(claimPath.value);
-      const oldTarget = claimLockTarget(oldRecord);
-      const freshTarget = claimLockTarget(freshRecord);
-
+      const lockPath = resolveLockPath(worktreesDir, name);
       const removed = await removeClaim(worktreesDir, name, oldRecord, createLiveHolderProbe(oldRecord), {
-        fs: new ReplacingStaleLockFileSystem(occupancyFs, lockPath, oldTarget, freshTarget),
+        fs: createReplacingStaleLockFs(
+          occupancyFs,
+          lockPath,
+          claimLockTarget(oldRecord),
+          claimLockTarget(freshRecord),
+        ),
       });
 
       expect(removed.ok).toBe(true);
@@ -487,44 +400,21 @@ describe("worktree occupancy claim store", () => {
   });
 
   it("keeps a live operation residual lock after the claim is removed", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const name = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName());
-    const claimBase = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
-    const [holderPid, operationPid, nextOperationPid] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctPids());
-    const holderStartedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
-    const operationStartedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
-    const nextOperationStartedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
-    const record = { ...claimBase, pid: holderPid, startedAt: holderStartedAt };
-    const operation = { ...claimBase, pid: operationPid, startedAt: operationStartedAt };
-    const nextOperation = { ...claimBase, pid: nextOperationPid, startedAt: nextOperationStartedAt };
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
-    const probe = createProcessProbe({
-      host: claimBase.host,
-      alivePids: new Set([operationPid, nextOperationPid]),
-      startTimes: new Map([
-        [operationPid, operationStartedAt],
-        [nextOperationPid, nextOperationStartedAt],
-      ]),
-    });
+    const { prefix, name, record, firstOperation: operation, secondOperation: nextOperation, randomBytes, probe } =
+      sampleThreeOperationFixture([false, true, true]);
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, record, { fs: occupancyFs, randomBytes });
-      const claimPath = claimFilePath(worktreesDir, name);
-      expect(claimPath.ok).toBe(true);
-      if (!claimPath.ok) throw new Error(claimPath.error);
-      const lockPath = claimLockPath(claimPath.value);
+      const lockPath = resolveLockPath(worktreesDir, name);
 
       const failedRelease = await removeClaimBase(worktreesDir, name, record, probe, {
-        fs: new FailingLockRemovalFileSystem(occupancyFs, lockPath),
+        fs: createFailingLockRemovalFs(occupancyFs, lockPath),
         operation,
       });
 
       expect(failedRelease.ok).toBe(false);
       await expectLinkRecord(lockPath, operation);
-      const removedClaim = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(removedClaim.ok).toBe(true);
-      if (!removedClaim.ok) throw new Error(removedClaim.error);
-      expect(removedClaim.value).toBeUndefined();
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toBeUndefined();
 
       const acquired = await acquireClaimBase(worktreesDir, name, record, probe, {
         fs: occupancyFs,
@@ -533,10 +423,7 @@ describe("worktree occupancy claim store", () => {
       });
 
       expect(acquired).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_LOCK_BUSY });
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toBeUndefined();
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toBeUndefined();
       await expectLinkRecord(lockPath, operation);
     });
   });
@@ -554,23 +441,16 @@ describe("worktree occupancy claim store", () => {
         createLiveHolderProbe(record),
         { fs: occupancyFs },
       );
-
       expect(removed.ok).toBe(true);
     });
   });
 
   it("replaces a residual claim whose holder is dead", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const name = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName());
-    const claimBase = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
-    const [existingSessionId, nextSessionId] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctSessionIds());
-    const existingRecord = { ...claimBase, sessionId: existingSessionId };
-    const nextRecord = { ...claimBase, sessionId: nextSessionId };
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
+    const { prefix, name, firstRecord: existingRecord, secondRecord: nextRecord, randomBytes } =
+      sampleDistinctSessionRecords();
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, existingRecord, { fs: occupancyFs, randomBytes });
-
       const acquired = await acquireClaim(
         worktreesDir,
         name,
@@ -580,10 +460,7 @@ describe("worktree occupancy claim store", () => {
       );
 
       expect(acquired.ok).toBe(true);
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toEqual(nextRecord);
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toEqual(nextRecord);
     });
   });
 
@@ -595,13 +472,7 @@ describe("worktree occupancy claim store", () => {
     const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
-      const claimPath = claimFilePath(worktreesDir, name);
-      expect(claimPath.ok).toBe(true);
-      if (!claimPath.ok) throw new Error(claimPath.error);
-      const lockPath = claimLockPath(claimPath.value);
-      await occupancyFs.mkdir(worktreesDir, { recursive: true });
-      await occupancyFs.symlink(claimLockTarget(deadLockOwner), lockPath);
-
+      const lockPath = await seedLockSymlink(worktreesDir, name, deadLockOwner);
       const acquired = await acquireClaim(
         worktreesDir,
         name,
@@ -611,10 +482,7 @@ describe("worktree occupancy claim store", () => {
       );
 
       expect(acquired.ok).toBe(true);
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toEqual(nextRecord);
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toEqual(nextRecord);
       await expectLinkAbsent(lockPath);
     });
   });
@@ -628,14 +496,7 @@ describe("worktree occupancy claim store", () => {
     const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
-      const claimPath = claimFilePath(worktreesDir, name);
-      expect(claimPath.ok).toBe(true);
-      if (!claimPath.ok) throw new Error(claimPath.error);
-      const lockPath = claimLockPath(claimPath.value);
-      const lockTarget = claimLockTarget(lockOwner);
-      await occupancyFs.mkdir(worktreesDir, { recursive: true });
-      await occupancyFs.symlink(lockTarget, lockPath);
-
+      const lockPath = await seedLockSymlink(worktreesDir, name, lockOwner);
       const acquired = await acquireClaim(
         worktreesDir,
         name,
@@ -645,10 +506,7 @@ describe("worktree occupancy claim store", () => {
       );
 
       expect(acquired).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_LOCK_BUSY });
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toBeUndefined();
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toBeUndefined();
       await expectLinkRecord(lockPath, lockOwner);
     });
   });
@@ -671,26 +529,20 @@ describe("worktree occupancy claim store", () => {
     });
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
-      const claimPath = claimFilePath(worktreesDir, name);
-      expect(claimPath.ok).toBe(true);
-      if (!claimPath.ok) throw new Error(claimPath.error);
-      const lockPath = claimLockPath(claimPath.value);
-      const staleTarget = claimLockTarget(staleLockOwner);
-      const freshTarget = claimLockTarget(freshLockOwner);
-      await occupancyFs.mkdir(worktreesDir, { recursive: true });
-      await occupancyFs.symlink(staleTarget, lockPath);
-
+      const lockPath = await seedLockSymlink(worktreesDir, name, staleLockOwner);
       const acquired = await acquireClaim(worktreesDir, name, nextRecord, probe, {
-        fs: new ReplacingStaleLockFileSystem(occupancyFs, lockPath, staleTarget, freshTarget),
+        fs: createReplacingStaleLockFs(
+          occupancyFs,
+          lockPath,
+          claimLockTarget(staleLockOwner),
+          claimLockTarget(freshLockOwner),
+        ),
         randomBytes,
       });
 
       expect(acquired).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_LOCK_BUSY });
       await expectLinkRecord(lockPath, freshLockOwner);
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toBeUndefined();
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toBeUndefined();
     });
   });
 
@@ -706,13 +558,8 @@ describe("worktree occupancy claim store", () => {
     const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
-      const claimPath = claimFilePath(worktreesDir, name);
-      expect(claimPath.ok).toBe(true);
-      if (!claimPath.ok) throw new Error(claimPath.error);
-      const lockPath = claimLockPath(claimPath.value);
+      const lockPath = await seedLockSymlink(worktreesDir, name, lockOwner);
       const recoveryPath = `${lockPath}${OCCUPANCY_CLAIM.LOCK_RECOVERY_EXTENSION}`;
-      await occupancyFs.mkdir(worktreesDir, { recursive: true });
-      await occupancyFs.symlink(claimLockTarget(lockOwner), lockPath);
       await occupancyFs.symlink(claimLockTarget(recoveryOwner), recoveryPath);
 
       const acquired = await acquireClaim(
@@ -724,10 +571,7 @@ describe("worktree occupancy claim store", () => {
       );
 
       expect(acquired.ok).toBe(true);
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toEqual(nextRecord);
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toEqual(nextRecord);
       await expectLinkAbsent(recoveryPath);
     });
   });
@@ -749,60 +593,26 @@ describe("worktree occupancy claim store", () => {
     });
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
-      const claimPath = claimFilePath(worktreesDir, name);
-      expect(claimPath.ok).toBe(true);
-      if (!claimPath.ok) throw new Error(claimPath.error);
-      const lockPath = claimLockPath(claimPath.value);
+      const lockPath = await seedLockSymlink(worktreesDir, name, lockOwner);
       const recoveryPath = `${lockPath}${OCCUPANCY_CLAIM.LOCK_RECOVERY_EXTENSION}`;
-      await occupancyFs.mkdir(worktreesDir, { recursive: true });
-      await occupancyFs.symlink(claimLockTarget(lockOwner), lockPath);
       await occupancyFs.symlink(claimLockTarget(nextRecord), recoveryPath);
 
-      const acquired = await acquireClaim(worktreesDir, name, nextRecord, probe, {
-        fs: occupancyFs,
-        randomBytes,
-      });
+      const acquired = await acquireClaim(worktreesDir, name, nextRecord, probe, { fs: occupancyFs, randomBytes });
 
       expect(acquired).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_LOCK_BUSY });
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toBeUndefined();
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toBeUndefined();
       await expectLinkRecord(lockPath, lockOwner);
       await expectLinkRecord(recoveryPath, nextRecord);
     });
   });
 
   it("keeps a live operation claim-acquisition lock while the claim exists", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const name = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName());
-    const claimBase = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
-    const [holderPid, lockOperationPid, nextOperationPid] = sampleWorktreeTestValue(
-      WORKTREE_TEST_GENERATOR.distinctPids(),
-    );
-    const holderStartedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
-    const lockOperationStartedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
-    const nextOperationStartedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
-    const record = { ...claimBase, pid: holderPid, startedAt: holderStartedAt };
-    const lockOperation = { ...claimBase, pid: lockOperationPid, startedAt: lockOperationStartedAt };
-    const nextOperation = { ...claimBase, pid: nextOperationPid, startedAt: nextOperationStartedAt };
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
-    const probe = createProcessProbe({
-      host: claimBase.host,
-      alivePids: new Set([lockOperationPid, nextOperationPid]),
-      startTimes: new Map([
-        [lockOperationPid, lockOperationStartedAt],
-        [nextOperationPid, nextOperationStartedAt],
-      ]),
-    });
+    const { prefix, name, record, firstOperation: lockOperation, secondOperation: nextOperation, randomBytes, probe } =
+      sampleThreeOperationFixture([false, true, true]);
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, record, { fs: occupancyFs, randomBytes });
-      const claimPath = claimFilePath(worktreesDir, name);
-      expect(claimPath.ok).toBe(true);
-      if (!claimPath.ok) throw new Error(claimPath.error);
-      const lockPath = claimLockPath(claimPath.value);
-      await occupancyFs.symlink(claimLockTarget(lockOperation), lockPath);
+      const lockPath = await seedLockSymlink(worktreesDir, name, lockOperation);
 
       const acquired = await acquireClaimBase(worktreesDir, name, record, probe, {
         fs: occupancyFs,
@@ -811,44 +621,25 @@ describe("worktree occupancy claim store", () => {
       });
 
       expect(acquired).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_LOCK_BUSY });
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toEqual(record);
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toEqual(record);
       await expectLinkRecord(lockPath, lockOperation);
     });
   });
 
   it("keeps a live operation claim-acquisition lock while releasing the claim", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const name = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName());
-    const claimBase = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
-    const [holderPid, lockOperationPid, releaseOperationPid] = sampleWorktreeTestValue(
-      WORKTREE_TEST_GENERATOR.distinctPids(),
-    );
-    const holderStartedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
-    const lockOperationStartedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
-    const releaseOperationStartedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
-    const record = { ...claimBase, pid: holderPid, startedAt: holderStartedAt };
-    const lockOperation = { ...claimBase, pid: lockOperationPid, startedAt: lockOperationStartedAt };
-    const releaseOperation = { ...claimBase, pid: releaseOperationPid, startedAt: releaseOperationStartedAt };
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
-    const probe = createProcessProbe({
-      host: claimBase.host,
-      alivePids: new Set([lockOperationPid, releaseOperationPid]),
-      startTimes: new Map([
-        [lockOperationPid, lockOperationStartedAt],
-        [releaseOperationPid, releaseOperationStartedAt],
-      ]),
-    });
+    const {
+      prefix,
+      name,
+      record,
+      firstOperation: lockOperation,
+      secondOperation: releaseOperation,
+      randomBytes,
+      probe,
+    } = sampleThreeOperationFixture([false, true, true]);
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, record, { fs: occupancyFs, randomBytes });
-      const claimPath = claimFilePath(worktreesDir, name);
-      expect(claimPath.ok).toBe(true);
-      if (!claimPath.ok) throw new Error(claimPath.error);
-      const lockPath = claimLockPath(claimPath.value);
-      await occupancyFs.symlink(claimLockTarget(lockOperation), lockPath);
+      const lockPath = await seedLockSymlink(worktreesDir, name, lockOperation);
 
       const removed = await removeClaimBase(worktreesDir, name, record, probe, {
         fs: occupancyFs,
@@ -856,44 +647,25 @@ describe("worktree occupancy claim store", () => {
       });
 
       expect(removed).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_LOCK_BUSY });
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toEqual(record);
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toEqual(record);
       await expectLinkRecord(lockPath, lockOperation);
     });
   });
 
   it("recovers a dead operation claim-acquisition lock while releasing the claim", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const name = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName());
-    const claimBase = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
-    const [holderPid, deadOperationPid, releaseOperationPid] = sampleWorktreeTestValue(
-      WORKTREE_TEST_GENERATOR.distinctPids(),
-    );
-    const holderStartedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
-    const deadOperationStartedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
-    const releaseOperationStartedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
-    const record = { ...claimBase, pid: holderPid, startedAt: holderStartedAt };
-    const deadOperation = { ...claimBase, pid: deadOperationPid, startedAt: deadOperationStartedAt };
-    const releaseOperation = { ...claimBase, pid: releaseOperationPid, startedAt: releaseOperationStartedAt };
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
-    const probe = createProcessProbe({
-      host: claimBase.host,
-      alivePids: new Set([holderPid, releaseOperationPid]),
-      startTimes: new Map([
-        [holderPid, holderStartedAt],
-        [releaseOperationPid, releaseOperationStartedAt],
-      ]),
-    });
+    const {
+      prefix,
+      name,
+      record,
+      firstOperation: deadOperation,
+      secondOperation: releaseOperation,
+      randomBytes,
+      probe,
+    } = sampleThreeOperationFixture([true, false, true]);
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, record, { fs: occupancyFs, randomBytes });
-      const claimPath = claimFilePath(worktreesDir, name);
-      expect(claimPath.ok).toBe(true);
-      if (!claimPath.ok) throw new Error(claimPath.error);
-      const lockPath = claimLockPath(claimPath.value);
-      await occupancyFs.symlink(claimLockTarget(deadOperation), lockPath);
+      const lockPath = await seedLockSymlink(worktreesDir, name, deadOperation);
 
       const removed = await removeClaimBase(worktreesDir, name, record, probe, {
         fs: occupancyFs,
@@ -901,10 +673,7 @@ describe("worktree occupancy claim store", () => {
       });
 
       expect(removed.ok).toBe(true);
-      const readBack = await readClaim(worktreesDir, name, { fs: occupancyFs });
-      expect(readBack.ok).toBe(true);
-      if (!readBack.ok) throw new Error(readBack.error);
-      expect(readBack.value).toBeUndefined();
+      expect(await readClaimOrThrow(worktreesDir, name, occupancyFs)).toBeUndefined();
       await expectLinkAbsent(lockPath);
     });
   });
@@ -918,14 +687,7 @@ describe("worktree occupancy claim store", () => {
     const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
-      const claimPath = claimFilePath(worktreesDir, name);
-      expect(claimPath.ok).toBe(true);
-      if (!claimPath.ok) throw new Error(claimPath.error);
-      const lockPath = claimLockPath(claimPath.value);
-      const lockTarget = claimLockTarget(lockOwner);
-      await occupancyFs.mkdir(worktreesDir, { recursive: true });
-      await occupancyFs.symlink(lockTarget, lockPath);
-
+      const lockPath = await seedLockSymlink(worktreesDir, name, lockOwner);
       const acquired = await acquireClaim(
         worktreesDir,
         name,
@@ -940,13 +702,8 @@ describe("worktree occupancy claim store", () => {
   });
 
   it("releases the claim-acquisition lock when the process probe throws during holder classification", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const name = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName());
-    const claimBase = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
-    const [existingSessionId, nextSessionId] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctSessionIds());
-    const existingRecord = { ...claimBase, sessionId: existingSessionId };
-    const nextRecord = { ...claimBase, sessionId: nextSessionId };
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
+    const { prefix, name, firstRecord: existingRecord, secondRecord: nextRecord, randomBytes } =
+      sampleDistinctSessionRecords();
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
       await writeClaim(worktreesDir, name, existingRecord, { fs: occupancyFs, randomBytes });
@@ -969,22 +726,11 @@ describe("worktree occupancy claim store", () => {
   });
 
   it("keeps an existing claim-acquisition lock when recovery classification throws", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const name = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.worktreeName());
-    const claimBase = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
-    const [existingSessionId, nextSessionId] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctSessionIds());
-    const existingLockOwner = { ...claimBase, sessionId: existingSessionId };
-    const nextRecord = { ...claimBase, sessionId: nextSessionId };
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
+    const { prefix, name, firstRecord: existingLockOwner, secondRecord: nextRecord, randomBytes } =
+      sampleDistinctSessionRecords();
 
     await withInMemoryWorktreesDir(prefix, async (worktreesDir) => {
-      const claimPath = claimFilePath(worktreesDir, name);
-      expect(claimPath.ok).toBe(true);
-      if (!claimPath.ok) throw new Error(claimPath.error);
-      const lockPath = claimLockPath(claimPath.value);
-      const lockTarget = claimLockTarget(existingLockOwner);
-      await occupancyFs.mkdir(worktreesDir, { recursive: true });
-      await occupancyFs.symlink(lockTarget, lockPath);
+      const lockPath = await seedLockSymlink(worktreesDir, name, existingLockOwner);
 
       const failed = await acquireClaim(worktreesDir, name, nextRecord, createThrowingProbe(), {
         fs: occupancyFs,

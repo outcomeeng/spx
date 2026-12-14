@@ -12,88 +12,68 @@ import {
   withUnreadableControllingPidOverrideEvidence,
 } from "@testing/harnesses/worktree/harness";
 
+interface ResolvedControllingProcessEvidence {
+  readonly processPid: number;
+  readonly startedAt?: string;
+  readonly host: string;
+  readonly result:
+    | { readonly ok: true; readonly value: { readonly pid: number; readonly startedAt: string; readonly host: string } }
+    | { readonly ok: false; readonly error: string };
+}
+
+function assertResolvedProcess(
+  evidence: ResolvedControllingProcessEvidence,
+  expectedStartedAt: string | undefined = evidence.startedAt,
+): void {
+  expect(evidence.result.ok).toBe(true);
+  if (!evidence.result.ok) throw new Error(evidence.result.error);
+  expect(evidence.result.value).toEqual({
+    pid: evidence.processPid,
+    startedAt: expectedStartedAt,
+    host: evidence.host,
+  });
+}
+
 describe("worktree controlling-process resolution", () => {
   it("records the SPX_WORKTREE_CONTROLLING_PID override when it names a live process", () => {
     withControllingPidOverrideEvidence((evidence) => {
-      expect(evidence.result.ok).toBe(true);
-      if (!evidence.result.ok) throw new Error(evidence.result.error);
-      expect(evidence.result.value).toEqual({
-        pid: evidence.processPid,
-        startedAt: evidence.startedAt,
-        host: evidence.host,
-      });
+      assertResolvedProcess(evidence);
     });
   });
 
   it("records an unreadable start token when the override names a live process whose start time cannot be read", () => {
     withUnreadableControllingPidOverrideEvidence((evidence) => {
-      expect(evidence.result.ok).toBe(true);
-      if (!evidence.result.ok) throw new Error(evidence.result.error);
-      expect(evidence.result.value).toEqual({
-        pid: evidence.processPid,
-        startedAt: unreadableStartedAt(evidence.processPid),
-        host: evidence.host,
-      });
+      assertResolvedProcess(evidence, unreadableStartedAt(evidence.processPid));
     });
   });
 
   it("walks past the transient hook to the ancestor whose command names an agent runtime", () => {
     withAgentAncestorEvidence((evidence) => {
-      expect(evidence.result.ok).toBe(true);
-      if (!evidence.result.ok) throw new Error(evidence.result.error);
-      expect(evidence.result.value).toEqual({
-        pid: evidence.processPid,
-        startedAt: evidence.startedAt,
-        host: evidence.host,
-      });
+      assertResolvedProcess(evidence);
     });
   });
 
   it("detects an agent invoked through an interpreter rather than falling back to the hook", () => {
     withInterpretedAgentAncestorEvidence((evidence) => {
-      expect(evidence.result.ok).toBe(true);
-      if (!evidence.result.ok) throw new Error(evidence.result.error);
-      expect(evidence.result.value).toEqual({
-        pid: evidence.processPid,
-        startedAt: evidence.startedAt,
-        host: evidence.host,
-      });
+      assertResolvedProcess(evidence);
     });
   });
 
   it("recognizes a Pi agent ancestor invoked through an interpreter", () => {
     withPiControllingProcessEvidence((evidence) => {
-      expect(evidence.result.ok).toBe(true);
-      if (!evidence.result.ok) throw new Error(evidence.result.error);
-      expect(evidence.result.value).toEqual({
-        pid: evidence.processPid,
-        startedAt: evidence.startedAt,
-        host: evidence.host,
-      });
+      assertResolvedProcess(evidence);
     });
   });
 
   it("falls back to the immediate parent when no ancestor names an agent runtime", () => {
     withImmediateParentControllingProcessEvidence((evidence) => {
-      expect(evidence.result.ok).toBe(true);
-      if (!evidence.result.ok) throw new Error(evidence.result.error);
-      expect(evidence.result.value).toEqual({
-        pid: evidence.processPid,
-        startedAt: evidence.startedAt,
-        host: evidence.host,
-      });
+      assertResolvedProcess(evidence);
     });
   });
 
   it("does not treat incidental Pi path or argument text as an agent command", () => {
     withIncidentalPiTextEvidence((evidence) => {
-      expect(evidence.result.ok).toBe(true);
-      if (!evidence.result.ok) throw new Error(evidence.result.error);
-      expect(evidence.result.value).toEqual({
-        pid: evidence.processPid,
-        startedAt: evidence.startedAt,
-        host: evidence.host,
-      });
+      assertResolvedProcess(evidence);
     });
   });
 

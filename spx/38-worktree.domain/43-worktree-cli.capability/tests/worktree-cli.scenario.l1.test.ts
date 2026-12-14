@@ -1,4 +1,4 @@
-import { basename, isAbsolute, join, relative, resolve as resolvePath, sep } from "node:path";
+import { basename, join, resolve as resolvePath, sep } from "node:path";
 
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -17,40 +17,32 @@ import {
   OCCUPANCY_ERROR,
   OCCUPANCY_STATUS,
   type OccupancyFileSystem,
-  readClaim,
   writeClaim,
 } from "@/domains/worktree/occupancy-store";
 import { WORKTREE_RESOLVE_ERROR, type WorktreePathInfo } from "@/domains/worktree/resolve";
 import { worktreeClaimName } from "@/domains/worktree/worktree-name";
-import { SPX_COMMANDER_PARSE_SOURCE } from "@/interfaces/cli/product-context";
-import { createCliProgram } from "@/interfaces/cli/program";
-import { createWorktreeDomain, WORKTREE_CLI } from "@/interfaces/cli/worktree";
-import {
-  GIT_COMMON_DIR_ARGS,
-  GIT_CORE_BARE_ARGS,
-  GIT_CORE_BARE_TRUE,
-  GIT_REMOTE_GET_URL_ORIGIN_ARGS,
-  GIT_SHOW_TOPLEVEL_ARGS,
-  GIT_WORKTREE_LIST_PORCELAIN_ARGS,
-  GIT_WORKTREE_PORCELAIN_ROOT_PREFIX,
-  type GitDependencies,
-} from "@/lib/git/root";
+import { WORKTREE_CLI } from "@/interfaces/cli/worktree";
+import type { GitDependencies } from "@/lib/git/root";
 import { DETAIL_BRANCH_SEPARATOR, DETAIL_ELBOW, DETAIL_TEE } from "@/lib/styled-output/styled-output";
 import { renderTerminalText } from "@/lib/terminal-text/terminal-text";
 import { samplePathUnsafeAgentSessionIdentity, SESSION_GENERATOR_ERROR } from "@testing/generators/session/session";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import { sampleWorktreeTestValue, WORKTREE_TEST_GENERATOR } from "@testing/generators/worktree/worktree";
-import { gitArgsEqual } from "@testing/harnesses/git-test-vocabulary";
 import {
   createInMemoryHookFileSystem,
   type InMemoryHookFileSystem,
 } from "@testing/harnesses/hooks/in-memory-claim-store";
 import { createSessionGitDeps, SESSION_GIT_DEPS_PATHS, WORKTREE_KIND } from "@testing/harnesses/session/harness";
 import {
-  createInMemoryWorktreePathInfo,
-  createInMemoryWorktreePoolEnv,
-  type InMemoryWorktreePoolEnv,
-} from "@testing/harnesses/worktree/harness";
+  claimPoolWorktree,
+  createWorktreeListGitDeps,
+  runPoolStatus,
+  runWorktreeProgram,
+  worktreeClaimArgs,
+  worktreeJsonStatusArgs,
+} from "@testing/harnesses/worktree/cli-program";
+import { createInMemoryWorktreePathInfo, createInMemoryWorktreePoolEnv } from "@testing/harnesses/worktree/harness";
+import { readClaimOrThrow } from "@testing/harnesses/worktree/occupancy-fs-wrapper";
 import { createProcessTable, type ProcessTableEntry } from "@testing/harnesses/worktree/process-table";
 
 function expectedRunningJsonStatus(
@@ -59,106 +51,6 @@ function expectedRunningJsonStatus(
   session: string,
 ) {
   return { status: OCCUPANCY_STATUS.RUNNING, worktree: claimName, pid: holder.pid, session, host: holder.host };
-}
-
-function worktreeListDeps(options: {
-  readonly worktreeRoot: string;
-  readonly commonDir: string;
-  readonly worktreeRoots: readonly string[];
-}): GitDependencies {
-  return {
-    execa: async (_command, args) => {
-      if (gitArgsEqual(args, GIT_SHOW_TOPLEVEL_ARGS)) {
-        return { exitCode: 0, stdout: options.worktreeRoot, stderr: "" };
-      }
-      if (gitArgsEqual(args, GIT_COMMON_DIR_ARGS)) {
-        return { exitCode: 0, stdout: options.commonDir, stderr: "" };
-      }
-      if (gitArgsEqual(args, GIT_REMOTE_GET_URL_ORIGIN_ARGS)) {
-        return { exitCode: 1, stdout: "", stderr: "" };
-      }
-      if (gitArgsEqual(args, GIT_WORKTREE_LIST_PORCELAIN_ARGS)) {
-        return {
-          exitCode: 0,
-          stdout: options.worktreeRoots.map((root) => `${GIT_WORKTREE_PORCELAIN_ROOT_PREFIX}${root}`).join("\n\n"),
-          stderr: "",
-        };
-      }
-      if (gitArgsEqual(args, GIT_CORE_BARE_ARGS)) {
-        return { exitCode: 0, stdout: GIT_CORE_BARE_TRUE, stderr: "" };
-      }
-      return { exitCode: 1, stdout: "", stderr: "" };
-    },
-  };
-}
-
-function pathAwareWorktreeListDeps(options: {
-  readonly commonDir: string;
-  readonly worktreeRoots: readonly string[];
-}): GitDependencies {
-  return {
-    execa: async (_command, args, commandOptions) => {
-      if (gitArgsEqual(args, GIT_SHOW_TOPLEVEL_ARGS)) {
-        const cwd = String(commandOptions?.cwd ?? options.worktreeRoots[0]);
-        const worktreeRoot = options.worktreeRoots.find((root) => isPathInsideOrEqual(root, cwd));
-        return worktreeRoot === undefined
-          ? { exitCode: 1, stdout: "", stderr: "" }
-          : { exitCode: 0, stdout: worktreeRoot, stderr: "" };
-      }
-      if (gitArgsEqual(args, GIT_COMMON_DIR_ARGS)) {
-        return { exitCode: 0, stdout: options.commonDir, stderr: "" };
-      }
-      if (gitArgsEqual(args, GIT_REMOTE_GET_URL_ORIGIN_ARGS)) {
-        return { exitCode: 1, stdout: "", stderr: "" };
-      }
-      if (gitArgsEqual(args, GIT_WORKTREE_LIST_PORCELAIN_ARGS)) {
-        return {
-          exitCode: 0,
-          stdout: options.worktreeRoots.map((root) => `${GIT_WORKTREE_PORCELAIN_ROOT_PREFIX}${root}`).join("\n\n"),
-          stderr: "",
-        };
-      }
-      if (gitArgsEqual(args, GIT_CORE_BARE_ARGS)) {
-        return { exitCode: 0, stdout: GIT_CORE_BARE_TRUE, stderr: "" };
-      }
-      return { exitCode: 1, stdout: "", stderr: "" };
-    },
-  };
-}
-
-function isPathInsideOrEqual(root: string, candidate: string): boolean {
-  const relativePath = relative(root, candidate);
-  return relativePath === "" || (!relativePath.startsWith("..") && !isAbsolute(relativePath));
-}
-
-function worktreeListUnavailableDeps(options: {
-  readonly worktreeRoot: string;
-  readonly commonDir: string;
-  readonly unresolvedGitPath?: string;
-}): GitDependencies {
-  return {
-    execa: async (_command, args, commandOptions) => {
-      if (gitArgsEqual(args, GIT_SHOW_TOPLEVEL_ARGS)) {
-        if (commandOptions?.cwd === options.unresolvedGitPath) {
-          return { exitCode: 1, stdout: "", stderr: "" };
-        }
-        return { exitCode: 0, stdout: options.worktreeRoot, stderr: "" };
-      }
-      if (gitArgsEqual(args, GIT_COMMON_DIR_ARGS)) {
-        return { exitCode: 0, stdout: options.commonDir, stderr: "" };
-      }
-      if (gitArgsEqual(args, GIT_REMOTE_GET_URL_ORIGIN_ARGS)) {
-        return { exitCode: 1, stdout: "", stderr: "" };
-      }
-      if (gitArgsEqual(args, GIT_WORKTREE_LIST_PORCELAIN_ARGS)) {
-        return { exitCode: 1, stdout: "", stderr: "" };
-      }
-      if (gitArgsEqual(args, GIT_CORE_BARE_ARGS)) {
-        return { exitCode: 0, stdout: GIT_CORE_BARE_TRUE, stderr: "" };
-      }
-      return { exitCode: 1, stdout: "", stderr: "" };
-    },
-  };
 }
 
 const notGitDeps: GitDependencies = {
@@ -181,124 +73,145 @@ async function withInMemoryDir(prefix: string, callback: (dir: string) => Promis
   await callback(dir);
 }
 
-class ProgramExit extends Error {
-  constructor(readonly exitCode: number) {
-    super();
-  }
+function expectStatusOkText(status: Awaited<ReturnType<typeof statusCommand>>): string {
+  expect(status.ok).toBe(true);
+  if (!status.ok) throw new Error(renderTerminalText(status.error.text));
+  return renderTerminalText(status.value);
 }
 
-async function runWorktreeProgram(
-  env: InMemoryWorktreePoolEnv,
-  args: readonly string[],
-  cwd: string,
-): Promise<{ readonly stdout: string; readonly stderr: string; readonly exitCode: number }> {
-  const stdout: string[] = [];
-  const stderr: string[] = [];
-  let exitCode = 0;
+function expectStatusErrorText(status: Awaited<ReturnType<typeof statusCommand>>): string {
+  expect(status.ok).toBe(false);
+  if (status.ok) throw new Error(renderTerminalText(status.value));
+  return renderTerminalText(status.error.text);
+}
 
-  const program = createCliProgram({
-    domains: [
-      createWorktreeDomain({
-        fs: env.fs,
-        gitDeps: env.gitDeps,
-        pathInfo: env.pathInfo,
-        processTable: env.processTable,
-        env: { [CONTROLLING_PID_ENV]: String(env.holder.pid) },
-        selfPid: env.holder.pid,
-      }),
-    ],
-    processCwd: () => cwd,
-    writeStdout: (chunk) => stdout.push(chunk),
-    writeStderr: (chunk) => stderr.push(chunk),
-    setExitCode: (code) => {
-      exitCode = code;
-    },
-    exit: (code) => {
-      exitCode = code;
-      throw new ProgramExit(code);
-    },
+function runningStatusFragment(pid: number): string {
+  return `${WORKTREE_STATUS_RENDER.RUNNING_FALLBACK_RUNTIME} ${WORKTREE_STATUS_RENDER.RUNNING_WORD} [${pid}]`;
+}
+
+async function runMainCheckoutClaim(options: {
+  readonly sessionId: string;
+  readonly expectedStoredSessionId: string;
+}): Promise<void> {
+  const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
+  const host = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.host());
+  const startedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
+  const claimRandomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
+  const [selfPid, agentPid] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctPids());
+  const gitDeps = createSessionGitDeps({ worktreeKind: WORKTREE_KIND.MAIN_CHECKOUT });
+  const expectedName = worktreeClaimName(SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL);
+  const table = createProcessTable({
+    host,
+    processes: new Map<number, ProcessTableEntry>([[agentPid, { startTime: startedAt, alive: true }]]),
   });
 
-  try {
-    await program.parseAsync(args, { from: SPX_COMMANDER_PARSE_SOURCE });
-  } catch (error) {
-    if (!(error instanceof ProgramExit)) throw error;
-  }
+  await withInMemoryDir(prefix, async (worktreesDir) => {
+    const result = await claimCommand({
+      claimRandomBytes,
+      cwd: SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL,
+      fs: inMemoryFs,
+      sessionId: options.sessionId,
+      worktreesDir,
+      gitDeps,
+      processTable: table,
+      selfPid,
+      env: { [CONTROLLING_PID_ENV]: String(agentPid) },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error(result.error);
+    expect(await readClaimOrThrow(worktreesDir, expectedName, inMemoryFs)).toEqual({
+      sessionId: options.expectedStoredSessionId,
+      host,
+      pid: agentPid,
+      startedAt,
+    });
+  });
+}
 
-  return { stdout: stdout.join(""), stderr: stderr.join(""), exitCode };
+async function runMainCheckoutRelease(options: {
+  readonly storedSessionId?: string;
+  readonly releaseSessionId?: string;
+  readonly extraEnv?: Readonly<Record<string, string>>;
+  readonly omitControllingPidEnv?: boolean;
+}) {
+  const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
+  const baseRecord = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
+  const record = options.storedSessionId === undefined
+    ? baseRecord
+    : { ...baseRecord, sessionId: options.storedSessionId };
+  const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
+  const selfPid = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.pid());
+  const gitDeps = createSessionGitDeps({ worktreeKind: WORKTREE_KIND.MAIN_CHECKOUT });
+  const name = worktreeClaimName(SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL);
+  const processTable = createProcessTable({
+    host: record.host,
+    processes: new Map<number, ProcessTableEntry>([[record.pid, { alive: true, startTime: record.startedAt }]]),
+  });
+  const env: Record<string, string> = {
+    ...(options.omitControllingPidEnv ? {} : { [CONTROLLING_PID_ENV]: String(record.pid) }),
+    ...options.extraEnv,
+  };
+
+  let releaseResult: Awaited<ReturnType<typeof releaseCommand>> | undefined;
+  let storedAfter: Awaited<ReturnType<typeof readClaimOrThrow>> | undefined;
+
+  await withInMemoryDir(prefix, async (worktreesDir) => {
+    await writeClaim(worktreesDir, name, record, { fs: inMemoryFs, randomBytes });
+    releaseResult = await releaseCommand({
+      cwd: SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL,
+      env,
+      fs: inMemoryFs,
+      processTable,
+      selfPid,
+      sessionId: options.releaseSessionId,
+      worktreesDir,
+      gitDeps,
+    });
+    storedAfter = await readClaimOrThrow(worktreesDir, name, inMemoryFs);
+  });
+
+  if (releaseResult === undefined) throw new Error("release did not run");
+  return { record, releaseResult, storedAfter };
+}
+
+async function runListUnavailableStatus(options: {
+  readonly worktreeName: string;
+  readonly commonDirName: string;
+  readonly all?: boolean;
+  readonly worktrees?: readonly string[];
+  readonly format?: (typeof WORKTREE_STATUS_FORMAT)[keyof typeof WORKTREE_STATUS_FORMAT];
+  readonly withUnresolvedBasename?: boolean;
+}) {
+  const worktreeRoot = join("/", options.worktreeName);
+  const commonDir = join("/", options.commonDirName);
+  return statusCommand({
+    all: options.all,
+    worktrees: options.worktrees,
+    format: options.format,
+    cwd: worktreeRoot,
+    fs: inMemoryFs,
+    gitDeps: createWorktreeListGitDeps({
+      worktreeRoot,
+      commonDir,
+      unresolvedGitPath: options.withUnresolvedBasename ? join(worktreeRoot, options.worktreeName) : undefined,
+      listUnavailable: true,
+    }),
+    processTable: createProcessTable({ host: options.commonDirName, processes: new Map() }),
+    pathInfo: inMemoryPathInfo,
+  });
 }
 
 describe("worktree command handlers", () => {
   it("writes a claim for the running worktree under the resolved scope", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const host = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.host());
-    const startedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
     const sessionId = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId());
-    const claimRandomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
-    const [selfPid, agentPid] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctPids());
-    const gitDeps = createSessionGitDeps({ worktreeKind: WORKTREE_KIND.MAIN_CHECKOUT });
-    const expectedName = worktreeClaimName(SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL);
-    const table = createProcessTable({
-      host,
-      processes: new Map<number, ProcessTableEntry>([[agentPid, { startTime: startedAt, alive: true }]]),
-    });
-
-    await withInMemoryDir(prefix, async (worktreesDir) => {
-      const result = await claimCommand({
-        claimRandomBytes,
-        cwd: SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL,
-        fs: inMemoryFs,
-        sessionId,
-        worktreesDir,
-        gitDeps,
-        processTable: table,
-        selfPid,
-        env: { [CONTROLLING_PID_ENV]: String(agentPid) },
-      });
-      expect(result.ok).toBe(true);
-      if (!result.ok) throw new Error(result.error);
-
-      const claim = await readClaim(worktreesDir, expectedName, { fs: inMemoryFs });
-      expect(claim.ok).toBe(true);
-      if (!claim.ok) throw new Error(claim.error);
-      expect(claim.value).toEqual({ sessionId, host, pid: agentPid, startedAt });
-    });
+    await runMainCheckoutClaim({ sessionId, expectedStoredSessionId: sessionId });
   });
 
   it("writes a normalized claim for a path-unsafe explicit session id", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const host = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.host());
-    const startedAt = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.startTime());
     const rawSessionId = samplePathUnsafeAgentSessionIdentity();
-    const normalizedSessionId = normalizeAgentSessionToken(rawSessionId);
-    const claimRandomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
-    const [selfPid, agentPid] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctPids());
-    const gitDeps = createSessionGitDeps({ worktreeKind: WORKTREE_KIND.MAIN_CHECKOUT });
-    const expectedName = worktreeClaimName(SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL);
-    const table = createProcessTable({
-      host,
-      processes: new Map<number, ProcessTableEntry>([[agentPid, { startTime: startedAt, alive: true }]]),
-    });
-
-    await withInMemoryDir(prefix, async (worktreesDir) => {
-      const result = await claimCommand({
-        claimRandomBytes,
-        cwd: SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL,
-        fs: inMemoryFs,
-        sessionId: rawSessionId,
-        worktreesDir,
-        gitDeps,
-        processTable: table,
-        selfPid,
-        env: { [CONTROLLING_PID_ENV]: String(agentPid) },
-      });
-      expect(result.ok).toBe(true);
-      if (!result.ok) throw new Error(result.error);
-
-      const claim = await readClaim(worktreesDir, expectedName, { fs: inMemoryFs });
-      expect(claim.ok).toBe(true);
-      if (!claim.ok) throw new Error(claim.error);
-      expect(claim.value).toEqual({ sessionId: normalizedSessionId, host, pid: agentPid, startedAt });
+    await runMainCheckoutClaim({
+      sessionId: rawSessionId,
+      expectedStoredSessionId: normalizeAgentSessionToken(rawSessionId),
     });
   });
 
@@ -311,91 +224,33 @@ describe("worktree command handlers", () => {
     const name = worktreeClaimName(basename(env.worktreePath));
     const deadTable = createProcessTable({ host: holder.host, processes: new Map<number, ProcessTableEntry>() });
 
-    const noClaim = await statusCommand({
-      worktrees: [env.worktreePath],
-      cwd: env.worktreePath,
-      fs: env.fs,
-      gitDeps: env.gitDeps,
-      worktreesDir: env.worktreesDir,
-      processTable: env.processTable,
-      format: WORKTREE_STATUS_FORMAT.JSON,
-      pathInfo: env.pathInfo,
-    });
-    expect(noClaim.ok).toBe(true);
-    if (!noClaim.ok) throw new Error(renderTerminalText(noClaim.error.text));
-    expect(JSON.parse(renderTerminalText(noClaim.value))).toEqual({ worktree: name, status: OCCUPANCY_STATUS.FREE });
+    const noClaim = await runPoolStatus(env, { worktrees: [env.worktreePath], format: WORKTREE_STATUS_FORMAT.JSON });
+    expect(JSON.parse(expectStatusOkText(noClaim))).toEqual({ worktree: name, status: OCCUPANCY_STATUS.FREE });
 
     await writeClaim(
       env.worktreesDir,
       name,
-      {
-        sessionId,
-        host: holder.host,
-        pid: holder.pid,
-        startedAt: holder.startedAt,
-      },
+      { sessionId, host: holder.host, pid: holder.pid, startedAt: holder.startedAt },
       { fs: env.fs, randomBytes: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes()) },
     );
 
-    const running = await statusCommand({
-      worktrees: [env.worktreePath],
-      cwd: env.worktreePath,
-      fs: env.fs,
-      gitDeps: env.gitDeps,
-      worktreesDir: env.worktreesDir,
-      processTable: env.processTable,
-      pathInfo: env.pathInfo,
-    });
-    expect(running.ok).toBe(true);
-    if (!running.ok) throw new Error(renderTerminalText(running.error.text));
-    expect(renderTerminalText(running.value)).toContain(
-      `${WORKTREE_STATUS_RENDER.RUNNING_FALLBACK_RUNTIME} ${WORKTREE_STATUS_RENDER.RUNNING_WORD} [${holder.pid}]`,
-    );
+    const running = await runPoolStatus(env, { worktrees: [env.worktreePath] });
+    expect(expectStatusOkText(running)).toContain(runningStatusFragment(holder.pid));
 
-    const runningJson = await statusCommand({
+    const runningJson = await runPoolStatus(env, {
       worktrees: [env.worktreePath],
-      cwd: env.worktreePath,
-      fs: env.fs,
-      gitDeps: env.gitDeps,
-      worktreesDir: env.worktreesDir,
-      processTable: env.processTable,
       format: WORKTREE_STATUS_FORMAT.JSON,
-      pathInfo: env.pathInfo,
     });
-    expect(runningJson.ok).toBe(true);
-    if (!runningJson.ok) throw new Error(renderTerminalText(runningJson.error.text));
-    expect(JSON.parse(renderTerminalText(runningJson.value))).toEqual(
-      expectedRunningJsonStatus(name, holder, sessionId),
-    );
+    expect(JSON.parse(expectStatusOkText(runningJson))).toEqual(expectedRunningJsonStatus(name, holder, sessionId));
 
-    const runningNoArg = await statusCommand({
-      cwd: env.worktreePath,
-      fs: env.fs,
-      gitDeps: env.gitDeps,
-      worktreesDir: env.worktreesDir,
-      processTable: env.processTable,
-      pathInfo: env.pathInfo,
-    });
-    expect(runningNoArg.ok).toBe(true);
-    if (!runningNoArg.ok) throw new Error(renderTerminalText(runningNoArg.error.text));
-    expect(renderTerminalText(runningNoArg.value)).toContain(
-      `${WORKTREE_STATUS_RENDER.RUNNING_FALLBACK_RUNTIME} ${WORKTREE_STATUS_RENDER.RUNNING_WORD} [${holder.pid}]`,
-    );
+    const runningNoArg = await runPoolStatus(env);
+    expect(expectStatusOkText(runningNoArg)).toContain(runningStatusFragment(holder.pid));
 
-    const free = await statusCommand({
-      worktrees: [env.worktreePath],
-      cwd: env.worktreePath,
-      fs: env.fs,
-      gitDeps: env.gitDeps,
-      worktreesDir: env.worktreesDir,
-      processTable: deadTable,
-      pathInfo: env.pathInfo,
-    });
+    const free = await runPoolStatus(env, { worktrees: [env.worktreePath], processTable: deadTable });
     expect(free.ok).toBe(true);
     if (!free.ok) throw new Error(renderTerminalText(free.error.text));
     const expectedParent = `${env.container}${sep}`;
-    const freeLines = free.value.split("\n");
-    expect(freeLines).toEqual([
+    expect(free.value.split("\n")).toEqual([
       expectedParent,
       `  ${DETAIL_ELBOW}${DETAIL_BRANCH_SEPARATOR}${worktreeName}: ${WORKTREE_STATUS_RENDER.FREE}`,
     ]);
@@ -445,10 +300,7 @@ describe("worktree command handlers", () => {
       });
 
       expect(result).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_HELD });
-      const claim = await readClaim(worktreesDir, expectedName, { fs: inMemoryFs });
-      expect(claim.ok).toBe(true);
-      if (!claim.ok) throw new Error(claim.error);
-      expect(claim.value).toEqual(existingRecord);
+      expect(await readClaimOrThrow(worktreesDir, expectedName, inMemoryFs)).toEqual(existingRecord);
     });
   });
 
@@ -468,39 +320,23 @@ describe("worktree command handlers", () => {
     await writeClaim(
       env.worktreesDir,
       worktreeClaimName(firstPath),
-      {
-        sessionId,
-        host: holder.host,
-        pid: holder.pid,
-        startedAt: holder.startedAt,
-      },
-      {
-        fs: env.fs,
-        randomBytes: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes()),
-      },
+      { sessionId, host: holder.host, pid: holder.pid, startedAt: holder.startedAt },
+      { fs: env.fs, randomBytes: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes()) },
     );
 
-    const status = await statusCommand({
+    const status = await runPoolStatus(env, {
       worktrees: [firstPath, secondPath],
       cwd: firstPath,
-      fs: env.fs,
-      gitDeps: env.gitDeps,
-      worktreesDir: env.worktreesDir,
       processTable: createProcessTable({
         host: holder.host,
         processes: new Map<number, ProcessTableEntry>([
           [holder.pid, { alive: true, command: runtimeCommand, startTime: holder.startedAt }],
         ]),
       }),
-      pathInfo: env.pathInfo,
     });
 
-    expect(status.ok).toBe(true);
-    if (!status.ok) throw new Error(renderTerminalText(status.error.text));
-    const expectedParent = `${env.container}${sep}`;
-    const lines = renderTerminalText(status.value).split("\n");
-    expect(lines).toEqual([
-      expectedParent,
+    expect(expectStatusOkText(status).split("\n")).toEqual([
+      `${env.container}${sep}`,
       `  ${DETAIL_TEE}${DETAIL_BRANCH_SEPARATOR}${firstName}: ${AGENT_RUNTIME_DISPLAY_NAME.codex} ${WORKTREE_STATUS_RENDER.RUNNING_WORD} [${holder.pid}]`,
       `  ${DETAIL_ELBOW}${DETAIL_BRANCH_SEPARATOR}${secondName}: ${WORKTREE_STATUS_RENDER.FREE}`,
     ]);
@@ -528,7 +364,7 @@ describe("worktree command handlers", () => {
         worktrees: [firstRoot, secondRoot],
         cwd: firstRoot,
         fs: inMemoryFs,
-        gitDeps: pathAwareWorktreeListDeps({
+        gitDeps: createWorktreeListGitDeps({
           commonDir: join(container, commonDirName),
           worktreeRoots: [firstRoot, secondRoot],
         }),
@@ -537,10 +373,7 @@ describe("worktree command handlers", () => {
         pathInfo: inMemoryPathInfo,
       });
 
-      expect(status.ok).toBe(true);
-      if (!status.ok) throw new Error(renderTerminalText(status.error.text));
-      const lines = renderTerminalText(status.value).split("\n");
-      expect(lines).toEqual([
+      expect(expectStatusOkText(status).split("\n")).toEqual([
         `${firstParent}${sep}`,
         `  ${DETAIL_ELBOW}${DETAIL_BRANCH_SEPARATOR}${firstWorktreeName}: ${WORKTREE_STATUS_RENDER.FREE}`,
         `${secondParent}${sep}`,
@@ -560,20 +393,12 @@ describe("worktree command handlers", () => {
     await env.files.writeDirectory(subdirPath);
     await env.files.writeFile(filePath, fileName);
 
-    const status = await statusCommand({
+    const status = await runPoolStatus(env, {
       worktrees: [env.worktreePath, filePath, subdirPath],
-      cwd: env.worktreePath,
-      fs: env.fs,
-      gitDeps: env.gitDeps,
-      worktreesDir: env.worktreesDir,
-      processTable: env.processTable,
       format: WORKTREE_STATUS_FORMAT.JSON,
-      pathInfo: env.pathInfo,
     });
 
-    expect(status.ok).toBe(true);
-    if (!status.ok) throw new Error(renderTerminalText(status.error.text));
-    expect(JSON.parse(renderTerminalText(status.value))).toEqual([
+    expect(JSON.parse(expectStatusOkText(status))).toEqual([
       { worktree: worktreeClaimName(env.worktreePath), status: OCCUPANCY_STATUS.FREE },
     ]);
   });
@@ -596,36 +421,22 @@ describe("worktree command handlers", () => {
     await writeClaim(
       env.worktreesDir,
       firstClaimName,
-      {
-        sessionId,
-        host: holder.host,
-        pid: holder.pid,
-        startedAt: holder.startedAt,
-      },
-      {
-        fs: env.fs,
-        randomBytes: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes()),
-      },
+      { sessionId, host: holder.host, pid: holder.pid, startedAt: holder.startedAt },
+      { fs: env.fs, randomBytes: sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes()) },
     );
 
-    const status = await statusCommand({
+    const status = await runPoolStatus(env, {
       all: true,
       cwd: firstPath,
-      fs: env.fs,
-      gitDeps: worktreeListDeps({
+      gitDeps: createWorktreeListGitDeps({
         worktreeRoot: firstPath,
         commonDir: env.container,
         worktreeRoots: [secondPath, firstPath],
       }),
-      worktreesDir: env.worktreesDir,
-      processTable: env.processTable,
       format: WORKTREE_STATUS_FORMAT.JSON,
-      pathInfo: env.pathInfo,
     });
 
-    expect(status.ok).toBe(true);
-    if (!status.ok) throw new Error(renderTerminalText(status.error.text));
-    expect(JSON.parse(renderTerminalText(status.value))).toEqual([
+    expect(JSON.parse(expectStatusOkText(status))).toEqual([
       { worktree: secondClaimName, status: OCCUPANCY_STATUS.FREE },
       expectedRunningJsonStatus(firstClaimName, holder, sessionId),
     ]);
@@ -643,55 +454,28 @@ describe("worktree command handlers", () => {
       pathInfo: inMemoryPathInfo,
     });
 
-    expect(status.ok).toBe(false);
-    if (status.ok) throw new Error(renderTerminalText(status.value));
-    expect(renderTerminalText(status.error.text)).toBe(`${WORKTREE_RESOLVE_ERROR.NOT_A_WORKTREE}: ${cwd}`);
+    expect(expectStatusErrorText(status)).toBe(`${WORKTREE_RESOLVE_ERROR.NOT_A_WORKTREE}: ${cwd}`);
   });
 
   it("reports worktree-list unavailability when all targets are requested inside git and list fails", async () => {
     const [worktreeName, commonDirName] = sampleWorktreeTestValue(
       WORKTREE_TEST_GENERATOR.distinctPoolWorktreeNames(),
     );
-    const worktreeRoot = join("/", worktreeName);
-    const commonDir = join("/", commonDirName);
-
-    const status = await statusCommand({
-      all: true,
-      cwd: worktreeRoot,
-      fs: inMemoryFs,
-      gitDeps: worktreeListUnavailableDeps({ worktreeRoot, commonDir }),
-      processTable: createProcessTable({ host: worktreeName, processes: new Map() }),
-      pathInfo: inMemoryPathInfo,
-    });
-
-    expect(status.ok).toBe(false);
-    if (status.ok) throw new Error(renderTerminalText(status.value));
-    expect(renderTerminalText(status.error.text)).toBe(WORKTREE_RESOLVE_ERROR.WORKTREE_LIST_UNAVAILABLE);
+    const status = await runListUnavailableStatus({ worktreeName, commonDirName, all: true });
+    expect(expectStatusErrorText(status)).toBe(WORKTREE_RESOLVE_ERROR.WORKTREE_LIST_UNAVAILABLE);
   });
 
   it("reports worktree-list unavailability when bare-basename fallback cannot list worktrees", async () => {
     const [worktreeName, commonDirName] = sampleWorktreeTestValue(
       WORKTREE_TEST_GENERATOR.distinctPoolWorktreeNames(),
     );
-    const worktreeRoot = join("/", worktreeName);
-    const commonDir = join("/", commonDirName);
-
-    const status = await statusCommand({
+    const status = await runListUnavailableStatus({
+      worktreeName,
+      commonDirName,
       worktrees: [worktreeName],
-      cwd: worktreeRoot,
-      fs: inMemoryFs,
-      gitDeps: worktreeListUnavailableDeps({
-        worktreeRoot,
-        commonDir,
-        unresolvedGitPath: join(worktreeRoot, worktreeName),
-      }),
-      processTable: createProcessTable({ host: commonDirName, processes: new Map() }),
-      pathInfo: inMemoryPathInfo,
+      withUnresolvedBasename: true,
     });
-
-    expect(status.ok).toBe(false);
-    if (status.ok) throw new Error(renderTerminalText(status.value));
-    expect(renderTerminalText(status.error.text)).toBe(WORKTREE_RESOLVE_ERROR.WORKTREE_LIST_UNAVAILABLE);
+    expect(expectStatusErrorText(status)).toBe(WORKTREE_RESOLVE_ERROR.WORKTREE_LIST_UNAVAILABLE);
   });
 
   it("reports resolved targets when another target cannot read the worktree list", async () => {
@@ -699,25 +483,14 @@ describe("worktree command handlers", () => {
       WORKTREE_TEST_GENERATOR.distinctPoolWorktreeNames(),
     );
     const worktreeRoot = join("/", worktreeName);
-    const commonDir = join("/", commonDirName);
-
-    const status = await statusCommand({
+    const status = await runListUnavailableStatus({
+      worktreeName,
+      commonDirName,
       worktrees: [worktreeRoot, worktreeName],
-      cwd: worktreeRoot,
       format: WORKTREE_STATUS_FORMAT.JSON,
-      fs: inMemoryFs,
-      gitDeps: worktreeListUnavailableDeps({
-        worktreeRoot,
-        commonDir,
-        unresolvedGitPath: join(worktreeRoot, worktreeName),
-      }),
-      processTable: createProcessTable({ host: commonDirName, processes: new Map() }),
-      pathInfo: inMemoryPathInfo,
+      withUnresolvedBasename: true,
     });
-
-    expect(status.ok).toBe(true);
-    if (!status.ok) throw new Error(renderTerminalText(status.error.text));
-    expect(JSON.parse(renderTerminalText(status.value))).toEqual([{
+    expect(JSON.parse(expectStatusOkText(status))).toEqual([{
       worktree: worktreeClaimName(worktreeRoot),
       status: OCCUPANCY_STATUS.FREE,
     }]);
@@ -730,97 +503,37 @@ describe("worktree command handlers", () => {
 
     const holder = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.poolHolder());
     const env = await createInMemoryWorktreePoolEnv({ worktreeName, holder });
-    const result = await statusCommand({
+    const result = await runPoolStatus(env, {
       all: true,
       worktrees: [env.worktreePath, otherWorktreeName],
-      cwd: env.worktreePath,
-      fs: env.fs,
-      gitDeps: env.gitDeps,
+      worktreesDir: undefined,
       processTable: createProcessTable({ host: otherWorktreeName, processes: new Map() }),
-      pathInfo: env.pathInfo,
     });
 
-    expect(result.ok).toBe(false);
-    if (result.ok) throw new Error(renderTerminalText(result.value));
-    expect(renderTerminalText(result.error.text)).toBe(WORKTREE_STATUS_ERROR.ALL_WITH_EXPLICIT_TARGETS);
+    expect(expectStatusErrorText(result)).toBe(WORKTREE_STATUS_ERROR.ALL_WITH_EXPLICIT_TARGETS);
   });
 
   it("removes the running worktree's claim", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const record = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
-    const selfPid = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.pid());
-    const gitDeps = createSessionGitDeps({ worktreeKind: WORKTREE_KIND.MAIN_CHECKOUT });
-    const name = worktreeClaimName(SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL);
-    const processTable = createProcessTable({
-      host: record.host,
-      processes: new Map<number, ProcessTableEntry>([[record.pid, { alive: true, startTime: record.startedAt }]]),
+    const sessionId = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId());
+    const { releaseResult, storedAfter } = await runMainCheckoutRelease({
+      storedSessionId: sessionId,
+      releaseSessionId: sessionId,
     });
-
-    await withInMemoryDir(prefix, async (worktreesDir) => {
-      await writeClaim(worktreesDir, name, record, { fs: inMemoryFs, randomBytes });
-
-      const result = await releaseCommand({
-        cwd: SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL,
-        env: { [CONTROLLING_PID_ENV]: String(record.pid) },
-        fs: inMemoryFs,
-        processTable,
-        selfPid,
-        sessionId: record.sessionId,
-        worktreesDir,
-        gitDeps,
-      });
-      expect(result.ok).toBe(true);
-      if (!result.ok) throw new Error(result.error);
-
-      const after = await readClaim(worktreesDir, name, { fs: inMemoryFs });
-      expect(after.ok).toBe(true);
-      if (!after.ok) throw new Error(after.error);
-      expect(after.value).toBeUndefined();
-    });
+    expect(releaseResult.ok).toBe(true);
+    expect(storedAfter).toBeUndefined();
   });
 
   it("removes a claim recorded with the normalized environment session id", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
     const rawSessionId = samplePathUnsafeAgentSessionIdentity();
     const normalizedSessionId = resolveAgentSessionId({ [AGENT_SESSION_ENV.CODEX_THREAD_ID]: rawSessionId });
     if (normalizedSessionId === undefined) throw new Error(SESSION_GENERATOR_ERROR.EMPTY_IDENTITY_SAMPLE);
-    const record = {
-      ...sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord()),
-      sessionId: normalizedSessionId,
-    };
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
-    const selfPid = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.pid());
-    const gitDeps = createSessionGitDeps({ worktreeKind: WORKTREE_KIND.MAIN_CHECKOUT });
-    const name = worktreeClaimName(SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL);
-    const processTable = createProcessTable({
-      host: record.host,
-      processes: new Map<number, ProcessTableEntry>([[record.pid, { alive: true, startTime: record.startedAt }]]),
+
+    const { releaseResult, storedAfter } = await runMainCheckoutRelease({
+      storedSessionId: normalizedSessionId,
+      extraEnv: { [AGENT_SESSION_ENV.CODEX_THREAD_ID]: rawSessionId },
     });
-
-    await withInMemoryDir(prefix, async (worktreesDir) => {
-      await writeClaim(worktreesDir, name, record, { fs: inMemoryFs, randomBytes });
-
-      const result = await releaseCommand({
-        cwd: SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL,
-        env: {
-          [AGENT_SESSION_ENV.CODEX_THREAD_ID]: rawSessionId,
-          [CONTROLLING_PID_ENV]: String(record.pid),
-        },
-        fs: inMemoryFs,
-        processTable,
-        selfPid,
-        worktreesDir,
-        gitDeps,
-      });
-      expect(result.ok).toBe(true);
-      if (!result.ok) throw new Error(result.error);
-
-      const after = await readClaim(worktreesDir, name, { fs: inMemoryFs });
-      expect(after.ok).toBe(true);
-      if (!after.ok) throw new Error(after.error);
-      expect(after.value).toBeUndefined();
-    });
+    expect(releaseResult.ok).toBe(true);
+    expect(storedAfter).toBeUndefined();
   });
 
   it("shares a relative worktrees-dir scope across claim, status, and release", async () => {
@@ -834,38 +547,13 @@ describe("worktree command handlers", () => {
     const name = worktreeClaimName(basename(env.worktreePath));
     const resolvedWorktreesDir = resolvePath(env.worktreePath, relativeWorktreesDir);
 
-    const claim = await claimCommand({
-      claimRandomBytes,
-      sessionId,
-      cwd: env.worktreePath,
-      fs: env.fs,
-      gitDeps: env.gitDeps,
-      worktreesDir: relativeWorktreesDir,
-      processTable: env.processTable,
-      selfPid: holder.pid,
-      env: { [CONTROLLING_PID_ENV]: String(holder.pid) },
-    });
+    const claim = await claimPoolWorktree(env, { claimRandomBytes, sessionId, worktreesDir: relativeWorktreesDir });
     expect(claim.ok).toBe(true);
     if (!claim.ok) throw new Error(claim.error);
+    expect((await readClaimOrThrow(resolvedWorktreesDir, name, env.fs))?.sessionId).toBe(sessionId);
 
-    const written = await readClaim(resolvedWorktreesDir, name, { fs: env.fs });
-    expect(written.ok).toBe(true);
-    if (!written.ok) throw new Error(written.error);
-    expect(written.value?.sessionId).toBe(sessionId);
-
-    const status = await statusCommand({
-      cwd: env.worktreePath,
-      fs: env.fs,
-      gitDeps: env.gitDeps,
-      worktreesDir: relativeWorktreesDir,
-      processTable: env.processTable,
-      pathInfo: env.pathInfo,
-    });
-    expect(status.ok).toBe(true);
-    if (!status.ok) throw new Error(renderTerminalText(status.error.text));
-    expect(renderTerminalText(status.value)).toContain(
-      `${WORKTREE_STATUS_RENDER.RUNNING_FALLBACK_RUNTIME} ${WORKTREE_STATUS_RENDER.RUNNING_WORD} [${holder.pid}]`,
-    );
+    const status = await runPoolStatus(env, { worktreesDir: relativeWorktreesDir });
+    expect(expectStatusOkText(status)).toContain(runningStatusFragment(holder.pid));
 
     const release = await releaseCommand({
       cwd: env.worktreePath,
@@ -879,124 +567,38 @@ describe("worktree command handlers", () => {
     });
     expect(release.ok).toBe(true);
     if (!release.ok) throw new Error(release.error);
-
-    const after = await readClaim(resolvedWorktreesDir, name, { fs: env.fs });
-    expect(after.ok).toBe(true);
-    if (!after.ok) throw new Error(after.error);
-    expect(after.value).toBeUndefined();
+    expect(await readClaimOrThrow(resolvedWorktreesDir, name, env.fs)).toBeUndefined();
   });
 
   it("removes a claim recorded with the normalized explicit session id", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
     const rawSessionId = samplePathUnsafeAgentSessionIdentity();
-    const normalizedSessionId = normalizeAgentSessionToken(rawSessionId);
-    const record = {
-      ...sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord()),
-      sessionId: normalizedSessionId,
-    };
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
-    const selfPid = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.pid());
-    const gitDeps = createSessionGitDeps({ worktreeKind: WORKTREE_KIND.MAIN_CHECKOUT });
-    const name = worktreeClaimName(SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL);
-    const processTable = createProcessTable({
-      host: record.host,
-      processes: new Map<number, ProcessTableEntry>([[record.pid, { alive: true, startTime: record.startedAt }]]),
+    const { releaseResult, storedAfter } = await runMainCheckoutRelease({
+      storedSessionId: normalizeAgentSessionToken(rawSessionId),
+      releaseSessionId: rawSessionId,
     });
-
-    await withInMemoryDir(prefix, async (worktreesDir) => {
-      await writeClaim(worktreesDir, name, record, { fs: inMemoryFs, randomBytes });
-
-      const result = await releaseCommand({
-        cwd: SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL,
-        env: { [CONTROLLING_PID_ENV]: String(record.pid) },
-        fs: inMemoryFs,
-        processTable,
-        selfPid,
-        sessionId: rawSessionId,
-        worktreesDir,
-        gitDeps,
-      });
-      expect(result.ok).toBe(true);
-      if (!result.ok) throw new Error(result.error);
-
-      const after = await readClaim(worktreesDir, name, { fs: inMemoryFs });
-      expect(after.ok).toBe(true);
-      if (!after.ok) throw new Error(after.error);
-      expect(after.value).toBeUndefined();
-    });
+    expect(releaseResult.ok).toBe(true);
+    expect(storedAfter).toBeUndefined();
   });
 
   it("removes a claim held by a live controlling process other than the caller's when released by its session id", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const record = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
-    const selfPid = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.pid());
-    const gitDeps = createSessionGitDeps({ worktreeKind: WORKTREE_KIND.MAIN_CHECKOUT });
-    const name = worktreeClaimName(SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL);
-    const processTable = createProcessTable({
-      host: record.host,
-      processes: new Map<number, ProcessTableEntry>([[record.pid, { alive: true, startTime: record.startedAt }]]),
+    const sessionId = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.sessionId());
+    const { releaseResult, storedAfter } = await runMainCheckoutRelease({
+      storedSessionId: sessionId,
+      releaseSessionId: sessionId,
+      omitControllingPidEnv: true,
     });
-
-    await withInMemoryDir(prefix, async (worktreesDir) => {
-      await writeClaim(worktreesDir, name, record, { fs: inMemoryFs, randomBytes });
-
-      const result = await releaseCommand({
-        cwd: SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL,
-        env: {},
-        fs: inMemoryFs,
-        processTable,
-        selfPid,
-        sessionId: record.sessionId,
-        worktreesDir,
-        gitDeps,
-      });
-      expect(result.ok).toBe(true);
-      if (!result.ok) throw new Error(result.error);
-
-      const after = await readClaim(worktreesDir, name, { fs: inMemoryFs });
-      expect(after.ok).toBe(true);
-      if (!after.ok) throw new Error(after.error);
-      expect(after.value).toBeUndefined();
-    });
+    expect(releaseResult.ok).toBe(true);
+    expect(storedAfter).toBeUndefined();
   });
 
   it("refuses to remove a running worktree claim owned by a different session", async () => {
-    const prefix = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.tempPrefix());
-    const record = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.claimRecord());
     const [ownerSessionId, otherSessionId] = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.distinctSessionIds());
-    const ownedRecord = { ...record, sessionId: ownerSessionId };
-    const randomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
-    const selfPid = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.pid());
-    const gitDeps = createSessionGitDeps({ worktreeKind: WORKTREE_KIND.MAIN_CHECKOUT });
-    const name = worktreeClaimName(SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL);
-    const processTable = createProcessTable({
-      host: ownedRecord.host,
-      processes: new Map<number, ProcessTableEntry>([
-        [ownedRecord.pid, { alive: true, startTime: ownedRecord.startedAt }],
-      ]),
+    const { record, releaseResult, storedAfter } = await runMainCheckoutRelease({
+      storedSessionId: ownerSessionId,
+      releaseSessionId: otherSessionId,
     });
-
-    await withInMemoryDir(prefix, async (worktreesDir) => {
-      await writeClaim(worktreesDir, name, ownedRecord, { fs: inMemoryFs, randomBytes });
-
-      const result = await releaseCommand({
-        cwd: SESSION_GIT_DEPS_PATHS.MAIN_CHECKOUT_TOPLEVEL,
-        env: { [CONTROLLING_PID_ENV]: String(ownedRecord.pid) },
-        fs: inMemoryFs,
-        processTable,
-        selfPid,
-        sessionId: otherSessionId,
-        worktreesDir,
-        gitDeps,
-      });
-      expect(result).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_RELEASE_NOT_OWNER });
-
-      const after = await readClaim(worktreesDir, name, { fs: inMemoryFs });
-      expect(after.ok).toBe(true);
-      if (!after.ok) throw new Error(after.error);
-      expect(after.value).toEqual(ownedRecord);
-    });
+    expect(releaseResult).toEqual({ ok: false, error: OCCUPANCY_ERROR.CLAIM_RELEASE_NOT_OWNER });
+    expect(storedAfter).toEqual(record);
   });
 
   it("refuses release when no session identity resolves", async () => {
@@ -1026,33 +628,12 @@ describe("worktree command handlers", () => {
     const claimRandomBytes = sampleWorktreeTestValue(WORKTREE_TEST_GENERATOR.randomBytes());
 
     const env = await createInMemoryWorktreePoolEnv({ worktreeName, holder });
-    const claim = await claimCommand({
-      claimRandomBytes,
-      sessionId,
-      cwd: env.worktreePath,
-      fs: env.fs,
-      gitDeps: env.gitDeps,
-      worktreesDir: env.worktreesDir,
-      processTable: env.processTable,
-      selfPid: holder.pid,
-      env: { [CONTROLLING_PID_ENV]: String(holder.pid) },
-    });
+    const claim = await claimPoolWorktree(env, { claimRandomBytes, sessionId });
     expect(claim.ok).toBe(true);
     if (!claim.ok) throw new Error(claim.error);
 
-    const status = await statusCommand({
-      cwd: env.worktreePath,
-      fs: env.fs,
-      gitDeps: env.gitDeps,
-      worktreesDir: env.worktreesDir,
-      processTable: env.processTable,
-      pathInfo: env.pathInfo,
-    });
-    expect(status.ok).toBe(true);
-    if (!status.ok) throw new Error(renderTerminalText(status.error.text));
-    expect(renderTerminalText(status.value)).toContain(
-      `${WORKTREE_STATUS_RENDER.RUNNING_FALLBACK_RUNTIME} ${WORKTREE_STATUS_RENDER.RUNNING_WORD} [${holder.pid}]`,
-    );
+    const status = await runPoolStatus(env);
+    expect(expectStatusOkText(status)).toContain(runningStatusFragment(holder.pid));
   });
 
   it("resolves the claim scope from the target worktree, not the caller's directory", async () => {
@@ -1065,35 +646,19 @@ describe("worktree command handlers", () => {
 
     // Claim from the worktree with no explicit scope, so the claim is written
     // under the worktree's own git-common-dir `.spx/worktrees`.
-    const claim = await claimCommand({
-      claimRandomBytes,
-      sessionId,
-      cwd: env.worktreePath,
-      fs: env.fs,
-      gitDeps: env.gitDeps,
-      processTable: env.processTable,
-      selfPid: holder.pid,
-      env: { [CONTROLLING_PID_ENV]: String(holder.pid) },
-    });
+    const claim = await claimPoolWorktree(env, { claimRandomBytes, sessionId, worktreesDir: undefined });
     expect(claim.ok).toBe(true);
     if (!claim.ok) throw new Error(claim.error);
 
     const callerDir = join(sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot()), callerPrefix);
     await env.files.writeDirectory(callerDir);
 
-    const status = await statusCommand({
+    const status = await runPoolStatus(env, {
       worktrees: [env.worktreePath],
       cwd: callerDir,
-      fs: env.fs,
-      gitDeps: env.gitDeps,
-      processTable: env.processTable,
-      pathInfo: env.pathInfo,
+      worktreesDir: undefined,
     });
-    expect(status.ok).toBe(true);
-    if (!status.ok) throw new Error(renderTerminalText(status.error.text));
-    expect(renderTerminalText(status.value)).toContain(
-      `${WORKTREE_STATUS_RENDER.RUNNING_FALLBACK_RUNTIME} ${WORKTREE_STATUS_RENDER.RUNNING_WORD} [${holder.pid}]`,
-    );
+    expect(expectStatusOkText(status)).toContain(runningStatusFragment(holder.pid));
   });
 
   it("reports a claimed pool worktree's occupancy across path forms through the CLI program and exits non-zero for a non-worktree path", async () => {
@@ -1105,53 +670,13 @@ describe("worktree command handlers", () => {
     const subdirPath = join(env.worktreePath, subdir);
     await env.files.writeDirectory(subdirPath);
 
-    const claim = await runWorktreeProgram(
-      env,
-      [
-        WORKTREE_CLI.COMMAND,
-        WORKTREE_CLI.CLAIM,
-        WORKTREE_CLI.SESSION_ID_FLAG,
-        sessionId,
-        WORKTREE_CLI.WORKTREES_DIR_FLAG,
-        env.worktreesDir,
-      ],
-      env.worktreePath,
-    );
+    const claim = await runWorktreeProgram(env, worktreeClaimArgs(sessionId, env.worktreesDir), env.worktreePath);
     expect(claim.exitCode).toBe(0);
 
     const expected = expectedRunningJsonStatus(worktreeClaimName(env.worktreePath), holder, sessionId);
-
-    const invocations: readonly (readonly string[])[] = [
-      [
-        WORKTREE_CLI.COMMAND,
-        WORKTREE_CLI.STATUS,
-        WORKTREE_CLI.FORMAT_FLAG,
-        WORKTREE_STATUS_FORMAT.JSON,
-        WORKTREE_CLI.WORKTREES_DIR_FLAG,
-        env.worktreesDir,
-      ],
-      [
-        WORKTREE_CLI.COMMAND,
-        WORKTREE_CLI.STATUS,
-        env.worktreePath,
-        WORKTREE_CLI.FORMAT_FLAG,
-        WORKTREE_STATUS_FORMAT.JSON,
-        WORKTREE_CLI.WORKTREES_DIR_FLAG,
-        env.worktreesDir,
-      ],
-      [
-        WORKTREE_CLI.COMMAND,
-        WORKTREE_CLI.STATUS,
-        subdirPath,
-        WORKTREE_CLI.FORMAT_FLAG,
-        WORKTREE_STATUS_FORMAT.JSON,
-        WORKTREE_CLI.WORKTREES_DIR_FLAG,
-        env.worktreesDir,
-      ],
-    ];
-
-    for (const args of invocations) {
-      const status = await runWorktreeProgram(env, args, env.worktreePath);
+    const targetSets: readonly (readonly string[])[] = [[], [env.worktreePath], [subdirPath]];
+    for (const targets of targetSets) {
+      const status = await runWorktreeProgram(env, worktreeJsonStatusArgs(env.worktreesDir, targets), env.worktreePath);
       expect(status.exitCode).toBe(0);
       expect(JSON.parse(status.stdout)).toEqual(expected);
     }
@@ -1188,63 +713,19 @@ describe("worktree command handlers", () => {
     await env.files.writeDirectory(subdirPath);
     await env.files.writeFile(filePath, fileName);
 
-    const multi = await runWorktreeProgram(
-      env,
-      [
-        WORKTREE_CLI.COMMAND,
-        WORKTREE_CLI.STATUS,
-        WORKTREE_CLI.FORMAT_FLAG,
-        WORKTREE_STATUS_FORMAT.JSON,
-        WORKTREE_CLI.WORKTREES_DIR_FLAG,
-        env.worktreesDir,
-        firstPath,
-        secondPath,
-      ],
-      env.container,
-    );
-    expect(multi.exitCode).toBe(0);
-    expect(JSON.parse(multi.stdout)).toEqual([
-      { status: OCCUPANCY_STATUS.FREE, worktree: worktreeClaimName(firstPath) },
-      { status: OCCUPANCY_STATUS.FREE, worktree: worktreeClaimName(secondPath) },
-    ]);
+    const firstFree = { status: OCCUPANCY_STATUS.FREE, worktree: worktreeClaimName(firstPath) };
+    const secondFree = { status: OCCUPANCY_STATUS.FREE, worktree: worktreeClaimName(secondPath) };
+    const cases: readonly { readonly targets: readonly string[]; readonly expected: readonly unknown[] }[] = [
+      { targets: [firstPath, secondPath], expected: [firstFree, secondFree] },
+      { targets: [firstPath, filePath], expected: [firstFree] },
+      { targets: [firstPath, join(env.container, absentName)], expected: [firstFree] },
+    ];
 
-    const deduplicated = await runWorktreeProgram(
-      env,
-      [
-        WORKTREE_CLI.COMMAND,
-        WORKTREE_CLI.STATUS,
-        WORKTREE_CLI.FORMAT_FLAG,
-        WORKTREE_STATUS_FORMAT.JSON,
-        WORKTREE_CLI.WORKTREES_DIR_FLAG,
-        env.worktreesDir,
-        firstPath,
-        filePath,
-      ],
-      env.container,
-    );
-    expect(deduplicated.exitCode).toBe(0);
-    expect(JSON.parse(deduplicated.stdout)).toEqual([
-      { status: OCCUPANCY_STATUS.FREE, worktree: worktreeClaimName(firstPath) },
-    ]);
-
-    const oneResolved = await runWorktreeProgram(
-      env,
-      [
-        WORKTREE_CLI.COMMAND,
-        WORKTREE_CLI.STATUS,
-        WORKTREE_CLI.FORMAT_FLAG,
-        WORKTREE_STATUS_FORMAT.JSON,
-        WORKTREE_CLI.WORKTREES_DIR_FLAG,
-        env.worktreesDir,
-        firstPath,
-        join(env.container, absentName),
-      ],
-      env.container,
-    );
-    expect(oneResolved.exitCode).toBe(0);
-    expect(JSON.parse(oneResolved.stdout)).toEqual([
-      { status: OCCUPANCY_STATUS.FREE, worktree: worktreeClaimName(firstPath) },
-    ]);
+    for (const { targets, expected } of cases) {
+      const result = await runWorktreeProgram(env, worktreeJsonStatusArgs(env.worktreesDir, targets), env.container);
+      expect(result.exitCode).toBe(0);
+      expect(JSON.parse(result.stdout)).toEqual(expected);
+    }
   });
 
   it("writes a JSON array for status --all on a one-worktree pool and reads a dead holder claim as free", async () => {
@@ -1269,15 +750,7 @@ describe("worktree command handlers", () => {
 
     const singleStatus = await runWorktreeProgram(
       env,
-      [
-        WORKTREE_CLI.COMMAND,
-        WORKTREE_CLI.STATUS,
-        ".",
-        WORKTREE_CLI.FORMAT_FLAG,
-        WORKTREE_STATUS_FORMAT.JSON,
-        WORKTREE_CLI.WORKTREES_DIR_FLAG,
-        env.worktreesDir,
-      ],
+      worktreeJsonStatusArgs(env.worktreesDir, ["."]),
       env.worktreePath,
     );
     expect(singleStatus.exitCode).toBe(0);
@@ -1285,15 +758,7 @@ describe("worktree command handlers", () => {
 
     const allStatus = await runWorktreeProgram(
       env,
-      [
-        WORKTREE_CLI.COMMAND,
-        WORKTREE_CLI.STATUS,
-        WORKTREE_CLI.ALL_FLAG,
-        WORKTREE_CLI.FORMAT_FLAG,
-        WORKTREE_STATUS_FORMAT.JSON,
-        WORKTREE_CLI.WORKTREES_DIR_FLAG,
-        env.worktreesDir,
-      ],
+      worktreeJsonStatusArgs(env.worktreesDir, [WORKTREE_CLI.ALL_FLAG]),
       env.worktreePath,
     );
     expect(allStatus.exitCode).toBe(0);
