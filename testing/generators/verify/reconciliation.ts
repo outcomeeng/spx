@@ -131,6 +131,45 @@ interface BuiltScenario {
   readonly expected: ReconciliationExpectedResult;
 }
 
+function recordScenarioEntry(
+  entry: ScenarioShape["entries"][number],
+  path: string,
+  state: {
+    readonly recordedInventory: VerifyChangeInventoryEntry[];
+    readonly resolvedInventory: VerifyChangeInventoryEntry[];
+    readonly judgedPaths: string[];
+    readonly judgedDeletions: string[];
+    readonly unexpected: string[];
+    readonly drifted: VerifyDriftedEntry[];
+  },
+  judge: (path: string, judgment: Judgment, accountingDeletion: boolean) => void,
+): void {
+  const recorded = { path, changeKind: entry.kind };
+  state.recordedInventory.push(recorded);
+  const isCopySourceOnly = entry.kind === VERIFY_CHANGE_KIND.COPY_SOURCE;
+  if (isCopySourceOnly) {
+    if (entry.judgment !== JUDGMENT.UNJUDGED) {
+      if (entry.judgment === JUDGMENT.ACCOUNTED) state.judgedPaths.push(path);
+      else state.judgedDeletions.push(path);
+      state.unexpected.push(path);
+    }
+  } else {
+    judge(path, entry.judgment, entry.kind === VERIFY_CHANGE_KIND.DELETED);
+  }
+  if (entry.resolution === RESOLUTION.KEPT) {
+    state.resolvedInventory.push(recorded);
+    return;
+  }
+  if (!isCopySourceOnly) {
+    state.drifted.push({ ...recorded, inventory: VERIFY_RECONCILIATION_INVENTORY.RECORDED });
+  }
+  if (entry.resolution === RESOLUTION.RECLASSIFIED) {
+    const reclassified = { path, changeKind: OTHER_KIND[entry.kind] };
+    state.resolvedInventory.push(reclassified);
+    state.drifted.push({ ...reclassified, inventory: VERIFY_RECONCILIATION_INVENTORY.RESOLVED });
+  }
+}
+
 function buildScenario(shape: ScenarioShape, paths: readonly string[]): BuiltScenario {
   let cursor = 0;
   const take = (): string => paths[cursor++];
@@ -152,36 +191,27 @@ function buildScenario(shape: ScenarioShape, paths: readonly string[]): BuiltSce
     if (!accounting) unaccounted.push(path);
   };
 
+  const unexpected: string[] = [];
+  const state = { recordedInventory, resolvedInventory, judgedPaths, judgedDeletions, unexpected, drifted };
   for (const entry of shape.entries) {
-    const path = take();
-    const recorded = { path, changeKind: entry.kind };
-    recordedInventory.push(recorded);
-    judge(path, entry.judgment, entry.kind === VERIFY_CHANGE_KIND.DELETED);
-    if (entry.resolution === RESOLUTION.KEPT) {
-      resolvedInventory.push(recorded);
-    } else {
-      drifted.push({ ...recorded, inventory: VERIFY_RECONCILIATION_INVENTORY.RECORDED });
-      if (entry.resolution === RESOLUTION.RECLASSIFIED) {
-        const reclassified = { path, changeKind: OTHER_KIND[entry.kind] };
-        resolvedInventory.push(reclassified);
-        drifted.push({ ...reclassified, inventory: VERIFY_RECONCILIATION_INVENTORY.RESOLVED });
-      }
-    }
+    recordScenarioEntry(entry, take(), state, judge);
   }
   const additionalPaths = shape.additional.map((judgment) => {
     const path = take();
     judge(path, judgment, false);
     return path;
   });
-  const unexpected = Array.from({ length: shape.unexpectedCount }, (_, index) => {
+  for (let index = 0; index < shape.unexpectedCount; index += 1) {
     const path = take();
     (index % 2 === 0 ? judgedPaths : judgedDeletions).push(path);
-    return path;
-  });
+    unexpected.push(path);
+  }
   for (const kind of shape.resolvedOnly) {
     const entry = { path: take(), changeKind: kind };
     resolvedInventory.push(entry);
-    drifted.push({ ...entry, inventory: VERIFY_RECONCILIATION_INVENTORY.RESOLVED });
+    if (kind !== VERIFY_CHANGE_KIND.COPY_SOURCE) {
+      drifted.push({ ...entry, inventory: VERIFY_RECONCILIATION_INVENTORY.RESOLVED });
+    }
   }
 
   const sortedDrift = [...drifted].sort((left, right) =>

@@ -18,6 +18,7 @@ import {
   readJournalEvents,
 } from "@/commands/journal/runtime";
 import { verificationContextCreateCommand } from "@/commands/verification-context/cli";
+import { readConfigSectionFromReadResult, readProductConfigFile } from "@/config";
 import type { CliCommandResult, Result } from "@/config/types";
 import { type JournalEdgeBackend, resolveJournalBackend } from "@/domains/journal/backend-selection";
 import { JOURNAL_RUN_SEALED_FILTER } from "@/domains/journal/run-scope";
@@ -38,6 +39,7 @@ import {
   checkReconcilableRun,
   reconcileScope,
   selectorUnresolvedReason,
+  VERIFICATION_EXCLUDE_CONFIG_PATH,
   type VerifyScopeReconciliation,
 } from "@/domains/verify/reconciliation";
 import { renderVerifyRejection, VERIFY_REJECTION_TEXT } from "@/domains/verify/rejection-report";
@@ -2665,6 +2667,26 @@ export async function verifyRenderCommand(
   return okResult(JSON.stringify(report));
 }
 
+async function resolveVerificationExcludePrefixes(
+  productDir: string,
+  files: FileTree,
+): Promise<Result<readonly string[]>> {
+  const detected = await readProductConfigFile(productDir, files);
+  if (!detected.ok) return detected;
+  const section = readConfigSectionFromReadResult(detected.value, "verification");
+  if (!section.ok) return section;
+  if (section.value === undefined) return { ok: true, value: [] };
+  if (typeof section.value !== "object" || section.value === null || Array.isArray(section.value)) {
+    return { ok: true, value: [] };
+  }
+  const exclude = (section.value as Readonly<Record<string, unknown>>).exclude;
+  if (exclude === undefined) return { ok: true, value: [] };
+  if (!Array.isArray(exclude) || exclude.some((item) => typeof item !== "string" || item.trim().length === 0)) {
+    return { ok: false, error: `${VERIFICATION_EXCLUDE_CONFIG_PATH} must be an array of non-empty strings` };
+  }
+  return { ok: true, value: exclude };
+}
+
 /**
  * Reconcile a changeset run's recorded evidence against the inventory its changeset selector resolves
  * to now. A rejection or read failure is carried as the command result the caller returns. The
@@ -2694,6 +2716,11 @@ async function reconcileRunEvidence(
   if (!changeset.ok) return unresolved;
   const resolvedScope = await resolveVerifyScope(deps);
   if (!resolvedScope.ok) return failed(`${VERIFY_CLI_ERROR.RECONCILE_FAILED}: ${resolvedScope.error}`);
+  const excludedPrefixes = await resolveVerificationExcludePrefixes(
+    resolvedScope.value.worktreeRoot,
+    deps.files ?? nodeFileTree,
+  );
+  if (!excludedPrefixes.ok) return failed(`${VERIFY_CLI_ERROR.RECONCILE_REJECTED}: ${excludedPrefixes.error}`);
   const resolvedInventory = await resolveChangeInventory(changeset.value, resolvedScope.value.worktreeRoot, deps);
   if (!resolvedInventory.ok) {
     return resolvedInventory.selectorUnresolved
@@ -2709,6 +2736,7 @@ async function reconcileRunEvidence(
         judgedPaths: runJudgedPathsOf(events),
         judgedDeletions: runJudgedDeletionsOf(events),
         resolvedInventory: resolvedInventory.value,
+        excludedPrefixes: excludedPrefixes.value,
       }),
       recordedInventory.value,
     ),

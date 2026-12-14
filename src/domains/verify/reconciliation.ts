@@ -1,3 +1,4 @@
+import { pathMatchesPrefix } from "@/config/primitives/path-filter";
 import type { Result } from "@/config/types";
 import {
   VERIFY_CHANGE_KIND,
@@ -52,14 +53,18 @@ export interface VerifyScopeReconciliation {
   readonly reconciled: boolean;
 }
 
-/** The four inputs a reconciliation result is a function of. */
+/** The inputs a reconciliation result is a function of. */
 export interface VerifyScopeReconciliationInput {
   readonly recordedInventory: readonly VerifyChangeInventoryEntry[];
   readonly expectations: VerifyExpectations | undefined;
   readonly judgedPaths: readonly string[];
   readonly judgedDeletions: readonly string[];
   readonly resolvedInventory: readonly VerifyChangeInventoryEntry[];
+  readonly excludedPrefixes?: readonly string[];
 }
+
+/** Config path of the product-excluded prefix list for scope reconciliation. */
+export const VERIFICATION_EXCLUDE_CONFIG_PATH = "verification.exclude" as const;
 
 /** The reasons a run is refused reconciliation; each names the scope type, the missing inventory, or the selector. */
 export const VERIFY_RECONCILIATION_REJECTION = {
@@ -121,27 +126,45 @@ export function selectorUnresolvedReason(scopeIdentity: string): string {
   return `${VERIFY_RECONCILIATION_REJECTION.SELECTOR_UNRESOLVED}: ${scopeIdentity}`;
 }
 
+function filterInventoryEntries(
+  inventory: readonly VerifyChangeInventoryEntry[],
+  additionalPaths: ReadonlySet<string>,
+  excludedPrefixes: readonly string[],
+): readonly VerifyChangeInventoryEntry[] {
+  const mutatingPaths = new Set(
+    inventory
+      .filter((entry) => entry.changeKind !== VERIFY_CHANGE_KIND.COPY_SOURCE)
+      .map((entry) => entry.path),
+  );
+  return inventory.filter((entry) => {
+    if (additionalPaths.has(entry.path)) return true;
+    if (entry.changeKind === VERIFY_CHANGE_KIND.COPY_SOURCE && !mutatingPaths.has(entry.path)) return false;
+    return !excludedPrefixes.some((prefix) => pathMatchesPrefix(entry.path, prefix));
+  });
+}
+
 /**
  * Reconcile a changeset run's judged scope against its inventories. Expected entries are every
- * entry of the recorded change inventory plus each additional path the bound expectations declare.
- * An expected path the head holds is accounted for by a judged file, and an expected path the
- * inventory lists as deleted by a judged deletion. The result is a function of its four inputs
- * alone, and every list is in ordinal path order.
+ * non-excluded entry of the recorded change inventory (excluding unchanged `copy-source`-only
+ * entries and paths matching `excludedPrefixes`) plus each additional path the bound expectations
+ * declare. An expected path the head holds is accounted for by a judged file, and an expected path
+ * the inventory lists as deleted by a judged deletion.
  */
 export function reconcileScope(input: VerifyScopeReconciliationInput): VerifyScopeReconciliation {
   const additionalPaths = input.expectations?.[VERIFY_EXPECTATIONS_FIELD.ADDITIONAL_PATHS] ?? [];
+  const additionalSet = new Set(additionalPaths);
+  const excludedPrefixes = input.excludedPrefixes ?? [];
+  const recorded = filterInventoryEntries(input.recordedInventory, additionalSet, excludedPrefixes);
+  const resolved = filterInventoryEntries(input.resolvedInventory, additionalSet, excludedPrefixes);
+
   const deletedPaths = new Set(
-    input.recordedInventory.filter((entry) => entry.changeKind === VERIFY_CHANGE_KIND.DELETED).map((entry) =>
-      entry.path
-    ),
+    recorded.filter((entry) => entry.changeKind === VERIFY_CHANGE_KIND.DELETED).map((entry) => entry.path),
   );
   const heldPaths = new Set([
-    ...input.recordedInventory.filter((entry) => entry.changeKind !== VERIFY_CHANGE_KIND.DELETED).map((entry) =>
-      entry.path
-    ),
+    ...recorded.filter((entry) => entry.changeKind !== VERIFY_CHANGE_KIND.DELETED).map((entry) => entry.path),
     ...additionalPaths,
   ]);
-  const expectedPaths = new Set([...input.recordedInventory.map((entry) => entry.path), ...additionalPaths]);
+  const expectedPaths = new Set([...recorded.map((entry) => entry.path), ...additionalPaths]);
   const judgedFiles = new Set(input.judgedPaths);
   const judgedDeletions = new Set(input.judgedDeletions);
 
@@ -150,8 +173,8 @@ export function reconcileScope(input: VerifyScopeReconciliationInput): VerifySco
   );
   const unexpected = new Set([...judgedFiles, ...judgedDeletions].filter((path) => !expectedPaths.has(path)));
   const drifted = [
-    ...driftedEntries(input.recordedInventory, input.resolvedInventory, VERIFY_RECONCILIATION_INVENTORY.RECORDED),
-    ...driftedEntries(input.resolvedInventory, input.recordedInventory, VERIFY_RECONCILIATION_INVENTORY.RESOLVED),
+    ...driftedEntries(recorded, resolved, VERIFY_RECONCILIATION_INVENTORY.RECORDED),
+    ...driftedEntries(resolved, recorded, VERIFY_RECONCILIATION_INVENTORY.RESOLVED),
   ].sort(compareDriftedEntries);
 
   const unaccountedSorted = sortedPaths(unaccounted);
