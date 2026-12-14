@@ -244,7 +244,7 @@ export const VALIDATION_ESLINT_FILES = {
   domainRunner: "src/some-domain/runner.ts",
   domainTypes: "src/some-domain/types.ts",
   sessionCommandExample: "src/commands/session/example.ts",
-  sessionSpecTest: "spx/36-session.enabler/tests/session.scenario.l1.test.ts",
+  sessionSpecTest: "spx/36-session.domain/tests/session.scenario.l1.test.ts",
   eslintStep: "src/validation/steps/eslint.ts",
   unmanifestedSpecTest: "spx/31-spec-domain.enabler/tests/new.mapping.l1.test.ts",
   registrySpecTest: "spx/sample.enabler/tests/registry.mapping.l1.test.ts",
