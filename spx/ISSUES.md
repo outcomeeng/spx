@@ -4,7 +4,7 @@
 
 [`spx/13-cli.enabler/15-cli-architecture.adr.md`](spx/13-cli.enabler/15-cli-architecture.adr.md) requires a caught-error message to be escaped where it is embedded into terminal-destined text, through the `src/lib/terminal-text/` composition primitive, never at the process-stream write site. `sanitizeCliArgument` escapes and bounds an echoed operand to `MAX_CLI_ARGUMENT_DISPLAY_LENGTH`, so an error message written through it is cut to a prefix. The release descriptors now compose their failure diagnostic through terminal text. This entry covers caught-error messages written through the sanitizer only. A descriptor that sanitizes an argv operand it echoes — an invalid path operand, an unknown subcommand, an unknown hook event — uses the sanitizer for the purpose the ADR assigns it, and its bounded display is the declared behavior. A descriptor that hands a caught-error message to the write boundary with no composition at all — `handleError` in `src/interfaces/cli/agent.ts`, `src/interfaces/cli/session.ts`, `src/interfaces/cli/worktree.ts`, and the caught-error writes in `src/interfaces/cli/test.ts` — belongs to the unescaped-write class [`spx/13-cli.enabler/ISSUES.md`](spx/13-cli.enabler/ISSUES.md) tracks under "The CLI write boundary still accepts unescaped strings", with each owning node's `ISSUES.md` naming its sites. A caught-error message still written through the sanitizer remains at:
 
-- `src/interfaces/cli/diagnose.ts` — `handleError` writes `Error: ${sanitizeCliArgument(error)}`. Owned by [`spx/54-diagnose.enabler`](spx/54-diagnose.enabler/diagnose.md), whose spec declares the echoed manifest path and check names "sanitized before the diagnostic echo" and proves the escaping with `tests/error-sanitization.compliance.l2.test.ts`.
+- `src/interfaces/cli/diagnose.ts` — `handleError` writes `Error: ${sanitizeCliArgument(error)}`. Owned by [`spx/54-diagnose.domain`](spx/54-diagnose.domain/diagnose.spec.md), whose spec declares the echoed manifest path and check names "sanitized before the diagnostic echo" and proves the escaping with `tests/error-sanitization.compliance.l2.test.ts`.
 
 **Impact:** a diagnose failure whose message exceeds 120 characters — a long manifest path, or several check names — reaches the operator truncated.
 
@@ -262,7 +262,7 @@ incidentally, by the removal of the `.codex/skills/*` ignore exception.
 [spx/33-harness-environment.substrate/54-plugin-bootstrap.substrate](spx/33-harness-environment.substrate/54-plugin-bootstrap.substrate),
 whose implementation is absent and whose node is excluded, and the repository
 scan belongs to
-[spx/54-diagnose.enabler/43-marketplace-install.enabler](spx/54-diagnose.enabler/43-marketplace-install.enabler),
+[spx/54-diagnose.domain/43-marketplace-install.capability](spx/54-diagnose.domain/43-marketplace-install.capability),
 whose plan records it as a pending step. Both plans carry the work. Retagging
 the rules `[audit]` would misclassify deterministic behavior, so they stay
 `[compliance]` and the implementing nodes supply the evidence when their packets
@@ -325,7 +325,7 @@ product's declarations.
 
 ## Changed testing modules reach no owning-node evidence audit
 
-**Evidence:** the approval of `spx/23-spec-tree.enabler/32-spec-tree-source.enabler` at `f5801f4f3` (`0c29211f4` rebased) judged an earlier content of `testing/generators/spec-tree/naming-schema-version.ts`, which its residual-retention tests import and which a later round on `spx/54-diagnose.enabler/43-methodology-context.enabler` rewrote. The module's owner is `spx/23-spec-tree.enabler/29-filename-grammar.enabler`, whose evidence audit judges its current content. No evidence audit judges the config generators under `testing/generators/config/`, because their owning node `spx/16-config.enabler` declares `malleability: spec` and carries no evidence audit of them. The owning-node reading is that a changed `testing/` module is judged by the evidence audit of the node that owns the behavior it mediates, and by the changes review where no such audit exists.
+**Evidence:** the approval of `spx/23-spec-tree.enabler/32-spec-tree-source.enabler` at `f5801f4f3` (`0c29211f4` rebased) judged an earlier content of `testing/generators/spec-tree/naming-schema-version.ts`, which its residual-retention tests import and which a later round on `spx/54-diagnose.domain/43-methodology-context.capability` rewrote. The module's owner is `spx/23-spec-tree.enabler/29-filename-grammar.enabler`, whose evidence audit judges its current content. No evidence audit judges the config generators under `testing/generators/config/`, because their owning node `spx/16-config.enabler` declares `malleability: spec` and carries no evidence audit of them. The owning-node reading is that a changed `testing/` module is judged by the evidence audit of the node that owns the behavior it mediates, and by the changes review where no such audit exists.
 
 **Impact:** a change to a testing module can read as judged when the approval that judged it belonged to a different node and to an earlier content of the module, and a module under a spec-malleable node is judged by no evidence audit.
 
