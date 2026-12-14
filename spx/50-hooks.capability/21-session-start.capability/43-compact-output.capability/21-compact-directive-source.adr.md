@@ -8,9 +8,18 @@ SO THAT compact recovery guidance stays offline, deterministic, byte-identical t
 
 - exact-shipped-directive-bytes: ALWAYS: emitted compact-source stdout equals the exact bytes of the manifest-named compact-recovery resource of spx's shipped methodology tree for the line the payload product's top-level `methodology` config descriptor declares and the invoking coding agent.
 
-## Test.Mapping: unresolved directive degradation
+## Test.Mapping: unresolved-directive-degradation
 
-- unresolved-directive-diagnostics: ALWAYS: every unresolved-directive condition — an undeclared methodology version, a line spx ships no tree for, a shipped `source.json` whose provider declaration disagrees with the declared version or migration source per [spx/13-agent-capability-lifecycle.pdr.md](spx/13-agent-capability-lifecycle.pdr.md), an absent, unreadable, or invalid manifest, an absent `compact_recovery` entry, and an uncontained or unreadable resource — yields no compact-source stdout, a stderr diagnostic naming the failed resolution step, and successful hook completion.
+Every unresolved-directive condition yields no compact-source stdout, a stderr diagnostic naming the failed resolution step, and successful hook completion.
+
+| Case                  | Unresolved-directive condition                                                                                                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| undeclared-version    | the product declares no methodology version                                                                                                                                                   |
+| unshipped-line        | spx ships no methodology tree for the declared line                                                                                                                                           |
+| provider-disagreement | a shipped `source.json` provider declaration disagrees with the declared version or migration source per [spx/13-agent-capability-lifecycle.pdr.md](spx/13-agent-capability-lifecycle.pdr.md) |
+| invalid-manifest      | the manifest is absent, unreadable, or invalid                                                                                                                                                |
+| absent-entry          | the manifest carries no `compact_recovery` entry                                                                                                                                              |
+| unreadable-resource   | the directive resource is uncontained or unreadable                                                                                                                                           |
 
 ## Test.Compliance: lazy tree access
 
