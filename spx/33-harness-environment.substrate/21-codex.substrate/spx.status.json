@@ -1,0 +1,145 @@
+{
+  "state": "declared",
+  "malleability": "implementation",
+  "verification": {
+    "audit": {
+      "agent-home": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-codex.substrate/codex.spec.md",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/codex.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-25-494-b0d0c5957e44"
+      },
+      "compact-stdout-default": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-codex.substrate/codex.spec.md",
+          "src/lib/agent-environment/agents/codex.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-25-494-b0d0c5957e44"
+      },
+      "identity-variable": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-codex.substrate/codex.spec.md",
+          "src/lib/agent-environment/agents/codex.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-25-494-b0d0c5957e44"
+      },
+      "marketplace-listing": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-codex.substrate/codex.spec.md",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/codex.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-25-494-b0d0c5957e44"
+      },
+      "methodology-bundle": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-codex.substrate/codex.spec.md",
+          "src/lib/agent-environment/agents/codex.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-25-494-b0d0c5957e44"
+      },
+      "plugin-listing": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-codex.substrate/codex.spec.md",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/codex.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-25-494-b0d0c5957e44"
+      },
+      "process-name": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-codex.substrate/codex.spec.md",
+          "src/lib/agent-environment/agents/codex.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-25-494-b0d0c5957e44"
+      },
+      "session-id": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-codex.substrate/codex.spec.md",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts",
+          "src/lib/agent-environment/session-token.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-25-494-b0d0c5957e44"
+      },
+      "session-store": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-codex.substrate/codex.spec.md",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/codex.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-25-494-b0d0c5957e44"
+      },
+      "transcript-records": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-codex.substrate/codex.spec.md",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/codex.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-25-494-b0d0c5957e44"
+      }
+    }
+  }
+}
