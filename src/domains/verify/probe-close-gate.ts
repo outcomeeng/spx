@@ -206,16 +206,20 @@ export async function resolveMergedChangesetPaths(
   return changedPathsForCommittedRange({ productDir, base: firstParent, head: headCommit, git });
 }
 
-/** Whether `productRelativePath` is a declaration/governance file eligible for unlinked-Probe exemption. */
+/** Whether `productRelativePath` is a declaration/governance file directly under `spx/` or a Node directory chain. */
 export function isDeclarationOrGovernancePath(productRelativePath: string): boolean {
+  if (!productRelativePath.startsWith(ROOT_PREFIX)) return false;
+  const relative = productRelativePath.slice(ROOT_PREFIX.length);
+  const segments = relative.split(PATH_SEPARATOR);
+  const file = segments.at(-1);
+  if (file === undefined || file.length === 0) return false;
+  const dirSegments = segments.slice(0, -1);
+  if (dirSegments.some((segment) => parseSpecTreeNodeDirectoryName(segment) === null)) return false;
   if (isSpecPath(productRelativePath)) return true;
-  if (
-    productRelativePath.endsWith(KIND_REGISTRY.adr.suffix) || productRelativePath.endsWith(KIND_REGISTRY.pdr.suffix)
-  ) {
+  if (file.endsWith(KIND_REGISTRY.adr.suffix) || file.endsWith(KIND_REGISTRY.pdr.suffix)) {
     return true;
   }
-  const base = posix.basename(productRelativePath);
-  return base === SPEC_TREE_GRAMMAR.COORDINATION_NOTE.ISSUES || base === SPEC_TREE_GRAMMAR.STATUS_FILENAME;
+  return file === SPEC_TREE_GRAMMAR.COORDINATION_NOTE.ISSUES || file === SPEC_TREE_GRAMMAR.STATUS_FILENAME;
 }
 
 function isDeclarationOnlyChangeset(mergedChangesetPaths: readonly string[] | undefined): boolean {

@@ -254,7 +254,7 @@ export function createInMemoryRepository(files: FileTree, productDir: string): P
     const last = args.at(-1) ?? "";
     if (startsWith(args, [GIT_ROOT_COMMAND.REV_PARSE])) return revParse(args);
     if (startsWith(args, [GIT_LS_FILES_COMMAND])) return listFiles(args, tracked);
-    if (startsWith(args, [GIT_DIFF_COMMAND, GIT_NAME_STATUS_FLAG, GIT_NULL_DELIMITED_FLAG])) {
+    if (startsWith(args, [GIT_DIFF_COMMAND, GIT_NAME_STATUS_FLAG]) && args.includes(GIT_NULL_DELIMITED_FLAG)) {
       return diffFrom(last, tracked);
     }
     if (equals(args, [...GIT_STATUS_PORCELAIN_ARGS, GIT_NULL_DELIMITED_FLAG])) return status(tracked);
