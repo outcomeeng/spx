@@ -1,5 +1,98 @@
 {
   "state": "declared",
   "malleability": "implementation",
-  "verification": {}
+  "verification": {
+    "audit": {
+      "github-journal-boundary": {
+        "verdict": "passed",
+        "commit": "bbf4d7e4e0a5273d246ba8203064d726c83cde7d",
+        "read": [
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md",
+          "src/commands/journal/github-pr-sink.ts",
+          "src/lib/agent-run-journal/index.ts",
+          "src/lib/artifact-journal-store/index.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_08-55-42-933-38d120ea383e"
+      },
+      "journal-port-consumption": {
+        "verdict": "passed",
+        "commit": "bbf4d7e4e0a5273d246ba8203064d726c83cde7d",
+        "read": [
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md",
+          "src/commands/journal/github-pr-sink.ts",
+          "src/lib/agent-run-journal/index.ts",
+          "src/lib/artifact-journal-store/index.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_08-55-42-933-38d120ea383e"
+      },
+      "just-check-parity": {
+        "verdict": "passed",
+        "commit": "bbf4d7e4e0a5273d246ba8203064d726c83cde7d",
+        "read": [
+          ".github/workflows/deterministic-verification.yml",
+          "justfile",
+          "scripts/check.sh",
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_08-55-42-933-38d120ea383e"
+      },
+      "markdown-only-fast-path": {
+        "verdict": "passed",
+        "commit": "bbf4d7e4e0a5273d246ba8203064d726c83cde7d",
+        "read": [
+          ".github/workflows/deterministic-verification.yml",
+          "justfile",
+          "scripts/check.sh",
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_08-55-42-933-38d120ea383e"
+      },
+      "non-verification-build-labels": {
+        "verdict": "passed",
+        "commit": "bbf4d7e4e0a5273d246ba8203064d726c83cde7d",
+        "read": [
+          ".github/workflows/dependency-review.yml",
+          ".github/workflows/deterministic-verification.yml",
+          ".github/workflows/publish.yml",
+          ".github/workflows/scorecard.yml",
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_08-55-42-933-38d120ea383e"
+      },
+      "verdict-mode-workflow-names": {
+        "verdict": "passed",
+        "commit": "bbf4d7e4e0a5273d246ba8203064d726c83cde7d",
+        "read": [
+          ".github/workflows/agentic-verification.yml",
+          ".github/workflows/deterministic-verification.yml",
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_08-55-42-933-38d120ea383e"
+      }
+    }
+  }
 }
