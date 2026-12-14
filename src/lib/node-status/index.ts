@@ -75,6 +75,7 @@ export {
   type NodeProbeResultResolver,
   type NodeReadPathResolver,
 } from "./fold";
+export { isSpecPath } from "./link-format";
 export { withoutLockfile } from "./lockfile";
 export { createNodeStatusProvider } from "./provider";
 export { NODE_STATUS_FILENAME, type NodeStatusRead, parseNodeStatusFile, readNodeStatus } from "./read";

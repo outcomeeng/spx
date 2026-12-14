@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
+import { coveredNodeIdsOfAuditRun, isDeclarationOrGovernancePath } from "@/domains/verify/probe-close-gate";
 import { PROBE_MANIFEST_FIELD } from "@/domains/verify/probe-manifest";
 import { TERMINAL_REQUIREMENT, VERIFY_DRIVE_MODE } from "@/domains/verify/verify";
 import { NODE_STATUS_CLAIM_FIELD, NODE_STATUS_EVIDENCE_OUTCOME } from "@/lib/node-status";
@@ -146,6 +147,34 @@ describe("probe-existence-close-gate", () => {
 
       expect(result.finished.exitCode, result.finished.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
       expect(result.eventsAfter.length).toBeGreaterThan(result.eventsBefore.length);
+    });
+  });
+
+  it("exempts an unlinked Probe row when the merged Changeset modifies solely declaration/governance files", async () => {
+    await withCloseAuditGateEnv({ linkedProbe: false, declarationOnlyChangeset: true }, async (env) => {
+      const result = await env.runCloseAuditFinish({
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
+        activeCompositePin: env.validPin,
+      });
+
+      expect(result.finished.exitCode, result.finished.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(result.eventsAfter.length).toBeGreaterThan(result.eventsBefore.length);
+    });
+  });
+
+  it("still requires a linked Probe row even when the merged Changeset modifies solely declaration/governance files", async () => {
+    await withCloseAuditGateEnv({ linkedProbe: true, declarationOnlyChangeset: true }, async (env) => {
+      await expectCloseApprovalRefused(env);
+    });
+  });
+
+  it("derives covered Nodes from mergedChangesetPaths and classifies declaration/governance paths vs probe paths", async () => {
+    await withCloseAuditGateEnv({ linkedProbe: true, declarationOnlyChangeset: true }, async (env) => {
+      const covered = coveredNodeIdsOfAuditRun([], [], [env.specPath]);
+      expect(covered.length).toBe(1);
+      expect(isDeclarationOrGovernancePath(env.specPath)).toBe(true);
+      expect(isDeclarationOrGovernancePath(env.probePath)).toBe(false);
+      expect(isDeclarationOrGovernancePath(env.subjectPath)).toBe(false);
     });
   });
 });

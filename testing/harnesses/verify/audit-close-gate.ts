@@ -94,6 +94,7 @@ export interface CloseAuditGateEnv {
 
 export interface WithCloseAuditGateOptions {
   readonly linkedProbe?: boolean;
+  readonly declarationOnlyChangeset?: boolean;
 }
 
 /** Run `callback` against an in-memory git repository whose Node spec declares one `Probe:` row. */
@@ -134,8 +135,13 @@ export function withCloseAuditGateEnv(
       probeRow,
       "",
     ].join("\n");
+    if (!options.declarationOnlyChangeset) {
+      await env.writeRaw(probePath, `# Probe ${probeSlug}\n`);
+    } else if (linked) {
+      await env.writeRaw(probePath, `# Probe ${probeSlug}\n`);
+      await repository.commitAll();
+    }
     await env.writeRaw(repository.specPath, specContent);
-    await env.writeRaw(probePath, `# Probe ${probeSlug}\n`);
     const headCommit = await repository.commitAll();
     const validPin: ProbeCompositePin = {
       ...sampleGeneratedValue(arbitraryProbeCompositePin({ commitSha: headCommit })),

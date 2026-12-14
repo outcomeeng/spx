@@ -23,7 +23,6 @@ import {
   type AuditProbeStatus,
   type AuditRequiredProbeEvidence,
   type AuditScopeUnit,
-  changeInventoryOfRun,
   driveModeOf,
   headCommitOf,
   PROBE_UNIT_KIND,
@@ -35,7 +34,10 @@ import {
 } from "@/domains/verify/verify";
 import type { JournalEvent } from "@/lib/agent-run-journal";
 import { type FileTree, nodeFileTree } from "@/lib/file-system/file-tree";
+import { changedPathsForCommittedRange } from "@/lib/git/changed-paths";
+import { classifyRevisionCommit, type GitDependencies, REVISION_COMMIT_OUTCOME } from "@/lib/git/root";
 import {
+  isSpecPath,
   NODE_STATUS_CLAIM_FIELD,
   NODE_STATUS_CLAIM_SECTION,
   NODE_STATUS_CLAIM_SHAPE,
@@ -46,6 +48,7 @@ import {
   resultCurrency,
 } from "@/lib/node-status";
 import {
+  KIND_REGISTRY,
   parseSpecTreeNodeDirectoryName,
   readSpecTreeLeadingSlugs,
   SPEC_TREE_CONFIG,
@@ -183,17 +186,55 @@ export function owningNodeIdOfPath(productRelativePath: string): string | undefi
   return nodeSegments.join(PATH_SEPARATOR);
 }
 
-/** All output Node ids covered by an audit run's scope units, judged paths, and recorded change inventory. */
+/**
+ * Resolve the merged Changeset's own changed paths (`headCommit^1..headCommit` for a merge commit
+ * or `headCommit^..headCommit` for a single-parent commit, excluding intervening default-branch
+ * merges since `Base`). Returns `undefined` when `headCommit` is absent.
+ */
+export async function resolveMergedChangesetPaths(
+  productDir: string,
+  headCommit: string | undefined,
+  git: GitDependencies,
+): Promise<readonly string[] | undefined> {
+  if (headCommit === undefined) return undefined;
+  const firstParent = `${headCommit}^1`;
+  const parentOutcome = await classifyRevisionCommit(firstParent, productDir, git);
+  if (parentOutcome.kind === REVISION_COMMIT_OUTCOME.UNRESOLVED) return [];
+  if (parentOutcome.kind === REVISION_COMMIT_OUTCOME.FAILED) {
+    throw new Error(parentOutcome.message);
+  }
+  return changedPathsForCommittedRange({ productDir, base: firstParent, head: headCommit, git });
+}
+
+/** Whether `productRelativePath` is a declaration/governance file eligible for unlinked-Probe exemption. */
+export function isDeclarationOrGovernancePath(productRelativePath: string): boolean {
+  if (isSpecPath(productRelativePath)) return true;
+  if (
+    productRelativePath.endsWith(KIND_REGISTRY.adr.suffix) || productRelativePath.endsWith(KIND_REGISTRY.pdr.suffix)
+  ) {
+    return true;
+  }
+  const base = posix.basename(productRelativePath);
+  return base === SPEC_TREE_GRAMMAR.COORDINATION_NOTE.ISSUES || base === SPEC_TREE_GRAMMAR.STATUS_FILENAME;
+}
+
+function isDeclarationOnlyChangeset(mergedChangesetPaths: readonly string[] | undefined): boolean {
+  return mergedChangesetPaths !== undefined
+    && mergedChangesetPaths.length > 0
+    && mergedChangesetPaths.every(isDeclarationOrGovernancePath);
+}
+
+/** All output Node ids covered by an audit run's scope units, judged paths, and merged Changeset's own changed paths. */
 export function coveredNodeIdsOfAuditRun(
   scopes: readonly AuditScopeUnit[],
   events: readonly JournalEvent[],
+  mergedChangesetPaths?: readonly string[],
 ): readonly string[] {
   const candidates = new Set<string>();
   for (const scope of scopes) candidates.add(scope.subject);
   for (const judged of runJudgedPathsOf(events)) candidates.add(judged);
-  const inventory = changeInventoryOfRun(events);
-  if (inventory.ok && inventory.value !== undefined) {
-    for (const entry of inventory.value) candidates.add(entry.path);
+  if (mergedChangesetPaths !== undefined) {
+    for (const changed of mergedChangesetPaths) candidates.add(changed);
   }
   const nodeIds = new Set<string>();
   for (const candidate of candidates) {
@@ -212,17 +253,19 @@ export interface EvaluateCloseAuditProbesInput {
   readonly probeTrustedPublicKey: string | undefined;
   readonly activeCompositePin?: ProbeCompositePin;
   readonly files?: FileTree;
+  readonly mergedChangesetPaths?: readonly string[];
 }
 
 /**
  * Evaluate every declared `Probe:` assertion on Nodes covered by a close-audit run.
- * Returns one `AuditRequiredProbeEvidence` record per declared Probe in deterministic order.
+ * Returns one `AuditRequiredProbeEvidence` record per required declared Probe in deterministic order.
  */
 export async function evaluateCloseAuditRequiredProbes(
   input: EvaluateCloseAuditProbesInput,
 ): Promise<readonly AuditRequiredProbeEvidence[]> {
   const files = input.files ?? nodeFileTree;
-  const nodeIds = coveredNodeIdsOfAuditRun(input.scopes, input.events);
+  const nodeIds = coveredNodeIdsOfAuditRun(input.scopes, input.events, input.mergedChangesetPaths);
+  const declarationOnly = isDeclarationOnlyChangeset(input.mergedChangesetPaths);
   const results: AuditRequiredProbeEvidence[] = [];
 
   for (const nodeId of nodeIds) {
@@ -231,6 +274,7 @@ export async function evaluateCloseAuditRequiredProbes(
     const declared = readSpecDeclaredProbes(spec.specPath, spec.text);
     for (const probe of declared) {
       if (probe.probePath === undefined) {
+        if (declarationOnly) continue;
         results.push({ path: probe.specPath, slug: probe.slug, status: AUDIT_PROBE_STATUS.MISSING });
         continue;
       }

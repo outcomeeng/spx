@@ -29,6 +29,7 @@ import {
 import { verificationContextDir } from "@/domains/verification-context/path";
 import {
   evaluateCloseAuditRequiredProbes,
+  resolveMergedChangesetPaths,
   resolveProbeTrustedPublicKey,
   type SealedProbeRunEvents,
 } from "@/domains/verify/probe-close-gate";
@@ -2448,6 +2449,40 @@ async function readSealedProbeRunsForBranch(
   return runs;
 }
 
+async function buildCloseAuditValidationContext(
+  worktreeDir: string,
+  run: VerifyExistingRunAddress,
+  auditScopes: readonly AuditScopeUnit[],
+  events: readonly JournalEvent[],
+  deps: VerifyCliDeps,
+): Promise<TerminalValidationContext> {
+  const files = deps.files ?? nodeFileTree;
+  const git = deps.git ?? defaultGitDependencies;
+  const [probeTrustedPublicKey, sealedProbeRuns, mergedChangesetPaths] = await Promise.all([
+    resolveProbeTrustedPublicKey(worktreeDir, deps),
+    readSealedProbeRunsForBranch(run, deps),
+    resolveMergedChangesetPaths(worktreeDir, headCommitOf(events), git),
+  ]);
+  const pinChanges = createPinChangeReader({
+    productDir: worktreeDir,
+    git,
+    files,
+    ...(deps.activeCompositePin === undefined ? {} : { activeCompositePin: deps.activeCompositePin }),
+  });
+  const requiredProbes = await evaluateCloseAuditRequiredProbes({
+    productDir: worktreeDir,
+    scopes: auditScopes,
+    events,
+    sealedProbeRuns,
+    pinChanges,
+    probeTrustedPublicKey,
+    ...(deps.activeCompositePin === undefined ? {} : { activeCompositePin: deps.activeCompositePin }),
+    files,
+    ...(mergedChangesetPaths === undefined ? {} : { mergedChangesetPaths }),
+  });
+  return { requiredProbes };
+}
+
 async function buildTerminalValidationContext(
   options: VerifyFinishCliOptions,
   run: VerifyExistingRunAddress,
@@ -2472,29 +2507,7 @@ async function buildTerminalValidationContext(
   if (options.verificationType === VERIFY_VERIFICATION_TYPE.AUDIT) {
     const auditScopes = projectVerifyRun(events).auditScopeUnits;
     if (isCloseAuditRun(auditScopes)) {
-      const files = deps.files ?? nodeFileTree;
-      const git = deps.git ?? defaultGitDependencies;
-      const [probeTrustedPublicKey, sealedProbeRuns] = await Promise.all([
-        resolveProbeTrustedPublicKey(worktreeDir, deps),
-        readSealedProbeRunsForBranch(run, deps),
-      ]);
-      const pinChanges = createPinChangeReader({
-        productDir: worktreeDir,
-        git,
-        files,
-        ...(deps.activeCompositePin === undefined ? {} : { activeCompositePin: deps.activeCompositePin }),
-      });
-      const requiredProbes = await evaluateCloseAuditRequiredProbes({
-        productDir: worktreeDir,
-        scopes: auditScopes,
-        events,
-        sealedProbeRuns,
-        pinChanges,
-        probeTrustedPublicKey,
-        ...(deps.activeCompositePin === undefined ? {} : { activeCompositePin: deps.activeCompositePin }),
-        files,
-      });
-      return { requiredProbes };
+      return buildCloseAuditValidationContext(worktreeDir, run, auditScopes, events, deps);
     }
   }
   return {};
