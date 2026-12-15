@@ -5,7 +5,7 @@
     "test": {
       "tests/methodology-context.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.domain/43-methodology-context.capability/methodology-context.spec.md",
@@ -114,6 +114,9 @@
           "src/lib/worktree-occupancy-file-system.ts",
           "src/lib/worktree-process-table.ts",
           "src/test/config.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/literal/config.ts",
           "testing/generators/config/descriptors.ts",
@@ -129,7 +132,7 @@
       },
       "tests/methodology-context.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.domain/43-methodology-context.capability/methodology-context.spec.md",
@@ -233,6 +236,9 @@
           "src/lib/worktree-occupancy-file-system.ts",
           "src/lib/worktree-process-table.ts",
           "src/test/config.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/literal/config.ts",
           "testing/generators/config/descriptors.ts",

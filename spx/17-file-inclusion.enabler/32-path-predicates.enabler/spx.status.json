@@ -5,7 +5,7 @@
     "test": {
       "tests/domain-path-filter.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/32-path-predicates.enabler/path-predicates.md",
@@ -77,6 +77,9 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",
@@ -100,7 +103,7 @@
       },
       "tests/git-tracking.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/32-path-predicates.enabler/path-predicates.md",
@@ -162,6 +165,9 @@
           "src/lib/spec-tree/path-ownership.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/test/config.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/literal/config.ts",
           "testing/generators/config/descriptors.ts",
@@ -176,7 +182,7 @@
       },
       "tests/independence.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/32-path-predicates.enabler/path-predicates.md",
@@ -248,6 +254,9 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",
@@ -271,7 +280,7 @@
       },
       "tests/purity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-file-inclusion.enabler/32-path-predicates.enabler/path-predicates.md",
@@ -343,6 +352,9 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",

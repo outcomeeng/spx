@@ -5,7 +5,7 @@
     "test": {
       "tests/compact-cli-io.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/37-compact.enabler/compact.md",
@@ -357,6 +357,8 @@
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",
@@ -402,7 +404,7 @@
       },
       "tests/compact-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/37-compact.enabler/compact.md",
@@ -754,6 +756,8 @@
           "src/test/languages/journal-reporter.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "src/test/languages/types.ts",
           "src/test/languages/typescript.ts",
@@ -799,7 +803,7 @@
       },
       "tests/compact-cli.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/37-compact.enabler/compact.md",
@@ -822,6 +826,9 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/compact/compact.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/generators/worktree/worktree.ts",
@@ -837,7 +844,7 @@
       },
       "tests/compact.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/37-compact.enabler/compact.md",
@@ -855,6 +862,9 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/generators/compact/compact.ts",
           "testing/generators/state-store/state-store.ts",
           "testing/harnesses/git-test-vocabulary.ts",

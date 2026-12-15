@@ -5,7 +5,7 @@
     "test": {
       "tests/test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler/test-harness.md",
@@ -80,6 +80,9 @@
           "src/test/config.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/test/run-state.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
@@ -110,7 +113,7 @@
       },
       "tests/test-harness.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler/test-harness.md",
@@ -184,6 +187,9 @@
           "src/test/config.ts",
           "src/test/languages/python-pytest-contract.ts",
           "src/test/languages/python.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/test/run-state.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",

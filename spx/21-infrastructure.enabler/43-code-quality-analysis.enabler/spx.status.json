@@ -5,7 +5,7 @@
     "test": {
       "tests/eslint-mirror.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/index.ts",
@@ -103,6 +103,9 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",
@@ -128,7 +131,7 @@
       },
       "tests/sonarcloud-project-exclusions.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           ".sonarcloud.properties",
           "lefthook.yml",
@@ -139,6 +142,9 @@
           "src/lib/config/cwd.ts",
           "src/lib/precommit/entrypoint.ts",
           "src/lib/precommit/install-hooks.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "testing/harnesses/precommit/hook-install.ts",
           "testing/harnesses/precommit/lefthook-config-rules.ts",
           "testing/harnesses/validation/sonarcloud-project-exclusions.ts"

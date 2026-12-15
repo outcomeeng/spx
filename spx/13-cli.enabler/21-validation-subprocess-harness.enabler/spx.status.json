@@ -5,12 +5,15 @@
     "test": {
       "tests/validation-subprocess-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/tests/validation-subprocess-harness.property.l1.test.ts",
           "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/validation-subprocess-harness.md",
           "src/commands/validation/messages.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/steps/subprocess-output.ts",
           "testing/generators/sample.ts",
           "testing/generators/validation/subprocess.ts",
@@ -20,12 +23,15 @@
       },
       "tests/validation-subprocess-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/tests/validation-subprocess-harness.scenario.l1.test.ts",
           "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/validation-subprocess-harness.md",
           "src/commands/validation/messages.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
           "src/validation/steps/subprocess-output.ts",
           "testing/generators/sample.ts",
           "testing/generators/validation/subprocess.ts",
