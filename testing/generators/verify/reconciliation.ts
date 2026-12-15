@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 
+import { pathMatchesPrefix } from "@/config/primitives/path-filter";
 import type { VerifyDriftedEntry, VerifyScopeReconciliationInput } from "@/domains/verify/reconciliation";
 import { VERIFY_RECONCILIATION_INVENTORY } from "@/domains/verify/reconciliation";
 import {
@@ -66,7 +67,7 @@ export interface ReconciliationScenario {
   readonly expected: ReconciliationExpectedResult;
 }
 
-/** One reconciliation scenario beside the same four inputs reordered, with judged paths repeated. */
+/** One reconciliation scenario beside the same inputs reordered, with judged paths and excluded prefixes repeated. */
 export interface ReconciliationDeterminismScenario extends ReconciliationScenario {
   readonly variant: VerifyScopeReconciliationInput;
 }
@@ -128,10 +129,61 @@ interface BuiltScenario {
   readonly judgedPaths: readonly string[];
   readonly judgedDeletions: readonly string[];
   readonly resolvedInventory: readonly VerifyChangeInventoryEntry[];
+  readonly excludedPrefixes: readonly string[];
   readonly expected: ReconciliationExpectedResult;
 }
 
-function buildScenario(shape: ScenarioShape, paths: readonly string[]): BuiltScenario {
+function isExcludedPath(path: string, excludedPrefixes: readonly string[]): boolean {
+  return excludedPrefixes.some((prefix) => pathMatchesPrefix(path, prefix));
+}
+
+function recordScenarioEntry(
+  entry: ScenarioShape["entries"][number],
+  path: string,
+  excluded: boolean,
+  state: {
+    readonly recordedInventory: VerifyChangeInventoryEntry[];
+    readonly resolvedInventory: VerifyChangeInventoryEntry[];
+    readonly judgedPaths: string[];
+    readonly judgedDeletions: string[];
+    readonly unexpected: string[];
+    readonly drifted: VerifyDriftedEntry[];
+  },
+  judge: (path: string, judgment: Judgment, accountingDeletion: boolean, excluded: boolean) => void,
+): void {
+  const recorded = { path, changeKind: entry.kind };
+  state.recordedInventory.push(recorded);
+  const isCopySourceOnly = entry.kind === VERIFY_CHANGE_KIND.COPY_SOURCE;
+  if (isCopySourceOnly) {
+    if (entry.judgment !== JUDGMENT.UNJUDGED) {
+      if (entry.judgment === JUDGMENT.ACCOUNTED) state.judgedPaths.push(path);
+      else state.judgedDeletions.push(path);
+      state.unexpected.push(path);
+    }
+  } else {
+    judge(path, entry.judgment, entry.kind === VERIFY_CHANGE_KIND.DELETED, excluded);
+  }
+  if (entry.resolution === RESOLUTION.KEPT) {
+    state.resolvedInventory.push(recorded);
+    return;
+  }
+  if (!isCopySourceOnly && !excluded) {
+    state.drifted.push({ ...recorded, inventory: VERIFY_RECONCILIATION_INVENTORY.RECORDED });
+  }
+  if (entry.resolution === RESOLUTION.RECLASSIFIED) {
+    const reclassified = { path, changeKind: OTHER_KIND[entry.kind] };
+    state.resolvedInventory.push(reclassified);
+    if (!excluded) {
+      state.drifted.push({ ...reclassified, inventory: VERIFY_RECONCILIATION_INVENTORY.RESOLVED });
+    }
+  }
+}
+
+function buildScenario(
+  shape: ScenarioShape,
+  paths: readonly string[],
+  excludedPrefixes: readonly string[] = [],
+): BuiltScenario {
   let cursor = 0;
   const take = (): string => paths[cursor++];
   const recordedInventory: VerifyChangeInventoryEntry[] = [];
@@ -141,47 +193,41 @@ function buildScenario(shape: ScenarioShape, paths: readonly string[]): BuiltSce
   const unaccounted: string[] = [];
   const drifted: VerifyDriftedEntry[] = [];
 
-  const judge = (path: string, judgment: Judgment, accountingDeletion: boolean): void => {
+  const judge = (path: string, judgment: Judgment, accountingDeletion: boolean, excluded = false): void => {
     if (judgment === JUDGMENT.UNJUDGED) {
-      unaccounted.push(path);
+      if (!excluded) unaccounted.push(path);
       return;
     }
     const accounting = judgment === JUDGMENT.ACCOUNTED;
     if (accounting !== accountingDeletion) judgedPaths.push(path);
     else judgedDeletions.push(path);
-    if (!accounting) unaccounted.push(path);
+    if (excluded) unexpected.push(path);
+    else if (!accounting) unaccounted.push(path);
   };
 
+  const unexpected: string[] = [];
+  const state = { recordedInventory, resolvedInventory, judgedPaths, judgedDeletions, unexpected, drifted };
   for (const entry of shape.entries) {
     const path = take();
-    const recorded = { path, changeKind: entry.kind };
-    recordedInventory.push(recorded);
-    judge(path, entry.judgment, entry.kind === VERIFY_CHANGE_KIND.DELETED);
-    if (entry.resolution === RESOLUTION.KEPT) {
-      resolvedInventory.push(recorded);
-    } else {
-      drifted.push({ ...recorded, inventory: VERIFY_RECONCILIATION_INVENTORY.RECORDED });
-      if (entry.resolution === RESOLUTION.RECLASSIFIED) {
-        const reclassified = { path, changeKind: OTHER_KIND[entry.kind] };
-        resolvedInventory.push(reclassified);
-        drifted.push({ ...reclassified, inventory: VERIFY_RECONCILIATION_INVENTORY.RESOLVED });
-      }
-    }
+    recordScenarioEntry(entry, path, isExcludedPath(path, excludedPrefixes), state, judge);
   }
   const additionalPaths = shape.additional.map((judgment) => {
     const path = take();
     judge(path, judgment, false);
     return path;
   });
-  const unexpected = Array.from({ length: shape.unexpectedCount }, (_, index) => {
+  for (let index = 0; index < shape.unexpectedCount; index += 1) {
     const path = take();
     (index % 2 === 0 ? judgedPaths : judgedDeletions).push(path);
-    return path;
-  });
+    unexpected.push(path);
+  }
   for (const kind of shape.resolvedOnly) {
-    const entry = { path: take(), changeKind: kind };
+    const path = take();
+    const entry = { path, changeKind: kind };
     resolvedInventory.push(entry);
-    drifted.push({ ...entry, inventory: VERIFY_RECONCILIATION_INVENTORY.RESOLVED });
+    if (kind !== VERIFY_CHANGE_KIND.COPY_SOURCE && !isExcludedPath(path, excludedPrefixes)) {
+      drifted.push({ ...entry, inventory: VERIFY_RECONCILIATION_INVENTORY.RESOLVED });
+    }
   }
 
   const sortedDrift = [...drifted].sort((left, right) =>
@@ -196,6 +242,7 @@ function buildScenario(shape: ScenarioShape, paths: readonly string[]): BuiltSce
     judgedPaths,
     judgedDeletions,
     resolvedInventory,
+    excludedPrefixes,
     expected: {
       unaccounted: sortedUnaccounted,
       unexpected: sortedUnexpected,
@@ -212,11 +259,34 @@ function expectationsOf(additionalPaths: readonly string[]): VerifyExpectations 
   };
 }
 
-function arbitraryBuiltScenario(): fc.Arbitrary<BuiltScenario> {
+function prefixFromPath(path: string, useParent: boolean): string {
+  if (!useParent) return path;
+  const slash = path.lastIndexOf("/");
+  return slash > 0 ? path.slice(0, slash) : path;
+}
+
+function arbitraryExcludedPrefixesFor(paths: readonly string[]): fc.Arbitrary<readonly string[]> {
+  return fc
+    .tuple(
+      fc.subarray([...paths]),
+      fc.array(fc.boolean(), { minLength: paths.length, maxLength: paths.length }),
+      fc.array(arbitrarySourceFilePath(), { minLength: 1, maxLength: 2 }),
+    )
+    .map(([selectedPaths, parentFlags, extraPrefixes]) => [
+      ...selectedPaths.map((path, index) => prefixFromPath(path, parentFlags[index] ?? false)),
+      ...extraPrefixes,
+    ]);
+}
+
+function arbitraryBuiltScenario(withExcludedPrefixes = false): fc.Arbitrary<BuiltScenario> {
   return arbitraryShape().chain((shape) =>
     fc
       .uniqueArray(arbitrarySourceFilePath(), { minLength: shapePathCount(shape), maxLength: shapePathCount(shape) })
-      .map((paths) => buildScenario(shape, paths))
+      .chain((paths) =>
+        withExcludedPrefixes
+          ? arbitraryExcludedPrefixesFor(paths).map((excludedPrefixes) => buildScenario(shape, paths, excludedPrefixes))
+          : fc.constant(buildScenario(shape, paths))
+      )
   );
 }
 
@@ -227,6 +297,7 @@ function inputOf(
     readonly judgedPaths: readonly string[];
     readonly judgedDeletions: readonly string[];
     readonly resolvedInventory: readonly VerifyChangeInventoryEntry[];
+    readonly excludedPrefixes?: readonly string[];
   },
 ): VerifyScopeReconciliationInput {
   return { ...lists, expectations: expectationsOf(built.additionalPaths) };
@@ -253,32 +324,47 @@ function arbitraryScenario(): fc.Arbitrary<ReconciliationScenario> {
 }
 
 function arbitraryDeterminismScenario(): fc.Arbitrary<ReconciliationDeterminismScenario> {
-  return arbitraryBuiltScenario().chain((built) =>
+  return arbitraryBuiltScenario(true).chain((built) =>
     fc
       .tuple(
         shuffled(built.recordedInventory),
         shuffled(built.judgedPaths),
         shuffled(built.judgedDeletions),
         shuffled(built.resolvedInventory),
+        shuffled(built.excludedPrefixes),
         shuffled(built.recordedInventory),
         arbitraryRepeated(built.judgedPaths),
         arbitraryRepeated(built.judgedDeletions),
         shuffled(built.resolvedInventory),
+        arbitraryRepeated(built.excludedPrefixes),
       )
       .map((
-        [recorded, files, deletions, resolved, recordedVariant, filesVariant, deletionsVariant, resolvedVariant],
+        [
+          recorded,
+          files,
+          deletions,
+          resolved,
+          excluded,
+          recordedVariant,
+          filesVariant,
+          deletionsVariant,
+          resolvedVariant,
+          excludedVariant,
+        ],
       ) => ({
         input: inputOf(built, {
           recordedInventory: recorded,
           judgedPaths: files,
           judgedDeletions: deletions,
           resolvedInventory: resolved,
+          excludedPrefixes: excluded,
         }),
         variant: inputOf(built, {
           recordedInventory: recordedVariant,
           judgedPaths: filesVariant,
           judgedDeletions: deletionsVariant,
           resolvedInventory: resolvedVariant,
+          excludedPrefixes: excludedVariant,
         }),
         expected: built.expected,
       }))
@@ -367,15 +453,16 @@ function arbitrarySplitScopeEvents(built: BuiltScenario): fc.Arbitrary<JournalEv
 }
 
 function arbitraryHistoriesScenario(): fc.Arbitrary<ReconciliationHistoriesScenario> {
-  return arbitraryBuiltScenario().chain((built) =>
+  return arbitraryBuiltScenario(true).chain((built) =>
     fc
       .tuple(
         arbitrarySplitScopeEvents(built),
         fc.constantFrom(...Object.values(REVIEW_SCOPE_COVERAGE_STATE)),
         fc.integer({ min: 0, max: MAX_FINDING_EVENTS }),
         shuffled(built.resolvedInventory),
+        shuffled(built.excludedPrefixes),
       )
-      .chain(([splitScopes, singleState, findingCount, resolvedInventory]) =>
+      .chain(([splitScopes, singleState, findingCount, resolvedInventory, excludedPrefixes]) =>
         shuffled([
           ...splitScopes,
           ...Array.from({ length: findingCount }, (_, index) => findingEventInput(MAX_SCOPE_EVENTS + 1 + index)),
@@ -385,6 +472,7 @@ function arbitraryHistoriesScenario(): fc.Arbitrary<ReconciliationHistoriesScena
             judgedPaths: built.judgedPaths,
             judgedDeletions: built.judgedDeletions,
             resolvedInventory,
+            excludedPrefixes,
           }),
           expected: built.expected,
           single: journalEventsOf([

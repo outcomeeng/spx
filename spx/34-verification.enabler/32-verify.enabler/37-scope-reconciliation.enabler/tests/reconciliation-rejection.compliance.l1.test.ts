@@ -1,7 +1,14 @@
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
-import { VERIFY_CLI_ERROR, VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
-import { checkReconcilableRun, VERIFY_RECONCILIATION_REJECTION } from "@/domains/verify/reconciliation";
+import { VERIFY_CLI_ERROR, VERIFY_CLI_EXIT_CODE, verifyReconcileCommand } from "@/commands/verify/cli";
+import { CONFIG_FILE_DEFINITIONS, CONFIG_FILE_FORMAT } from "@/config/filenames";
+import {
+  checkReconcilableRun,
+  VERIFICATION_EXCLUDE_CONFIG_PATH,
+  VERIFY_RECONCILIATION_REJECTION,
+} from "@/domains/verify/reconciliation";
 import {
   VERIFY_CHANGE_INVENTORY_ERROR,
   VERIFY_RUN_CONTEXT_EVENT_FIELD,
@@ -15,6 +22,7 @@ import {
   VERIFY_INVENTORY_ENTRY_MALFORMATION,
   VERIFY_TEST_GENERATOR,
 } from "@testing/generators/verify/verify";
+import { createInMemoryFileTree } from "@testing/harnesses/test-environment/in-memory-file-tree";
 import { withInMemoryVerifyFinishRepository } from "@testing/harnesses/verify/in-memory-repository";
 import {
   withInMemoryVerifyChangeInventoryRepository,
@@ -148,6 +156,46 @@ describe("verify scope reconciliation rejection", () => {
         expect(reconciled.output).toContain(VERIFY_RECONCILIATION_REJECTION.SELECTOR_UNRESOLVED);
         expect(reconciled.output).toContain(run.scope);
         expect(reconciled.output).not.toContain(VERIFY_CLI_ERROR.RECONCILE_FAILED);
+      });
+    },
+  );
+
+  it.each([
+    ["non-array", "invalid-prefix"],
+    ["empty-element", [""]],
+    ["non-string-element", [1]],
+  ])(
+    "rejects a run when product configuration carries a %s verification.exclude, naming verification.exclude",
+    async (_caseName, malformedExclude) => {
+      await withInMemoryVerifyFinishRepository(async (repository) => {
+        const verificationType = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.verificationType());
+        const run = await repository.startChangesetRun(verificationType, false);
+        expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+        const files = createInMemoryFileTree();
+        await files.writeText(
+          join(repository.binding.productDir, CONFIG_FILE_DEFINITIONS[CONFIG_FILE_FORMAT.JSON].filename),
+          JSON.stringify({ verification: { exclude: malformedExclude } }),
+        );
+
+        const reconciled = await verifyReconcileCommand(
+          {
+            verificationType,
+            scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
+            scope: run.scope,
+            run: run.runToken ?? "",
+          },
+          {
+            cwd: repository.binding.productDir,
+            ...repository.binding,
+            files,
+            now: () => new Date(),
+            readInputSource: async () => Buffer.alloc(0),
+          },
+        );
+
+        expect(reconciled.exitCode, reconciled.output).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+        expect(reconciled.output).toContain(VERIFY_CLI_ERROR.RECONCILE_REJECTED);
+        expect(reconciled.output).toContain(VERIFICATION_EXCLUDE_CONFIG_PATH);
       });
     },
   );
