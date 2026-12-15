@@ -5,7 +5,7 @@
     "test": {
       "tests/methodology-context.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.domain/43-methodology-context.capability/methodology-context.spec.md",
@@ -132,7 +132,7 @@
       },
       "tests/methodology-context.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.domain/43-methodology-context.capability/methodology-context.spec.md",

@@ -1,11 +1,11 @@
 {
-  "state": "passing",
+  "state": "failing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/execute.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d2025a8997f6d2a8cd86641c245958cb4ccbe67",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
@@ -417,7 +417,7 @@
       },
       "tests/execute.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "3d2025a8997f6d2a8cd86641c245958cb4ccbe67",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
@@ -601,7 +601,7 @@
       },
       "tests/execute.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d2025a8997f6d2a8cd86641c245958cb4ccbe67",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
@@ -1013,7 +1013,7 @@
       },
       "tests/execute.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "3d2025a8997f6d2a8cd86641c245958cb4ccbe67",
+        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
@@ -1426,19 +1426,7 @@
     },
     "evidence": {
       "test": {
-        "verdict": "passed",
-        "commit": "3d2025a8997f6d2a8cd86641c245958cb4ccbe67",
-        "read": [
-          "spx/34-verification.enabler/43-execute.enabler/execute.md",
-          "spx/34-verification.enabler/43-execute.enabler/tests/execute.scenario.l1.test.ts",
-          "src/commands/verification-exec/index.ts",
-          "src/domains/verify/verify.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-15_04-21-28-355-8102abfbbc93"
+        "verdict": "not-run"
       }
     }
   }

@@ -300,6 +300,15 @@ describe.each(Object.entries(AUDIT_FILE_SCOPE_GENERATORS))("audit terminal rollu
         terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
         events: [scenario.rootEvent],
         selector: { scopeType: VERIFY_SCOPE_TYPE.FILE, scopeIdentity: scenario.scopeIdentity },
+        requiredProbes: [],
+      }),
+    ).toStrictEqual({ ok: true, value: undefined });
+
+    expect(
+      validateAuditTerminal({
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
+        events: [scenario.rootEvent],
+        selector: { scopeType: VERIFY_SCOPE_TYPE.FILE, scopeIdentity: scenario.scopeIdentity },
         requiredProbes: [{ path: probePath, slug: probeSlug, status: AUDIT_PROBE_STATUS.VERIFIED }],
       }),
     ).toStrictEqual({ ok: true, value: undefined });

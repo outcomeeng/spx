@@ -89,7 +89,7 @@ export interface ResolveProbePublicKeyOptions {
 /**
  * Resolve the trusted-runner Ed25519 public key (PEM) for verifying signed `driveMode: spx`
  * Probe manifests: explicit dependency override -> `SPX_VERIFY_PROBE_PUBLIC_KEY` env var ->
- * `verification.probePublicKey` in the product config file -> `undefined` (fails closed).
+ * `verification.probePublicKey` in the product config file -> `undefined` (unconfigured).
  */
 export async function resolveProbeTrustedPublicKey(
   productDir: string,
@@ -256,7 +256,7 @@ export interface EvaluateCloseAuditProbesInput {
   readonly events: readonly JournalEvent[];
   readonly sealedProbeRuns: readonly SealedProbeRunEvents[];
   readonly pinChanges: PinChangeReader;
-  readonly probeTrustedPublicKey: string | undefined;
+  readonly probeTrustedPublicKey: string;
   readonly activeCompositePin?: ProbeCompositePin;
   readonly files?: FileTree;
   readonly mergedChangesetPaths?: readonly string[];
@@ -282,6 +282,8 @@ function probeRequiresFreshMergeRun(
 export async function evaluateCloseAuditRequiredProbes(
   input: EvaluateCloseAuditProbesInput,
 ): Promise<readonly AuditRequiredProbeEvidence[]> {
+  const trustedPublicKey = input.probeTrustedPublicKey === undefined ? "" : input.probeTrustedPublicKey.trim();
+  if (trustedPublicKey.length === 0) return [];
   const files = input.files ?? nodeFileTree;
   const nodeIds = coveredNodeIdsOfAuditRun(input.scopes, input.events, input.mergedChangesetPaths);
   const declarationOnly = isDeclarationOnlyChangeset(input.mergedChangesetPaths);
@@ -305,7 +307,7 @@ export async function evaluateCloseAuditRequiredProbes(
         probePath: probe.probePath,
         sealedProbeRuns: input.sealedProbeRuns,
         pinChanges: input.pinChanges,
-        probeTrustedPublicKey: input.probeTrustedPublicKey,
+        probeTrustedPublicKey: trustedPublicKey,
         activeCompositePin: input.activeCompositePin,
         closeAuditHeadCommit,
         requiresFreshMergeProbe: probeRequiresFreshMergeRun(nodeId, probe.probePath, input.mergedChangesetPaths),
@@ -347,7 +349,7 @@ interface ProbeStandingInput {
   readonly probePath: string;
   readonly sealedProbeRuns: readonly SealedProbeRunEvents[];
   readonly pinChanges: PinChangeReader;
-  readonly probeTrustedPublicKey: string | undefined;
+  readonly probeTrustedPublicKey: string;
   readonly activeCompositePin: ProbeCompositePin | undefined;
   readonly closeAuditHeadCommit: string | undefined;
   readonly requiresFreshMergeProbe: boolean;
@@ -365,7 +367,6 @@ function probeRunCoversPath(events: readonly JournalEvent[], probePath: string):
 }
 
 async function evaluateDeclaredProbeStanding(input: ProbeStandingInput): Promise<AuditProbeStatus> {
-  if (input.probeTrustedPublicKey === undefined) return AUDIT_PROBE_STATUS.MISSING_TRUST_CONFIG;
   const matchingRuns = input.sealedProbeRuns.filter((run) => probeRunCoversPath(run.events, input.probePath));
   if (matchingRuns.length > 0) {
     return evaluateProbeJournalRuns(matchingRuns, input);

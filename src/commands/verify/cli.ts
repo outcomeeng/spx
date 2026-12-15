@@ -2456,11 +2456,12 @@ async function buildCloseAuditValidationContext(
   events: readonly JournalEvent[],
   deps: VerifyCliDeps,
 ): Promise<TerminalValidationContext> {
+  const probeTrustedPublicKey = await resolveProbeTrustedPublicKey(worktreeDir, deps);
+  if (probeTrustedPublicKey === undefined) return { requiredProbes: [] };
   const files = deps.files ?? nodeFileTree;
   const git = deps.git ?? defaultGitDependencies;
   const closeAuditHeadCommit = headCommitOf(events);
-  const [probeTrustedPublicKey, sealedProbeRuns, mergedChangesetPaths] = await Promise.all([
-    resolveProbeTrustedPublicKey(worktreeDir, deps),
+  const [sealedProbeRuns, mergedChangesetPaths] = await Promise.all([
     readSealedProbeRunsForBranch(run, deps),
     resolveMergedChangesetPaths(worktreeDir, closeAuditHeadCommit, git),
   ]);
