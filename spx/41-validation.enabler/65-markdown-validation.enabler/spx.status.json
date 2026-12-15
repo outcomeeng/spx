@@ -5,7 +5,7 @@
     "test": {
       "tests/markdown-validation-command.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "3d2025a8997f6d2a8cd86641c245958cb4ccbe67",
+        "commit": "2921519ab43cc7c7c8a3b3a44c125bed6a96a944",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -471,9 +471,9 @@
           "spx/54-diagnose.domain/43-methodology-context.capability/ISSUES.md",
           "spx/54-diagnose.domain/43-methodology-context.capability/methodology-context.spec.md",
           "spx/54-diagnose.domain/43-session-environment.capability/session-environment.spec.md",
-          "spx/54-diagnose.domain/43-session-store.enabler/session-store.md",
-          "spx/54-diagnose.domain/43-spx-reachability.enabler/spx-reachability.md",
-          "spx/54-diagnose.domain/43-worktree-pool.enabler/worktree-pool.md",
+          "spx/54-diagnose.domain/43-session-store.capability/session-store.spec.md",
+          "spx/54-diagnose.domain/43-spx-reachability.capability/spx-reachability.spec.md",
+          "spx/54-diagnose.domain/43-worktree-pool.capability/worktree-pool.spec.md",
           "spx/54-diagnose.domain/ISSUES.md",
           "spx/54-diagnose.domain/diagnose.spec.md",
           "spx/57-methodology-lifecycle.enabler/PLAN.md",

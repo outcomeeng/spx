@@ -5,11 +5,11 @@
     "test": {
       "tests/worktree-pool-snapshot.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "2921519ab43cc7c7c8a3b3a44c125bed6a96a944",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.domain/43-worktree-pool.enabler/tests/worktree-pool-snapshot.mapping.l1.test.ts",
-          "spx/54-diagnose.domain/43-worktree-pool.enabler/worktree-pool.md",
+          "spx/54-diagnose.domain/43-worktree-pool.capability/tests/worktree-pool-snapshot.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-worktree-pool.capability/worktree-pool.spec.md",
           "src/commands/diagnose/probes.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
@@ -102,11 +102,11 @@
       },
       "tests/worktree-pool-snapshot.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "2921519ab43cc7c7c8a3b3a44c125bed6a96a944",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.domain/43-worktree-pool.enabler/tests/worktree-pool-snapshot.property.l1.test.ts",
-          "spx/54-diagnose.domain/43-worktree-pool.enabler/worktree-pool.md",
+          "spx/54-diagnose.domain/43-worktree-pool.capability/tests/worktree-pool-snapshot.property.l1.test.ts",
+          "spx/54-diagnose.domain/43-worktree-pool.capability/worktree-pool.spec.md",
           "src/commands/diagnose/probes.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
@@ -199,11 +199,11 @@
       },
       "tests/worktree-pool.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "2921519ab43cc7c7c8a3b3a44c125bed6a96a944",
         "read": [
           "pnpm-lock.yaml",
-          "spx/54-diagnose.domain/43-worktree-pool.enabler/tests/worktree-pool.mapping.l1.test.ts",
-          "spx/54-diagnose.domain/43-worktree-pool.enabler/worktree-pool.md",
+          "spx/54-diagnose.domain/43-worktree-pool.capability/tests/worktree-pool.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-worktree-pool.capability/worktree-pool.spec.md",
           "src/commands/diagnose/probes.ts",
           "src/config/descriptor-digest.ts",
           "src/config/field-errors.ts",
@@ -295,23 +295,36 @@
         ]
       }
     },
-    "evidence": {
-      "test": {
+    "audit": {
+      "no-agent-named": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "2921519ab43cc7c7c8a3b3a44c125bed6a96a944",
         "read": [
-          "spx/54-diagnose.domain/43-worktree-pool.enabler/tests/worktree-pool-snapshot.mapping.l1.test.ts",
-          "spx/54-diagnose.domain/43-worktree-pool.enabler/tests/worktree-pool-snapshot.property.l1.test.ts",
-          "spx/54-diagnose.domain/43-worktree-pool.enabler/tests/worktree-pool.mapping.l1.test.ts",
-          "spx/54-diagnose.domain/43-worktree-pool.enabler/worktree-pool.md",
-          "src/domains/diagnose/checks/worktree-pool.ts",
-          "testing/harnesses/diagnose/worktree-pool.ts"
+          "spx/54-diagnose.domain/43-worktree-pool.capability/worktree-pool.spec.md",
+          "src/domains/diagnose/checks/worktree-pool.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-14_15-26-01-888-0537eab1fda0"
+        "run": "2026-12-14_22-30-37-923-122c9cca3e22"
+      }
+    },
+    "evidence": {
+      "test": {
+        "verdict": "passed",
+        "commit": "2921519ab43cc7c7c8a3b3a44c125bed6a96a944",
+        "read": [
+          "spx/54-diagnose.domain/43-worktree-pool.capability/tests/worktree-pool-snapshot.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-worktree-pool.capability/tests/worktree-pool-snapshot.property.l1.test.ts",
+          "spx/54-diagnose.domain/43-worktree-pool.capability/tests/worktree-pool.mapping.l1.test.ts",
+          "spx/54-diagnose.domain/43-worktree-pool.capability/worktree-pool.spec.md"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_22-30-36-050-fe043ede478c"
       }
     }
   }
