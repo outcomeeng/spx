@@ -1,5 +1,5 @@
 {
-  "state": "passing",
+  "state": "specified",
   "malleability": "implementation",
   "verification": {
     "test": {
@@ -1067,20 +1067,7 @@
     },
     "audit": {
       "no-agent-named": {
-        "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
-        "read": [
-          "spx/54-diagnose.domain/11-invocation-modes.pdr.md",
-          "spx/54-diagnose.domain/13-diagnose-engine.adr.md",
-          "spx/54-diagnose.domain/28-worktree-pool-snapshot.adr.md",
-          "spx/54-diagnose.domain/31-composable-diagnostics.pdr.md",
-          "spx/54-diagnose.domain/diagnose.spec.md"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-14_14-12-40-537-2cc1640b8cac"
+        "verdict": "not-run"
       }
     },
     "evidence": {
