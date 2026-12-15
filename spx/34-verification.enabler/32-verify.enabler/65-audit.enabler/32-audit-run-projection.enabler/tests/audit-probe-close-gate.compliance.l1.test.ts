@@ -4,12 +4,7 @@ import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import { coveredNodeIdsOfAuditRun, isDeclarationOrGovernancePath } from "@/domains/verify/probe-close-gate";
 import { PROBE_MANIFEST_FIELD } from "@/domains/verify/probe-manifest";
-import {
-  AUDIT_PROBE_STATUS,
-  TERMINAL_REQUIREMENT,
-  VERIFY_DRIVE_MODE,
-  VERIFY_SCOPE_TYPE,
-} from "@/domains/verify/verify";
+import { TERMINAL_REQUIREMENT, VERIFY_DRIVE_MODE, VERIFY_SCOPE_TYPE } from "@/domains/verify/verify";
 import { NODE_STATUS_CLAIM_FIELD, NODE_STATUS_EVIDENCE_OUTCOME, type NodeStatusClaimEntry } from "@/lib/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { arbitraryDistinctProbeCompositePinPair, mutateCompositePinField } from "@testing/generators/verify/probe";
@@ -261,24 +256,26 @@ describe("probe-existence-close-gate", () => {
     });
   });
 
-  it("reports missing-trust-config when probePublicKey is absent and a required Probe applies", async () => {
+  it("skips Probe-existence enforcement and approves when probePublicKey is absent even if required Probes have no CI-signed runs or are unlinked", async () => {
     await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
-      await env.recordProbeRun({
-        driveMode: VERIFY_DRIVE_MODE.SPX,
-        terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED,
-      });
-
       const result = await env.runCloseAuditFinish({
         terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
         activeCompositePin: env.validPin,
         probeTrustedPublicKey: null,
       });
 
-      expect(result.finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-      expect(result.finished.output).toContain(AUDIT_PROBE_STATUS.MISSING_TRUST_CONFIG);
-      expect(result.finished.output).toContain(env.expectedReportedPath);
-      expect(result.finished.output).toContain(env.probeSlug);
-      expect(result.eventsAfter).toEqual(result.eventsBefore);
+      expect(result.finished.exitCode, result.finished.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(result.eventsAfter.length).toBeGreaterThan(result.eventsBefore.length);
+    });
+
+    await withCloseAuditGateEnv({ linkedProbe: false }, async (env) => {
+      const result = await env.runCloseAuditFinish({
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
+        probeTrustedPublicKey: null,
+      });
+
+      expect(result.finished.exitCode, result.finished.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(result.eventsAfter.length).toBeGreaterThan(result.eventsBefore.length);
     });
   });
 
