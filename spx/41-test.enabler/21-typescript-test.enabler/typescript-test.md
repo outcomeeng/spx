@@ -21,6 +21,7 @@ CAN execute this product's TypeScript tests with exclusion flags derived from `s
 
 - TypeScript test file patterns: `*.test.ts` and `*.test.tsx` — any file matching these patterns under `spx/**/tests/` is a vitest target ([test](tests/typescript-test.mapping.l1.test.ts))
 - Config-driven exclusion flag generation: an excluded node path `{segment}` maps to vitest flag `--exclude=spx/{segment}/**` ([test](tests/typescript-test.mapping.l1.test.ts))
+- TypeScript shard stratum classification: exposed through the testing registry descriptor so sharding stays language-agnostic — `*.l1.test.ts` / `*.l1.test.tsx` map to stratum `l1`, `*.l2.test.ts` / `*.l2.test.tsx` map to stratum `l2`, and all other matching TypeScript test files (including unlevelled `*.test.ts` and `*.test.tsx`) map to stratum `default` ([test](tests/typescript-test.mapping.l1.test.ts))
 
 ### Compliance
 
