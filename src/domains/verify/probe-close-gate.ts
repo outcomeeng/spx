@@ -13,9 +13,11 @@ import { join, posix } from "node:path";
 import { readConfigSectionFromReadResult, readProductConfigFile } from "@/config";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import {
+  PROBE_MANIFEST_FIELD,
   PROBE_TRUSTED_PUBLIC_KEY_ENV,
   type ProbeCompositePin,
   sameProbeCompositePin,
+  validateProbeManifest,
   verifyProbeManifestSignature,
 } from "@/domains/verify/probe-manifest";
 import {
@@ -258,6 +260,19 @@ export interface EvaluateCloseAuditProbesInput {
   readonly activeCompositePin?: ProbeCompositePin;
   readonly files?: FileTree;
   readonly mergedChangesetPaths?: readonly string[];
+  readonly closeAuditHeadCommit?: string;
+}
+
+function probeRequiresFreshMergeRun(
+  nodeId: string,
+  probePath: string,
+  mergedChangesetPaths: readonly string[] | undefined,
+): boolean {
+  if (mergedChangesetPaths === undefined) return false;
+  return mergedChangesetPaths.some((changedPath) =>
+    changedPath === probePath
+    || (owningNodeIdOfPath(changedPath) === nodeId && !isDeclarationOrGovernancePath(changedPath))
+  );
 }
 
 /**
@@ -270,6 +285,7 @@ export async function evaluateCloseAuditRequiredProbes(
   const files = input.files ?? nodeFileTree;
   const nodeIds = coveredNodeIdsOfAuditRun(input.scopes, input.events, input.mergedChangesetPaths);
   const declarationOnly = isDeclarationOnlyChangeset(input.mergedChangesetPaths);
+  const closeAuditHeadCommit = input.closeAuditHeadCommit ?? headCommitOf(input.events);
   const results: AuditRequiredProbeEvidence[] = [];
 
   for (const nodeId of nodeIds) {
@@ -291,6 +307,8 @@ export async function evaluateCloseAuditRequiredProbes(
         pinChanges: input.pinChanges,
         probeTrustedPublicKey: input.probeTrustedPublicKey,
         activeCompositePin: input.activeCompositePin,
+        closeAuditHeadCommit,
+        requiresFreshMergeProbe: probeRequiresFreshMergeRun(nodeId, probe.probePath, input.mergedChangesetPaths),
         files,
       });
       results.push({ path: probe.probePath, slug: probe.slug, status });
@@ -331,6 +349,8 @@ interface ProbeStandingInput {
   readonly pinChanges: PinChangeReader;
   readonly probeTrustedPublicKey: string | undefined;
   readonly activeCompositePin: ProbeCompositePin | undefined;
+  readonly closeAuditHeadCommit: string | undefined;
+  readonly requiresFreshMergeProbe: boolean;
   readonly files: FileTree;
 }
 
@@ -345,10 +365,12 @@ function probeRunCoversPath(events: readonly JournalEvent[], probePath: string):
 }
 
 async function evaluateDeclaredProbeStanding(input: ProbeStandingInput): Promise<AuditProbeStatus> {
+  if (input.probeTrustedPublicKey === undefined) return AUDIT_PROBE_STATUS.MISSING_TRUST_CONFIG;
   const matchingRuns = input.sealedProbeRuns.filter((run) => probeRunCoversPath(run.events, input.probePath));
   if (matchingRuns.length > 0) {
     return evaluateProbeJournalRuns(matchingRuns, input);
   }
+  if (input.requiresFreshMergeProbe) return AUDIT_PROBE_STATUS.MISSING;
   return evaluateCommittedProbeClaim(input);
 }
 
@@ -368,9 +390,12 @@ async function evaluateOneSpxProbeRun(
   }
   const runHead = headCommitOf(run.events);
   const headMatches = runHead !== undefined && manifestUnit.manifest.commitSha === runHead;
+  const closeHeadMatches = !input.requiresFreshMergeProbe
+    || input.closeAuditHeadCommit === undefined
+    || runHead === input.closeAuditHeadCommit;
   const compositeMatches = input.activeCompositePin === undefined
     || sameProbeCompositePin(manifestUnit.manifest, input.activeCompositePin);
-  if (!headMatches || !compositeMatches) return AUDIT_PROBE_STATUS.STALE;
+  if (!headMatches || !closeHeadMatches || !compositeMatches) return AUDIT_PROBE_STATUS.STALE;
   const changed = await input.pinChanges.changedPaths(runHead);
   const judged = [input.specPath, input.probePath, ...runJudgedPathsOf(run.events)];
   return changed !== undefined && !judged.some((path) => changed.has(path))
@@ -382,19 +407,16 @@ async function evaluateProbeJournalRuns(
   runs: readonly SealedProbeRunEvents[],
   input: ProbeStandingInput,
 ): Promise<AuditProbeStatus> {
-  let sawCallerOnly = false;
-  for (const run of runs) {
-    if (driveModeOf(run.events) !== VERIFY_DRIVE_MODE.SPX) {
-      sawCallerOnly = true;
-      continue;
-    }
-    return evaluateOneSpxProbeRun(run, input);
+  const spxRuns = runs.filter((run) => driveModeOf(run.events) === VERIFY_DRIVE_MODE.SPX);
+  if (spxRuns.length === 0) return AUDIT_PROBE_STATUS.CALLER_ONLY;
+
+  let firstFailure: AuditProbeStatus | undefined;
+  for (const run of spxRuns) {
+    const status = await evaluateOneSpxProbeRun(run, input);
+    if (status === AUDIT_PROBE_STATUS.VERIFIED) return status;
+    firstFailure ??= status;
   }
-  if (sawCallerOnly) {
-    const committed = await evaluateCommittedProbeClaim(input);
-    return committed === AUDIT_PROBE_STATUS.VERIFIED ? committed : AUDIT_PROBE_STATUS.CALLER_ONLY;
-  }
-  return AUDIT_PROBE_STATUS.MISSING;
+  return firstFailure ?? AUDIT_PROBE_STATUS.MISSING;
 }
 
 async function evaluateCommittedProbeClaim(input: ProbeStandingInput): Promise<AuditProbeStatus> {
@@ -409,6 +431,17 @@ async function evaluateCommittedProbeClaim(input: ProbeStandingInput): Promise<A
   if (verdict === NODE_STATUS_EVIDENCE_OUTCOME.FAILED) return AUDIT_PROBE_STATUS.FAILED;
   const compositePin = entry[NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN];
   if (compositePin === undefined) return AUDIT_PROBE_STATUS.CALLER_ONLY;
+  if (!validateProbeManifest(compositePin).ok) return AUDIT_PROBE_STATUS.STALE;
+  const commit = entry[NODE_STATUS_CLAIM_FIELD.COMMIT];
+  if (commit === undefined || compositePin[PROBE_MANIFEST_FIELD.COMMIT_SHA] !== commit) {
+    return AUDIT_PROBE_STATUS.STALE;
+  }
+  const runProvenance = entry[NODE_STATUS_CLAIM_FIELD.RUN]?.trim();
+  if (runProvenance === undefined || runProvenance.length === 0) return AUDIT_PROBE_STATUS.MISSING;
+  const readPaths = entry[NODE_STATUS_CLAIM_FIELD.READ];
+  if (readPaths === undefined || !readPaths.includes(input.specPath) || !readPaths.includes(input.probePath)) {
+    return AUDIT_PROBE_STATUS.STALE;
+  }
   if (
     input.activeCompositePin !== undefined
     && !sameProbeCompositePin(compositePin, input.activeCompositePin)
