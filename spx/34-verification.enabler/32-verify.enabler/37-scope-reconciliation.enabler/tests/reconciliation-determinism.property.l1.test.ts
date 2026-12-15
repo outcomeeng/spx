@@ -19,7 +19,7 @@ import { assertProperty, PROPERTY_CLASSIFICATION, PROPERTY_LEVEL } from "@testin
 import { withInMemoryVerifyChangeInventoryRepository } from "@testing/harnesses/verify/in-memory-run-repositories";
 
 describe("verify scope reconciliation determinism", () => {
-  it("derives the same result from the four inputs whatever their order and however often a path repeats", () => {
+  it("derives the same result from the reconciliation inputs whatever their order and however often a path or prefix repeats", () => {
     assertProperty(
       RECONCILIATION_TEST_GENERATOR.determinismScenario(),
       (scenario) => {
@@ -74,6 +74,7 @@ describe("verify scope reconciliation determinism", () => {
             judgedPaths: runJudgedPathsOf(events),
             judgedDeletions: runJudgedDeletionsOf(events),
             resolvedInventory: scenario.input.resolvedInventory,
+            excludedPrefixes: scenario.input.excludedPrefixes,
           });
         };
 
