@@ -466,6 +466,7 @@ export const AUDIT_PROBE_STATUS = {
   FAILED: "failed",
   STALE: "stale",
   CALLER_ONLY: "caller-only",
+  MISSING_TRUST_CONFIG: "missing-trust-config",
 } as const;
 
 export type AuditProbeStatus = (typeof AUDIT_PROBE_STATUS)[keyof typeof AUDIT_PROBE_STATUS];

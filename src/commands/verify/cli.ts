@@ -2458,10 +2458,11 @@ async function buildCloseAuditValidationContext(
 ): Promise<TerminalValidationContext> {
   const files = deps.files ?? nodeFileTree;
   const git = deps.git ?? defaultGitDependencies;
+  const closeAuditHeadCommit = headCommitOf(events);
   const [probeTrustedPublicKey, sealedProbeRuns, mergedChangesetPaths] = await Promise.all([
     resolveProbeTrustedPublicKey(worktreeDir, deps),
     readSealedProbeRunsForBranch(run, deps),
-    resolveMergedChangesetPaths(worktreeDir, headCommitOf(events), git),
+    resolveMergedChangesetPaths(worktreeDir, closeAuditHeadCommit, git),
   ]);
   const pinChanges = createPinChangeReader({
     productDir: worktreeDir,
@@ -2479,6 +2480,7 @@ async function buildCloseAuditValidationContext(
     ...(deps.activeCompositePin === undefined ? {} : { activeCompositePin: deps.activeCompositePin }),
     files,
     ...(mergedChangesetPaths === undefined ? {} : { mergedChangesetPaths }),
+    ...(closeAuditHeadCommit === undefined ? {} : { closeAuditHeadCommit }),
   });
   return { requiredProbes };
 }

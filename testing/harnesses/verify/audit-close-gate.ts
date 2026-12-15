@@ -87,6 +87,7 @@ export interface CloseAuditGateEnv {
     readonly terminalStatus: JournalRunStateStatus;
     readonly activeCompositePin?: ProbeCompositePin;
     readonly scopeType?: VerifyScopeType;
+    readonly probeTrustedPublicKey?: string | null;
   }): Promise<{
     readonly finished: CloseGateCommandResult;
     readonly eventsBefore: readonly JournalEvent[];
@@ -96,6 +97,8 @@ export interface CloseAuditGateEnv {
 
 export interface WithCloseAuditGateOptions {
   readonly linkedProbe?: boolean;
+  readonly noProbes?: boolean;
+  readonly proseExemptedProbe?: string;
   readonly declarationOnlyChangeset?: boolean;
   readonly interveningUnverifiedNode?: boolean;
   readonly nonDeclarationProbeFixturePath?: boolean;
@@ -122,9 +125,13 @@ export function withCloseAuditGateEnv(
     const [subjectPath = ""] = repository.subjectPaths;
 
     const probeRow = linked
-      ? `- [${probeSlug}](${probeRel}): Exercises the target behavior.`
-      : `- ${probeSlug}: Exercises the target behavior.`;
-    const specContent = [
+      ? `- [${probeSlug}](${probeRel}): Exercises the target behavior.${
+        options.proseExemptedProbe ? ` (${options.proseExemptedProbe})` : ""
+      }`
+      : `- ${probeSlug}: Exercises the target behavior.${
+        options.proseExemptedProbe ? ` (${options.proseExemptedProbe})` : ""
+      }`;
+    const specLines = [
       "---",
       "malleability: implementation",
       "---",
@@ -135,11 +142,11 @@ export function withCloseAuditGateEnv(
       "SO THAT callers",
       "CAN observe it",
       "",
-      "## Probe: target behavior",
-      "",
-      probeRow,
-      "",
-    ].join("\n");
+    ];
+    if (!options.noProbes) {
+      specLines.push("## Probe: target behavior", "", probeRow, "");
+    }
+    const specContent = specLines.join("\n");
     const baseCommit = await repository.commitAll();
     if (options.interveningUnverifiedNode) {
       const otherSlug = sampleVerifyTestValue(PROBE_TEST_GENERATOR.slug());
@@ -161,11 +168,13 @@ export function withCloseAuditGateEnv(
       );
       await repository.commitAll();
     }
-    if (!options.declarationOnlyChangeset) {
-      await env.writeRaw(probePath, `# Probe ${probeSlug}\n`);
-    } else if (linked) {
-      await env.writeRaw(probePath, `# Probe ${probeSlug}\n`);
-      await repository.commitAll();
+    if (!options.noProbes) {
+      if (!options.declarationOnlyChangeset) {
+        await env.writeRaw(probePath, `# Probe ${probeSlug}\n`);
+      } else if (linked) {
+        await env.writeRaw(probePath, `# Probe ${probeSlug}\n`);
+        await repository.commitAll();
+      }
     }
     if (options.nonDeclarationProbeFixturePath) {
       await env.writeRaw(
@@ -236,6 +245,7 @@ export function withCloseAuditGateEnv(
       readonly terminalStatus: JournalRunStateStatus;
       readonly activeCompositePin?: ProbeCompositePin;
       readonly scopeType?: VerifyScopeType;
+      readonly probeTrustedPublicKey?: string | null;
     }) => {
       tick += 1;
       const at = new Date(CLOSE_RUN_TIME.getTime() + (tick + 100) * 1000);
@@ -244,6 +254,9 @@ export function withCloseAuditGateEnv(
       const scopeValue = scopeType === VERIFY_SCOPE_TYPE.CHANGESET
         ? `${baseCommit}..${headCommit}`
         : repository.specPath;
+      const trustedKey = finishOpts.probeTrustedPublicKey === undefined
+        ? keyPair.publicKeyPem
+        : finishOpts.probeTrustedPublicKey;
       const deps: VerifyCliDeps = {
         cwd: productDir,
         git,
@@ -251,7 +264,7 @@ export function withCloseAuditGateEnv(
         files: env.files,
         processEnv: {},
         now: () => at,
-        probeTrustedPublicKey: keyPair.publicKeyPem,
+        ...(trustedKey === null ? {} : { probeTrustedPublicKey: trustedKey }),
         ...(finishOpts.activeCompositePin === undefined ? {} : { activeCompositePin: finishOpts.activeCompositePin }),
         readInputSource: async () => Buffer.from(specContent, "utf8"),
         readPayloadSource: async (source) => source,
