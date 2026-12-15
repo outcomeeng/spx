@@ -5,21 +5,18 @@
     "test": {
       "tests/git-command-test-harness.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/21-git-command-test-harness.enabler/git-command-test-harness.md",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/21-git-command-test-harness.enabler/tests/git-command-test-harness.mapping.l1.test.ts",
           "src/lib/git/environment.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/harnesses/git-test-vocabulary.ts"
         ]
       },
       "tests/git-command-test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/21-git-command-test-harness.enabler/git-command-test-harness.md",
@@ -91,9 +88,6 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",
@@ -114,7 +108,7 @@
       },
       "tests/git-command-test-harness.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-git-worktree.enabler/21-git-command-test-harness.enabler/git-command-test-harness.md",
@@ -124,9 +118,6 @@
           "src/lib/git/root.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/terminal-text/terminal-text.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/git-worktree/git-worktree.ts",
           "testing/harnesses/git-command-observations.ts",

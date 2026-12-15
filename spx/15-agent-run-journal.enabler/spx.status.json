@@ -1,19 +1,16 @@
 {
-  "state": "passing",
+  "state": "failing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/agent-run-journal-append-only.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
           "spx/15-agent-run-journal.enabler/tests/agent-run-journal-append-only.property.l1.test.ts",
           "src/lib/agent-run-journal/index.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
           "testing/harnesses/agent-run-journal/in-memory-backend.ts",
           "testing/harnesses/property/property.ts"
@@ -21,15 +18,12 @@
       },
       "tests/agent-run-journal-concurrency.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
           "spx/15-agent-run-journal.enabler/tests/agent-run-journal-concurrency.compliance.l1.test.ts",
           "src/lib/agent-run-journal/index.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
           "testing/harnesses/agent-run-journal/contending-backends.ts",
           "testing/harnesses/property/property.ts"
@@ -37,15 +31,12 @@
       },
       "tests/agent-run-journal-concurrency.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
           "spx/15-agent-run-journal.enabler/tests/agent-run-journal-concurrency.property.l1.test.ts",
           "src/lib/agent-run-journal/index.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
           "testing/harnesses/agent-run-journal/contending-backends.ts",
           "testing/harnesses/property/property.ts"
@@ -53,15 +44,12 @@
       },
       "tests/agent-run-journal.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
           "spx/15-agent-run-journal.enabler/tests/agent-run-journal.compliance.l1.test.ts",
           "src/lib/agent-run-journal/index.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
           "testing/harnesses/agent-run-journal/contending-backends.ts",
           "testing/harnesses/agent-run-journal/in-memory-backend.ts"
@@ -69,7 +57,7 @@
       },
       "tests/agent-run-journal.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -85,9 +73,6 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
           "testing/harnesses/agent-run-journal/adapters.ts",
           "testing/harnesses/agent-run-journal/in-memory-backend.ts",
@@ -97,7 +82,7 @@
       },
       "tests/agent-run-journal.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -112,9 +97,6 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/agent-run-journal.ts",
           "testing/harnesses/agent-run-journal/adapters.ts",
           "testing/harnesses/agent-run-journal/in-memory-backend.ts",
@@ -124,7 +106,7 @@
       },
       "tests/agent-run-journal.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -141,9 +123,6 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/fixtures/cloudevents/v1.0.2/capture.json",
           "testing/fixtures/cloudevents/v1.0.2/cloudevents.json",
           "testing/generators/agent-run-journal.ts",
@@ -155,7 +134,7 @@
       },
       "tests/runtime-config.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -228,9 +207,6 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
           "src/validation/config/scope.ts",
@@ -267,19 +243,7 @@
         "run": "2026-12-08_23-06-35-203-ea81d5d4a04f"
       },
       "namespace-declared-once": {
-        "verdict": "passed",
-        "commit": "3d2025a8997f6d2a8cd86641c245958cb4ccbe67",
-        "read": [
-          "spx/15-agent-run-journal.enabler/agent-run-journal.md",
-          "src/domains/journal/run-state.ts",
-          "src/domains/verify/verify.ts",
-          "src/lib/agent-run-journal/config.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-15_04-24-21-624-64f61a7c6835"
+        "verdict": "not-run"
       }
     },
     "evidence": {

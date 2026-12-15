@@ -5,7 +5,7 @@
     "test": {
       "tests/worktree-claim.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/50-hooks.capability/21-session-start.capability/32-worktree-claim.capability/tests/worktree-claim.scenario.l1.test.ts",
@@ -50,9 +50,6 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/worktree/worktree.ts",
           "testing/harnesses/hooks/in-memory-claim-store.ts",
           "testing/harnesses/hooks/in-memory-worktree-pool.ts",
@@ -62,7 +59,7 @@
       },
       "tests/worktree-claim.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/50-hooks.capability/21-session-start.capability/32-worktree-claim.capability/tests/worktree-claim.scenario.l2.test.ts",
@@ -108,9 +105,6 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/lib/worktree-occupancy-file-system.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/worktree/worktree.ts",
           "testing/harnesses/constants.ts",
           "testing/harnesses/git-test-constants.ts",

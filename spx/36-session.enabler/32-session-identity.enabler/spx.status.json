@@ -5,7 +5,7 @@
     "test": {
       "tests/session-identity.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/32-session-identity.enabler/session-identity.md",
@@ -17,9 +17,6 @@
           "src/domains/session/list.ts",
           "src/domains/session/timestamp.ts",
           "src/domains/session/types.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts",
           "testing/harnesses/property/property.ts",
@@ -28,7 +25,7 @@
       },
       "tests/session-identity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/32-session-identity.enabler/session-identity.md",
@@ -42,9 +39,6 @@
           "src/domains/session/timestamp.ts",
           "src/domains/session/types.ts",
           "src/lib/agent-environment/session-token.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts",
           "testing/harnesses/property/property.ts",
@@ -53,7 +47,7 @@
       },
       "tests/session-identity.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/32-session-identity.enabler/session-identity.md",
@@ -75,9 +69,6 @@
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts",
           "testing/generators/state-store/state-store.ts",

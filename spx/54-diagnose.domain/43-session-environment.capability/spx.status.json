@@ -5,7 +5,7 @@
     "test": {
       "tests/session-environment-probe.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "61506bf49d6979342ba2a3cad9ccbde64fedba57",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.domain/43-session-environment.capability/session-environment.spec.md",
@@ -85,9 +85,6 @@
           "src/lib/worktree-occupancy-file-system.ts",
           "src/lib/worktree-process-table.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/literal/config.ts",
           "testing/generators/worktree/worktree.ts",
@@ -98,7 +95,7 @@
       },
       "tests/session-environment-snapshot.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "61506bf49d6979342ba2a3cad9ccbde64fedba57",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.domain/43-session-environment.capability/session-environment.spec.md",
@@ -185,9 +182,6 @@
           "src/lib/worktree-occupancy-file-system.ts",
           "src/lib/worktree-process-table.ts",
           "src/test/config.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/literal/config.ts",
           "testing/generators/git-name/git-name.ts",
@@ -201,7 +195,7 @@
       },
       "tests/session-environment.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "08b82ac1ecd665d78aed9cd6d0168aa8e7e80acf",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.domain/43-session-environment.capability/session-environment.spec.md",
@@ -219,10 +213,7 @@
           "src/domains/session/agent-session.ts",
           "src/lib/agent-environment/session-token.ts",
           "src/lib/file-system/pathContainment.ts",
-          "src/lib/methodology/declaration-fields.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts"
+          "src/lib/methodology/declaration-fields.ts"
         ]
       }
     },

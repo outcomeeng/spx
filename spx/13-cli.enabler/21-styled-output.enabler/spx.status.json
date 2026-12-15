@@ -5,22 +5,19 @@
     "test": {
       "tests/color-choice.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-styled-output.enabler/styled-output.md",
           "spx/13-cli.enabler/21-styled-output.enabler/tests/color-choice.mapping.l1.test.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/styled-output/styled-output.ts",
-          "src/lib/terminal-text/terminal-text.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts"
+          "src/lib/terminal-text/terminal-text.ts"
         ]
       },
       "tests/content-parity.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-styled-output.enabler/styled-output.md",
@@ -28,31 +25,25 @@
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/styled-output/styled-output.ts",
           "src/lib/terminal-text/terminal-text.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/styled-output/styled-output.ts",
           "testing/harnesses/styled-output/ansi.ts"
         ]
       },
       "tests/severity-styling.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-styled-output.enabler/styled-output.md",
           "spx/13-cli.enabler/21-styled-output.enabler/tests/severity-styling.mapping.l1.test.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/styled-output/styled-output.ts",
-          "src/lib/terminal-text/terminal-text.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts"
+          "src/lib/terminal-text/terminal-text.ts"
         ]
       },
       "tests/styled-output.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-styled-output.enabler/styled-output.md",
@@ -60,25 +51,19 @@
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/styled-output/styled-output.ts",
           "src/lib/terminal-text/terminal-text.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/styled-output/styled-output.ts"
         ]
       },
       "tests/styled-output.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-styled-output.enabler/styled-output.md",
           "spx/13-cli.enabler/21-styled-output.enabler/tests/styled-output.scenario.l1.test.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/styled-output/styled-output.ts",
-          "src/lib/terminal-text/terminal-text.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts"
+          "src/lib/terminal-text/terminal-text.ts"
         ]
       }
     },

@@ -5,7 +5,7 @@
     "test": {
       "tests/signal-target-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-signal-target-harness.enabler/signal-target-harness.md",
@@ -19,9 +19,6 @@
           "src/lib/process-lifecycle/managed-subprocess.ts",
           "src/lib/process-lifecycle/registry.ts",
           "src/lib/process-lifecycle/runner.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/process-lifecycle/signal-target.ts",
           "testing/harnesses/process-lifecycle/signal-target.ts",
           "testing/harnesses/property/property.ts"
@@ -29,7 +26,7 @@
       },
       "tests/signal-target-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "b3ac0542e83d2aa6f61bbc98a151b3cc96c0544e",
+        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-signal-target-harness.enabler/signal-target-harness.md",
@@ -43,9 +40,6 @@
           "src/lib/process-lifecycle/managed-subprocess.ts",
           "src/lib/process-lifecycle/registry.ts",
           "src/lib/process-lifecycle/runner.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
           "testing/generators/process-lifecycle/signal-target.ts",
           "testing/harnesses/process-lifecycle/signal-target.ts"
         ]
