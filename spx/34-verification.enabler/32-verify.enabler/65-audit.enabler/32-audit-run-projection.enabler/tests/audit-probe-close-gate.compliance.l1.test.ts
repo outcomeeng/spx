@@ -10,10 +10,28 @@ import {
   VERIFY_DRIVE_MODE,
   VERIFY_SCOPE_TYPE,
 } from "@/domains/verify/verify";
-import { NODE_STATUS_CLAIM_FIELD, NODE_STATUS_EVIDENCE_OUTCOME } from "@/lib/node-status";
+import { NODE_STATUS_CLAIM_FIELD, NODE_STATUS_EVIDENCE_OUTCOME, type NodeStatusClaimEntry } from "@/lib/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { arbitraryDistinctProbeCompositePinPair, mutateCompositePinField } from "@testing/generators/verify/probe";
 import { type CloseAuditGateEnv, withCloseAuditGateEnv } from "@testing/harnesses/verify/audit-close-gate";
+
+function committedProbeClaim(
+  env: CloseAuditGateEnv,
+  overrides: {
+    readonly includeRun?: boolean;
+    readonly read?: readonly string[];
+  } = {},
+): NodeStatusClaimEntry {
+  return {
+    [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
+    [NODE_STATUS_CLAIM_FIELD.COMMIT]: env.headCommit,
+    ...(overrides.includeRun === false
+      ? {}
+      : { [NODE_STATUS_CLAIM_FIELD.RUN]: "2026-04-01_00-00-00-000-000000000001" }),
+    [NODE_STATUS_CLAIM_FIELD.READ]: overrides.read ?? [env.specPath, env.probePath, env.subjectPath],
+    [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: env.validPin,
+  };
+}
 
 async function expectCloseApprovalRefused(
   env: CloseAuditGateEnv,
@@ -133,13 +151,7 @@ describe("probe-existence-close-gate", () => {
 
   it("refuses committed-claim fallback when a local driveMode caller run sits in the journal on an unchanged sibling Probe", async () => {
     await withCloseAuditGateEnv({ linkedProbe: true, declarationOnlyChangeset: true }, async (env) => {
-      await env.writeCommittedProbeClaim({
-        [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
-        [NODE_STATUS_CLAIM_FIELD.COMMIT]: env.headCommit,
-        [NODE_STATUS_CLAIM_FIELD.RUN]: "2026-04-01_00-00-00-000-000000000001",
-        [NODE_STATUS_CLAIM_FIELD.READ]: [env.specPath, env.probePath, env.subjectPath],
-        [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: env.validPin,
-      });
+      await env.writeCommittedProbeClaim(committedProbeClaim(env));
       await env.recordProbeRun({
         driveMode: VERIFY_DRIVE_MODE.CALLER,
         terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED,
@@ -152,13 +164,7 @@ describe("probe-existence-close-gate", () => {
 
   it("approves an unchanged sibling Probe backed by a hardened committed spx.status.json claim with run provenance and full read set", async () => {
     await withCloseAuditGateEnv({ linkedProbe: true, declarationOnlyChangeset: true }, async (env) => {
-      await env.writeCommittedProbeClaim({
-        [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
-        [NODE_STATUS_CLAIM_FIELD.COMMIT]: env.headCommit,
-        [NODE_STATUS_CLAIM_FIELD.RUN]: "2026-04-01_00-00-00-000-000000000001",
-        [NODE_STATUS_CLAIM_FIELD.READ]: [env.specPath, env.probePath, env.subjectPath],
-        [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: env.validPin,
-      });
+      await env.writeCommittedProbeClaim(committedProbeClaim(env));
 
       const result = await env.runCloseAuditFinish({
         terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
@@ -172,13 +178,7 @@ describe("probe-existence-close-gate", () => {
 
   it("refuses committed-claim fallback when the probe path changed in the merged changeset", async () => {
     await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
-      await env.writeCommittedProbeClaim({
-        [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
-        [NODE_STATUS_CLAIM_FIELD.COMMIT]: env.headCommit,
-        [NODE_STATUS_CLAIM_FIELD.RUN]: "2026-04-01_00-00-00-000-000000000001",
-        [NODE_STATUS_CLAIM_FIELD.READ]: [env.specPath, env.probePath, env.subjectPath],
-        [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: env.validPin,
-      });
+      await env.writeCommittedProbeClaim(committedProbeClaim(env));
 
       await expectCloseApprovalRefused(env, { activeCompositePin: env.validPin });
     });
@@ -186,21 +186,10 @@ describe("probe-existence-close-gate", () => {
 
   it("refuses committed-claim fallback when run provenance is missing or read omits the spec or probe path", async () => {
     await withCloseAuditGateEnv({ linkedProbe: true, declarationOnlyChangeset: true }, async (env) => {
-      await env.writeCommittedProbeClaim({
-        [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
-        [NODE_STATUS_CLAIM_FIELD.COMMIT]: env.headCommit,
-        [NODE_STATUS_CLAIM_FIELD.READ]: [env.specPath, env.probePath, env.subjectPath],
-        [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: env.validPin,
-      });
+      await env.writeCommittedProbeClaim(committedProbeClaim(env, { includeRun: false }));
       await expectCloseApprovalRefused(env, { activeCompositePin: env.validPin });
 
-      await env.writeCommittedProbeClaim({
-        [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
-        [NODE_STATUS_CLAIM_FIELD.COMMIT]: env.headCommit,
-        [NODE_STATUS_CLAIM_FIELD.RUN]: "2026-04-01_00-00-00-000-000000000001",
-        [NODE_STATUS_CLAIM_FIELD.READ]: [env.specPath],
-        [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: env.validPin,
-      });
+      await env.writeCommittedProbeClaim(committedProbeClaim(env, { read: [env.specPath] }));
       await expectCloseApprovalRefused(env, { activeCompositePin: env.validPin });
     });
   });
