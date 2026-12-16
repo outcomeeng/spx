@@ -337,7 +337,7 @@
       },
       "tests/spec-cli-rendering.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/32-spec-cli-rendering.enabler/spec-cli-rendering.md",
@@ -456,7 +456,7 @@
       },
       "tests/spec-cli-rendering.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/32-spec-cli-rendering.enabler/spec-cli-rendering.md",

@@ -5,7 +5,7 @@
     "test": {
       "tests/assertion-audit-fold.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -36,6 +36,7 @@
           "src/commands/verification-exec/index.ts",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
+          "src/commands/verification-exec/shard-bundle.ts",
           "src/commands/verification-exec/test-runner.ts",
           "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
@@ -68,6 +69,7 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
@@ -233,7 +235,7 @@
       },
       "tests/assertion-audit-fold.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -264,6 +266,7 @@
           "src/commands/verification-exec/index.ts",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
+          "src/commands/verification-exec/shard-bundle.ts",
           "src/commands/verification-exec/test-runner.ts",
           "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
@@ -296,6 +299,7 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
@@ -461,7 +465,7 @@
       },
       "tests/claim-comparison.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -623,7 +627,7 @@
       },
       "tests/composite-probe-pin.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -654,6 +658,7 @@
           "src/commands/verification-exec/index.ts",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
+          "src/commands/verification-exec/shard-bundle.ts",
           "src/commands/verification-exec/test-runner.ts",
           "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
@@ -686,6 +691,7 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
@@ -849,7 +855,7 @@
       },
       "tests/lockfile-pin.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -880,6 +886,7 @@
           "src/commands/verification-exec/index.ts",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
+          "src/commands/verification-exec/shard-bundle.ts",
           "src/commands/verification-exec/test-runner.ts",
           "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
@@ -912,6 +919,7 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
@@ -1077,7 +1085,7 @@
       },
       "tests/node-status.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1241,7 +1249,7 @@
       },
       "tests/node-status.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1403,7 +1411,7 @@
       },
       "tests/node-status.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1566,7 +1574,7 @@
       },
       "tests/node-status.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1728,7 +1736,7 @@
       },
       "tests/node-status.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1898,7 +1906,7 @@
       },
       "tests/probe-proof.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1929,6 +1937,7 @@
           "src/commands/verification-exec/index.ts",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
+          "src/commands/verification-exec/shard-bundle.ts",
           "src/commands/verification-exec/test-runner.ts",
           "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
@@ -1961,6 +1970,7 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
@@ -2359,21 +2369,7 @@
     },
     "audit": {
       "ci-status-drift-gate": {
-        "verdict": "passed",
-        "commit": "bbf4d7e4e0a5273d246ba8203064d726c83cde7d",
-        "read": [
-          ".github/workflows/deterministic-verification.yml",
-          "justfile",
-          "scripts/check.sh",
-          "spx/31-spec-domain.enabler/21-node-status.enabler/node-status.md",
-          "src/commands/spec/status.ts",
-          "src/lib/node-status/claim-comparison.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-14_08-55-44-568-026285d3c11c"
+        "verdict": "not-run"
       },
       "co-located-identity": {
         "verdict": "passed",

@@ -5,7 +5,7 @@
     "test": {
       "tests/lint-args.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-lint.enabler/lint.md",
@@ -88,6 +88,7 @@
           "src/commands/verification-exec/index.ts",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
+          "src/commands/verification-exec/shard-bundle.ts",
           "src/commands/verification-exec/test-runner.ts",
           "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
@@ -185,6 +186,7 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
@@ -415,7 +417,7 @@
       },
       "tests/lint-policy.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-lint.enabler/lint.md",
@@ -498,6 +500,7 @@
           "src/commands/verification-exec/index.ts",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
+          "src/commands/verification-exec/shard-bundle.ts",
           "src/commands/verification-exec/test-runner.ts",
           "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
@@ -595,6 +598,7 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
@@ -939,7 +943,7 @@
       },
       "tests/lint.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-lint.enabler/lint.md",
@@ -1022,6 +1026,7 @@
           "src/commands/verification-exec/index.ts",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
+          "src/commands/verification-exec/shard-bundle.ts",
           "src/commands/verification-exec/test-runner.ts",
           "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
@@ -1119,6 +1124,7 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
@@ -1340,7 +1346,7 @@
       },
       "tests/lint.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-lint.enabler/lint.md",
@@ -1423,6 +1429,7 @@
           "src/commands/verification-exec/index.ts",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
+          "src/commands/verification-exec/shard-bundle.ts",
           "src/commands/verification-exec/test-runner.ts",
           "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
@@ -1520,6 +1527,7 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
@@ -1758,7 +1766,7 @@
       },
       "tests/no-spec-tree.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-lint.enabler/lint.md",
@@ -1841,6 +1849,7 @@
           "src/commands/verification-exec/index.ts",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
+          "src/commands/verification-exec/shard-bundle.ts",
           "src/commands/verification-exec/test-runner.ts",
           "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
@@ -1938,6 +1947,7 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
@@ -2169,7 +2179,7 @@
       },
       "tests/superseded-suffix.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-lint.enabler/lint.md",
@@ -2252,6 +2262,7 @@
           "src/commands/verification-exec/index.ts",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
+          "src/commands/verification-exec/shard-bundle.ts",
           "src/commands/verification-exec/test-runner.ts",
           "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
@@ -2349,6 +2360,7 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",

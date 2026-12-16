@@ -1,5 +1,5 @@
 {
-  "state": "passing",
+  "state": "failing",
   "malleability": "implementation",
   "verification": {
     "test": {
@@ -203,7 +203,7 @@
       },
       "tests/read-recorder.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/read-recorder.md",
@@ -326,29 +326,7 @@
     },
     "evidence": {
       "test": {
-        "verdict": "passed",
-        "commit": "ba91527aa62838f3c36d3fa1afd240532abc67e8",
-        "read": [
-          "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/read-recorder.md",
-          "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/tests/read-recorder.compliance.l1.test.ts",
-          "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/tests/read-recorder.property.l1.test.ts",
-          "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-read-recorder.enabler/tests/read-recorder.scenario.l2.test.ts",
-          "src/test/languages/read-recorder-install.ts",
-          "src/test/languages/read-recorder-setup.ts",
-          "src/test/languages/read-recorder.ts",
-          "src/test/languages/typescript.ts",
-          "testing/generators/sample.ts",
-          "testing/generators/testing/read-recorder.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/testing/read-recorder-memory.ts",
-          "testing/harnesses/testing/read-recorder.ts",
-          "testing/vitest-policy.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-12_04-41-15-486-04c9a855568a"
+        "verdict": "not-run"
       }
     }
   }

@@ -1,5 +1,5 @@
 {
-  "state": "passing",
+  "state": "failing",
   "malleability": "implementation",
   "verification": {
     "test": {
@@ -111,7 +111,7 @@
       },
       "tests/domain-path-filters.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -244,36 +244,7 @@
     },
     "evidence": {
       "test": {
-        "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
-        "read": [
-          "spx/17-file-inclusion.enabler/65-domain-path-filters.enabler/domain-path-filters.md",
-          "spx/17-file-inclusion.enabler/65-domain-path-filters.enabler/tests/domain-path-filters.compliance.l1.test.ts",
-          "spx/17-file-inclusion.enabler/65-domain-path-filters.enabler/tests/domain-path-filters.compliance.l2.test.ts",
-          "src/commands/test/index.ts",
-          "src/config/index.ts",
-          "src/lib/file-inclusion/ignore-source.ts",
-          "src/lib/file-inclusion/pipeline.ts",
-          "src/lib/file-inclusion/predicates/domain-path-filter.ts",
-          "src/lib/file-inclusion/predicates/git-tracking.ts",
-          "src/lib/git/root.ts",
-          "src/lib/spec-tree/index.ts",
-          "src/test/config.ts",
-          "src/test/languages/typescript.ts",
-          "src/test/registry.ts",
-          "src/validation/config/descriptor.ts",
-          "testing/generators/literal/literal.ts",
-          "testing/generators/sample.ts",
-          "testing/generators/testing/dispatch.ts",
-          "testing/harnesses/file-inclusion/scope-resolver.ts",
-          "testing/harnesses/testing/harness.ts",
-          "testing/harnesses/testing/typescript-recording-runner.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-13_21-40-40-549-963fa3b2ce4c"
+        "verdict": "not-run"
       }
     }
   }

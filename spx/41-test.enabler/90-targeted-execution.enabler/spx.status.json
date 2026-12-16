@@ -1,11 +1,11 @@
 {
-  "state": "passing",
+  "state": "failing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/targeted-execution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -138,7 +138,7 @@
       },
       "tests/targeted-execution.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/90-targeted-execution.enabler/targeted-execution.md",
@@ -224,7 +224,7 @@
       },
       "tests/targeted-execution.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -308,6 +308,7 @@
           "src/commands/verification-exec/index.ts",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
+          "src/commands/verification-exec/shard-bundle.ts",
           "src/commands/verification-exec/test-runner.ts",
           "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
@@ -405,6 +406,7 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
@@ -638,33 +640,7 @@
     },
     "evidence": {
       "test": {
-        "verdict": "passed",
-        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
-        "read": [
-          "spx/41-test.enabler/90-targeted-execution.enabler/targeted-execution.md",
-          "spx/41-test.enabler/90-targeted-execution.enabler/tests/targeted-execution.compliance.l1.test.ts",
-          "spx/41-test.enabler/90-targeted-execution.enabler/tests/targeted-execution.property.l1.test.ts",
-          "spx/41-test.enabler/90-targeted-execution.enabler/tests/targeted-execution.scenario.l1.test.ts",
-          "src/commands/test/index.ts",
-          "src/domains/test/index.ts",
-          "src/interfaces/cli/test.ts",
-          "src/lib/test-targeting/index.ts",
-          "src/test/languages/typescript.ts",
-          "src/test/registry.ts",
-          "testing/generators/config/descriptors.ts",
-          "testing/generators/testing/dispatch.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/testing/cli.ts",
-          "testing/harnesses/testing/command-support.ts",
-          "testing/harnesses/testing/harness.ts",
-          "testing/harnesses/testing/in-memory-product.ts",
-          "testing/harnesses/testing/typescript-recording-runner.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor"
-        },
-        "run": "2026-12-11_14-01-17-938-a0f9dd883723"
+        "verdict": "not-run"
       }
     }
   }
