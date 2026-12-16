@@ -11,6 +11,10 @@ import {
   executeRunCommand,
   type ExecuteRunCommandResult,
   executeRunFailureDiagnostic,
+  type ImportShardsCliDeps,
+  type ImportShardsCliOptions,
+  importShardsCommand,
+  type ImportShardsCommandResult,
 } from "@/commands/verification-exec";
 import {
   VERIFY_BATCH_EXIT_CODE,
@@ -68,6 +72,7 @@ import {
   VERIFY_INPUT_SOURCE,
   VERIFY_SCOPE_TYPE,
   VERIFY_VERB,
+  VERIFY_VERIFICATION_TYPE,
   VERIFY_VERIFIER_KIND,
 } from "@/domains/verify/verify";
 import type { Domain } from "@/interfaces/cli/domain";
@@ -120,6 +125,16 @@ export const EXECUTE_RUN_CLI_SURFACE = {
   pathOperand: "[paths...]",
   pathOperandDescription: "Product path operands narrowing the run; omit to run the whole spec tree",
   recursiveDescription: PATH_OPERAND_CLI_SURFACE.recursiveDescription,
+  shardOptionFlags: "--shard <index/total>",
+  shardOptionDescription: "Run only the deterministic 1-based shard partition <index>/<total>",
+  exportDirOptionFlags: "--export-dir <dir>",
+  exportDirOptionDescription: "Export the newly sealed run into <dir> using non-hidden bundle files",
+  importShardsVerbName: "import-shards",
+  importShardsDescription: "Validate and restore exported shard bundles into the branch-scoped journal store",
+  importShardsDirOperand: "<dir>",
+  importShardsDirDescription: "Directory containing exported shard bundles",
+  expectShardsOptionFlags: "--expect-shards <total>",
+  expectShardsOptionDescription: "Total number of shard bundles expected (1..total)",
 } as const;
 
 export const VERIFY_CLI = {
@@ -343,6 +358,13 @@ interface VerifyBatchActionOptions {
 
 interface ExecuteRunActionOptions {
   readonly recursive?: boolean;
+  readonly shard?: string;
+  readonly exportDir?: string;
+}
+
+interface ImportShardsActionOptions {
+  readonly expectShards: string;
+  readonly recursive?: boolean;
 }
 
 export interface VerifyCliHandlers {
@@ -351,6 +373,10 @@ export interface VerifyCliHandlers {
   readonly batch: (options: VerifyBatchSealCliOptions, deps: VerifyBatchSealDeps) => Promise<CliCommandResult>;
   readonly compare: (options: VerifyRunComparisonCliOptions, deps: VerifyChangeRunsDeps) => Promise<CliCommandResult>;
   readonly executeRun: (options: ExecuteRunCliOptions, deps: ExecuteRunCliDeps) => Promise<ExecuteRunCommandResult>;
+  readonly importShards?: (
+    options: ImportShardsCliOptions,
+    deps: ImportShardsCliDeps,
+  ) => Promise<ImportShardsCommandResult>;
   readonly finish: (options: VerifyFinishCliOptions, deps: VerifyCliDeps) => Promise<VerifyFinishCommandResult>;
   readonly input: (options: VerifyInputCliOptions, deps: VerifyCliDeps) => Promise<CliCommandResult>;
   readonly inputInspect: (
@@ -371,6 +397,7 @@ const DEFAULT_VERIFY_CLI_HANDLERS: VerifyCliHandlers = {
   batch: verifyBatchSealCommand,
   compare: verifyRunComparisonCommand,
   executeRun: executeRunCommand,
+  importShards: importShardsCommand,
   finish: verifyFinishCommand,
   input: verifyInputCommand,
   inputInspect: verifyInputInspectCommand,
@@ -675,21 +702,56 @@ function registerExecuteRunCommands(
     recorder: { journalBinding: journalBinding() },
   });
   for (const verificationType of EXECUTABLE_VERIFICATION_TYPES) {
-    command
+    const typeCommand = command
       .command(verificationType)
-      .description(EXECUTE_RUN_CLI_SURFACE.typeNounDescription)
+      .description(EXECUTE_RUN_CLI_SURFACE.typeNounDescription);
+    typeCommand
       .command(EXECUTE_RUN_CLI_SURFACE.runVerbName)
       .description(EXECUTE_RUN_CLI_SURFACE.runVerbDescription)
       .argument(EXECUTE_RUN_CLI_SURFACE.pathOperand, EXECUTE_RUN_CLI_SURFACE.pathOperandDescription)
       .option(recursiveOptionFlags(), EXECUTE_RUN_CLI_SURFACE.recursiveDescription)
+      .option(EXECUTE_RUN_CLI_SURFACE.shardOptionFlags, EXECUTE_RUN_CLI_SURFACE.shardOptionDescription)
+      .option(EXECUTE_RUN_CLI_SURFACE.exportDirOptionFlags, EXECUTE_RUN_CLI_SURFACE.exportDirOptionDescription)
       .action(async (operands: readonly string[], options: ExecuteRunActionOptions) => {
         const result = await executeRunOrFailure(
           handlers,
-          { verificationType, operands, recursive: options.recursive === true },
+          {
+            verificationType,
+            operands,
+            recursive: options.recursive === true,
+            ...(options.shard === undefined ? {} : { shard: options.shard }),
+            ...(options.exportDir === undefined ? {} : { exportDir: options.exportDir }),
+          },
           deps(),
         );
         reportExecuteRunResult(result, invocation.io);
       });
+    if (verificationType === VERIFY_VERIFICATION_TYPE.TEST) {
+      typeCommand
+        .command(EXECUTE_RUN_CLI_SURFACE.importShardsVerbName)
+        .description(EXECUTE_RUN_CLI_SURFACE.importShardsDescription)
+        .argument(EXECUTE_RUN_CLI_SURFACE.importShardsDirOperand, EXECUTE_RUN_CLI_SURFACE.importShardsDirDescription)
+        .argument(EXECUTE_RUN_CLI_SURFACE.pathOperand, EXECUTE_RUN_CLI_SURFACE.pathOperandDescription)
+        .requiredOption(
+          EXECUTE_RUN_CLI_SURFACE.expectShardsOptionFlags,
+          EXECUTE_RUN_CLI_SURFACE.expectShardsOptionDescription,
+        )
+        .option(recursiveOptionFlags(), EXECUTE_RUN_CLI_SURFACE.recursiveDescription)
+        .action(async (dir: string, operands: readonly string[], options: ImportShardsActionOptions) => {
+          const expectShards = Number(options.expectShards);
+          const handler = handlers.importShards ?? importShardsCommand;
+          let result: ImportShardsCommandResult;
+          try {
+            result = await handler(
+              { dir, expectShards, operands, recursive: options.recursive === true },
+              { cwd: invocation.resolveEffectiveInvocationDir() },
+            );
+          } catch (error) {
+            result = { exitCode: VERIFY_CLI_EXIT_CODE.ERROR, diagnostic: executeRunFailureDiagnostic(error) };
+          }
+          reportImportShardsResult(result, invocation.io);
+        });
+    }
   }
 }
 
@@ -710,6 +772,16 @@ function reportExecuteRunResult(result: ExecuteRunCommandResult, io: CliIo): voi
   if (result.warning !== undefined) {
     io.writeStderr(renderTerminalText(terminal`${result.warning}\n`));
   }
+  if (result.report !== undefined) {
+    io.writeStdout(renderTerminalText(terminal`${jsonDocument(result.report)}\n`));
+  }
+  if (result.diagnostic !== undefined) {
+    io.writeStderr(renderTerminalText(terminal`${result.diagnostic}\n`));
+  }
+  io.setExitCode(result.exitCode);
+}
+
+function reportImportShardsResult(result: ImportShardsCommandResult, io: CliIo): void {
   if (result.report !== undefined) {
     io.writeStdout(renderTerminalText(terminal`${jsonDocument(result.report)}\n`));
   }

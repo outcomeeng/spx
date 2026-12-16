@@ -2,18 +2,19 @@
 set -euo pipefail
 
 # Deterministic verification gate shared by local `just check` and CI.
-# Stages: all, validate, circular, build, test, validate-published,
-# circular-published, package.
+# Stages: all, validate, circular, build, test, test-shard, status-sharded,
+# is-markdown-only, validate-published, circular-published, package.
 
 ZERO_SHA="0000000000000000000000000000000000000000"
 
 stage="${1:-all}"
+shift || true
 case "$stage" in
-  all|validate|circular|build|test|validate-published|circular-published|package)
+  all|validate|circular|build|test|test-shard|status-sharded|is-markdown-only|validate-published|circular-published|package)
     ;;
   *)
     echo "Unknown check stage: $stage" >&2
-    echo "Valid stages: all, validate, circular, build, test, validate-published, circular-published, package" >&2
+    echo "Valid stages: all, validate, circular, build, test, test-shard, status-sharded, is-markdown-only, validate-published, circular-published, package" >&2
     exit 2
     ;;
 esac
@@ -112,6 +113,39 @@ run_test() {
   pnpm exec tsx src/cli.ts spec status --update --check
 }
 
+run_test_shard() {
+  if [ "$#" -ne 2 ]; then
+    echo "Usage: scripts/check.sh test-shard <index>/<total> <export-dir>" >&2
+    exit 2
+  fi
+  if markdown_only; then
+    echo "Skipping test-shard: Markdown-only change outside gated paths."
+    return 0
+  fi
+  pnpm exec tsx src/cli.ts verification test run --shard "$1" --export-dir "$2"
+}
+
+run_status_sharded() {
+  if [ "$#" -ne 2 ]; then
+    echo "Usage: scripts/check.sh status-sharded <import-dir> <total>" >&2
+    exit 2
+  fi
+  if markdown_only; then
+    echo "Skipping status-sharded: Markdown-only change outside gated paths."
+    return 0
+  fi
+  pnpm exec tsx src/cli.ts verification test import-shards "$1" --expect-shards "$2"
+  pnpm exec tsx src/cli.ts spec status --update --check
+}
+
+run_is_markdown_only() {
+  if markdown_only; then
+    echo "true"
+  else
+    echo "false"
+  fi
+}
+
 run_validate_published() {
   if markdown_only; then
     echo "Skipping validate-published: Markdown-only change outside gated paths."
@@ -155,6 +189,15 @@ case "$stage" in
     ;;
   test)
     run_test
+    ;;
+  test-shard)
+    run_test_shard "$@"
+    ;;
+  status-sharded)
+    run_status_sharded "$@"
+    ;;
+  is-markdown-only)
+    run_is_markdown_only
     ;;
   validate-published)
     run_validate_published

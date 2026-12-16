@@ -34,4 +34,19 @@ export {
   type RecorderOperationsConfig,
 } from "@/commands/verification-exec/recorder-operations";
 export { EXECUTABLE_VERIFICATION_TYPES, resolveVerificationRunner } from "@/commands/verification-exec/runner-registry";
+export {
+  classifyTestPathStratum,
+  exportShardBundle,
+  type ExportShardBundleInput,
+  IMPORT_SHARDS_ERROR,
+  type ImportShardsCliDeps,
+  type ImportShardsCliOptions,
+  importShardsCommand,
+  type ImportShardsCommandResult,
+  type ImportShardsReport,
+  sha256Hex,
+  SHARD_BUNDLE_FILES,
+  SHARD_BUNDLE_SCHEMA_VERSION,
+  type ShardBundleManifest,
+} from "@/commands/verification-exec/shard-bundle";
 export { resolveTestRunner } from "@/commands/verification-exec/test-runner";

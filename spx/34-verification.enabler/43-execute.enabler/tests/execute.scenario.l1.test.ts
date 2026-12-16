@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { executeVerificationRun } from "@/commands/verification-exec";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
-import { VERIFY_APPEND_EVENT_TYPE, VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
+import {
+  buildRunLocator,
+  VERIFY_APPEND_EVENT_TYPE,
+  VERIFY_SCOPE_TYPE,
+  VERIFY_VERIFICATION_TYPE,
+} from "@/domains/verify/verify";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { JOURNAL_REPORTER_TEST_GENERATOR } from "@testing/generators/testing/journal-reporter";
@@ -96,5 +102,58 @@ describe("spx-driven verification executor scenarios", () => {
     );
     expect(observation.report?.terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.INTERRUPTED);
     expect(observation.report?.sealed).toBe(true);
+  });
+
+  it("skips the runner and seals passed when an empty shard partition runs with skipRunnerWhenEmpty", async () => {
+    let runnerCalls = 0;
+    const finished: string[] = [];
+    const productDir = "/empty-shard-product";
+    const result = await executeVerificationRun(
+      {
+        verificationType: VERIFY_VERIFICATION_TYPE.TEST,
+        scopeType: VERIFY_SCOPE_TYPE.FILE,
+        scope: "spx",
+        productDir,
+        testPaths: [],
+        skipRunnerWhenEmpty: true,
+      },
+      {
+        resolveRunner: () => ({
+          async runTestsStreaming() {
+            runnerCalls += 1;
+            return { invoked: true, terminalStatus: JOURNAL_RUN_TERMINAL_STATUS.PASSED };
+          },
+        }),
+        recorder: {
+          async open() {
+            return buildRunLocator({
+              runToken: "2026-12-16-000000-empty01",
+              verificationType: VERIFY_VERIFICATION_TYPE.TEST,
+              scopeType: VERIFY_SCOPE_TYPE.FILE,
+              scopeIdentity: "spx",
+              backendIdentity: "empty-shard-backend",
+              storageNamespace: "empty-shard-branch",
+              runTarget: `${productDir}/.spx/branches/empty-shard-branch/runs/test/run-2026-12-16-000000-empty01.jsonl`,
+            });
+          },
+          async appendScope() {
+            throw new Error("unexpected scope append");
+          },
+          async appendFinding() {
+            throw new Error("unexpected finding append");
+          },
+          async finish(_run, status) {
+            finished.push(status);
+          },
+        },
+      },
+    );
+
+    expect(runnerCalls).toBe(0);
+    expect(finished).toEqual([JOURNAL_RUN_STATE_STATUS.PASSED]);
+    expect(result).toMatchObject({
+      executed: true,
+      terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED,
+    });
   });
 });

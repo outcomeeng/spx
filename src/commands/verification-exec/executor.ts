@@ -58,6 +58,8 @@ export interface ExecutorRunRequest {
   readonly scope: string;
   readonly productDir: string;
   readonly testPaths: readonly string[];
+  /** When true and `testPaths` is empty (e.g. an empty shard partition), skip the runner and seal `passed`. */
+  readonly skipRunnerWhenEmpty?: boolean;
 }
 
 /** The executor's dependencies: the verification-type→runner resolver and the recorder operations it composes. */
@@ -150,6 +152,10 @@ export async function executeVerificationRun(
   if (runner === undefined) return { executed: false };
 
   const run = await deps.recorder.open(request);
+  if (request.skipRunnerWhenEmpty === true && request.testPaths.length === 0) {
+    await deps.recorder.finish(run, JOURNAL_RUN_STATE_STATUS.PASSED);
+    return { executed: true, run, terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED };
+  }
   const sink = createSingleWriterSink({
     appendScope: (unit) => deps.recorder.appendScope(run, unit),
     appendFinding: (finding) => deps.recorder.appendFinding(run, finding),

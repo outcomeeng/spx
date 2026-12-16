@@ -202,6 +202,8 @@ export interface TestingLanguageDescriptor {
   readonly coveredProductInputPaths?: (coveredTestPaths: readonly string[]) => readonly string[];
   /** Whether a file path is one of this language's test files. */
   matchesTestFile(filePath: string): boolean;
+  /** Optional shard stratum key for deterministic round-robin sharding (defaults to `"default"`). */
+  shardStratum?(filePath: string): string;
   /** Maps an excluded node path to the runner's exclusion flag. */
   excludeFlag(nodePath: string): string;
   /** Whether the language is present in the product directory. */

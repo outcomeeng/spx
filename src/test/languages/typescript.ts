@@ -98,6 +98,19 @@ function matchesTestFile(filePath: string): boolean {
   return TYPESCRIPT_TEST_FILE_SUFFIXES.some((suffix) => filePath.endsWith(suffix));
 }
 
+const DEFAULT_SHARD_STRATUM = "default";
+const L1_SHARD_STRATUM = "l1";
+const L2_SHARD_STRATUM = "l2";
+const L1_TEST_FILE_PATTERN = /\.l1\.test\.tsx?$/;
+const L2_TEST_FILE_PATTERN = /\.l2\.test\.tsx?$/;
+
+/** Classify a TypeScript test file into its shard stratum (`l1`, `l2`, or `default`). */
+export function shardStratum(filePath: string): string {
+  if (L1_TEST_FILE_PATTERN.test(filePath)) return L1_SHARD_STRATUM;
+  if (L2_TEST_FILE_PATTERN.test(filePath)) return L2_SHARD_STRATUM;
+  return DEFAULT_SHARD_STRATUM;
+}
+
 function excludeFlag(nodePath: string): string {
   return `${TYPESCRIPT_VITEST_EXCLUDE_FLAG_PREFIX}${nodePath}${TYPESCRIPT_VITEST_EXCLUDE_FLAG_SUFFIX}`;
 }
@@ -567,6 +580,7 @@ export const typescriptTestingLanguage: TestingLanguageDescriptor = {
   productInputPaths: TYPESCRIPT_PRODUCT_INPUT_PATHS,
   lockfileNames: LOCKFILE_NAMES,
   matchesTestFile,
+  shardStratum,
   excludeFlag,
   detect,
   runTests,

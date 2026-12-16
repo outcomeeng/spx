@@ -5,6 +5,7 @@ import {
   EXECUTE_RUN_CLI_ERROR,
   EXECUTE_RUN_CLI_WARNING,
   EXECUTE_RUN_CLI_WARNING_TEXT,
+  executeRunCommand,
   RECORDER_OPERATION_ERROR,
 } from "@/commands/verification-exec";
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
@@ -14,6 +15,7 @@ import { PATH_OPERAND_CLI_SURFACE, recursiveOptionFlags } from "@/interfaces/cli
 import { EXECUTE_RUN_CLI_SURFACE } from "@/interfaces/cli/verify";
 import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
 import { compareAsciiStrings } from "@/lib/state-store";
+import { renderTerminalText } from "@/lib/terminal-text/terminal-text";
 import { TARGET_OPERAND } from "@/lib/test-targeting";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import { arbitrarySourceFilePath } from "@testing/generators/literal/literal";
@@ -316,5 +318,27 @@ describe("execute run compliance", () => {
     expect(propagated.stdout).toHaveLength(0);
     expect(propagated.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
     expect(propagated.stderr).toContain(failure.escaped);
+  });
+
+  it("rejects invalid --shard before opening a run and accepts --shard and --export-dir options on the CLI surface", async () => {
+    const invalidShard = await executeRunCommand(
+      { verificationType: VERIFY_VERIFICATION_TYPE.TEST, operands: [], recursive: false, shard: "3/2" },
+      {
+        cwd: "/unused",
+        resolveProductDir: async () => {
+          throw new Error("should not resolve productDir on invalid shard");
+        },
+        recorder: { journalBinding: { localSink: { emit: async () => undefined }, githubRepository: "" } },
+      },
+    );
+    expect(invalidShard.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(invalidShard.diagnostic).toBeDefined();
+    expect(renderTerminalText(invalidShard.diagnostic!)).toContain(EXECUTE_RUN_CLI_ERROR.INVALID_SHARD);
+
+    const descriptor = await observeExecuteRunDescriptor(
+      ["--shard", "1/4", "--export-dir", "/tmp/shard-1"],
+      handlerReturning({ exitCode: VERIFY_CLI_EXIT_CODE.OK }),
+    );
+    expect(descriptor.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
   });
 });
