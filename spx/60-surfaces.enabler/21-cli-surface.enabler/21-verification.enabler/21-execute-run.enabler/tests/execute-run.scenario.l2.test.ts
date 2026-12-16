@@ -102,7 +102,6 @@ describe("execute run real boundary", () => {
           join(srcRepo, "spx/10-sample.enabler/tests/two.l1.test.ts"),
           "import { describe, expect, it } from 'vitest'; describe('two', () => { it('ok', () => expect(2).toBe(2)); });\n",
         );
-        await linkProductRunnerToolchain(srcRepo);
         await execa(GIT_TEST_COMMAND, [GIT_TEST_SUBCOMMANDS.INIT], {
           cwd: srcRepo,
         });
@@ -114,6 +113,14 @@ describe("execute run real boundary", () => {
           env: gitEnv,
         });
         await cp(srcRepo, dstRepo, { recursive: true });
+        await linkProductRunnerToolchain(srcRepo);
+
+        const cliEnv = {
+          ...process.env,
+          GITHUB_ACTIONS: "",
+          GITHUB_REPOSITORY: "",
+          GITHUB_EVENT_PATH: "",
+        };
 
         const shard1Run = await execa(
           NODE_EXECUTABLE,
@@ -127,7 +134,7 @@ describe("execute run real boundary", () => {
             exportDirFlag,
             bundle1Dir,
           ],
-          { cwd: srcRepo, reject: false },
+          { cwd: srcRepo, env: cliEnv, reject: false },
         );
         expect(shard1Run.exitCode, shard1Run.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
         const shard1Entries = await readdir(bundle1Dir);
@@ -148,7 +155,7 @@ describe("execute run real boundary", () => {
             exportDirFlag,
             bundle2Dir,
           ],
-          { cwd: srcRepo, reject: false },
+          { cwd: srcRepo, env: cliEnv, reject: false },
         );
         expect(shard2Run.exitCode, shard2Run.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
 
@@ -163,7 +170,7 @@ describe("execute run real boundary", () => {
             expectShardsFlag,
             "2",
           ],
-          { cwd: dstRepo, reject: false },
+          { cwd: dstRepo, env: cliEnv, reject: false },
         );
         expect(importOk.exitCode, importOk.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
         const parsedReport = JSON.parse(importOk.stdout) as { restoredCount: number; totalShards: number };
@@ -181,7 +188,7 @@ describe("execute run real boundary", () => {
             expectShardsFlag,
             "3",
           ],
-          { cwd: dstRepo, reject: false },
+          { cwd: dstRepo, env: cliEnv, reject: false },
         );
         expect(importBad.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
         expect(importBad.stderr.length).toBeGreaterThan(0);
