@@ -12,7 +12,12 @@ import { runTestsStreaming, typescriptTestingLanguage } from "@/test/languages/t
 import { testingRegistry } from "@/test/registry";
 import { TEST_PATH_VERDICT } from "@/test/run-state";
 import { detectTypeScript, TYPESCRIPT_MARKER } from "@/validation/discovery/language-finder";
-import vitestConfig, { CLI_EXCLUDE_PROPAGATION_PLUGIN_NAME, propagateProjectExcludes } from "@root/vitest.config";
+import vitestConfig, {
+  CI_ENV_TRUE,
+  CLI_EXCLUDE_PROPAGATION_PLUGIN_NAME,
+  propagateProjectExcludes,
+  resolveProjectWorkerBounds,
+} from "@root/vitest.config";
 import { CONFIG_TEST_GENERATOR } from "@testing/generators/config/descriptors";
 import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
 import {
@@ -262,11 +267,9 @@ describe("vitest multi-project pool and worker bounds", () => {
     expect([VITEST_PROJECT_POOL.THREADS, VITEST_PROJECT_POOL.FORKS]).toContain(l1?.test?.pool);
     expect(l2?.test?.pool).toBe(VITEST_PROJECT_POOL.FORKS);
 
-    const maxExpectedL1Workers = Math.max(2, Math.floor(cpus().length / 2));
-    expect(l1?.test?.maxWorkers).toBeGreaterThanOrEqual(2);
-    expect(l1?.test?.maxWorkers).toBeLessThanOrEqual(maxExpectedL1Workers);
-    expect(l2?.test?.maxWorkers).toBeGreaterThanOrEqual(1);
-    expect(l2?.test?.maxWorkers).toBeLessThanOrEqual(3);
+    const expectedBounds = resolveProjectWorkerBounds(process.env.CI, cpus().length);
+    expect(l1?.test?.maxWorkers).toBe(expectedBounds.l1);
+    expect(l2?.test?.maxWorkers).toBe(expectedBounds.l2);
 
     expect(vitestConfig.test?.include).toBeUndefined();
     const staticExcludes = vitestConfig.test?.exclude ?? [];
@@ -287,5 +290,29 @@ describe("vitest multi-project pool and worker bounds", () => {
     propagateProjectExcludes(projectExcludes, [existingPattern, cliExcludePattern, cliExcludePattern]);
 
     expect(projectExcludes).toEqual([existingPattern, cliExcludePattern]);
+  });
+
+  it("derives project maxWorkers from CI === 'true' alone while preserving local host caps when CI !== 'true'", () => {
+    assertProperty(
+      fc.tuple(
+        fc.integer({ min: 1, max: 64 }),
+        fc.option(fc.constantFrom(CI_ENV_TRUE, String(false), "1", "0", ""), { nil: undefined }),
+      ),
+      ([cpuCount, ciEnv]) => {
+        const bounds = resolveProjectWorkerBounds(ciEnv, cpuCount);
+        if (ciEnv === CI_ENV_TRUE) {
+          expect(bounds).toEqual({
+            l1: Math.max(1, cpuCount),
+            l2: Math.min(2, Math.max(1, Math.floor(cpuCount / 2))),
+          });
+        } else {
+          expect(bounds).toEqual({
+            l1: Math.max(2, Math.floor(cpuCount / 2)),
+            l2: Math.min(2, Math.max(1, Math.floor(cpuCount / 4))),
+          });
+        }
+      },
+      { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
+    );
   });
 });

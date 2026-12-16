@@ -3,10 +3,38 @@ import { defineConfig } from "vitest/config";
 
 import { VITEST_PROJECT_NAME, VITEST_PROJECT_POOL, VITEST_TEST_TIMEOUT } from "./testing/vitest-policy";
 
+export const CI_ENV_TRUE = "true";
+
+export interface ProjectWorkerBounds {
+  readonly l1: number;
+  readonly l2: number;
+}
+
+/**
+ * Derive Vitest project worker caps from `CI === "true"` alone so CI runners
+ * utilize available cores while local runs keep host load bounded.
+ */
+export function resolveProjectWorkerBounds(
+  ciEnv: string | undefined,
+  cpuCount: number,
+): ProjectWorkerBounds {
+  if (ciEnv === CI_ENV_TRUE) {
+    return {
+      l1: Math.max(1, cpuCount),
+      l2: Math.min(2, Math.max(1, Math.floor(cpuCount / 2))),
+    };
+  }
+  return {
+    l1: Math.max(2, Math.floor(cpuCount / 2)),
+    l2: Math.min(2, Math.max(1, Math.floor(cpuCount / 4))),
+  };
+}
+
 const root = import.meta.dirname;
-const cpuCount = cpus().length;
-const L1_MAX_WORKERS = Math.max(2, Math.floor(cpuCount / 2));
-const L2_MAX_WORKERS = Math.min(2, Math.max(1, Math.floor(cpuCount / 4)));
+const { l1: L1_MAX_WORKERS, l2: L2_MAX_WORKERS } = resolveProjectWorkerBounds(
+  process.env.CI,
+  cpus().length,
+);
 
 export const CLI_EXCLUDE_PROPAGATION_PLUGIN_NAME = "spx:propagate-cli-excludes";
 
