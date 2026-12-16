@@ -5,7 +5,7 @@
     "test": {
       "tests/journal-reporter.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -31,6 +31,7 @@
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
           "src/domains/verification-context/context.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
@@ -123,7 +124,7 @@
       },
       "tests/journal-reporter.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -149,6 +150,7 @@
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
           "src/domains/verification-context/context.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
@@ -241,7 +243,7 @@
       },
       "tests/journal-reporter.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -267,6 +269,7 @@
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
           "src/domains/verification-context/context.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",

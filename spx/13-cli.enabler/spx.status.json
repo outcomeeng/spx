@@ -5,7 +5,7 @@
     "test": {
       "tests/commander-diagnostics.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -476,7 +476,7 @@
       },
       "tests/lifecycle.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -500,6 +500,7 @@
           "src/domains/release/config.ts",
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/interfaces/cli/test-runner-deps.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
@@ -704,7 +705,7 @@
       },
       "tests/lifecycle.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -728,6 +729,7 @@
           "src/domains/release/config.ts",
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/interfaces/cli/test-runner-deps.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
@@ -837,7 +839,7 @@
       },
       "tests/pass-through-boundary.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",

@@ -337,7 +337,7 @@
       },
       "tests/spec-cli-rendering.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/32-spec-cli-rendering.enabler/spec-cli-rendering.md",
@@ -358,6 +358,7 @@
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
           "src/domains/release/config.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/probe-manifest.ts",
           "src/lib/agent-run-journal/config.ts",
@@ -456,7 +457,7 @@
       },
       "tests/spec-cli-rendering.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/32-spec-cli-rendering.enabler/spec-cli-rendering.md",
@@ -477,6 +478,7 @@
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
           "src/domains/release/config.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/probe-manifest.ts",
           "src/lib/agent-run-journal/config.ts",

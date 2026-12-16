@@ -5,7 +5,7 @@
     "test": {
       "tests/publish-dispatch.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/43-publish-dispatch.enabler/publish-dispatch.md",
@@ -49,6 +49,7 @@
           "src/domains/release/release-notes.ts",
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/interfaces/cli/invocation.ts",
           "src/interfaces/cli/product-context.ts",
           "src/interfaces/cli/release-output.ts",
@@ -147,7 +148,7 @@
       },
       "tests/publish-dispatch.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/43-publish-dispatch.enabler/publish-dispatch.md",
@@ -191,6 +192,7 @@
           "src/domains/release/release-notes.ts",
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/interfaces/cli/invocation.ts",
           "src/interfaces/cli/product-context.ts",
           "src/interfaces/cli/release-output.ts",
@@ -287,7 +289,7 @@
       },
       "tests/publish-dispatch.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           ".github/workflows/publish.yml",
           "pnpm-lock.yaml",
@@ -332,6 +334,7 @@
           "src/domains/release/release-notes.ts",
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/interfaces/cli/invocation.ts",
           "src/interfaces/cli/product-context.ts",
           "src/interfaces/cli/release-output.ts",

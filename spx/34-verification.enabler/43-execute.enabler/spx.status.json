@@ -5,7 +5,7 @@
     "test": {
       "tests/execute.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
@@ -419,7 +419,7 @@
       },
       "tests/execute.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
@@ -427,6 +427,8 @@
           "src/commands/journal/cli.ts",
           "src/commands/journal/github-pr-sink.ts",
           "src/commands/journal/runtime.ts",
+          "src/commands/spec/node-outcome-resolver.ts",
+          "src/commands/spec/node-status-resolvers.ts",
           "src/commands/test/changed-set-planning.ts",
           "src/commands/test/discovery.ts",
           "src/commands/test/dispatch.ts",
@@ -476,6 +478,7 @@
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
           "src/domains/verification-exec/sharding.ts",
+          "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/probe-close-gate.ts",
           "src/domains/verify/probe-manifest.ts",
@@ -597,6 +600,8 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/generators/testing/journal-reporter.ts",
+          "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
           "testing/harnesses/temp-root.ts",
           "testing/harnesses/testing/harness.ts",
           "testing/harnesses/verification-exec/production-registry.ts",
@@ -605,7 +610,7 @@
       },
       "tests/execute.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
@@ -1019,7 +1024,7 @@
       },
       "tests/execute.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "a9ead137b91449a491a61c95cc12ce79c954a169",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/43-execute.enabler/execute.md",
