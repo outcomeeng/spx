@@ -79,14 +79,24 @@ describe("spx-driven verification executor compliance with the production regist
         },
       });
       const localBinding = { localSink: { emit: async () => undefined }, githubRepository: "" };
+      const localEnv = {
+        ...process.env,
+        GITHUB_EVENT_NAME: "",
+        GITHUB_REF: "",
+        GITHUB_REPOSITORY: "",
+      };
 
       const unsharded = await executeRunCommand(
         { verificationType: VERIFY_VERIFICATION_TYPE.TEST, operands: [], recursive: false },
-        { cwd: srcRepo, resolveRunner: stubRunner, recorder: { journalBinding: localBinding } },
+        { cwd: srcRepo, resolveRunner: stubRunner, recorder: { journalBinding: localBinding, processEnv: localEnv } },
       );
       expect(unsharded.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
 
-      const unshardedResolver = createNodeStatusResolvers({ productDir: realSrcRepo, registry: testingRegistry });
+      const unshardedResolver = createNodeStatusResolvers({
+        productDir: realSrcRepo,
+        registry: testingRegistry,
+        processEnv: localEnv,
+      });
       const unshardedOutcomes = await unshardedResolver.resolveOutcome(nodeId, [test1, test2]);
 
       const shard1 = await executeRunCommand(
@@ -97,7 +107,7 @@ describe("spx-driven verification executor compliance with the production regist
           shard: "1/2",
           exportDir: join(exportRoot, "parity-bundle-1"),
         },
-        { cwd: srcRepo, resolveRunner: stubRunner, recorder: { journalBinding: localBinding } },
+        { cwd: srcRepo, resolveRunner: stubRunner, recorder: { journalBinding: localBinding, processEnv: localEnv } },
       );
       const shard2 = await executeRunCommand(
         {
@@ -107,14 +117,14 @@ describe("spx-driven verification executor compliance with the production regist
           shard: "2/2",
           exportDir: join(exportRoot, "parity-bundle-2"),
         },
-        { cwd: srcRepo, resolveRunner: stubRunner, recorder: { journalBinding: localBinding } },
+        { cwd: srcRepo, resolveRunner: stubRunner, recorder: { journalBinding: localBinding, processEnv: localEnv } },
       );
       expect(shard1.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
       expect(shard2.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
 
       const imported = await importShardsCommand(
         { dir: exportRoot, expectShards: 2, operands: [], recursive: false },
-        { cwd: dstRepo },
+        { cwd: dstRepo, processEnv: localEnv },
       );
       expect(imported.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
       expect(imported.report?.restoredCount).toBe(2);
@@ -133,7 +143,11 @@ describe("spx-driven verification executor compliance with the production regist
         await expect(stat(appendableJournalCreationMarkerPath(runPath.value))).resolves.toBeDefined();
       }
 
-      const shardedResolver = createNodeStatusResolvers({ productDir: dstRepo, registry: testingRegistry });
+      const shardedResolver = createNodeStatusResolvers({
+        productDir: dstRepo,
+        registry: testingRegistry,
+        processEnv: localEnv,
+      });
       const shardedOutcomes = await shardedResolver.resolveOutcome(nodeId, [test1, test2]);
       expect(JSON.stringify(shardedOutcomes)).toBe(JSON.stringify(unshardedOutcomes));
     } finally {

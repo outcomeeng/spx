@@ -118,6 +118,8 @@ describe("execute run real boundary", () => {
         const cliEnv = {
           ...process.env,
           GITHUB_ACTIONS: "",
+          GITHUB_EVENT_NAME: "",
+          GITHUB_REF: "",
           GITHUB_REPOSITORY: "",
           GITHUB_EVENT_PATH: "",
         };
