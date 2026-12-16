@@ -3,7 +3,7 @@
  * using strictly non-hidden bundle files and the appendable-journal-store contract.
  */
 import { createHash } from "node:crypto";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 
 import { discoverTestFiles } from "@/commands/test";
 import type { ExecuteRunProductRoot } from "@/commands/verification-exec/cli";
@@ -79,6 +79,7 @@ export interface ShardBundleManifest {
   readonly schemaVersion: number;
   readonly runToken: string;
   readonly headCommit?: string;
+  readonly productDir?: string;
   readonly branchSlug: string;
   readonly shard?: ShardSpec;
   readonly expectedTestPaths: readonly string[];
@@ -183,10 +184,14 @@ export async function exportShardBundle(input: ExportShardBundleInput): Promise<
   const events = parseStrictJournalLines(jsonlContent);
   const headCommit = events === undefined ? undefined : headCommitOf(events);
 
+  const spxMarkerIndex = runPath.indexOf("/.spx/");
+  const sourceProductDir = spxMarkerIndex > 0 ? runPath.slice(0, spxMarkerIndex) : undefined;
+
   const manifest: ShardBundleManifest = {
     schemaVersion: SHARD_BUNDLE_SCHEMA_VERSION,
     runToken: input.run.runToken,
     ...(headCommit === undefined ? {} : { headCommit }),
+    ...(sourceProductDir === undefined ? {} : { productDir: sourceProductDir }),
     branchSlug: input.run.storageNamespace,
     ...(input.shard === undefined ? {} : { shard: input.shard }),
     expectedTestPaths: [...input.expectedTestPaths],
@@ -247,6 +252,7 @@ function validateManifest(raw: string): ShardBundleManifest | undefined {
     return undefined;
   }
   if (parsed.headCommit !== undefined && typeof parsed.headCommit !== "string") return undefined;
+  if (parsed.productDir !== undefined && typeof parsed.productDir !== "string") return undefined;
   if (!isJsonRecord(parsed.shard)) return undefined;
   const { index, total } = parsed.shard;
   if (
@@ -263,12 +269,31 @@ function validateManifest(raw: string): ShardBundleManifest | undefined {
   return parsed as unknown as ShardBundleManifest;
 }
 
-function recordedModulesFromEvents(events: readonly JournalEvent[]): ReadonlySet<string> {
+function normalizeModuleId(
+  moduleId: string,
+  sourceProductDir: string | undefined,
+  targetProductDir: string,
+): string {
+  if (!isAbsolute(moduleId)) return moduleId;
+  const root = sourceProductDir !== undefined && moduleId.startsWith(`${sourceProductDir}/`)
+    ? sourceProductDir
+    : moduleId.startsWith(`${targetProductDir}/`)
+    ? targetProductDir
+    : undefined;
+  if (root === undefined) return moduleId;
+  return relative(root, moduleId).split(sep).join("/");
+}
+
+function recordedModulesFromEvents(
+  events: readonly JournalEvent[],
+  sourceProductDir: string | undefined,
+  targetProductDir: string,
+): ReadonlySet<string> {
   const modules = new Set<string>();
   for (const event of events) {
     if (event.type !== VERIFY_APPEND_EVENT_TYPE.SCOPE || !isJsonRecord(event.data)) continue;
     const scope = validateTestScope(event.data[VERIFY_APPEND_EVENT_FIELD.PAYLOAD]);
-    if (scope.ok) modules.add(scope.value.moduleId);
+    if (scope.ok) modules.add(normalizeModuleId(scope.value.moduleId, sourceProductDir, targetProductDir));
   }
   return modules;
 }
@@ -297,10 +322,11 @@ async function validateOneShardBundle(params: {
   readonly bundleDir: string;
   readonly expectShards: number;
   readonly currentHead: string | null;
+  readonly targetProductDir: string;
   readonly expectedPartitions: readonly (readonly string[])[];
   readonly seenIndices: Set<number>;
 }): Promise<BundleValidationOutcome> {
-  const { fs, bundleDir, expectShards, currentHead, expectedPartitions, seenIndices } = params;
+  const { fs, bundleDir, expectShards, currentHead, targetProductDir, expectedPartitions, seenIndices } = params;
   const manifestRaw = await readFileIfPresent(fs, join(bundleDir, SHARD_BUNDLE_FILES.MANIFEST));
   if (manifestRaw === undefined) {
     return {
@@ -362,7 +388,7 @@ async function validateOneShardBundle(params: {
   }
 
   const expectedPartition = new Set(expectedPartitions[manifest.shard.index - 1] ?? []);
-  const recordedModules = recordedModulesFromEvents(events);
+  const recordedModules = recordedModulesFromEvents(events, manifest.productDir, targetProductDir);
   if (expectedPartition.size > 0 && recordedModules.size === 0) {
     return {
       ok: false,
@@ -375,9 +401,37 @@ async function validateOneShardBundle(params: {
   return { ok: true, bundle: { manifest, jsonlContent, sealedContent, recordedModules } };
 }
 
+function rewriteBundleJsonlForTarget(
+  jsonlContent: string,
+  sourceProductDir: string | undefined,
+  targetProductDir: string,
+): string {
+  if (sourceProductDir === undefined || sourceProductDir === targetProductDir) {
+    return jsonlContent;
+  }
+  return jsonlContent
+    .split("\n")
+    .map((line) => {
+      const trimmed = line.trim();
+      if (trimmed.length === 0) return line;
+      const event = JSON.parse(trimmed) as JournalEvent;
+      if (event.type !== VERIFY_APPEND_EVENT_TYPE.SCOPE || !isJsonRecord(event.data)) return line;
+      const payload = event.data[VERIFY_APPEND_EVENT_FIELD.PAYLOAD];
+      if (!isJsonRecord(payload) || typeof payload.moduleId !== "string") return line;
+      const normalized = normalizeModuleId(payload.moduleId, sourceProductDir, targetProductDir);
+      if (normalized === payload.moduleId) return line;
+      return JSON.stringify({
+        ...event,
+        data: { ...event.data, [VERIFY_APPEND_EVENT_FIELD.PAYLOAD]: { ...payload, moduleId: normalized } },
+      });
+    })
+    .join("\n");
+}
+
 async function restoreShardBundles(params: {
   readonly fs: StateStoreFileSystem;
   readonly productDir: string;
+  readonly worktreeProductDir: string;
   readonly branchSlug: string;
   readonly bundles: readonly ValidatedShardBundle[];
 }): Promise<string | undefined> {
@@ -391,7 +445,12 @@ async function restoreShardBundles(params: {
     if (!runPathResult.ok) return runPathResult.error;
     const targetRunPath = runPathResult.value;
     await params.fs.mkdir(dirname(targetRunPath), { recursive: true });
-    await params.fs.writeFile(targetRunPath, bundle.jsonlContent);
+    const contentToWrite = rewriteBundleJsonlForTarget(
+      bundle.jsonlContent,
+      bundle.manifest.productDir,
+      params.worktreeProductDir,
+    );
+    await params.fs.writeFile(targetRunPath, contentToWrite);
     const creationMarkerPath = appendableJournalCreationMarkerPath(targetRunPath);
     await params.fs.rm(creationMarkerPath, { force: true });
     await params.fs.link(targetRunPath, creationMarkerPath);
@@ -405,6 +464,7 @@ async function validateAllShardBundles(params: {
   readonly bundleDirs: readonly string[];
   readonly expectShards: number;
   readonly currentHead: string | null;
+  readonly targetProductDir: string;
   readonly expectedPartitions: readonly (readonly string[])[];
   readonly expectedAllPaths: readonly string[];
 }): Promise<
@@ -421,6 +481,7 @@ async function validateAllShardBundles(params: {
       bundleDir,
       expectShards: params.expectShards,
       currentHead: params.currentHead,
+      targetProductDir: params.targetProductDir,
       expectedPartitions: params.expectedPartitions,
       seenIndices,
     });
@@ -498,6 +559,7 @@ export async function importShardsCommand(
     bundleDirs,
     expectShards: options.expectShards,
     currentHead,
+    targetProductDir: productDir,
     expectedPartitions,
     expectedAllPaths,
   });
@@ -506,6 +568,7 @@ export async function importShardsCommand(
   const restoreError = await restoreShardBundles({
     fs,
     productDir: commonRoot.productDir,
+    worktreeProductDir: productDir,
     branchSlug,
     bundles: validation.bundles,
   });
