@@ -1,16 +1,33 @@
+import { dirname } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
-import { executeVerificationRun } from "@/commands/verification-exec";
+import { executeVerificationRun, exportShardBundle, importShardsCommand } from "@/commands/verification-exec";
+import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
+import { journalRunFilePath } from "@/domains/journal/run-scope";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import {
   buildRunLocator,
   VERIFY_APPEND_EVENT_TYPE,
+  VERIFY_DRIVE_MODE,
+  VERIFY_EVENT_SOURCE,
+  VERIFY_LIFECYCLE_ACTION,
+  VERIFY_RUN_CONTEXT_EVENT_FIELD,
+  VERIFY_RUN_CONTEXT_EVENT_TYPE,
   VERIFY_SCOPE_TYPE,
+  VERIFY_TERMINAL_EVENT_TYPE,
   VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
+import {
+  APPENDABLE_JOURNAL_SEAL_MARKER_CONTENT,
+  appendableJournalCreationMarkerPath,
+  appendableJournalSealMarkerPath,
+} from "@/lib/appendable-journal-store";
+import { resolveVerificationBranchSlug, STATE_STORE_TEXT_ENCODING } from "@/lib/state-store";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { JOURNAL_REPORTER_TEST_GENERATOR } from "@testing/generators/testing/journal-reporter";
+import { createInMemoryStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
 import {
   type ControlledRunOutcome,
   eventsOfType,
@@ -155,5 +172,116 @@ describe("spx-driven verification executor scenarios", () => {
       executed: true,
       terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED,
     });
+  });
+
+  it("transfers N exported shard bundles to a clean checkout at a different root and restores store markers", async () => {
+    const fs = createInMemoryStateStoreFileSystem();
+    const srcRoot = "/src-checkout-root";
+    const dstRoot = "/dst-checkout-root";
+    const branch = "shard-scen-branch";
+    const mod1 = "spx/scen/tests/one.l1.test.ts";
+    const mod2 = "spx/scen/tests/two.l1.test.ts";
+    const shards = [
+      { index: 1, token: "2026-12-16-000011-scen01", moduleId: mod1 },
+      { index: 2, token: "2026-12-16-000012-scen02", moduleId: mod2 },
+    ];
+    for (const shard of shards) {
+      const runPathRes = journalRunFilePath({
+        productDir: srcRoot,
+        branchSlug: branch,
+        type: VERIFY_VERIFICATION_TYPE.TEST,
+        runToken: shard.token,
+      });
+      if (!runPathRes.ok) throw new Error(runPathRes.error);
+      const runPath = runPathRes.value;
+      await fs.mkdir(dirname(runPath), {
+        recursive: true,
+      });
+      const baseEvent = {
+        specversion: "1.0",
+        time: "2026-12-16T00:00:01.000Z",
+        source: VERIFY_EVENT_SOURCE,
+        streamid: shard.token,
+        runid: shard.token,
+        attempt: 1,
+      };
+      const events = [
+        {
+          ...baseEvent,
+          id: `scen-${shard.index}-1`,
+          seq: 1,
+          type: VERIFY_RUN_CONTEXT_EVENT_TYPE,
+          data: { [VERIFY_RUN_CONTEXT_EVENT_FIELD.DRIVE_MODE]: VERIFY_DRIVE_MODE.SPX },
+        },
+        {
+          ...baseEvent,
+          id: `scen-${shard.index}-2`,
+          seq: 2,
+          type: VERIFY_APPEND_EVENT_TYPE.SCOPE,
+          data: {
+            action: VERIFY_LIFECYCLE_ACTION.SCOPE_ADD,
+            idempotencyKey: shard.moduleId,
+            payload: { moduleId: `${srcRoot}/${shard.moduleId}`, readPaths: [shard.moduleId] },
+          },
+        },
+        {
+          ...baseEvent,
+          id: `scen-${shard.index}-3`,
+          seq: 3,
+          type: VERIFY_TERMINAL_EVENT_TYPE,
+          data: {
+            action: VERIFY_LIFECYCLE_ACTION.FINISH,
+            terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED,
+          },
+        },
+      ];
+      await fs.writeFile(runPath, `${events.map((e) => JSON.stringify(e)).join("\n")}\n`);
+      await fs.link(runPath, appendableJournalCreationMarkerPath(runPath));
+      await fs.writeFile(appendableJournalSealMarkerPath(runPath), APPENDABLE_JOURNAL_SEAL_MARKER_CONTENT);
+      await exportShardBundle({
+        run: buildRunLocator({
+          runToken: shard.token,
+          verificationType: VERIFY_VERIFICATION_TYPE.TEST,
+          scopeType: VERIFY_SCOPE_TYPE.FILE,
+          scopeIdentity: "spx",
+          backendIdentity: "scen-backend",
+          storageNamespace: branch,
+          runTarget: runPath,
+        }),
+        exportDir: `/scen-export/shard-${shard.index}`,
+        shard: { index: shard.index, total: 2 },
+        expectedTestPaths: [shard.moduleId],
+        fs,
+      });
+    }
+
+    const imported = await importShardsCommand(
+      { dir: "/scen-export", expectShards: 2, operands: [], recursive: false },
+      {
+        cwd: dstRoot,
+        resolveProductDir: async () => ({ productDir: dstRoot, isGitRepo: false }),
+        discoverTestFiles: async () => [mod1, mod2],
+        fs,
+        processEnv: { SPX_VERIFY_BRANCH: branch },
+      },
+    );
+    expect(imported.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    const dstBranchSlug = await resolveVerificationBranchSlug({
+      cwd: dstRoot,
+      isGitRepo: false,
+      branchOverride: branch,
+    });
+    const restoredPath = journalRunFilePath({
+      productDir: dstRoot,
+      branchSlug: dstBranchSlug,
+      type: VERIFY_VERIFICATION_TYPE.TEST,
+      runToken: shards[0].token,
+    });
+    expect(restoredPath.ok).toBe(true);
+    if (!restoredPath.ok) return;
+    await expect(
+      fs.readFile(appendableJournalSealMarkerPath(restoredPath.value), STATE_STORE_TEXT_ENCODING),
+    ).resolves.toBe(APPENDABLE_JOURNAL_SEAL_MARKER_CONTENT);
+    await expect(fs.lstat(appendableJournalCreationMarkerPath(restoredPath.value))).resolves.toBeDefined();
   });
 });

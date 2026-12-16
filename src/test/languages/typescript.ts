@@ -12,6 +12,7 @@ import { join, posix } from "node:path";
 import ts from "typescript";
 
 import { TEST_RELEVANT_SOURCE_ROOT_PREFIXES } from "@/config/source-roots";
+import { DEFAULT_SHARD_STRATUM } from "@/domains/verification-exec/sharding";
 import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
 import { domainDir, generateRunId, STATE_STORE_DOMAIN, worktreeScopeDir } from "@/lib/state-store";
 import {
@@ -98,7 +99,6 @@ function matchesTestFile(filePath: string): boolean {
   return TYPESCRIPT_TEST_FILE_SUFFIXES.some((suffix) => filePath.endsWith(suffix));
 }
 
-const DEFAULT_SHARD_STRATUM = "default";
 const L1_SHARD_STRATUM = "l1";
 const L2_SHARD_STRATUM = "l2";
 const L1_TEST_FILE_PATTERN = /\.l1\.test\.tsx?$/;
