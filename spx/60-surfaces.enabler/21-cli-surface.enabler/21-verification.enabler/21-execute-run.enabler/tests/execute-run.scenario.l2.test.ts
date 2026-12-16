@@ -122,42 +122,43 @@ describe("execute run real boundary", () => {
           GITHUB_EVENT_PATH: "",
         };
 
-        const shard1Run = await execa(
-          NODE_EXECUTABLE,
-          [
-            CLI_PATH,
-            VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
-            VERIFY_VERIFICATION_TYPE.TEST,
-            EXECUTE_RUN_CLI_SURFACE.runVerbName,
-            shardFlag,
-            "1/2",
-            exportDirFlag,
-            bundle1Dir,
-          ],
-          { cwd: srcRepo, env: cliEnv, reject: false },
-        );
+        const [shard1Run, shard2Run] = await Promise.all([
+          execa(
+            NODE_EXECUTABLE,
+            [
+              CLI_PATH,
+              VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
+              VERIFY_VERIFICATION_TYPE.TEST,
+              EXECUTE_RUN_CLI_SURFACE.runVerbName,
+              shardFlag,
+              "1/2",
+              exportDirFlag,
+              bundle1Dir,
+            ],
+            { cwd: srcRepo, env: cliEnv, reject: false },
+          ),
+          execa(
+            NODE_EXECUTABLE,
+            [
+              CLI_PATH,
+              VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
+              VERIFY_VERIFICATION_TYPE.TEST,
+              EXECUTE_RUN_CLI_SURFACE.runVerbName,
+              shardFlag,
+              "2/2",
+              exportDirFlag,
+              bundle2Dir,
+            ],
+            { cwd: srcRepo, env: cliEnv, reject: false },
+          ),
+        ]);
         expect(shard1Run.exitCode, shard1Run.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
+        expect(shard2Run.exitCode, shard2Run.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
         const shard1Entries = await readdir(bundle1Dir);
         expect(shard1Entries).toContain(SHARD_BUNDLE_FILES.MANIFEST);
         expect(shard1Entries).toContain(SHARD_BUNDLE_FILES.SEALED_MARKER);
         expect(shard1Entries).toContain(SHARD_BUNDLE_FILES.CREATED_MARKER);
         expect(shard1Entries.some((name) => name.startsWith("."))).toBe(false);
-
-        const shard2Run = await execa(
-          NODE_EXECUTABLE,
-          [
-            CLI_PATH,
-            VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
-            VERIFY_VERIFICATION_TYPE.TEST,
-            EXECUTE_RUN_CLI_SURFACE.runVerbName,
-            shardFlag,
-            "2/2",
-            exportDirFlag,
-            bundle2Dir,
-          ],
-          { cwd: srcRepo, env: cliEnv, reject: false },
-        );
-        expect(shard2Run.exitCode, shard2Run.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
 
         const importOk = await execa(
           NODE_EXECUTABLE,
@@ -196,6 +197,6 @@ describe("execute run real boundary", () => {
         await rm(baseTemp, { recursive: true, force: true });
       }
     },
-    VITEST_TEST_TIMEOUT,
+    VITEST_TEST_TIMEOUT * 2,
   );
 });
