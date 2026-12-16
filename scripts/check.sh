@@ -130,10 +130,6 @@ run_status_sharded() {
     echo "Usage: scripts/check.sh status-sharded <import-dir> <total>" >&2
     exit 2
   fi
-  if markdown_only; then
-    echo "Skipping status-sharded: Markdown-only change outside gated paths."
-    return 0
-  fi
   pnpm exec tsx src/cli.ts verification test import-shards "$1" --expect-shards "$2"
   pnpm exec tsx src/cli.ts spec status --update --check
 }
