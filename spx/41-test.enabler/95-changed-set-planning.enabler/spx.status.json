@@ -5,7 +5,7 @@
     "test": {
       "tests/changed-set-planning.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/95-changed-set-planning.enabler/changed-set-planning.md",
@@ -36,6 +36,7 @@
           "src/domains/test/grouping.ts",
           "src/domains/test/index.ts",
           "src/domains/validation/literal-problem-kind.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -133,7 +134,7 @@
       },
       "tests/changed-set-planning.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/95-changed-set-planning.enabler/changed-set-planning.md",
@@ -164,6 +165,7 @@
           "src/domains/test/grouping.ts",
           "src/domains/test/index.ts",
           "src/domains/validation/literal-problem-kind.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -260,7 +262,7 @@
       },
       "tests/changed-set-planning.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/95-changed-set-planning.enabler/changed-set-planning.md",
@@ -297,6 +299,7 @@
           "src/domains/test/grouping.ts",
           "src/domains/test/index.ts",
           "src/domains/validation/literal-problem-kind.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/interfaces/cli/invocation.ts",
           "src/interfaces/cli/lib/path-operands.ts",
           "src/interfaces/cli/test-agent-output.ts",

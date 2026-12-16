@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { recorderTerminalStatusFor } from "@/commands/verification-exec";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
+import {
+  DEFAULT_SHARD_STRATUM,
+  parseShardSpec,
+  partitionAllTestPathsByStratum,
+  partitionTestPathsByStratum,
+} from "@/domains/verification-exec/sharding";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import { JOURNAL_REPORTER_TEST_GENERATOR } from "@testing/generators/testing/journal-reporter";
 import { observeTestRunnerFold, streamingDescriptorYielding } from "@testing/harnesses/verification-exec/harness";
@@ -34,5 +40,27 @@ describe("spx-driven verification executor terminal-status mapping", () => {
       await expect(observeTestRunnerFold(statuses.map((status) => streamingDescriptorYielding(status)))).resolves
         .toEqual({ invoked: true, terminalStatus: expected });
     }
+  });
+
+  it("partitions selected test paths deterministically across strata with carried round-robin cursor", () => {
+    const l1a = "spx/map-shard/tests/a.l1.test.ts";
+    const l1b = "spx/map-shard/tests/b.l1.test.ts";
+    const l1c = "spx/map-shard/tests/c.l1.test.ts";
+    const l2z = "spx/map-shard/tests/z.l2.test.ts";
+    const defM = "spx/map-shard/tests/m.test.ts";
+    const paths = [l2z, l1a, l1b, l1c, defM];
+    const classify = (
+      p: string,
+    ): string => (p.includes(".l1.") ? "l1" : p.includes(".l2.") ? "l2" : DEFAULT_SHARD_STRATUM);
+    const all = partitionAllTestPathsByStratum(paths, classify, 2);
+    expect(all).toHaveLength(2);
+    expect(all[0]).toEqual([defM, l1b, l2z]);
+    expect(all[1]).toEqual([l1a, l1c]);
+    expect(partitionTestPathsByStratum(paths, classify, { index: 1, total: 2 })).toEqual(all[0]);
+    expect(partitionTestPathsByStratum(paths, classify, { index: 2, total: 2 })).toEqual(all[1]);
+  });
+
+  it.each(["0/4", "5/4", "1/0", "abc", "1/2/3", "-1/2"])("rejects invalid shard spec %s", (raw) => {
+    expect(parseShardSpec(raw).ok).toBe(false);
   });
 });

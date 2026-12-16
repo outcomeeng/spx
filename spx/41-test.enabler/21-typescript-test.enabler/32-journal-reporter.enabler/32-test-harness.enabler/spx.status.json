@@ -5,7 +5,7 @@
     "test": {
       "tests/test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-test-harness.enabler/test-harness.md",
@@ -31,6 +31,7 @@
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
           "src/domains/verification-context/context.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",

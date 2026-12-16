@@ -1,11 +1,11 @@
 {
-  "state": "passing",
+  "state": "specified",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/typescript-test.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -45,6 +45,7 @@
           "src/domains/test/index.ts",
           "src/domains/validation/literal-problem-kind.ts",
           "src/domains/verification-context/context.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
@@ -153,7 +154,7 @@
       },
       "tests/typescript-test.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -191,6 +192,7 @@
           "src/domains/test/grouping.ts",
           "src/domains/test/index.ts",
           "src/domains/validation/literal-problem-kind.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -286,7 +288,7 @@
       },
       "tests/typescript-test.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -324,6 +326,7 @@
           "src/domains/test/grouping.ts",
           "src/domains/test/index.ts",
           "src/domains/validation/literal-problem-kind.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -420,7 +423,7 @@
       },
       "tests/typescript-test.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.scenario.l2.test.ts",
@@ -459,6 +462,7 @@
           "src/domains/test/index.ts",
           "src/domains/validation/literal-problem-kind.ts",
           "src/domains/verification-context/context.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
@@ -562,7 +566,7 @@
       },
       "tests/vitest-resolution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -590,6 +594,7 @@
           "src/domains/test/aggregation.ts",
           "src/domains/validation/literal-problem-kind.ts",
           "src/domains/verification-context/context.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
@@ -691,48 +696,7 @@
     },
     "evidence": {
       "test": {
-        "verdict": "passed",
-        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
-        "read": [
-          "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.compliance.l1.test.ts",
-          "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.mapping.l1.test.ts",
-          "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.scenario.l1.test.ts",
-          "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.scenario.l2.test.ts",
-          "spx/41-test.enabler/21-typescript-test.enabler/tests/vitest-resolution.compliance.l1.test.ts",
-          "spx/41-test.enabler/21-typescript-test.enabler/typescript-test.md",
-          "src/commands/test/index.ts",
-          "src/config/index.ts",
-          "src/lib/spec-tree/index.ts",
-          "src/test/config.ts",
-          "src/test/languages/journal-reporter.ts",
-          "src/test/languages/python.ts",
-          "src/test/languages/types.ts",
-          "src/test/languages/typescript.ts",
-          "src/test/registry.ts",
-          "src/test/run-state.ts",
-          "src/validation/discovery/language-finder.ts",
-          "testing/generators/config/descriptors.ts",
-          "testing/generators/testing/dispatch.ts",
-          "testing/generators/testing/journal-reporter.ts",
-          "testing/generators/testing/typescript-runner.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/testing/command-support.ts",
-          "testing/harnesses/testing/in-memory-product.ts",
-          "testing/harnesses/testing/journal-reporter-memory.ts",
-          "testing/harnesses/testing/journal-reporter.ts",
-          "testing/harnesses/testing/simulated-report.ts",
-          "testing/harnesses/testing/typescript-recording-runner.ts",
-          "testing/harnesses/testing/typescript-runner.ts",
-          "testing/harnesses/vitest-registration.ts",
-          "testing/harnesses/with-temp-dir.ts",
-          "testing/vitest-policy.ts",
-          "vitest.config.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-14_18-12-50-816-d383318fcd3f"
+        "verdict": "not-run"
       }
     }
   }

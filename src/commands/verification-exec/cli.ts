@@ -24,20 +24,24 @@ import {
 } from "@/commands/verification-exec/executor";
 import { createRecorderOperations } from "@/commands/verification-exec/recorder-operations";
 import { resolveVerificationRunner } from "@/commands/verification-exec/runner-registry";
+import { classifyTestPathStratum, exportShardBundle } from "@/commands/verification-exec/shard-bundle";
 import { VERIFY_CLI_EXIT_CODE, type VerifyCliDeps } from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS, type JournalRunStateStatus } from "@/domains/journal/run-state";
 import { executeRunScopeIdentity } from "@/domains/verification-exec/scope";
+import { parseShardSpec, partitionTestPathsByStratum, type ShardSpec } from "@/domains/verification-exec/sharding";
 import { type RunLocator, VERIFY_SCOPE_TYPE } from "@/domains/verify/verify";
 import { toMessage } from "@/lib/error-message";
 import { detectWorktreeProductRoot } from "@/lib/git/root";
 import { authoredText, externalValue, terminal, type TerminalText } from "@/lib/terminal-text/terminal-text";
 import { resolveTargetedTestFiles } from "@/lib/test-targeting";
+import type { TestingRegistry } from "@/test/registry";
 
 /** The diagnostics the execute-run command path raises; each names the command path and the failing input. */
 export const EXECUTE_RUN_CLI_ERROR = {
   UNRESOLVED_OPERANDS: "spx verification <type> run matched no discovered test file for",
   UNSUPPORTED_VERIFICATION_TYPE: "spx verification <type> run has no runner for verification type",
   UNRESOLVED_RUNNER: "spx verification <type> run found no runner in the product directory",
+  INVALID_SHARD: "spx verification <type> run invalid --shard:",
   RUN_FAILED: "spx verification <type> run did not complete:",
 } as const;
 
@@ -63,6 +67,10 @@ export interface ExecuteRunCliOptions {
   readonly operands: readonly string[];
   /** When true, a node-path operand selects its whole subtree, not only its own `tests/`. */
   readonly recursive: boolean;
+  /** Optional `<index>/<total>` shard selector. */
+  readonly shard?: string;
+  /** Optional non-hidden bundle export directory for the newly sealed run. */
+  readonly exportDir?: string;
 }
 
 /** The recorder dependencies the handler and its recorder operations supply themselves: the product root, the input readers, and the drive mode. */
@@ -96,6 +104,8 @@ export interface ExecuteRunCliDeps {
   readonly discoverTestFiles?: (productDir: string) => Promise<readonly string[]>;
   /** Resolves a verification type's streaming runner; production reads the verification-type registry. */
   readonly resolveRunner?: (verificationType: string) => JournalStreamingRunner | undefined;
+  /** Testing registry used for shard stratum classification; defaults to `testingRegistry`. */
+  readonly registry?: TestingRegistry;
   /** The recorder dependencies the run records through. */
   readonly recorder: ExecuteRunRecorderDeps;
 }
@@ -106,6 +116,7 @@ export interface ExecuteRunInputDocument {
   readonly operands: readonly string[];
   readonly recursive: boolean;
   readonly testPaths: readonly string[];
+  readonly shard?: ShardSpec;
 }
 
 /** The structured result an executed run reports. */
@@ -164,6 +175,17 @@ export async function executeRunCommand(
   options: ExecuteRunCliOptions,
   deps: ExecuteRunCliDeps,
 ): Promise<ExecuteRunCommandResult> {
+  let shardSpec: ShardSpec | undefined;
+  if (options.shard !== undefined) {
+    const parsedShard = parseShardSpec(options.shard);
+    if (!parsedShard.ok) {
+      return {
+        exitCode: VERIFY_CLI_EXIT_CODE.ERROR,
+        diagnostic: terminal`${authoredText(EXECUTE_RUN_CLI_ERROR.INVALID_SHARD)} ${externalValue(parsedShard.error)}`,
+      };
+    }
+    shardSpec = parsedShard.value;
+  }
   const root = await (deps.resolveProductDir ?? detectWorktreeProductRoot)(deps.cwd);
   const productDir = root.productDir;
   const warning = root.isGitRepo ? {} : { warning: EXECUTE_RUN_CLI_WARNING_TEXT.NOT_GIT_REPOSITORY };
@@ -180,12 +202,20 @@ export async function executeRunCommand(
       ...warning,
     };
   }
-  const testPaths = options.operands.length === 0 ? discovered : resolution.selected;
+  const selectedTestPaths = options.operands.length === 0 ? discovered : resolution.selected;
+  const testPaths = shardSpec === undefined
+    ? selectedTestPaths
+    : partitionTestPathsByStratum(
+      selectedTestPaths,
+      (filePath) => classifyTestPathStratum(filePath, deps.registry),
+      shardSpec,
+    );
   const inputDocument: ExecuteRunInputDocument = {
     verificationType: options.verificationType,
     operands: options.operands,
     recursive: options.recursive,
     testPaths,
+    ...(shardSpec === undefined ? {} : { shard: shardSpec }),
   };
   const request: ExecutorRunRequest = {
     verificationType: options.verificationType,
@@ -193,6 +223,7 @@ export async function executeRunCommand(
     scope: executeRunScopeIdentity(options.operands, discovered, productDir),
     productDir,
     testPaths,
+    skipRunnerWhenEmpty: shardSpec !== undefined,
   };
   const recorder = createRecorderOperations({
     input: EXECUTE_RUN_INPUT_SOURCE,
@@ -212,6 +243,15 @@ export async function executeRunCommand(
       diagnostic: unsupportedTypeDiagnostic(options.verificationType),
       ...warning,
     };
+  }
+  if (options.exportDir !== undefined) {
+    await exportShardBundle({
+      run: result.run,
+      exportDir: options.exportDir,
+      shard: shardSpec,
+      expectedTestPaths: testPaths,
+      fs: deps.recorder.fs,
+    });
   }
   const report: ExecuteRunReport = {
     runToken: result.run.runToken,

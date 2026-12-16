@@ -1,11 +1,11 @@
 {
-  "state": "passing",
+  "state": "failing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/journal-reporter.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -31,6 +31,7 @@
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
           "src/domains/verification-context/context.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
@@ -123,7 +124,7 @@
       },
       "tests/journal-reporter.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -149,6 +150,7 @@
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
           "src/domains/verification-context/context.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
@@ -241,7 +243,7 @@
       },
       "tests/journal-reporter.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "aa310897c033d9d42bdf64f6f828d9bf086963c3",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
@@ -267,6 +269,7 @@
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
           "src/domains/verification-context/context.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/evidence-rejection.ts",
           "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
@@ -363,26 +366,7 @@
     },
     "evidence": {
       "test": {
-        "verdict": "passed",
-        "commit": "ba91527aa62838f3c36d3fa1afd240532abc67e8",
-        "read": [
-          "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md",
-          "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/tests/journal-reporter.compliance.l1.test.ts",
-          "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/tests/journal-reporter.mapping.l1.test.ts",
-          "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/tests/journal-reporter.scenario.l2.test.ts",
-          "src/test/languages/journal-reporter.ts",
-          "src/test/languages/read-recorder.ts",
-          "src/test/languages/types.ts",
-          "testing/generators/testing/journal-reporter.ts",
-          "testing/harnesses/property/property.ts",
-          "testing/harnesses/testing/journal-reporter-memory.ts",
-          "testing/harnesses/testing/journal-reporter.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-12_04-41-16-814-ab65221e79e9"
+        "verdict": "not-run"
       }
     }
   }

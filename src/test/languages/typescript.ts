@@ -12,6 +12,7 @@ import { join, posix } from "node:path";
 import ts from "typescript";
 
 import { TEST_RELEVANT_SOURCE_ROOT_PREFIXES } from "@/config/source-roots";
+import { DEFAULT_SHARD_STRATUM } from "@/domains/verification-exec/sharding";
 import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
 import { domainDir, generateRunId, STATE_STORE_DOMAIN, worktreeScopeDir } from "@/lib/state-store";
 import {
@@ -96,6 +97,18 @@ interface TypeScriptPathMapping {
 
 function matchesTestFile(filePath: string): boolean {
   return TYPESCRIPT_TEST_FILE_SUFFIXES.some((suffix) => filePath.endsWith(suffix));
+}
+
+const L1_SHARD_STRATUM = "l1";
+const L2_SHARD_STRATUM = "l2";
+const L1_TEST_FILE_PATTERN = /\.l1\.test\.tsx?$/;
+const L2_TEST_FILE_PATTERN = /\.l2\.test\.tsx?$/;
+
+/** Classify a TypeScript test file into its shard stratum (`l1`, `l2`, or `default`). */
+export function shardStratum(filePath: string): string {
+  if (L1_TEST_FILE_PATTERN.test(filePath)) return L1_SHARD_STRATUM;
+  if (L2_TEST_FILE_PATTERN.test(filePath)) return L2_SHARD_STRATUM;
+  return DEFAULT_SHARD_STRATUM;
 }
 
 function excludeFlag(nodePath: string): string {
@@ -567,6 +580,7 @@ export const typescriptTestingLanguage: TestingLanguageDescriptor = {
   productInputPaths: TYPESCRIPT_PRODUCT_INPUT_PATHS,
   lockfileNames: LOCKFILE_NAMES,
   matchesTestFile,
+  shardStratum,
   excludeFlag,
   detect,
   runTests,

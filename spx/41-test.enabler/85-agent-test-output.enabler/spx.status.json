@@ -1,11 +1,11 @@
 {
-  "state": "passing",
+  "state": "failing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/agent-test-output.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/85-agent-test-output.enabler/agent-test-output.md",
@@ -88,6 +88,7 @@
           "src/commands/verification-exec/index.ts",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
+          "src/commands/verification-exec/shard-bundle.ts",
           "src/commands/verification-exec/test-runner.ts",
           "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
@@ -185,6 +186,7 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
@@ -410,7 +412,7 @@
       },
       "tests/agent-test-output.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/85-agent-test-output.enabler/agent-test-output.md",
@@ -493,6 +495,7 @@
           "src/commands/verification-exec/index.ts",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
+          "src/commands/verification-exec/shard-bundle.ts",
           "src/commands/verification-exec/test-runner.ts",
           "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
@@ -590,6 +593,7 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
@@ -815,7 +819,7 @@
       },
       "tests/agent-test-output.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/85-agent-test-output.enabler/agent-test-output.md",
@@ -898,6 +902,7 @@
           "src/commands/verification-exec/index.ts",
           "src/commands/verification-exec/recorder-operations.ts",
           "src/commands/verification-exec/runner-registry.ts",
+          "src/commands/verification-exec/shard-bundle.ts",
           "src/commands/verification-exec/test-runner.ts",
           "src/commands/verify/batch-seal.ts",
           "src/commands/verify/change-runs.ts",
@@ -995,6 +1000,7 @@
           "src/domains/verification-context/context.ts",
           "src/domains/verification-context/path.ts",
           "src/domains/verification-exec/scope.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/audit-claim-entry.ts",
           "src/domains/verify/batch-seal.ts",
           "src/domains/verify/change-runs.ts",
@@ -1224,31 +1230,7 @@
     },
     "evidence": {
       "test": {
-        "verdict": "passed",
-        "commit": "110882f371291dd9b863e8ca005a41104da364f7",
-        "read": [
-          "spx/41-test.enabler/85-agent-test-output.enabler/agent-test-output.md",
-          "spx/41-test.enabler/85-agent-test-output.enabler/tests/agent-test-output.compliance.l1.test.ts",
-          "spx/41-test.enabler/85-agent-test-output.enabler/tests/agent-test-output.scenario.l1.test.ts",
-          "spx/41-test.enabler/85-agent-test-output.enabler/tests/agent-test-output.scenario.l2.test.ts",
-          "src/commands/test/index.ts",
-          "src/interfaces/cli/test-agent-output.ts",
-          "src/interfaces/cli/test-runner-deps.ts",
-          "src/test/languages/typescript.ts",
-          "src/test/run-state.ts",
-          "testing/generators/config/descriptors.ts",
-          "testing/generators/literal/literal.ts",
-          "testing/generators/testing/dispatch.ts",
-          "testing/generators/testing/run-state.ts",
-          "testing/harnesses/test-environment/recording-process-runner.ts",
-          "testing/harnesses/testing/agent-test-output.ts",
-          "testing/harnesses/with-temp-dir.ts"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor"
-        },
-        "run": "2026-12-11_10-56-07-853-87c71d8b7b56"
+        "verdict": "not-run"
       }
     }
   }

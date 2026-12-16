@@ -2,10 +2,10 @@ name: Deterministic Verification
 
 # Deterministic verification (validate + test verdict modes). Mirrors
 # agentic-verification.yml, which carries the audit + review verdict modes.
-# Each job runs one stage of `just check` (backed by scripts/check.sh), keeping
-# CI aligned with the local full deterministic gate. The test and status job
-# waits for Validate and the build, so the suite and the status projection run
-# only once Validate passes.
+# Each job runs stages of `just check` (backed by scripts/check.sh), keeping
+# CI aligned with the local full deterministic gate. The sharded test matrix
+# and status projection wait for Validation and the build, so the suite and the
+# status projection run only once Validation passes.
 #
 # Runner selection goes through the org-level `RUNNER_X2` / `RUNNER_X4`
 # variables so a provider outage is a variable flip, not a pull request. Unset
@@ -44,6 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - run: corepack enable
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -64,6 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - run: corepack enable
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -79,9 +81,14 @@ jobs:
     runs-on: ${{ vars.RUNNER_X2 || 'ubuntu-latest' }}
     permissions:
       contents: read
+    outputs:
+      head_sha: ${{ steps.build-meta.outputs.head_sha }}
+      dist_sha256: ${{ steps.build-meta.outputs.dist_sha256 }}
+      markdown_only: ${{ steps.build-meta.outputs.markdown_only }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - run: corepack enable
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -91,6 +98,15 @@ jobs:
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: just check build
+      - name: Compute build metadata and dist digest
+        id: build-meta
+        run: |
+          head_sha="$(git rev-parse HEAD)"
+          dist_sha256="$(find dist -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | awk '{print $1}')"
+          markdown_only="$(just check is-markdown-only)"
+          echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
+          echo "dist_sha256=$dist_sha256" >> "$GITHUB_OUTPUT"
+          echo "markdown_only=$markdown_only" >> "$GITHUB_OUTPUT"
       - name: Upload dist artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -99,15 +115,19 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  test-and-status:
-    name: Test + status projection
+  test-shards:
+    name: Test shard ${{ matrix.shard }}/4
     needs: [validation, build]
+    if: ${{ needs.build.outputs.markdown_only != 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    timeout-minutes: 15
     runs-on: ${{ vars.RUNNER_X4 || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
-      # The pull request head commit, not the merge commit, with full history,
-      # so pin commits and claim history are comparable.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -127,6 +147,18 @@ jobs:
         with:
           name: dist
           path: dist
+      - name: Verify head SHA and dist digest
+        run: |
+          actual_head="$(git rev-parse HEAD)"
+          if [ "$actual_head" != "${{ needs.build.outputs.head_sha }}" ]; then
+            echo "HEAD SHA mismatch: $actual_head != ${{ needs.build.outputs.head_sha }}" >&2
+            exit 1
+          fi
+          actual_dist="$(find dist -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | awk '{print $1}')"
+          if [ "$actual_dist" != "${{ needs.build.outputs.dist_sha256 }}" ]; then
+            echo "dist SHA-256 mismatch: $actual_dist != ${{ needs.build.outputs.dist_sha256 }}" >&2
+            exit 1
+          fi
 
       # Provisions the pytest toolchain so the Python runner's real-tool test
       # runs against real pytest, before the suite step.
@@ -151,14 +183,81 @@ jobs:
           sudo apt-get install -y --no-install-recommends ripgrep
           rg --version
 
-      # One suite run: the journaled verification run covers the configured
-      # unscoped test scope and seals a run journal under .spx/ recording each
-      # module's verdict and the paths it read. The status step then reuses that
-      # sealed journal to regenerate the status projection in memory, without
-      # writing a file or re-running any test, and fails when a node's state or an
-      # entry's verdict or read set differs from the committed claim.
-      - name: Test and status projection
-        run: just check test
+      - name: Run test shard ${{ matrix.shard }}/4
+        run: just check test-shard "${{ matrix.shard }}/4" "shard-bundle-${{ matrix.shard }}"
+
+      - name: Upload shard bundle ${{ matrix.shard }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-journal-shard-${{ matrix.shard }}
+          path: shard-bundle-${{ matrix.shard }}
+          if-no-files-found: error
+          retention-days: 1
+
+  test-and-status:
+    name: Test + status projection
+    needs: [validation, build, test-shards]
+    if: ${{ always() }}
+    timeout-minutes: 10
+    runs-on: ${{ vars.RUNNER_X2 || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - run: corepack enable
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "24"
+          cache: pnpm
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Verify upstream job results
+        run: |
+          if [ "${{ needs.validation.result }}" != "success" ]; then
+            echo "Validation did not succeed: ${{ needs.validation.result }}" >&2
+            exit 1
+          fi
+          if [ "${{ needs.build.result }}" != "success" ]; then
+            echo "Build did not succeed: ${{ needs.build.result }}" >&2
+            exit 1
+          fi
+          actual_head="$(git rev-parse HEAD)"
+          if [ "$actual_head" != "${{ needs.build.outputs.head_sha }}" ]; then
+            echo "HEAD SHA mismatch: $actual_head != ${{ needs.build.outputs.head_sha }}" >&2
+            exit 1
+          fi
+          if [ "${{ needs.build.outputs.markdown_only }}" = "true" ]; then
+            if [ "$(just check is-markdown-only)" != "true" ]; then
+              echo "Positive markdown-only verification failed" >&2
+              exit 1
+            fi
+            if [ "${{ needs.test-shards.result }}" != "skipped" ]; then
+              echo "Expected test-shards skipped on markdown-only change, got ${{ needs.test-shards.result }}" >&2
+              exit 1
+            fi
+            echo "Markdown-only fast-path verified; skipping shard import and status projection."
+            exit 0
+          fi
+          if [ "${{ needs.test-shards.result }}" != "success" ]; then
+            echo "Test shards did not succeed: ${{ needs.test-shards.result }}" >&2
+            exit 1
+          fi
+
+      - name: Download shard bundles
+        if: ${{ needs.build.outputs.markdown_only != 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: test-journal-shard-*
+          path: shard-bundles
+          merge-multiple: false
+
+      - name: Import shards and check status projection
+        if: ${{ needs.build.outputs.markdown_only != 'true' }}
+        run: just check status-sharded shard-bundles 4
 
   validate-published:
     name: Validation (packaged CLI)
@@ -169,6 +268,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - run: corepack enable
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -193,6 +293,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - run: corepack enable
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -217,6 +318,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - run: corepack enable
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
