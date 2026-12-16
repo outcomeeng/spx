@@ -5,8 +5,10 @@ import { join } from "node:path";
 import { execa } from "execa";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { JOURNAL_CLI_ENV } from "@/commands/journal/cli";
 import { SHARD_BUNDLE_FILES } from "@/commands/verification-exec";
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
+import { JOURNAL_BACKEND } from "@/domains/journal/backend-selection";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import { VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
 import { EXECUTE_RUN_CLI_SURFACE, VERIFICATION_RUN_CLI_SURFACE } from "@/interfaces/cli/verify";
@@ -17,6 +19,7 @@ import { CLI_PATH, NODE_EXECUTABLE } from "@testing/harnesses/constants";
 import {
   buildGitTestEnvironment,
   GIT_TEST_COMMAND,
+  GIT_TEST_CONFIG,
   GIT_TEST_FLAGS,
   GIT_TEST_SUBCOMMANDS,
 } from "@testing/harnesses/git-test-constants";
@@ -108,15 +111,28 @@ describe("execute run real boundary", () => {
         await execa(GIT_TEST_COMMAND, [GIT_TEST_SUBCOMMANDS.ADD, TYPESCRIPT_MARKER, "spx"], {
           cwd: srcRepo,
         });
-        await execa(GIT_TEST_COMMAND, [GIT_TEST_SUBCOMMANDS.COMMIT, GIT_TEST_FLAGS.COMMIT_MESSAGE, "cli-l2-init"], {
-          cwd: srcRepo,
-          env: gitEnv,
-        });
+        await execa(
+          GIT_TEST_COMMAND,
+          [
+            GIT_TEST_FLAGS.CONFIG_OVERRIDE,
+            `${GIT_TEST_CONFIG.USER_NAME_KEY}=${GIT_TEST_CONFIG.USER_NAME}`,
+            GIT_TEST_FLAGS.CONFIG_OVERRIDE,
+            `${GIT_TEST_CONFIG.EMAIL_KEY}=${GIT_TEST_CONFIG.EMAIL}`,
+            GIT_TEST_SUBCOMMANDS.COMMIT,
+            GIT_TEST_FLAGS.COMMIT_MESSAGE,
+            "cli-l2-init",
+          ],
+          {
+            cwd: srcRepo,
+            env: gitEnv,
+          },
+        );
         await cp(srcRepo, dstRepo, { recursive: true });
         await linkProductRunnerToolchain(srcRepo);
 
         const cliEnv = {
           ...process.env,
+          [JOURNAL_CLI_ENV.BACKEND]: JOURNAL_BACKEND.LOCAL,
           GITHUB_ACTIONS: "",
           GITHUB_EVENT_NAME: "",
           GITHUB_REF: "",

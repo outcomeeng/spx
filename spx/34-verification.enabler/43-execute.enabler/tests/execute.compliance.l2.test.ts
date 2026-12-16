@@ -22,6 +22,7 @@ import { TYPESCRIPT_MARKER } from "@/validation/discovery/language-finder";
 import {
   buildGitTestEnvironment,
   GIT_TEST_COMMAND,
+  GIT_TEST_CONFIG,
   GIT_TEST_FLAGS,
   GIT_TEST_SUBCOMMANDS,
 } from "@testing/harnesses/git-test-constants";
@@ -59,10 +60,22 @@ describe("spx-driven verification executor compliance with the production regist
         cwd: srcRepo,
       });
       await execa(GIT_TEST_COMMAND, [GIT_TEST_SUBCOMMANDS.ADD, "."], { cwd: srcRepo });
-      await execa(GIT_TEST_COMMAND, [GIT_TEST_SUBCOMMANDS.COMMIT, GIT_TEST_FLAGS.COMMIT_MESSAGE, "parity-init"], {
-        cwd: srcRepo,
-        env: gitEnv,
-      });
+      await execa(
+        GIT_TEST_COMMAND,
+        [
+          GIT_TEST_FLAGS.CONFIG_OVERRIDE,
+          `${GIT_TEST_CONFIG.USER_NAME_KEY}=${GIT_TEST_CONFIG.USER_NAME}`,
+          GIT_TEST_FLAGS.CONFIG_OVERRIDE,
+          `${GIT_TEST_CONFIG.EMAIL_KEY}=${GIT_TEST_CONFIG.EMAIL}`,
+          GIT_TEST_SUBCOMMANDS.COMMIT,
+          GIT_TEST_FLAGS.COMMIT_MESSAGE,
+          "parity-init",
+        ],
+        {
+          cwd: srcRepo,
+          env: gitEnv,
+        },
+      );
 
       await cp(srcRepo, dstRepo, { recursive: true });
       const realSrcRepo = await realpath(srcRepo);
