@@ -293,14 +293,17 @@ function arbitraryFindingCoverageScenario(
     .chain(({ drawnUnit, anchored, unanchored, otherPath, keys }) => {
       const unit = { ...drawnUnit, coverageState: REVIEW_SCOPE_COVERAGE_STATE.FINDING };
       const { path: _path, ...changesetWide } = unanchored;
+      const namingOther = { finding: { ...anchored, path: otherPath }, idempotencyKey: keys[2] };
       return arbitraryEquivalentPathSpelling(unit.path).map((respelledPath) => ({
         unit,
+        otherUnit: { ...unit, path: otherPath },
         naming: [
           { finding: { ...anchored, path: unit.path, side: otherAnchorSide(unit.side) }, idempotencyKey: keys[0] },
           { finding: { ...unanchored, path: unit.path }, idempotencyKey: keys[1] },
         ],
+        namingOther,
         notNaming: [
-          { finding: { ...anchored, path: otherPath }, idempotencyKey: keys[2] },
+          namingOther,
           { finding: { ...unanchored, path: respelledPath }, idempotencyKey: keys[3] },
           { finding: changesetWide, idempotencyKey: keys[4] },
         ],
@@ -808,12 +811,15 @@ export interface MixedDispositionReviewFindingBatches {
 /**
  * A reviewed unit in a finding coverage state beside findings of one disposition, with idempotency keys
  * unique across all of them. `naming` findings each carry the unit's path as the same text: one anchored on
- * the other side of the diff, one unanchored. `notNaming` findings do not: one names another file, one names
- * the unit's file by a different spelling, and one concerns the changeset as a whole.
+ * the other side of the diff, one unanchored. `notNaming` findings do not: `namingOther` names the path of
+ * `otherUnit`, a second unit in a finding coverage state, one names the unit's file by a different spelling,
+ * and one concerns the changeset as a whole.
  */
 export interface FindingCoverageScenario {
   readonly unit: ReviewScopeUnit;
+  readonly otherUnit: ReviewScopeUnit;
   readonly naming: readonly FindingWithKey[];
+  readonly namingOther: FindingWithKey;
   readonly notNaming: readonly FindingWithKey[];
 }
 

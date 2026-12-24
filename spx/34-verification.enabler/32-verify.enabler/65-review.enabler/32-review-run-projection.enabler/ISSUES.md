@@ -6,12 +6,12 @@
 an `assert*` function in `testing/harnesses/verify/harness.ts`, so the predicate sits in
 infrastructure and the test file owns nothing:
 
-- `tests/review-scope.scenario.l1.test.ts` (line 6) calls
-  `assertReviewScopeProjectionIncludesCleanReviewedUnit` (harness line 2149).
+- `tests/review-scope.scenario.l1.test.ts` (line 7) calls
+  `assertReviewScopeProjectionIncludesCleanReviewedUnit` (harness line 2286).
 - `tests/review-comment.mapping.l1.test.ts` (line 16, the anchored case) calls
-  `assertReviewCommentProjectionIncludesFindingPayload` (harness line 2714).
-- `tests/review-envelope.mapping.l1.test.ts` (line 19) calls
-  `assertFinishStatusAndRenderProjectTerminalMetadata` (harness line 4126).
+  `assertReviewCommentProjectionIncludesFindingPayload` (harness line 2851).
+- `tests/review-envelope.mapping.l1.test.ts` (line 102) calls
+  `assertFinishStatusAndRenderProjectTerminalMetadata` (harness line 4108).
 
 The test-evidence audit of this node (verdict APPROVED at
 `bb5e342aca57c02ebf435cc29e7f45a9cd74da49`) filed these as findings under rule `assertion-seam`,

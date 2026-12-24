@@ -11,6 +11,7 @@ import {
   REVIEW_FINDING_DISPOSITION,
   REVIEW_TERMINAL_STATE,
   REVIEW_TERMINAL_STATUSES,
+  type ReviewScopeUnit,
   type ReviewTerminalState,
   TERMINAL_REQUIREMENT,
   VERIFY_FINDING_DISPOSITION,
@@ -38,24 +39,61 @@ function sampledFindings() {
   };
 }
 
+type ReviewRun = Awaited<ReturnType<typeof reviewAppendScenario>>;
+
+/** Finish a review run with an envelope in `state`, or with no envelope. */
+function finishInState(run: ReviewRun, state: ReviewTerminalState | undefined, terminalStatus: string) {
+  const { scenario, deps, runToken } = run;
+  if (state === undefined) {
+    return verifyFinishCommand(verifyFinishOptions(scenario, { run: runToken, terminalStatus }), deps);
+  }
+  return finishWithEnvelope(
+    scenario,
+    deps,
+    runToken,
+    terminalStatus,
+    sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalMetadataForState(state)),
+  );
+}
+
+/** Every finish of a review run: each supplied status with no envelope and with one in each review state. */
+function everyFinish() {
+  return [undefined, ...Object.values(REVIEW_TERMINAL_STATE)].flatMap((state) =>
+    [...REVIEW_TERMINAL_STATUSES].map((terminalStatus) => ({ state, terminalStatus }))
+  );
+}
+
+/** Start a review run and record `units`, each under a key of its own, returning the run and the append results. */
+async function reviewRunCovering(units: readonly ReviewScopeUnit[]) {
+  const run = await reviewAppendScenario();
+  const key = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey());
+  const appended = [];
+  for (const [index, unit] of units.entries()) {
+    appended.push(
+      await verifyAppendScopeCommand(
+        verifyAppendOptions(run.scenario, {
+          run: run.runToken,
+          payload: JSON.stringify(unit),
+          idempotencyKey: `${key}-${index}`,
+        }),
+        run.deps,
+      ),
+    );
+  }
+  return { run, appended };
+}
+
 /** Finish a fresh review run holding `findings`, with an envelope in `state` or none, and return the result and the journal around it. */
 async function finishReviewRun(
   findings: readonly FindingWithKey[],
   state: ReviewTerminalState | undefined,
   terminalStatus: string,
 ) {
-  const { scenario, fs, deps, runToken } = await reviewAppendScenario();
+  const run = await reviewAppendScenario();
+  const { scenario, fs, deps, runToken } = run;
   await appendFindingBatch(scenario, deps, runToken, findings);
   const eventsBefore = await readVerifyRunEvents(scenario, runToken, fs);
-  const finished = state === undefined
-    ? await verifyFinishCommand(verifyFinishOptions(scenario, { run: runToken, terminalStatus }), deps)
-    : await finishWithEnvelope(
-      scenario,
-      deps,
-      runToken,
-      terminalStatus,
-      sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalMetadataForState(state)),
-    );
+  const finished = await finishInState(run, state, terminalStatus);
   return { finished, eventsBefore, eventsAfter: await readVerifyRunEvents(scenario, runToken, fs) };
 }
 
@@ -133,30 +171,23 @@ describe("review envelope projection", () => {
       const coverage = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.findingCoverageScenario(disposition));
       // One finding is enough to name the path, whether it is anchored on the other side or unanchored.
       for (const naming of coverage.naming) {
-        const { scenario, fs, deps, runToken } = await reviewAppendScenario();
-        const appended = await verifyAppendScopeCommand(
-          verifyAppendOptions(scenario, {
-            run: runToken,
-            payload: JSON.stringify(coverage.unit),
-            idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-          }),
-          deps,
-        );
-        expect(appended.exitCode, appended.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+        const { run, appended } = await reviewRunCovering([coverage.unit]);
+        const { scenario, fs, deps, runToken } = run;
+        expect(appended.map((result) => result.exitCode)).toEqual([VERIFY_CLI_EXIT_CODE.OK]);
 
         // The unit alone, then beside findings that name another path, another spelling, or no path.
         for (const findings of [[], coverage.notNaming]) {
           await appendFindingBatch(scenario, deps, runToken, findings);
           const eventsBefore = await readVerifyRunEvents(scenario, runToken, fs);
-          for (const terminalStatus of REVIEW_TERMINAL_STATUSES) {
-            const refused = await verifyFinishCommand(
-              verifyFinishOptions(scenario, { run: runToken, terminalStatus }),
-              deps,
-            );
-            const label = `${disposition}, ${findings.length} other findings, ${terminalStatus}: ${refused.output}`;
+          // Some of these states and statuses conflict with the findings, and the path is still what is refused.
+          for (const { state, terminalStatus } of everyFinish()) {
+            const refused = await finishInState(run, state, terminalStatus);
+            const label =
+              `${disposition}, ${findings.length} other findings, state ${state}, ${terminalStatus}: ${refused.output}`;
             expect(refused.exitCode, label).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
             expect(refused.output, label).toContain(coverage.unit.path);
             expect(refused.output, label).not.toContain(TERMINAL_REQUIREMENT.STATUS_MATCHES_EVIDENCE);
+            expect(refused.output, label).not.toContain(TERMINAL_REQUIREMENT.METADATA_MATCHES_EVIDENCE);
             expect(await readVerifyRunEvents(scenario, runToken, fs)).toEqual(eventsBefore);
           }
         }
@@ -164,6 +195,37 @@ describe("review envelope projection", () => {
         await appendFindingBatch(scenario, deps, runToken, [naming]);
         expect((await finishRun(scenario, deps, runToken, sealed)).terminalStatus).toBe(sealed);
       }
+    }
+  });
+
+  it("refuses a run holding two finding-covered units while a finding names only one of them, naming the other's path, whichever was recorded first", async () => {
+    const coverage = sampleVerifyTestValue(
+      VERIFY_TEST_GENERATOR.findingCoverageScenario(REVIEW_FINDING_DISPOSITION.BLOCKING),
+    );
+    const [namingUnit] = coverage.naming;
+    for (
+      const { recorded, unnamed, missing } of [
+        { recorded: namingUnit, unnamed: coverage.otherUnit, missing: coverage.namingOther },
+        { recorded: coverage.namingOther, unnamed: coverage.unit, missing: namingUnit },
+      ]
+    ) {
+      const { run, appended } = await reviewRunCovering([coverage.unit, coverage.otherUnit]);
+      const { scenario, fs, deps, runToken } = run;
+      expect(appended.map((result) => result.exitCode)).toEqual([VERIFY_CLI_EXIT_CODE.OK, VERIFY_CLI_EXIT_CODE.OK]);
+      await appendFindingBatch(scenario, deps, runToken, [recorded]);
+      const eventsBefore = await readVerifyRunEvents(scenario, runToken, fs);
+
+      for (const { state, terminalStatus } of everyFinish()) {
+        const refused = await finishInState(run, state, terminalStatus);
+        const label = `${unnamed.path} unnamed, state ${state}, ${terminalStatus}: ${refused.output}`;
+        expect(refused.exitCode, label).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+        expect(refused.output, label).toContain(unnamed.path);
+        expect(await readVerifyRunEvents(scenario, runToken, fs)).toEqual(eventsBefore);
+      }
+
+      await appendFindingBatch(scenario, deps, runToken, [missing]);
+      const sealed = await finishRun(scenario, deps, runToken, JOURNAL_RUN_STATE_STATUS.REJECTED);
+      expect(sealed.terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.REJECTED);
     }
   });
 
