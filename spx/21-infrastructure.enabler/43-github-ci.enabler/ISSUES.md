@@ -55,7 +55,8 @@ All 49 runs of the day by what started them:
 | Push                                  | 0      | 10     |
 
 The shard failed only where CI loses its journal. This was noticed after the runs, so it is a lead and no
-proof. The 18 test files that call `fast-check` without the property harness passed seven local repetitions.
+proof. The 18 test files of the shard that call `fast-check` without the property harness passed seven local
+repetitions.
 
 **Impact:** the cause of a failure that does not repeat cannot be found from what CI keeps. The cause of
 the four failures above is unknown.
