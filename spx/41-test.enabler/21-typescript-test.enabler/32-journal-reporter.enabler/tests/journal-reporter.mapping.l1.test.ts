@@ -71,6 +71,26 @@ describe("journal reporter scope for a module that reads installed dependencies"
   });
 });
 
+describe("journal reporter scope for a module that reads beside the product root", () => {
+  it("drops a loaded and opened file whose directory only starts with the name of the product root", async () => {
+    await assertProperty(
+      fc.record({ scenario: JOURNAL_REPORTER_TEST_GENERATOR.mixedRunScenario(), file: arbitraryDomainLiteral() }),
+      async ({ scenario, file }) => {
+        const besideRoot = `${scenario.reads.productRoot}-adjacent/${file}`;
+        const reads = { ...scenario.reads, foreignFiles: [...scenario.reads.foreignFiles, besideRoot] };
+
+        const { scopes } = await observeJournalReporterMapping(
+          { ...scenario, reads },
+          JOURNAL_RUN_TERMINAL_STATUS.PASSED,
+        );
+
+        expect(scopes).toEqual([expectedScopeForScenario(scenario)]);
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+});
+
 describe("journal reporter scope for a module whose reads are not directly observable", () => {
   // Assertion design record
   // - Assertion: a test module records a scope event carrying the product-relative paths of the product files the
