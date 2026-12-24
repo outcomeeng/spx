@@ -40,11 +40,21 @@ and the two Decision Records cited each other:
 | a contract of `50-inner.capability` inside `40-high.capability` | fails: past the boundary of a sibling |
 | a Decision Record of `40-high.capability`, which cites back     | fails: cycle                          |
 
+The tree tested no other case of the two checks.
+
 With one of these links pointed at a missing file, the same command exited 1. A node-local link that
 enters a child Node's directory already fails through the descendant-node diagnostic of the link rule.
 
 **Impact:** a spec that names its consumers, a contract link that reaches past a boundary and a cycle
 of citations all pass the gate of every Product that uses `spx validation`.
 
-**Settlement condition:** markdown validation, or a validation step of its own, fails each case of the
-table in its tree-absolute form under a declaration that selects the 4.0 grammar, with a linked test for each.
+**Settlement condition:** under a declaration that selects the 4.0 grammar, markdown validation or a
+validation step of its own fails each of the following in its tree-absolute form, with a linked test
+for each:
+
+- a cycle through Decision Record citations, through `contracts/` links, through Probe row links, and
+  through a mix of them;
+- a parent-to-child link of each of these three kinds;
+- a `contracts/` link to a same Index, to a higher Index, and past the boundary of a sibling;
+- a link in the text of an Assertion, a rule or an Opening that is not a contract, decision, row or
+  knowledge link, such as one to the spec file of a consumer or a child.
