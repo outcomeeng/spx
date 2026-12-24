@@ -87,6 +87,8 @@ describe("wait cap", () => {
     const slot = host.occupySlot();
     const earlier = host.launch({
       childExitCode: CLEAN_EXIT_CODE,
+      // Long enough for a whole reading of the busy processor while the slot is still held.
+      childRunMs: 2 * READING_INTERVAL_MS,
       onSpawn: () => host.setIdle(FULLY_BUSY_IDLE_PERCENT),
     });
     const capMs = 2 * settledMs;
