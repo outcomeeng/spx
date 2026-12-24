@@ -247,6 +247,25 @@ describe("departure-finding", () => {
     expect(await probeRunEvents(run)).toEqual(before);
   });
 
+  it("refuses a finding naming a recorded slug under an assertion subject the run did not record, and appends nothing", async () => {
+    const units = drawUnits();
+    const run = await rootedRun(units, units.assertionUnit, units.artifactUnit);
+    const finding = sampleVerifyTestValue(PROBE_TEST_GENERATOR.findingFor(units));
+    const other = sampleVerifyTestValue(
+      PROBE_TEST_GENERATOR.runUnits().filter((drawn) => drawn.assertionUnit.subject !== units.assertionUnit.subject),
+    );
+    const before = await probeRunEvents(run);
+
+    const added = await addProbeFinding(run, {
+      ...finding,
+      [PROBE_PAYLOAD_FIELD.ASSERTION_SUBJECT]: other.assertionUnit.subject,
+    });
+
+    expect(added.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(added.output).toContain(EVIDENCE_REQUIREMENT.PROBE_FINDING_ASSERTION_IS_RECORDED);
+    expect(await probeRunEvents(run)).toEqual(before);
+  });
+
   it("refuses a finding naming an artifact the run did not record, and appends nothing", async () => {
     const units = drawUnits();
     const run = await rootedRun(units, units.assertionUnit);

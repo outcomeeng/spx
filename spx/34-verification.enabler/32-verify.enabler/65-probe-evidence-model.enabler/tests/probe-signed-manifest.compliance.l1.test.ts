@@ -33,6 +33,12 @@ async function seedStandardProbeUnits(run: ProbeRunEnv, units: ProbeRunUnits): P
   }
 }
 
+/** A manifest field's digest, or each digest of its map, one character short of its form. */
+function truncatedDigests(value: string | Readonly<Record<string, string>>): string | Record<string, string> {
+  if (!(value instanceof Object)) return value.slice(0, -1);
+  return Object.fromEntries(Object.entries(value).map(([name, digest]) => [name, digest.slice(0, -1)]));
+}
+
 describe("spx-drive-mode-manifest-required", () => {
   it("refuses driveMode spx finish with passed when no signed manifest unit was recorded, and seals passed once one is verified", async () => {
     const units = drawUnits();
@@ -85,6 +91,26 @@ describe("manifest-binding-and-signature", () => {
 
       expect(added.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
       expect(added.output).toContain(`"${PROBE_PAYLOAD_FIELD.MANIFEST}.${field}"`);
+      expect(await probeRunEvents(run)).toEqual(before);
+    },
+  );
+
+  it.each(PROBE_MANIFEST_FIELDS)(
+    "refuses a manifest unit signed with the trusted key whose %s is no digest of its form before any journal event appends, naming the field path",
+    async (field) => {
+      const units = drawUnits();
+      const run = await startSpxProbeRun(units.protocol, { probeTrustedPublicKey: units.keyPair.publicKeyPem });
+      await seedStandardProbeUnits(run, units);
+      const manifest = { ...units.manifest, [field]: truncatedDigests(units.manifest[field]) };
+      const before = await probeRunEvents(run);
+
+      const added = await addProbeScope(
+        run,
+        buildSignedManifestScopeUnit(units.protocol, manifest, units.keyPair.privateKeyPem),
+      );
+
+      expect(added.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+      expect(added.output).toContain(`"${PROBE_PAYLOAD_FIELD.MANIFEST}.${field}`);
       expect(await probeRunEvents(run)).toEqual(before);
     },
   );

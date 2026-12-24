@@ -6,11 +6,12 @@ import { execa } from "execa";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { JOURNAL_CLI_ENV } from "@/commands/journal/cli";
-import { SHARD_BUNDLE_FILES } from "@/commands/verification-exec";
+import { IMPORT_SHARDS_ERROR, SHARD_BUNDLE_FILES } from "@/commands/verification-exec";
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
 import { JOURNAL_BACKEND } from "@/domains/journal/backend-selection";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import { VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
+import { PATH_OPERAND_CLI_SURFACE } from "@/interfaces/cli/lib/path-operands";
 import { EXECUTE_RUN_CLI_SURFACE, VERIFICATION_RUN_CLI_SURFACE } from "@/interfaces/cli/verify";
 import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
@@ -211,6 +212,35 @@ describe("execute run real boundary", () => {
         );
         expect(importBad.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
         expect(importBad.stderr.length).toBeGreaterThan(0);
+
+        // A descendant node's test stands in the checkout and in no bundle: the operand alone leaves it out.
+        const importedNode = "spx/10-sample.enabler";
+        const descendantTests = join(dstRepo, importedNode, "20-descendant.enabler/tests");
+        await mkdir(descendantTests, { recursive: true });
+        await writeFile(join(descendantTests, "three.l1.test.ts"), "");
+        const importOf = (...selection: readonly string[]) =>
+          execa(
+            NODE_EXECUTABLE,
+            [
+              CLI_PATH,
+              VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
+              VERIFY_VERIFICATION_TYPE.TEST,
+              EXECUTE_RUN_CLI_SURFACE.importShardsVerbName,
+              exportDir,
+              ...selection,
+              expectShardsFlag,
+              "2",
+            ],
+            { cwd: dstRepo, env: cliEnv, reject: false },
+          );
+
+        const importOfNode = await importOf(importedNode);
+        expect(importOfNode.exitCode, importOfNode.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
+        expect(JSON.parse(importOfNode.stdout)).toMatchObject({ expectedModuleCount: 2 });
+
+        const importOfSubtree = await importOf(importedNode, PATH_OPERAND_CLI_SURFACE.recursiveLongFlag);
+        expect(importOfSubtree.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+        expect(importOfSubtree.stderr).toContain(IMPORT_SHARDS_ERROR.SCOPE_MISMATCH);
       } finally {
         await rm(baseTemp, { recursive: true, force: true });
       }
