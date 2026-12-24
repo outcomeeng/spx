@@ -31,81 +31,81 @@ CAN take turns running heavy commands with no pause while the machine has room, 
   - Given a platform other than macOS arm64 (such as Linux, macOS x64, or Windows) and valid arguments
   - When a guarded command runs
   - Then it opens no lock file, takes no ticket, and runs no idle check, executes the command directly inheriting standard streams with no result line, returns the child's exit code (or 128 plus signal number), and reports `spawn_failed` nonzero only when spawn fails before the command starts
-- non-positive-cpu-count:
+- [non-positive-cpu-count](tests/admission.scenario.l1.test.ts):
   - Given a host that reports no positive logical CPU count
   - When a guarded command runs
   - Then it fails before start with its own status and a nonzero exit, and the command never starts
 
 ## Test.Scenario: idle check
 
-- ten-idle-seconds-admit:
+- [ten-idle-seconds-admit](tests/idle-check.scenario.l1.test.ts):
   - Given a free slot and a processor that is exactly 30% idle
   - When a guarded command arrives
   - Then it starts once its readings cover ten seconds, and never sooner
-- busy-reading-resets:
+- [busy-reading-resets](tests/idle-check.scenario.l1.test.ts):
   - Given a waiting command whose readings so far pass
   - When one reading shows less than 30% idle, is invalid, or comes more than ten seconds after the one before it
   - Then the readings before it no longer count, and the command starts only after ten further seconds of passing readings
-- readings-while-slot-held:
+- [readings-while-slot-held](tests/idle-check.scenario.l1.test.ts):
   - Given a command that has waited for more than ten seconds behind a job that leaves the processor at least 30% idle
   - When that job ends
   - Then the command starts at its next retry, with no further reading in between
-- old-readings-do-not-count:
+- [old-readings-do-not-count](tests/idle-check.scenario.l1.test.ts):
   - Given a waiting command whose readings pass, and which is then stopped, or sleeps with the host, for more than ten seconds
   - When it goes on and finds the slot free
   - Then it starts only after new readings cover ten seconds
-- busy-job-ends:
+- [busy-job-ends](tests/idle-check.scenario.l1.test.ts):
   - Given a command that waits behind a job that uses the whole processor
   - When that job ends and the processor is idle from then on
   - Then the command starts within 20 seconds
-- load-average-ignored:
+- [load-average-ignored](tests/idle-check.scenario.l1.test.ts):
   - Given a host whose load averages lie far above its CPU count while its processor is at least 30% idle
   - When a guarded command arrives
   - Then it starts as on a host with low load averages
-- memory-pressure-ignored:
+- [memory-pressure-ignored](tests/idle-check.scenario.l1.test.ts):
   - Given a host whose memory pressure level is above normal while its processor is at least 30% idle
   - When a guarded command arrives
   - Then it starts as on a host with normal memory pressure
 
 ## Test.Scenario: order of arrival
 
-- first-come-first-served:
+- [first-come-first-served](tests/arrival-order.scenario.l1.test.ts):
   - Given several commands that arrived one after the other while another command holds the slot
   - When the slot becomes free again and again
   - Then they start in the order in which they arrived, whatever their randomized delays are
-- same-moment-arrival:
+- [same-moment-arrival](tests/arrival-order.scenario.l1.test.ts):
   - Given two commands that read the same highest number before either has linked its ticket
   - When both link their tickets
   - Then they hold different numbers, and both start in the order of these numbers
-- ticket-not-yet-locked:
+- [ticket-not-yet-locked](tests/arrival-order.scenario.l1.test.ts):
   - Given a command that stops between creating its ticket and locking it
   - When another command looks at the order
   - Then it sees no numbered ticket of the stopped command and is not held back
-- killed-waiter:
+- [killed-waiter](tests/arrival-order.scenario.l1.test.ts):
   - Given a first waiting command that is killed
   - When the next one looks at the order
   - Then it removes the ticket of the killed command and starts in its place
-- stopped-waiter:
+- [stopped-waiter](tests/arrival-order.scenario.l1.test.ts):
   - Given a first waiting command that is alive and stopped, and a second one that has seen the first one's ticket unchanged for 15 seconds
   - When the slot is free and the processor is idle
   - Then the next command starts, the ticket of the first stays, and once the first renews it, it goes before every command that arrived after it
-- host-sleep-keeps-order:
+- [host-sleep-keeps-order](tests/arrival-order.scenario.l1.test.ts):
   - Given several waiting commands and a sleep of the host, or a jump of the wall clock, of more than 15 seconds
   - When they go on
   - Then they start in the order in which they arrived
-- unfinished-ticket:
+- [unfinished-ticket](tests/arrival-order.scenario.l1.test.ts):
   - Given a command that was killed after it created its ticket file and before the name without a number was removed
   - When another command waits
   - Then it removes that file, and a live command whose file was removed before it was linked still gets a place
-- order-per-lock-file:
+- [order-per-lock-file](tests/arrival-order.scenario.l1.test.ts):
   - Given commands that wait on two lock files in one directory
   - When they take their tickets
   - Then neither group holds back the other
-- capped-waiter:
+- [capped-waiter](tests/arrival-order.scenario.l1.test.ts):
   - Given a waiting command that reaches its wait cap
   - When it ends
   - Then its ticket is gone, the commands behind it move up, and the same command called again starts after them
-- ticket-number-reused:
+- [ticket-number-reused](tests/arrival-order.scenario.l1.test.ts):
   - Given a command that found a ticket no longer held, and a new ticket linked under the same number before it could remove the first
   - When it goes on
   - Then the new ticket stays
@@ -142,15 +142,15 @@ CAN take turns running heavy commands with no pause while the machine has room, 
 
 ## Test.Scenario: process tree and signals
 
-- lingering-worker-holds-slot:
+- [lingering-worker-holds-slot](tests/process-tree.scenario.l1.test.ts):
   - Given a child that leaves workers holding the inherited descriptor and exits
   - When another guarded command waits
   - Then the waiter is admitted only after the last worker exits
-- supervisor-signal-and-kill:
+- [supervisor-signal-and-kill](tests/process-tree.scenario.l1.test.ts):
   - Given a running guarded command whose supervisor's process group receives SIGTERM and then SIGKILL, as a tool timeout or a stopped background task delivers them, or whose foreground process group receives SIGHUP, as a closed terminal pane delivers it
   - When each path runs
   - Then a forwarded signal stops the guarded tree and releases the slot, and a supervisor SIGKILL leaves the tree holding the slot under its holder record until its last process exits
-- nested-worker-signal-and-slot:
+- [nested-worker-signal-and-slot](tests/process-tree.scenario.l1.test.ts):
   - Given a nested guarded call inside a guarded command whose inner command runs a worker
   - When the outer supervisor is interrupted
   - Then every inner process stops, and no second outer guarded command starts while a worker that keeps its descriptor lives

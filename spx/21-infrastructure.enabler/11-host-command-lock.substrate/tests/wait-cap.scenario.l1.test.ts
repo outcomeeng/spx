@@ -1,73 +1,104 @@
 /**
- * Wait cap scenarios: the cap bounds slot contention and the load window together, and an expired
- * cap never starts the command, driven over an in-memory host with a fake monotonic clock and a
- * scripted load source.
+ * Wait cap scenarios over an in-memory host: one cap bounds the wait for the turn, the slot, and an
+ * idle processor together, and an expired cap never starts the command.
  */
 
 import { describe, expect, it } from "vitest";
 
-import { createHostCommandLock, NOT_READY_EXIT_CODE, RESULT_STATUS } from "@/lib/host-command-lock";
+import { NOT_READY_EXIT_CODE, RESULT_STATUS } from "@/lib/host-command-lock";
 import {
-  arbitraryCommand,
-  arbitraryCpuCount,
-  capAtWindowEndSeconds,
-  capInsideWindowSeconds,
+  arbitraryArrivalGapMs,
+  arbitraryWaitSecondsBeyondSpan,
+  arbitraryWaitSecondsInsideSpan,
   CLEAN_EXIT_CODE,
-  quietSample,
+  FULLY_BUSY_IDLE_PERCENT,
+  msToSeconds,
+  secondsToMs,
+  STATED_LIMITS,
 } from "@testing/generators/host-command-lock/host-command-lock";
 import { sampleGeneratedValue } from "@testing/generators/sample";
-import { MemoryHost } from "@testing/harnesses/host-command-lock/host-command-lock";
+import { type Guard, MemoryHost, STALL_POINT } from "@testing/harnesses/host-command-lock/host-command-lock";
 
-const command = sampleGeneratedValue(arbitraryCommand());
+const { DEFAULT_WAIT_MS, READING_INTERVAL_MS, READINGS_SPAN_MS } = STATED_LIMITS;
+const waitSeconds = sampleGeneratedValue(arbitraryWaitSecondsBeyondSpan());
+const waitMs = secondsToMs(waitSeconds);
+const gapMs = sampleGeneratedValue(arbitraryArrivalGapMs());
 
 describe("wait cap", () => {
-  it("never starts the command when the lock stays busy until the wait cap, and re-queues nothing", async () => {
-    const cpuCount = sampleGeneratedValue(arbitraryCpuCount());
-    const host = new MemoryHost({
-      cpuCount,
-      samples: [quietSample()],
-      externalHolderUntilMs: Number.POSITIVE_INFINITY,
-    });
+  it.each([
+    ["the given cap", { waitSeconds }, waitMs],
+    ["the default cap of 14400 seconds", {}, DEFAULT_WAIT_MS],
+  ])(
+    "never starts the command when the slot stays busy until %s, and re-queues nothing",
+    async (_name, given, capMs) => {
+      const host = new MemoryHost();
+      host.occupySlot();
 
-    const { exitCode, result } = await createHostCommandLock(host.deps({ childExitCode: CLEAN_EXIT_CODE })).run({
-      command,
-      waitSeconds: capInsideWindowSeconds(),
-    });
-    const attemptsAtEnd = host.busyAttemptsAtMs.length;
-    await host.settle(1);
+      const guard = host.launch({ ...given, childExitCode: CLEAN_EXIT_CODE });
+      const { exitCode, result } = await guard.report;
+      const attemptsAtEnd = guard.slotAttemptsAtMs.length;
+      await host.untilIdle();
 
-    expect(result).toMatchObject({ started: false, status: RESULT_STATUS.NOT_READY });
-    expect(exitCode).toBe(NOT_READY_EXIT_CODE);
-    expect(host.lockTakenAtMs).toEqual([]);
-    expect(host.spawns).toEqual([]);
-    expect(host.busyAttemptsAtMs).toHaveLength(attemptsAtEnd);
-    expect(host.openSupervisorDescriptors()).toBe(0);
-  });
+      expect(result).toMatchObject({ started: false, status: RESULT_STATUS.NOT_READY });
+      expect(exitCode).toBe(NOT_READY_EXIT_CODE);
+      expect(guard.reportedAtMs).toBeGreaterThanOrEqual(capMs);
+      expect(guard.reportedAtMs).toBeLessThan(capMs + READING_INTERVAL_MS);
+      expect(attemptsAtEnd).toBeGreaterThan(0);
+      expect(guard.slotAttemptsAtMs).toHaveLength(attemptsAtEnd);
+      expect(guard.slotTakenAtMs).toBeUndefined();
+      expect(host.spawns).toEqual([]);
+      expect(host.ticketNames()).toEqual([]);
+      expect(host.openGuardDescriptors()).toBe(0);
+    },
+  );
 
-  it("never starts the command when the cap expires between a passing window and the spawn", async () => {
-    const cpuCount = sampleGeneratedValue(arbitraryCpuCount());
-    const host = new MemoryHost({ cpuCount, samples: [quietSample()] });
+  it.each([
+    ["before the readings cover ten seconds", {}, sampleGeneratedValue(arbitraryWaitSecondsInsideSpan())],
+    ["while the processor stays busy", { idlePercents: [FULLY_BUSY_IDLE_PERCENT] }, waitSeconds],
+  ])("never starts the command on a free slot when the cap expires %s", async (_name, hostOptions, seconds) => {
+    const host = new MemoryHost(hostOptions);
 
-    const { result } = await createHostCommandLock(host.deps({ childExitCode: CLEAN_EXIT_CODE })).run({
-      command,
-      waitSeconds: capAtWindowEndSeconds(),
-    });
-
-    expect(result).toMatchObject({ started: false, status: RESULT_STATUS.NOT_READY });
-    expect(host.spawns).toEqual([]);
-  });
-
-  it("never starts the command when the cap expires during the load window", async () => {
-    const cpuCount = sampleGeneratedValue(arbitraryCpuCount());
-    const host = new MemoryHost({ cpuCount, samples: [quietSample()] });
-
-    const { exitCode, result } = await createHostCommandLock(host.deps({ childExitCode: CLEAN_EXIT_CODE })).run({
-      command,
-      waitSeconds: capInsideWindowSeconds(),
-    });
+    const { exitCode, result } = await host.launch({ childExitCode: CLEAN_EXIT_CODE, waitSeconds: seconds }).report;
 
     expect(result).toMatchObject({ started: false, status: RESULT_STATUS.NOT_READY });
     expect(exitCode).toBe(NOT_READY_EXIT_CODE);
     expect(host.spawns).toEqual([]);
+    expect(host.slotHeld()).toBe(false);
   });
+
+  it("never starts the command when the cap expires while an earlier command has its turn", async () => {
+    const host = new MemoryHost();
+    const slot = host.occupySlot();
+    const earlier: Guard = host.launch({ childExitCode: CLEAN_EXIT_CODE });
+    const capped = host.launchAt(gapMs, { childExitCode: CLEAN_EXIT_CODE, waitSeconds });
+    host.at(2 * waitMs, slot.release);
+
+    const [, { result }] = await Promise.all([earlier.report, capped.report]);
+
+    expect(result).toMatchObject({ started: false, status: RESULT_STATUS.NOT_READY });
+    expect(capped.reportedAtMs).toBeLessThan(gapMs + waitMs + READING_INTERVAL_MS);
+    expect(host.startOrder()).toEqual([earlier]);
+  });
+
+  it.each(Object.values(STALL_POINT))(
+    "never starts the command when the cap expires after a passing idle check, once the step %s is done",
+    async (at) => {
+      const host = new MemoryHost();
+      // The idle check passes before the cap, and the stall alone carries the clock past it.
+      const capMs = READINGS_SPAN_MS + READING_INTERVAL_MS;
+
+      const guard = host.launch({
+        childExitCode: CLEAN_EXIT_CODE,
+        waitSeconds: msToSeconds(capMs),
+        stall: { at, ms: READING_INTERVAL_MS + 1 },
+      });
+      const { result } = await guard.report;
+
+      expect(guard.slotTakenAtMs).toBeLessThan(capMs);
+      expect(result).toMatchObject({ started: false, status: RESULT_STATUS.NOT_READY });
+      expect(host.spawns).toEqual([]);
+      expect(host.slotHeld()).toBe(false);
+      expect(host.openGuardDescriptors()).toBe(0);
+    },
+  );
 });
