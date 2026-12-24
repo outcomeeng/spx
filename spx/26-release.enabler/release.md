@@ -23,8 +23,8 @@ CAN reach users as a released version carrying accurate, current release informa
 
 ### Test.Compliance: ownership of changed files
 
-- test-links-by-grammar: ALWAYS: at each release-range endpoint, the release product context reads the test links of a specification in the form that endpoint's grammar gives them, the `[test]` link of 3.x and the link on a row's slug in 4.0, so a changed file that a linked test reaches has the node of that specification as an owner in either form.
-- audit-rows-by-grammar: ALWAYS: at each release-range endpoint, a changed file that an audit rule names by its exact path in inline code has the node of that rule as an owner, whether the rule carries the `[audit]` tag of 3.x or stands under an `Audit` heading in 4.0.
+- test-links-by-grammar: ALWAYS: at each release-range endpoint, the release product context reads the test links of a specification through the public spec-tree library in each form that endpoint's grammar admits, the `[test]` link of 3.x and the link on the slug of a row or of a group heading in 4.0, so a changed file that a linked test reaches has the node of that specification as an owner; an endpoint that migrates from 3.x to 4.0 is read in both forms.
+- audit-rows-by-grammar: ALWAYS: at each release-range endpoint, a changed file that an audit rule names by its exact path in inline code is claimed by the node whose subtree that rule governs, or by the product root without a node when the rule stands in a root decision, whether the rule carries the `[audit]` tag of 3.x or stands under an `Audit` heading in 4.0; an endpoint that migrates from 3.x to 4.0 is read in both forms.
 - one-reachability-scan: ALWAYS: the release product context asks each language once per release-range endpoint which tests reach the changed files, for all changed files together, and receives for each test the changed files it reaches.
 
 ### Test.Scenario: real boundary
