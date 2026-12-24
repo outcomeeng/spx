@@ -2622,7 +2622,7 @@ function unverifiedRequiredProbes(
 }
 
 function formatUnverifiedProbe(probe: AuditRequiredProbeEvidence): string {
-  return `${probe.path}#${probe.slug} (${probe.status})`;
+  return `${externalValue(probe.path)}#${externalValue(probe.slug)} (${probe.status})`;
 }
 
 function expectedAuditTerminalStatus(input: TerminalValidationInput): string {

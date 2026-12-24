@@ -12,6 +12,7 @@ import { createHash, type KeyObject, sign, verify } from "node:crypto";
 
 import { canonicalDescriptorJson } from "@/config/descriptor-digest";
 import { compareAsciiStrings } from "@/lib/state-store";
+import { externalValue } from "@/lib/terminal-text/terminal-text";
 
 import { acceptEvidence, type EvidenceValidationResult, rejectEvidenceField } from "./evidence-rejection";
 
@@ -102,7 +103,7 @@ function validateDigestMap(
     if (key.trim().length === 0) return rejectEvidenceField(...pathPrefix);
     const entry = value[key];
     if (typeof entry !== "string" || !DIGEST_PATTERN.test(entry)) {
-      return rejectEvidenceField(...pathPrefix, key);
+      return rejectEvidenceField(...pathPrefix, externalValue(key));
     }
     normalized[key] = entry;
   }
@@ -119,7 +120,7 @@ export function validateProbeManifest(
 ): EvidenceValidationResult<ProbeCompositePin> {
   if (!isPlainRecord(candidate)) return rejectEvidenceField(...pathPrefix);
   for (const key of Object.keys(candidate)) {
-    if (!PROBE_MANIFEST_FIELD_SET.has(key)) return rejectEvidenceField(...pathPrefix, key);
+    if (!PROBE_MANIFEST_FIELD_SET.has(key)) return rejectEvidenceField(...pathPrefix, externalValue(key));
   }
   const commitSha = readMatchingString(candidate, PROBE_MANIFEST_FIELD.COMMIT_SHA, COMMIT_SHA_PATTERN);
   if (commitSha === undefined) return rejectEvidenceField(...pathPrefix, PROBE_MANIFEST_FIELD.COMMIT_SHA);

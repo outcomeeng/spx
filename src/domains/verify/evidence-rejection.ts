@@ -9,8 +9,8 @@
  * removes a guess-and-retry loop from every producer.
  *
  * The reason is diagnostic text about the payload's shape. It names field paths and requirements
- * the product itself authored and never echoes a payload's own values, so a caller-supplied
- * string cannot travel into a reason and reach a consumer through it.
+ * the product itself authored and never echoes a payload's own values. A key the payload itself
+ * chose stands in a field path only escaped, by the validator that names it.
  *
  * @module domains/verify/evidence-rejection
  */
