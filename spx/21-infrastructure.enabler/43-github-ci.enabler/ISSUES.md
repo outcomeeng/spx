@@ -22,19 +22,20 @@ The 23 runs by the machine they ran on, as the package mirror in each log shows 
 
 | Machine | Failed | Passed | Tests took     |
 | ------- | ------ | ------ | -------------- |
-| Azure   | 3      | 8      | 143 s to 196 s |
+| Azure   | 3      | 8      | 143 s to 197 s |
 | Amazon  | 0      | 12     | 102 s to 119 s |
 
 Three leads were followed, and none explains the failures:
 
-- **A slow machine.** Two runs on Azure took 186 s and 196 s, longer than any failure, and passed. If
+- **A slow machine.** Two runs on Azure took 186 s and 197 s, longer than any failure, and passed. If
   chance alone picked the machines, all three failures would land on Azure in about 9 of 100 cases.
 - **The pull request event.** A pull request selects the journal backend `github-pr` and a push
   `local`. All three failures ran with `github-pr`, and so did four of the runs that passed on Azure.
 - **A test that fails by chance.** `no-overwrite-no-escape` of
   `spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler` is in this shard. The
-  `ISSUES.md` of that Node records its fault. It failed for 213 of 20,000 seeds, which is about one
-  run in a hundred, so it can explain one of the failures and hardly all three.
+  `ISSUES.md` of that Node records its fault. Its generator drew a valid identifier as the
+  invalid one for 213 of 20,000 seeds, which is about one run in a hundred, so it can explain one of
+  the failures and hardly all three.
 
 Ten of the 23 runs searched for the failure on the branch `work/diagnose-shard-3`, where a failed shard
 keeps its journal: five on a push, <https://github.com/outcomeeng/spx/actions/runs/51533446082>, and

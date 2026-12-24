@@ -11,13 +11,17 @@
   checks on a branch that is level with `main`. Renovate cannot merge a branch behind
   `main`, whatever its results.
 
-So each merge into `main` stops every other open update, and Renovate brings none of them up to date
-unless it conflicts. On 2026-12-24 all ten open pull requests of Renovate stood behind `main`:
+So each merge into `main` stops every other open update, and Renovate does not rebase an update because
+it is behind. It rebuilds the branch on the current `main` when the update conflicts, when a newer
+version is released, or when somebody asks for it.
 
-| Pull requests                      | Required checks at their heads | What holds them                      |
-| ---------------------------------- | ------------------------------ | ------------------------------------ |
-| #457, #765, #768, #781, #808, #877 | all seven passed               | standing behind `main` alone         |
-| #757, #762, #764, #809             | at least one failed            | standing behind `main`, and failures |
+On 2026-12-24 all ten open pull requests of Renovate stood behind `main`:
+
+| Pull requests                | Required checks at their heads | What holds them                                                 |
+| ---------------------------- | ------------------------------ | --------------------------------------------------------------- |
+| #457                         | all seven passed               | standing behind `main`, and a pending `renovate/stability-days` |
+| #765, #768, #781, #808, #877 | all seven passed               | standing behind `main` alone                                    |
+| #757, #762, #764, #809       | at least one failed            | standing behind `main`, and failures                            |
 
 The ten fill `prConcurrentLimit`, which is 10. Renovate's dependency dashboard listed four further
 updates as rate-limited: lefthook, markdownlint-cli2, vite and typescript-eslint.
@@ -30,8 +34,8 @@ fallen behind `main` merges once its checks pass, with nobody touching its branc
 there, each at a price:
 
 - The Assertion and the setting change, so that Renovate rebases an update whenever it falls behind
-  `main`. <https://github.com/outcomeeng/spx/pull/752> holds the setting and stays open for it. Each
-  merge into `main` then starts the checks of every open update again.
+  `main`. <https://github.com/outcomeeng/spx/pull/752> holds the setting. Each merge
+  into `main` then starts the checks of every open update again.
 - The ruleset stops requiring a branch that is level with `main`. An update can then merge on results
   from before the last merge. #750 and #746 did so on 2026-11-16, and the description of #752 names
   them as the cause of the failed "Test + status projection" job on `main` that followed.
