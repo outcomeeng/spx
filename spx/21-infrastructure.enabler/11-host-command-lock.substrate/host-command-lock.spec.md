@@ -5,16 +5,16 @@ malleability: spec
 
 # Host Command Lock
 
-SUPPLIES one host-wide slot that a guarded command holds for its whole process tree, admitted after a quiet load window and within a wait cap, and ended by one terminal result line
+SUPPLIES one host-wide slot that a guarded command holds for its whole process tree, given in order of arrival as soon as the processor has room and within a wait cap, and ended by one terminal result line
 SO THAT agent sessions and automation across every repository, worktree, and session of one host
-CAN take turns running heavy commands, each on a quiet machine, with no run released early by the death of its supervisor
+CAN take turns running heavy commands with no pause while the machine has room, with no run released early by the death of its supervisor
 
 ## Test.Scenario: admission
 
-- [free-slot-quiet-window](tests/admission.scenario.l1.test.ts):
-  - Given a free slot and a quiet load window
+- [free-slot-idle-processor](tests/admission.scenario.l1.test.ts):
+  - Given a free slot and an idle processor
   - When a guarded command runs
-  - Then the lock file's directory is created before the file is opened, the slot is taken before the first sample, the holder record is written before the spawn naming the run id, the supervisor's process id, the working directory, and the start time with the child's process group unknown and is rewritten after the spawn with the child's process group, the child is spawned in a process group of its own with the locked descriptor at the reserved descriptor number and the lock environment exported, the binding never receives an unlock, and the run ends with `started: true`, `status: completed`, `childExitCode: 0`, and exit code 0
+  - Then the lock file's directory is created before the file is opened, the slot is taken after the idle check has passed, the holder record is written before the spawn naming the run id, the supervisor's process id, the working directory, and the start time with the child's process group unknown and is rewritten after the spawn with the child's process group, the child is spawned in a process group of its own with the locked descriptor at the reserved descriptor number and the lock environment exported, the binding never receives an unlock, and the run ends with `started: true`, `status: completed`, `childExitCode: 0`, and exit code 0
 - [contention-waits-until-release](tests/admission.scenario.l1.test.ts):
   - Given a slot held by another run
   - When a guarded command waits
@@ -24,32 +24,71 @@ CAN take turns running heavy commands, each on a quiet machine, with no run rele
   - When the run ends
   - Then the result line reports `started: true`, `status: completed`, and `childExitCode: 3`, and the exit code is 3
 - [pre-start-collaborator-failure](tests/admission.scenario.l1.test.ts):
-  - Given a load source, a sleep, or a spawn that fails before the command runs
+  - Given a source of processor times, a sleep, or a spawn that fails before the command runs
   - When the run ends
-  - Then the command never starts, the result line reports `lock_file_error` for the load source and the sleep and `spawn_failed` for the spawn, the exit code is nonzero, and the descriptor is released
+  - Then the command never starts, the result line reports `lock_file_error` for the source of processor times and the sleep and `spawn_failed` for the spawn, the exit code is nonzero, and the descriptor is released
 - [unsupported-platform-direct-execution](tests/admission.scenario.l1.test.ts):
   - Given a platform other than macOS arm64 (such as Linux, macOS x64, or Windows) and valid arguments
   - When a guarded command runs
-  - Then it opens no lock file and runs no load window, executes the command directly inheriting standard streams with no result line, returns the child's exit code (or 128 plus signal number), and reports `spawn_failed` nonzero only when spawn fails before the command starts
+  - Then it opens no lock file, takes no ticket, and runs no idle check, executes the command directly inheriting standard streams with no result line, returns the child's exit code (or 128 plus signal number), and reports `spawn_failed` nonzero only when spawn fails before the command starts
 - non-positive-cpu-count:
   - Given a host that reports no positive logical CPU count
   - When a guarded command runs
   - Then it fails before start with its own status and a nonzero exit, and the command never starts
 
-## Test.Scenario: load gate
+## Test.Scenario: idle check
 
-- [seventh-sample-admits](tests/load-gate.scenario.l1.test.ts):
-  - Given a held slot whose load window passes on its seventh sample after 30 seconds
-  - When admission decides
-  - Then the command starts, and a window shorter than seven samples or 30 seconds never starts it
-- [violating-window-resets](tests/load-gate.scenario.l1.test.ts):
-  - Given a window in which a one-minute load exceeds 0.8 times the CPU count, a five-minute load exceeds the CPU count, a sample is invalid, two samples lie more than ten seconds apart, or the one-minute load rises across the window
-  - When admission continues
-  - Then it discards the window and starts the command only after a fresh full window passes
-- [samples-after-slot-taken](tests/load-gate.scenario.l1.test.ts):
-  - Given a slot taken while load is high
-  - When admission decides
-  - Then it decides on a window sampled after the slot was taken, and samples taken before the slot was held never count
+- ten-idle-seconds-admit:
+  - Given a free slot and a processor that is exactly 30% idle
+  - When a guarded command arrives
+  - Then it starts once its readings cover ten seconds, and never sooner
+- busy-reading-resets:
+  - Given a waiting command whose readings so far pass
+  - When one reading shows less than 30% idle, is invalid, or comes more than ten seconds after the one before it
+  - Then the readings before it no longer count, and the command starts only after ten further seconds of passing readings
+- readings-while-slot-held:
+  - Given a command that has waited for more than ten seconds behind a job that leaves the processor at least 30% idle
+  - When that job ends
+  - Then the command starts at its next retry, with no further reading in between
+- busy-job-ends:
+  - Given a command that waits behind a job that uses the whole processor
+  - When that job ends and the processor is idle from then on
+  - Then the command starts within 20 seconds
+- load-average-ignored:
+  - Given a host whose load averages lie far above its CPU count while its processor is at least 30% idle
+  - When a guarded command arrives
+  - Then it starts as on a host with low load averages
+
+## Test.Scenario: order of arrival
+
+- first-come-first-served:
+  - Given several commands that arrived one after the other while another command holds the slot
+  - When the slot becomes free again and again
+  - Then they start in the order in which they arrived, whatever their randomized delays are
+- same-moment-arrival:
+  - Given two commands that read the same highest number before either has linked its ticket
+  - When both link their tickets
+  - Then they hold different numbers, and both start in the order of these numbers
+- ticket-not-yet-locked:
+  - Given a command that stops between creating its ticket and locking it
+  - When another command looks at the order
+  - Then it sees no numbered ticket of the stopped command and is not held back
+- killed-waiter:
+  - Given a first waiting command that is killed
+  - When the next one looks at the order
+  - Then it removes the ticket of the killed command and starts in its place
+- stopped-waiter:
+  - Given a first waiting command that is alive and has not renewed its ticket for more than 15 seconds
+  - When the slot is free and the processor is idle
+  - Then the next command starts, the ticket of the first stays, and once the first renews it, it goes before every command that arrived after it
+- capped-waiter:
+  - Given a waiting command that reaches its wait cap
+  - When it ends
+  - Then its ticket is gone, the commands behind it move up, and the same command called again starts after them
+- ticket-number-reused:
+  - Given a command that found a ticket no longer held, and a new ticket linked under the same number before it could remove the first
+  - When it goes on
+  - Then the new ticket stays
 
 ## Test.Scenario: wait cap
 
@@ -58,7 +97,7 @@ CAN take turns running heavy commands, each on a quiet machine, with no run rele
   - When the cap expires
   - Then the command never starts, the result line reports `started: false` and `status: not_ready`, the exit code is 3, and nothing re-queues the command
 - [held-slot-hits-wait-cap](tests/wait-cap.scenario.l1.test.ts):
-  - Given a held slot whose wait cap expires during the load window, or between a passing window and the spawn
+  - Given a free slot whose wait cap expires before the readings cover ten seconds, or between a passing idle check and the spawn
   - When the supervisor checks the cap
   - Then the command never starts and the result line reports `not_ready`
 
@@ -67,7 +106,7 @@ CAN take turns running heavy commands, each on a quiet machine, with no run rele
 - [nested-pass-through](tests/nested.scenario.l1.test.ts):
   - Given a nested guarded call that carries a descriptor of the same orchestration lock file still holding the lock
   - When it runs
-  - Then its command starts at once in the inherited process group with no load window and no result line of its own, and the call keeps its command's exit code
+  - Then its command starts at once in the inherited process group with no ticket, no idle check, and no result line of its own, and the call keeps its command's exit code
 - [supervisor-death-after-spawn](tests/supervisor-death.scenario.l1.test.ts):
   - Given a supervisor that stops after it records its child's process group, or after the child is spawned and before the process group is recorded
   - When another guarded command waits
@@ -127,4 +166,5 @@ Each outermost invocation outcome maps to its process exit code and terminal JSO
 
 - lock-file-creation-and-rewrite: ALWAYS: missing lock directories are created with mode 0700 and the orchestration lock file with mode 0600, the lock file is opened without following a symbolic link, and the file is rewritten only in place and never unlinked, renamed, or replaced.
 - pinned-binding-flock-lifecycle: ALWAYS: the pinned binding loads from the installed package under Node 24 and takes, reports busy for, and releases at the last close a nonblocking exclusive lock that an inheriting child keeps after its parent closes its own copy.
+- ticket-lifecycle: ALWAYS: a ticket is locked before it is linked under a number, and is unlinked only by a process that holds its lock and has found that the path still names the locked inode.
 - no-explicit-unlock: NEVER: a code path releases the lock explicitly through the binding's unlock.
