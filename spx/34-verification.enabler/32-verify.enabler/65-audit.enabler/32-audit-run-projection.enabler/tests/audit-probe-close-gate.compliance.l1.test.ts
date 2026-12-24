@@ -2,16 +2,27 @@ import { posix } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
+import {
+  VERIFY_CLI_EXIT_CODE,
+  verifyAppendScopeCommand,
+  verifyFinishCommand,
+  verifyStartCommand,
+} from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import { coveredNodeIdsOfAuditRun, isDeclarationOrGovernancePath } from "@/domains/verify/probe-close-gate";
 import { PROBE_MANIFEST_FIELD, PROBE_TRUSTED_PUBLIC_KEY_ENV } from "@/domains/verify/probe-manifest";
 import {
+  AUDIT_CLASS,
+  AUDIT_COVERAGE_REQUIREMENT,
+  AUDIT_COVERAGE_STATUS,
+  AUDIT_KIND,
   AUDIT_PROBE_STATUS,
   type AuditProbeStatus,
+  type AuditScopeUnit,
   TERMINAL_REQUIREMENT,
   VERIFY_DRIVE_MODE,
   VERIFY_SCOPE_TYPE,
+  VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
 import { NODE_STATUS_CLAIM_FIELD, NODE_STATUS_EVIDENCE_OUTCOME, type NodeStatusClaimEntry } from "@/lib/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
@@ -21,7 +32,19 @@ import {
   generateProbeKeyPair,
   mutateCompositePinField,
 } from "@testing/generators/verify/probe";
+import { createInMemoryStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
+import { createInMemoryFileTree } from "@testing/harnesses/test-environment/in-memory-file-tree";
 import { type CloseAuditGateEnv, withCloseAuditGateEnv } from "@testing/harnesses/verify/audit-close-gate";
+import {
+  createVerifyRunContextScenario,
+  parseStartReport,
+  verifyAppendOptions,
+  verifyDeps,
+  verifyFinishOptions,
+  verifyStartOptions,
+  withFileScope,
+  withVerificationType,
+} from "@testing/harnesses/verify/harness";
 
 function committedProbeClaim(
   env: CloseAuditGateEnv,
@@ -59,6 +82,61 @@ async function expectCloseApprovalRefused(
   expect(result.finished.output).toContain(env.expectedReportedPath);
   expect(result.finished.output).toContain(env.probeSlug);
   expect(result.eventsAfter).toEqual(result.eventsBefore);
+}
+
+/** A Node spec that declares one unlinked `Probe:` row for each slug. */
+function specDeclaringProbes(slugs: readonly string[]): string {
+  return ["# Node", "", "## Probe: behavior", "", ...slugs.map((slug) => `- ${slug}: Exercises the behavior.`), ""]
+    .join("\n");
+}
+
+/** Finish an audit as approved, with the key configured, over the given specs: the first is its file root. */
+async function finishAuditOverSpecs(
+  specs: readonly {
+    readonly path: string;
+    readonly slugs: readonly string[];
+    readonly unit?: Partial<AuditScopeUnit>;
+  }[],
+  { closing }: { readonly closing: boolean },
+) {
+  const [root] = specs;
+  const scenario = withFileScope(
+    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.AUDIT),
+    root.path,
+  );
+  const files = createInMemoryFileTree();
+  const deps = {
+    ...verifyDeps(scenario, createInMemoryStateStoreFileSystem()),
+    files,
+    probeTrustedPublicKey: generateProbeKeyPair().publicKeyPem,
+    readPayloadSource: async (source: string) => source,
+  };
+  const { runToken } = parseStartReport((await verifyStartCommand(verifyStartOptions(scenario), deps)).output);
+  const { parentUnitId: _parent, ...drawn } = sampleGeneratedValue(arbitraryAuditScopeUnit());
+  for (const { path, slugs, unit } of specs) {
+    await files.writeText(posix.join(scenario.productDir, path), specDeclaringProbes(slugs));
+    const scopeUnit: AuditScopeUnit = {
+      ...drawn,
+      ...(closing
+        ? { auditClass: AUDIT_CLASS.COORDINATION, auditKind: AUDIT_KIND.CHANGE }
+        : { auditClass: AUDIT_CLASS.SPEC, auditKind: AUDIT_KIND.SPEC }),
+      unitId: path,
+      subject: path,
+      coverageRequirement: AUDIT_COVERAGE_REQUIREMENT.REQUIRED,
+      coverageStatus: AUDIT_COVERAGE_STATUS.AUDITED,
+      ...(path === root.path ? {} : { parentUnitId: root.path }),
+      ...unit,
+    };
+    const appended = await verifyAppendScopeCommand(
+      verifyAppendOptions(scenario, { run: runToken, payload: JSON.stringify(scopeUnit), idempotencyKey: path }),
+      deps,
+    );
+    expect(appended.exitCode, appended.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+  }
+  return verifyFinishCommand(
+    verifyFinishOptions(scenario, { run: runToken, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED }),
+    deps,
+  );
 }
 
 describe("probe-existence-close-gate", () => {
@@ -171,6 +249,35 @@ describe("probe-existence-close-gate", () => {
       });
 
       await expectCloseApprovalRefused(env, { activeCompositePin: env.validPin });
+    });
+  });
+
+  it("refuses committed-claim fallback beside a failed run and beside a run no trusted key signed", async () => {
+    await withCloseAuditGateEnv({ linkedProbe: true, declarationOnlyChangeset: true }, async (env) => {
+      await env.writeCommittedProbeClaim(committedProbeClaim(env));
+      await env.recordProbeRun({
+        driveMode: VERIFY_DRIVE_MODE.SPX,
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.FAILED,
+      });
+
+      await expectCloseApprovalRefused(env, {
+        activeCompositePin: env.validPin,
+        standing: AUDIT_PROBE_STATUS.FAILED,
+      });
+    });
+
+    await withCloseAuditGateEnv({ linkedProbe: true, declarationOnlyChangeset: true }, async (env) => {
+      await env.writeCommittedProbeClaim(committedProbeClaim(env));
+      await env.recordProbeRun({
+        driveMode: VERIFY_DRIVE_MODE.SPX,
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED,
+        signingPrivateKeyPem: generateProbeKeyPair().privateKeyPem,
+      });
+
+      await expectCloseApprovalRefused(env, {
+        activeCompositePin: env.validPin,
+        standing: AUDIT_PROBE_STATUS.MISSING,
+      });
     });
   });
 
@@ -469,6 +576,46 @@ describe("probe-existence-close-gate", () => {
       expect(result.eventsAfter.length).toBeGreaterThan(result.eventsBefore.length);
     });
   });
+
+  it("names every Probe row of a Node and of every covered Node that lacks its evidence", async () => {
+    const first = { path: "spx/21-first.enabler/first.md", slugs: ["first-row", "second-row"] };
+    const second = { path: "spx/32-second.enabler/second.md", slugs: ["other-row"] };
+
+    const finished = await finishAuditOverSpecs([first, second], { closing: true });
+
+    expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(finished.output).toContain(TERMINAL_REQUIREMENT.AUDIT_REQUIRED_PROBES_VERIFIED);
+    for (const { path, slugs } of [first, second]) {
+      for (const slug of slugs) expect(finished.output).toContain(`${path}#${slug} (${AUDIT_PROBE_STATUS.MISSING})`);
+    }
+  });
+
+  it("stays inactive on an audit that is no close audit, over the Node a close audit refuses", async () => {
+    const node = { path: "spx/21-first.enabler/first.md", slugs: ["first-row"] };
+
+    const closing = await finishAuditOverSpecs([node], { closing: true });
+    const auditing = await finishAuditOverSpecs([node], { closing: false });
+
+    expect(closing.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(auditing.exitCode, auditing.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+  });
+
+  it.each([AUDIT_COVERAGE_STATUS.NOT_APPLICABLE, AUDIT_COVERAGE_STATUS.SKIPPED])(
+    "refuses scope coverage %s as an exemption of a required Probe",
+    async (coverageStatus) => {
+      const closing = { path: "spx/21-first.enabler/first.md", slugs: [] };
+      const exempted = {
+        path: "spx/32-second.enabler/second.md",
+        slugs: ["other-row"],
+        unit: { coverageRequirement: AUDIT_COVERAGE_REQUIREMENT.OPTIONAL, coverageStatus },
+      };
+
+      const finished = await finishAuditOverSpecs([closing, exempted], { closing: true });
+
+      expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+      expect(finished.output).toContain(`${exempted.path}#other-row (${AUDIT_PROBE_STATUS.MISSING})`);
+    },
+  );
 
   it("refuses prose-exempted Probe rows marked barred or deferred", async () => {
     await withCloseAuditGateEnv({ linkedProbe: true, proseExemptedProbe: "barred" }, async (env) => {
