@@ -70,7 +70,7 @@ describe("spx-driven verification executor terminal-status mapping", () => {
       languages: [
         {
           ...language,
-          matchesTestFile: (path: string) => path.endsWith(".test.ts"),
+          matchesTestFile: (path: string) => [lastStratum, firstStratum].includes(path),
           shardStratum: (path: string) => (path.includes(".early.") ? "a-early" : "z-late"),
         },
         { ...language, matchesTestFile: (path: string) => path.endsWith(".test.py") },
