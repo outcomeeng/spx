@@ -39,6 +39,11 @@ CAN consume the product's spec tree through stable contracts without owning trav
 - NEVER: a `test`, `eval`, or `probe` evidence link is admitted `tree-absolute` ([test](tests/link-grammar.compliance.l1.test.ts))
 - NEVER: parse spec-tree source records, directory suffixes, or decision suffixes inside CLI command modules; commands consume snapshots and projections from the public surface ([audit])
 
+### Test.Compliance: lint boundary
+
+- [lint-rejects-bypass](tests/spec-tree-lint-boundary.compliance.l1.test.ts): ALWAYS: the spec-tree lint rules reject a consumer that imports an internal spec-tree module and a spec-tree test that intercepts a module, and accept a consumer of the public surface and a test that injects its source.
+- [lint-configuration-applies](tests/spec-tree-lint-boundary.compliance.l2.test.ts): ALWAYS: the ESLint configuration of the product applies these rules with the same results.
+
 ### Audit: library boundary
 
 - import-boundary: ALWAYS: source consumers import spec-tree contracts through `src/lib/spec-tree/index.ts`; internal modules stay behind this boundary
