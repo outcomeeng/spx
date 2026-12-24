@@ -143,7 +143,7 @@ describe("targeted execution operand resolution", () => {
       TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, unrelated),
     );
     const siblingFile = sampleDispatchValue(
-      TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, `${parent}-beside`),
+      TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, `${parent}-neighbour`),
     );
     expect(siblingFile.startsWith(nodeOperand(parent))).toBe(true);
 
