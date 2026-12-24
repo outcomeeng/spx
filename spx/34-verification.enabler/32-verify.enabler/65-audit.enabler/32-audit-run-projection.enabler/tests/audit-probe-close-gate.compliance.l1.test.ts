@@ -1,3 +1,5 @@
+import { posix } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
@@ -13,6 +15,7 @@ import {
 } from "@/domains/verify/verify";
 import { NODE_STATUS_CLAIM_FIELD, NODE_STATUS_EVIDENCE_OUTCOME, type NodeStatusClaimEntry } from "@/lib/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
+import { arbitraryAuditScopeUnit, auditScopeEvent } from "@testing/generators/verify/audit";
 import {
   arbitraryDistinctProbeCompositePinPair,
   generateProbeKeyPair,
@@ -36,6 +39,10 @@ function committedProbeClaim(
     [NODE_STATUS_CLAIM_FIELD.READ]: overrides.read ?? [env.specPath, env.probePath, env.subjectPath],
     [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: env.validPin,
   };
+}
+
+function nodeIdOf(env: CloseAuditGateEnv): string {
+  return posix.relative("spx", posix.dirname(env.specPath));
 }
 
 async function expectCloseApprovalRefused(
@@ -68,12 +75,12 @@ describe("probe-existence-close-gate", () => {
   });
 
   it("refuses approval before sealing when a linked Probe is recorded only as not-run in spx.status.json", async () => {
-    await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
+    await withCloseAuditGateEnv({ linkedProbe: true, declarationOnlyChangeset: true }, async (env) => {
       await env.writeCommittedProbeClaim({
         [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN,
       });
 
-      await expectCloseApprovalRefused(env);
+      await expectCloseApprovalRefused(env, { standing: AUDIT_PROBE_STATUS.NOT_RUN });
     });
   });
 
@@ -84,7 +91,7 @@ describe("probe-existence-close-gate", () => {
         terminalStatus: JOURNAL_RUN_STATE_STATUS.FAILED,
       });
 
-      await expectCloseApprovalRefused(env);
+      await expectCloseApprovalRefused(env, { standing: AUDIT_PROBE_STATUS.FAILED });
     });
   });
 
@@ -96,7 +103,7 @@ describe("probe-existence-close-gate", () => {
         includeManifest: false,
       });
 
-      await expectCloseApprovalRefused(env);
+      await expectCloseApprovalRefused(env, { standing: AUDIT_PROBE_STATUS.CALLER_ONLY });
     });
   });
 
@@ -112,10 +119,10 @@ describe("probe-existence-close-gate", () => {
       });
 
       const driftedPin = mutateCompositePinField(primary, PROBE_MANIFEST_FIELD.SANDBOX_IMAGE_DIGEST, alternate);
-      await expectCloseApprovalRefused(env, { activeCompositePin: driftedPin });
+      await expectCloseApprovalRefused(env, { activeCompositePin: driftedPin, standing: AUDIT_PROBE_STATUS.STALE });
 
       await env.commitSubjectMutation();
-      await expectCloseApprovalRefused(env);
+      await expectCloseApprovalRefused(env, { standing: AUDIT_PROBE_STATUS.STALE });
     });
   });
 
@@ -402,13 +409,31 @@ describe("probe-existence-close-gate", () => {
 
   it("derives covered Nodes from mergedChangesetPaths and classifies declaration/governance paths vs probe paths", async () => {
     await withCloseAuditGateEnv({ linkedProbe: true, declarationOnlyChangeset: true }, async (env) => {
-      const covered = coveredNodeIdsOfAuditRun([], [], [env.specPath]);
-      expect(covered.length).toBe(1);
+      expect(coveredNodeIdsOfAuditRun([], [], [env.specPath])).toEqual([nodeIdOf(env)]);
       expect(isDeclarationOrGovernancePath(env.specPath)).toBe(true);
       expect(isDeclarationOrGovernancePath(env.probePath)).toBe(false);
       expect(isDeclarationOrGovernancePath(env.subjectPath)).toBe(false);
     });
   });
+
+  it("derives a covered Node from the subject of a scope unit alone, and from a judged path alone", async () => {
+    await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
+      const unit = sampleGeneratedValue(arbitraryAuditScopeUnit());
+      const judging = { ...unit, judgedPaths: [env.probePath] };
+
+      expect(coveredNodeIdsOfAuditRun([{ ...unit, subject: env.specPath }], [])).toEqual([nodeIdOf(env)]);
+      expect(coveredNodeIdsOfAuditRun([], [auditScopeEvent(judging)])).toEqual([nodeIdOf(env)]);
+    });
+  });
+
+  it.each(["/15-choice.adr.md", "/15-choice.pdr.md", "/ISSUES.md", "/spx.status.json"])(
+    "classifies %s in a Node as a declaration or governance path",
+    async (file) => {
+      await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
+        expect(isDeclarationOrGovernancePath(`${posix.dirname(env.specPath)}${file}`)).toBe(true);
+      });
+    },
+  );
 
   it("skips Probe-existence enforcement and approves when probePublicKey is absent even if required Probes have no CI-signed runs or are unlinked", async () => {
     await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
