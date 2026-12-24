@@ -44,8 +44,8 @@ plugin from it. Two other tracked settings files still do:
   `@outcomeeng`, the name of that marketplace. Its first comment says that it mirrors
   `.claude/settings.json`, which names none of the four.
 
-Nobody has checked how Pi and Codex get `product-graph`, `change-graph` and `skill` without entries for
-that marketplace.
+Nobody has checked how Pi would get `product-graph`, `change-graph` and `skill` once its entries are
+removed, and how Codex gets them now.
 
 **Impact:** the three files declare different plugins. Whether a session of Pi or Codex registers the
 retired marketplace again is not tested.
