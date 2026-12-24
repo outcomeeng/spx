@@ -32,9 +32,9 @@ CAN take turns running heavy commands with no pause while the machine has room, 
   - When a guarded command runs
   - Then it opens no lock file, takes no ticket, and runs no idle check, executes the command directly inheriting standard streams with no result line, returns the child's exit code (or 128 plus signal number), and reports `spawn_failed` nonzero only when spawn fails before the command starts
 - [non-positive-cpu-count](tests/admission.scenario.l1.test.ts):
-  - Given a host that reports no positive logical CPU count
+  - Given a host that reports no logical CPU
   - When a guarded command runs
-  - Then it fails before start with its own status and a nonzero exit, and the command never starts
+  - Then it fails before start with `lock_file_error` and a nonzero exit, as when the source of processor times fails, and the command never starts
 
 ## Test.Scenario: idle check
 
