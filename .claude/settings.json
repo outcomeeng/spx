@@ -1,17 +1,8 @@
 {
   "enabledPlugins": {
-    "okf-skills@ekar-is": true,
-    "product-graph@outcomeeng": true,
-    "change-graph@outcomeeng": true,
-    "skill@outcomeeng": true
+    "okf-skills@ekar-is": true
   },
   "extraKnownMarketplaces": {
-    "outcomeeng": {
-      "source": {
-        "source": "github",
-        "repo": "outcomeeng/plugins"
-      }
-    },
     "ekar-is": {
       "source": {
         "source": "github",
