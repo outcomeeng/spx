@@ -1,11 +1,11 @@
 {
-  "state": "failing",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/commander-diagnostics.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -279,12 +279,13 @@
           "src/lib/github-snapshot-sink/index.ts",
           "src/lib/github-snapshot-sink/pull-request-comment-client.ts",
           "src/lib/harness-environment-section.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/methodology/coding-agent.ts",
@@ -407,7 +408,7 @@
       },
       "tests/foreground-handoff.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -429,7 +430,7 @@
       },
       "tests/guarded-supervision.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -446,7 +447,10 @@
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
-          "testing/generators/process-lifecycle/guarded-supervision.ts"
+          "testing/generators/process-lifecycle/guarded-supervision.ts",
+          "testing/generators/sample.ts",
+          "testing/harnesses/process-lifecycle/guarded-supervision.ts",
+          "testing/harnesses/process-lifecycle/signal-target.ts"
         ]
       },
       "tests/guarded-supervision.scenario.l1.test.ts": {
@@ -598,7 +602,7 @@
       },
       "tests/lifecycle.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -655,13 +659,12 @@
           "src/validation/steps/subprocess-output.ts",
           "src/validation/steps/typescript.ts",
           "src/validation/types.ts",
-          "testing/harnesses/process-lifecycle/lifecycle.ts",
-          "testing/harnesses/process-lifecycle/mapping.ts"
+          "testing/harnesses/process-lifecycle/lifecycle.ts"
         ]
       },
       "tests/lifecycle.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -683,7 +686,7 @@
       },
       "tests/lifecycle.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -825,7 +828,7 @@
       },
       "tests/package-scripts.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -839,7 +842,7 @@
       },
       "tests/pass-through-boundary.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -1113,12 +1116,13 @@
           "src/lib/github-snapshot-sink/index.ts",
           "src/lib/github-snapshot-sink/pull-request-comment-client.ts",
           "src/lib/harness-environment-section.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/methodology/coding-agent.ts",
@@ -1329,7 +1333,32 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "read": [
+          "spx/13-cli.enabler/cli.md",
+          "spx/13-cli.enabler/tests/commander-diagnostics.compliance.l1.test.ts",
+          "spx/13-cli.enabler/tests/foreground-handoff.scenario.l1.test.ts",
+          "spx/13-cli.enabler/tests/guarded-supervision.mapping.l1.test.ts",
+          "spx/13-cli.enabler/tests/guarded-supervision.scenario.l1.test.ts",
+          "spx/13-cli.enabler/tests/lifecycle.compliance.l1.test.ts",
+          "spx/13-cli.enabler/tests/lifecycle.mapping.l1.test.ts",
+          "spx/13-cli.enabler/tests/lifecycle.property.l1.test.ts",
+          "spx/13-cli.enabler/tests/lifecycle.scenario.l1.test.ts",
+          "spx/13-cli.enabler/tests/lifecycle.scenario.l2.test.ts",
+          "spx/13-cli.enabler/tests/package-scripts.compliance.l1.test.ts",
+          "spx/13-cli.enabler/tests/pass-through-boundary.compliance.l1.test.ts",
+          "spx/13-cli.enabler/tests/sanitize.mapping.l1.test.ts",
+          "spx/13-cli.enabler/tests/sanitize.property.l1.test.ts",
+          "spx/13-cli.enabler/tests/sanitize.scenario.l1.test.ts",
+          "spx/13-cli.enabler/tests/terminal-text.compliance.l1.test.ts",
+          "spx/13-cli.enabler/tests/terminal-text.property.l1.test.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-24_23-17-47-091-8663d7e7104d"
       }
     }
   }

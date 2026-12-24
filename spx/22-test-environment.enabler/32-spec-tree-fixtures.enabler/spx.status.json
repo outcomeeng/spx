@@ -345,7 +345,7 @@
       },
       "tests/spec-tree-fixtures.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",
@@ -504,11 +504,13 @@
           "spx/21-infrastructure.enabler/11-atomic-file-write.enabler/tests/atomic-file-write.property.l1.test.ts",
           "spx/21-infrastructure.enabler/11-atomic-file-write.enabler/tests/atomic-file-write.scenario.l1.test.ts",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/admission.scenario.l1.test.ts",
-          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/load-gate.scenario.l1.test.ts",
+          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/arrival-order.scenario.l1.test.ts",
+          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/idle-check.scenario.l1.test.ts",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/lock-file.compliance.l1.test.ts",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/lock-path.mapping.l1.test.ts",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/nested.compliance.l1.test.ts",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/nested.scenario.l1.test.ts",
+          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/process-tree.scenario.l1.test.ts",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/supervisor-death.scenario.l1.test.ts",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/terminal-result.mapping.l1.test.ts",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/wait-cap.scenario.l1.test.ts",
