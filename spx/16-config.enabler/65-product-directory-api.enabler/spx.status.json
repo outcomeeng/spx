@@ -5,7 +5,7 @@
     "test": {
       "tests/product-context.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/65-product-directory-api.enabler/product-directory-api.md",
@@ -422,7 +422,7 @@
       },
       "tests/product-context.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/65-product-directory-api.enabler/product-directory-api.md",
@@ -839,7 +839,7 @@
       },
       "tests/product-context.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/65-product-directory-api.enabler/product-directory-api.md",
@@ -1261,7 +1261,7 @@
       },
       "tests/product-directory-api.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/16-config.enabler/65-product-directory-api.enabler/product-directory-api.md",

@@ -5,7 +5,7 @@
     "test": {
       "tests/spec-tree-traversal.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/65-spec-tree-traversal.enabler/spec-tree-traversal.md",
