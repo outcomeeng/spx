@@ -37,10 +37,10 @@ returns no `assertion-seam` finding for these tests.
 ## A review run without any reviewed unit seals as approved
 
 **Evidence:** `validateReviewTerminal` (`src/domains/verify/verify.ts`) reads the recorded findings,
-the finding coverage states and the review state, and requires no recorded reviewed unit. The harness
-function `assertReviewTerminalMetadataStateMapsTerminalStatus` (`testing/harnesses/verify/harness.ts`)
-starts a review run, records no scope evidence, finishes it with terminal status `approved`, and
-expects success. A run bound to expectations is reconciled before it seals; an unbound run is not.
+the finding coverage states and the review state, and requires no recorded reviewed unit. The case
+"maps each review state, and omitted metadata, to the terminal status it agrees with" of
+`tests/review-envelope.mapping.l1.test.ts` starts a review run, records no scope evidence, finishes it
+with terminal status `approved`, and expects success. A run bound to expectations is reconciled before it seals; an unbound run is not.
 
 **Impact:** an unbound review run in which no file was reviewed yields the same sealed `approved`
 verdict as a run that reviewed every file.
