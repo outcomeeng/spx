@@ -51,7 +51,7 @@ describe("journal reporter scope for a module that reads installed dependencies"
         file: arbitraryDomainLiteral(),
       }),
       async ({ scenario, packageName, file }) => {
-        const installed = [`node_modules/${file}`, `packages/${packageName}/node_modules/${file}`];
+        const installed = [join("node_modules", file), `packages/${packageName}/node_modules/${file}`];
         const loading = { ...scenario.reads, dependencyFiles: installed };
         const opening = {
           ...scenario.reads,
