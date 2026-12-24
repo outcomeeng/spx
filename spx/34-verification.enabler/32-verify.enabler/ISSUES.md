@@ -129,7 +129,7 @@ name that differs from the command name, before renaming.
 
 This node's terminal output path passes values that originated outside the product's own source straight to the process streams. [`spx/13-cli.enabler/15-cli-architecture.adr.md`](spx/13-cli.enabler/15-cli-architecture.adr.md) makes escaping a property of the composed value: an externally-originated segment is escaped where it is embedded, through the `src/lib/terminal-text/` primitive, while product-authored segments keep their bytes so styling and line structure survive. This node predates that invariant and has not migrated to it.
 
-**Migrated:** the evidence-payload and terminal-completion rejection path. `src/domains/verify/rejection-report.ts` composes that block through `src/lib/terminal-text/`, escaping the caller-supplied verification type while the labels, the validator reason, and the block's line structure stay product-authored.
+**Migrated:** the evidence-payload and terminal-completion rejection path. `src/domains/verify/rejection-report.ts` composes that block through `src/lib/terminal-text/`, escaping the caller-supplied verification type while the labels and the block's line structure stay product-authored. The validator reason holds values of the caller only escaped, by the validator that embeds them: the path of a reviewed unit no finding names, the path and slug of an unverified Probe, and a key of a Probe manifest. A linked test shows the escaping of the first; the escaping of the Probe path, the slug, and the manifest keys has no test yet.
 
 **Unescaped sites:**
 
