@@ -41,7 +41,7 @@ function committedProbeClaim(
 async function expectCloseApprovalRefused(
   env: CloseAuditGateEnv,
   { standing, ...options }:
-    & Omit<Parameters<CloseAuditGateEnv["runCloseAuditFinish"]>[0], "terminalStatus">
+    & Partial<Parameters<CloseAuditGateEnv["runCloseAuditFinish"]>[0]>
     & { readonly standing?: AuditProbeStatus } = {},
 ): Promise<void> {
   const result = await env.runCloseAuditFinish({ ...options, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED });
