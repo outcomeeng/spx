@@ -1,4 +1,4 @@
-import { cp, mkdir, mkdtemp, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -6,12 +6,15 @@ import { execa } from "execa";
 import { describe, expect, it } from "vitest";
 
 import { createNodeStatusResolvers } from "@/commands/spec/node-status-resolvers";
+import { statusCommand } from "@/commands/spec/status";
 import { executeRunCommand, importShardsCommand } from "@/commands/verification-exec";
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
+import { CONFIG_FILENAMES } from "@/config/index";
 import { journalRunFilePath } from "@/domains/journal/run-scope";
 import { VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
 import { appendableJournalCreationMarkerPath, appendableJournalSealMarkerPath } from "@/lib/appendable-journal-store";
-import { resolveVerificationBranchSlug } from "@/lib/state-store";
+import { NODE_STATUS_CLAIM_FIELD, NODE_STATUS_CLAIM_SECTION, NODE_STATUS_EVIDENCE_OUTCOME } from "@/lib/node-status";
+import { resolveVerificationBranchSlug, STATE_STORE_TEXT_ENCODING } from "@/lib/state-store";
 import {
   JOURNAL_RUN_TERMINAL_STATUS,
   type JournalRunRequest,
@@ -26,7 +29,20 @@ import {
   GIT_TEST_FLAGS,
   GIT_TEST_SUBCOMMANDS,
 } from "@testing/harnesses/git-test-constants";
+import { currentMethodologyConfig } from "@testing/harnesses/node-status/node-status";
 import { observeProductionRegistryDrive } from "@testing/harnesses/verification-exec/production-registry";
+
+/** Run `spx spec status --update`, or its `--check`, in the checkout, resolving results from its own run store. */
+function projectStatusClaims(productDir: string, processEnv: NodeJS.ProcessEnv, check = false) {
+  const resolvers = createNodeStatusResolvers({ productDir, registry: testingRegistry, processEnv });
+  return statusCommand({
+    cwd: productDir,
+    update: true,
+    check,
+    resolveOutcomeFor: () => resolvers.resolveOutcome,
+    resolveReadPathsFor: () => resolvers.resolveReadPaths,
+  });
+}
 
 describe("spx-driven verification executor compliance with the production registry", () => {
   // The production registry, not an injected one, is what the `test` type resolves: over a product
@@ -46,14 +62,35 @@ describe("spx-driven verification executor compliance with the production regist
     const srcRepo = join(baseTemp, "src-repo");
     const dstRepo = join(baseTemp, "dst-repo");
     const exportRoot = join(baseTemp, "exported-shards");
-    const test1 = "spx/10-alpha.enabler/tests/alpha.l1.test.ts";
-    const test2 = "spx/10-alpha.enabler/tests/beta.l1.test.ts";
-    const nodeId = "10-alpha.enabler";
+    const test1 = "spx/10-alpha.enabler/tests/alpha.scenario.l1.test.ts";
+    const test2 = "spx/10-alpha.enabler/tests/beta.scenario.l1.test.ts";
+    const specPath = "spx/10-alpha.enabler/alpha.md";
+    const subject = "src/parity-subject.ts";
+    const claimPath = "spx/10-alpha.enabler/spx.status.json";
     const gitEnv = buildGitTestEnvironment();
 
     try {
       await mkdir(join(srcRepo, "spx/10-alpha.enabler/tests"), { recursive: true });
       await writeFile(join(srcRepo, TYPESCRIPT_MARKER), JSON.stringify({ compilerOptions: { strict: true } }));
+      await writeFile(join(srcRepo, CONFIG_FILENAMES.json), JSON.stringify(currentMethodologyConfig()));
+      await writeFile(
+        join(srcRepo, specPath),
+        [
+          "---",
+          "malleability: verification",
+          "---",
+          "",
+          "# Alpha",
+          "",
+          "### Compliance: shards",
+          "",
+          "- ALWAYS: alpha holds ([test](tests/alpha.scenario.l1.test.ts))",
+          "- ALWAYS: beta holds ([test](tests/beta.scenario.l1.test.ts))",
+          "",
+        ].join("\n"),
+      );
+      await mkdir(join(srcRepo, "src"));
+      await writeFile(join(srcRepo, subject), "// alpha\n");
       await writeFile(join(srcRepo, test1), "// alpha test\n");
       await writeFile(join(srcRepo, test2), "// beta test\n");
       await execa(GIT_TEST_COMMAND, [GIT_TEST_SUBCOMMANDS.INIT], {
@@ -86,7 +123,7 @@ describe("spx-driven verification executor compliance with the production regist
           deps: JournalStreamRunDependencies,
         ) {
           for (const testPath of request.testPaths) {
-            await deps.sink.appendScope({ moduleId: `${realSrcRepo}/${testPath}`, readPaths: [testPath] });
+            await deps.sink.appendScope({ moduleId: `${realSrcRepo}/${testPath}`, readPaths: [testPath, subject] });
           }
           return { invoked: true as const, terminalStatus: JOURNAL_RUN_TERMINAL_STATUS.PASSED };
         },
@@ -105,12 +142,20 @@ describe("spx-driven verification executor compliance with the production regist
       );
       expect(unsharded.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
 
-      const unshardedResolver = createNodeStatusResolvers({
-        productDir: realSrcRepo,
-        registry: testingRegistry,
-        processEnv: localEnv,
+      await projectStatusClaims(realSrcRepo, localEnv);
+      const unshardedClaim = await readFile(join(srcRepo, claimPath), STATE_STORE_TEXT_ENCODING);
+      const passed = { [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.PASSED };
+      expect(JSON.parse(unshardedClaim)).toMatchObject({
+        [NODE_STATUS_CLAIM_FIELD.VERIFICATION]: {
+          [NODE_STATUS_CLAIM_SECTION.TEST]: {
+            "tests/alpha.scenario.l1.test.ts": {
+              ...passed,
+              [NODE_STATUS_CLAIM_FIELD.READ]: [specPath, test1, subject],
+            },
+            "tests/beta.scenario.l1.test.ts": { ...passed, [NODE_STATUS_CLAIM_FIELD.READ]: [specPath, test2, subject] },
+          },
+        },
       });
-      const unshardedOutcomes = await unshardedResolver.resolveOutcome(nodeId, [test1, test2]);
 
       const shard1 = await executeRunCommand(
         {
@@ -156,13 +201,10 @@ describe("spx-driven verification executor compliance with the production regist
         await expect(stat(appendableJournalCreationMarkerPath(runPath.value))).resolves.toBeDefined();
       }
 
-      const shardedResolver = createNodeStatusResolvers({
-        productDir: dstRepo,
-        registry: testingRegistry,
-        processEnv: localEnv,
-      });
-      const shardedOutcomes = await shardedResolver.resolveOutcome(nodeId, [test1, test2]);
-      expect(JSON.stringify(shardedOutcomes)).toBe(JSON.stringify(unshardedOutcomes));
+      const realDstRepo = await realpath(dstRepo);
+      await projectStatusClaims(realDstRepo, localEnv);
+      expect(await readFile(join(dstRepo, claimPath), STATE_STORE_TEXT_ENCODING)).toBe(unshardedClaim);
+      await expect(projectStatusClaims(realDstRepo, localEnv, true)).resolves.toHaveLength(0);
     } finally {
       await rm(baseTemp, { recursive: true, force: true });
     }
