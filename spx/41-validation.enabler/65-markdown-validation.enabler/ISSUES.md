@@ -10,51 +10,69 @@
 
 **Settlement condition:** directory-scope markdown validation skips files that `.gitignore` excludes, evidence shows a gitignored markdown file under a validated directory yields no error, and the test that lists the tree's markdown failures runs at level 2 or over an injected in-memory tree.
 
-## Validate builds no declaration graph and admits links the 4.0 grammar does not
+## Validate builds no declaration graph, admits links 4.0 does not allow, and refuses row links
 
-**Evidence:** Methodology 4.0 asks Validate for two checks that `spx validation` does not make. The
-source is `versions/4.0/methodology/product-graph/` of the methodology repository at `02538a78`.
+**Evidence:** `spx validation` departs from Methodology 4.0 in three ways. The source is
+`versions/4.0/methodology/product-graph/` of the methodology repository at `02538a78`.
 
-- `materialization/grammar.md`, section Links: Validate builds the declaration graph over Decision
-  Record citations, `contracts/` links and Probe row links, and fails any cycle, any parent-to-child
-  link and any `contracts/` link past its boundary. `relationships.md`, section Contract
-  encapsulation, adds same-Index and higher-Index `contracts/` links.
-- `materialization/grammar.md`, production `line-text`: the text of an Assertion, a rule or an Opening
-  holds a contract link, a decision link, a row link or a knowledge link, and no other. A link to
-  another Node's spec file is none of these.
+1. **No declaration graph.** `materialization/grammar.md`, section Links: Validate builds the
+   declaration graph over Decision Record citations, `contracts/` links and Probe row links, and
+   fails any cycle, any parent-to-child link and any `contracts/` link past its boundary.
+   `relationships.md`, section Contract encapsulation, states that boundary and adds same-Index and
+   higher-Index `contracts/` links.
+2. **Links that 4.0 does not allow pass.** `materialization/grammar.md`, production `line-text`, holds
+   for the text of an Assertion, of a rule and of an Opening alike: it admits a contract link, a
+   decision link, a row link and a knowledge link, and no other link in any form. `node/decisions.md`,
+   section Verification rules, allows less in a Decision Record: neither its rules nor its Opening
+   link a Knowledge entry, and a rule names no Assertion. The slug of an Assertion links its own test
+   file, eval rule or probe protocol and is not part of that text.
+3. **Row links fail.** `materialization/grammar.md`, section Assertion links: a Probe Assertion links
+   each row it observes by the row's file, with the row's slug as the fragment.
 
 At `33c862fa9`, `git grep` finds no "declaration graph" and no "lowest-common-ancestor" in `src/`,
 `testing/` or `spx/`, and the only cycle check under `src/validation/` is that of source imports in
 `steps/circular.ts`. The link rule in `steps/markdown-link-shape-rule.ts` judges a link by its shape
-and by whether git tracks its target.
+and by whether git tracks its target, and takes a fragment for the anchor of a heading.
 
-`tsx src/cli.ts validation markdown spx` on a throwaway 4.0 tree reported no problem and exited 0.
-The spec of `20-low.capability` in that tree held these links, each written tree-absolute from `spx/`,
-and the two Decision Records cited each other:
+`tsx src/cli.ts validation markdown spx` on two throwaway 4.0 trees reported no problem and exited 0
+with these links in place:
 
-| Link from `20-low.capability`                                   | What 4.0 asks                         |
-| --------------------------------------------------------------- | ------------------------------------- |
-| the spec file of `40-high.capability`                           | not a link the grammar admits         |
-| the spec file of its child `30-child.capability`                | not a link the grammar admits         |
-| a contract of `40-high.capability`                              | fails: higher Index                   |
-| a contract of `50-inner.capability` inside `40-high.capability` | fails: past the boundary of a sibling |
-| a Decision Record of `40-high.capability`, which cites back     | fails: cycle                          |
+| Link                                                                                     | What 4.0 asks               |
+| ---------------------------------------------------------------------------------------- | --------------------------- |
+| Assertion to the spec file of a higher-Index Node, of a child, and of its own Node       | not allowed by `line-text`  |
+| Assertion to a test file of its own Node                                                 | not allowed by `line-text`  |
+| Assertion to a web page, and rule to a web page                                          | not allowed by `line-text`  |
+| Opening of a spec to the spec file of a higher-Index Node                                | not allowed by `line-text`  |
+| Rule, and Opening of an ADR, to a Knowledge entry                                        | not allowed in a record     |
+| Assertion to a contract of a sibling with a higher Index, and of one with the same Index | fails                       |
+| Assertion to a contract of a Node inside a sibling                                       | fails: past the boundary    |
+| Assertion to a contract and to a Decision Record of a child                              | fails: parent-to-child link |
+| Two Decision Records of different Nodes to each other                                    | fails: cycle                |
 
-The tree tested no other case of the two checks.
+The links to another Node were tree-absolute. A node-local link that enters a child Node's directory
+already fails through the descendant-node diagnostic of the link rule. With one link pointed at a
+missing file, the command exited 1.
 
-With one of these links pointed at a missing file, the same command exited 1. A node-local link that
-enters a child Node's directory already fails through the descendant-node diagnostic of the link rule.
+A Probe Assertion with a link to `child.spec.md#plain`, where the child's spec holds the row `plain`,
+failed with "should have a valid fragment identifier". Row links in a cycle or to a child are
+therefore untested, as is every cycle that holds a `contracts/` link.
 
-**Impact:** a spec that names its consumers, a contract link that reaches past a boundary and a cycle
-of citations all pass the gate of every Product that uses `spx validation`.
+**Impact:** in a Product that selects the 4.0 grammar, a spec that names its consumers, a contract link
+that reaches past a boundary and a cycle of citations all pass the gate, and a correct Probe row link
+does not.
 
 **Settlement condition:** under a declaration that selects the 4.0 grammar, markdown validation or a
-validation step of its own fails each of the following in its tree-absolute form, with a linked test
-for each:
+validation step of its own passes a row link whose file holds a row with that slug, and fails each of
+the following, with a linked test for the pass and for each failure:
 
 - a cycle through Decision Record citations, through `contracts/` links, through Probe row links, and
   through a mix of them;
-- a parent-to-child link of each of these three kinds;
-- a `contracts/` link to a same Index, to a higher Index, and past the boundary of a sibling;
-- a link in the text of an Assertion, a rule or an Opening that is not a contract, decision, row or
-  knowledge link, such as one to the spec file of a consumer or a child.
+- a tree-absolute parent-to-child link of each of these three kinds;
+- a `contracts/` link to a sibling with the same Index, to a sibling with a higher Index, and past the
+  boundary that Contract encapsulation states;
+- a row link whose file does not exist or holds no row with that slug;
+- a link of any form in the text of an Assertion, of a rule or of an Opening that is not a contract,
+  decision, row or knowledge link, such as one to a spec file without a row, to a test file or to a
+  web page;
+- a knowledge link in a rule or in the Opening of a Decision Record, and a row link in a rule to an
+  Assertion.
