@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { READ_RECORDER_META_KEY } from "@/test/languages/read-recorder";
-import { READ_ENTRY_POINTS } from "@/test/languages/read-recorder-install";
+import {
+  installReadRecorder,
+  READ_ENTRY_POINTS,
+  READ_SURFACE,
+  type ReadRecorderFunctionTable,
+} from "@/test/languages/read-recorder-install";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { READ_ENCODING, READ_RECORDER_GENERATOR } from "@testing/generators/testing/read-recorder";
 import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
@@ -31,6 +36,39 @@ describe("read recorder wrapped entry points", () => {
           expect(wrapped, [entryPoint.surface, entryPoint.name, encoding, targetState].join(".")).toEqual(original);
         }
       }
+    }
+  });
+
+  it("hands the original function of every read entry point the whole argument list, flags, mode and callback included", () => {
+    const callback = () => undefined;
+    const options = { encoding: "utf8", flag: "r" };
+    const cases = [
+      { surface: READ_SURFACE.FS, name: "readFileSync", rest: [options] },
+      { surface: READ_SURFACE.FS, name: "readFile", rest: [options, callback] },
+      { surface: READ_SURFACE.FS, name: "openSync", rest: ["r+", 0o600] },
+      { surface: READ_SURFACE.FS, name: "open", rest: ["r+", 0o600, callback] },
+      { surface: READ_SURFACE.FS, name: "createReadStream", rest: [{ start: 1, end: 2 }] },
+      { surface: READ_SURFACE.PROMISES, name: "readFile", rest: [options] },
+      { surface: READ_SURFACE.PROMISES, name: "open", rest: ["r+", 0o600] },
+    ];
+    expect(cases.map(({ surface, name }) => ({ surface, name }))).toEqual(READ_ENTRY_POINTS);
+
+    for (const { surface, name, rest } of cases) {
+      const { fileName } = sampleGeneratedValue(READ_RECORDER_GENERATOR.readCase());
+      const received: unknown[][] = [];
+      const table: ReadRecorderFunctionTable = {
+        [name]: (...args) => {
+          received.push(args);
+          return undefined;
+        },
+      };
+      const tables = { [READ_SURFACE.FS]: {}, [READ_SURFACE.PROMISES]: {}, [surface]: table };
+      const recorder = installReadRecorder({ tables, resolvePath: () => undefined });
+
+      table[name](fileName, ...rest);
+      recorder.restore();
+
+      expect(received, `${surface}.${name}`).toEqual([[fileName, ...rest]]);
     }
   });
 
@@ -67,7 +105,8 @@ describe("read recorder wrapped entry points", () => {
     const observation = await observeInMemoryMetadataEffect(readCase);
 
     expect(observation.wrappedOutcome).toEqual(observation.originalOutcome);
-    expect(observation.mutationsRecorded).toBe(0);
+    expect(observation.writes).toEqual([]);
+    expect(observation.printed).toEqual([]);
     for (const [key, originalValue] of observation.tableBefore) {
       expect(observation.tableAfter.get(key), key).toBe(originalValue);
     }

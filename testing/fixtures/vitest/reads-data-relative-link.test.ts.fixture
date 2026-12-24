@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
+
+import { test } from "vitest";
+
+test("reads one data file at run time through a relative path to a symbolic link", ({ task }) => {
+  const link = relative(process.cwd(), process.env.READ_RECORDER_DATA_LINK ?? "");
+  const content = readFileSync(link, "utf8");
+  Object.assign(task.meta, { readContent: content });
+});

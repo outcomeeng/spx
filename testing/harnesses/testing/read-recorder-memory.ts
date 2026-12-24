@@ -80,7 +80,10 @@ export interface InMemoryMetadataEffectObservation {
   readonly metadataAfter: Readonly<Record<string, unknown>>;
   readonly tableBefore: InMemoryTableSnapshot;
   readonly tableAfter: InMemoryTableSnapshot;
-  readonly mutationsRecorded: number;
+  /** The write functions of the injected tables that were called, by name. */
+  readonly writes: readonly string[];
+  /** Everything the console and the two standard streams were given while the recorder was installed. */
+  readonly printed: readonly string[];
 }
 
 type EntryPointName = (typeof READ_ENTRY_POINTS)[number]["name"];
@@ -97,7 +100,7 @@ interface InMemoryReadWorld {
     target: unknown,
     encoding: BufferEncoding | undefined,
   ) => Promise<string | Buffer>;
-  readonly mutations: number;
+  readonly writes: readonly string[];
 }
 
 function invalidTargetError(target: unknown): NodeJS.ErrnoException {
@@ -128,7 +131,12 @@ function createInMemoryReadWorld(root: string): InMemoryReadWorld {
   const descriptors = new Map<number, string>();
   let nextDescriptor = 100;
   let cwd = root;
-  const mutations = 0;
+  const writes: string[] = [];
+  const recordingWriters = (names: readonly string[]): ReadRecorderFunctionTable =>
+    Object.fromEntries(names.map((name) => [name, () => {
+      writes.push(name);
+      return undefined;
+    }]));
 
   const resolveExisting = (rawPath: string): string | undefined => {
     const resolved = posix.resolve(cwd, rawPath);
@@ -160,6 +168,7 @@ function createInMemoryReadWorld(root: string): InMemoryReadWorld {
   };
 
   const fsTable: ReadRecorderFunctionTable = {
+    ...recordingWriters(["writeFileSync", "writeFile", "appendFileSync", "appendFile", "writeSync", "write"]),
     readFileSync: (target, options?: unknown) => {
       const encoding = typeof options === "object" && options !== null && "encoding" in options
         ? (options as { encoding?: BufferEncoding | null }).encoding
@@ -212,6 +221,7 @@ function createInMemoryReadWorld(root: string): InMemoryReadWorld {
   };
 
   const promisesTable: ReadRecorderFunctionTable = {
+    ...recordingWriters(["writeFile", "appendFile"]),
     readFile: async (target, options?: unknown) => {
       const encoding = typeof options === "object" && options !== null && "encoding" in options
         ? (options as { encoding?: BufferEncoding | null }).encoding
@@ -325,7 +335,7 @@ function createInMemoryReadWorld(root: string): InMemoryReadWorld {
     tables,
     resolvePath,
     readThrough,
-    mutations,
+    writes,
   };
 }
 
@@ -439,6 +449,37 @@ export function observeInMemoryTableRestoration(): InMemoryRestorationObservatio
   return { before, installed, after: snapshotTables(world.tables) };
 }
 
+/** Records what is printed, through the console or a standard stream, until it is restored. */
+function recordPrintedOutput(): { readonly printed: readonly string[]; readonly restore: () => void } {
+  const printed: string[] = [];
+  const restores: Array<() => void> = [];
+  for (const stream of [process.stdout, process.stderr]) {
+    const original = stream.write;
+    stream.write = (chunk: unknown) => {
+      printed.push(String(chunk));
+      return true;
+    };
+    restores.push(() => {
+      stream.write = original;
+    });
+  }
+  for (const method of ["log", "info", "debug", "warn", "error"] as const) {
+    const original = console[method];
+    console[method] = (...values: unknown[]) => {
+      printed.push(values.map(String).join(" "));
+    };
+    restores.push(() => {
+      console[method] = original;
+    });
+  }
+  return {
+    printed,
+    restore: () => {
+      for (const restoreOne of restores) restoreOne();
+    },
+  };
+}
+
 export async function observeInMemoryMetadataEffect(
   readCase: GeneratedReadCase,
 ): Promise<InMemoryMetadataEffectObservation> {
@@ -452,13 +493,18 @@ export async function observeInMemoryMetadataEffect(
   const metadataBefore = { ...metadata };
   const originalOutcome = await outcomeOf(world, READ_ENTRY_POINTS[0], targetPath, "utf8");
 
-  const recorder = installReadRecorder({ tables: world.tables, resolvePath: world.resolvePath });
+  const output = recordPrintedOutput();
   let wrappedOutcome: ReadOutcome;
   try {
-    wrappedOutcome = await outcomeOf(world, READ_ENTRY_POINTS[0], targetPath, "utf8");
+    const recorder = installReadRecorder({ tables: world.tables, resolvePath: world.resolvePath });
+    try {
+      wrappedOutcome = await outcomeOf(world, READ_ENTRY_POINTS[0], targetPath, "utf8");
+    } finally {
+      recorder.restore();
+      applyRecordedPathsToMeta(metadata, recorder);
+    }
   } finally {
-    recorder.restore();
-    applyRecordedPathsToMeta(metadata, recorder);
+    output.restore();
   }
 
   return {
@@ -469,6 +515,7 @@ export async function observeInMemoryMetadataEffect(
     metadataAfter: { ...metadata },
     tableBefore,
     tableAfter: snapshotTables(world.tables),
-    mutationsRecorded: world.mutations,
+    writes: world.writes,
+    printed: output.printed,
   };
 }

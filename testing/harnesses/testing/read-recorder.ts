@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import * as fsNamespace from "node:fs";
 import * as fsPromisesNamespace from "node:fs/promises";
-import { copyFile, mkdir, readdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, realpath, symlink, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,31 +21,41 @@ import { linkProductRunnerToolchain } from "@testing/harnesses/testing/journal-r
 import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
 
 const FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "fixtures", "vitest");
-/** The import form through which a fixture suite reads its data file, each served by its own fixture suite. */
+/**
+ * How a fixture suite reads its data file, each served by its own fixture suite: through the named or the
+ * default import by its absolute path, or by a path relative to the working directory that names a symbolic link.
+ */
 export const READ_IMPORT_FORM = {
   NAMED: "named",
   DEFAULT: "default",
+  RELATIVE_LINK: "relative-link",
 } as const;
 export type ReadImportForm = (typeof READ_IMPORT_FORM)[keyof typeof READ_IMPORT_FORM];
 const READS_FIXTURE: Record<ReadImportForm, string> = {
   [READ_IMPORT_FORM.NAMED]: "reads-data.test.ts.fixture",
   [READ_IMPORT_FORM.DEFAULT]: "reads-data-default-import.test.ts.fixture",
+  [READ_IMPORT_FORM.RELATIVE_LINK]: "reads-data-relative-link.test.ts.fixture",
 };
 const SUITE_FILE_NAME: Record<ReadImportForm, string> = {
   [READ_IMPORT_FORM.NAMED]: "named.test.ts",
   [READ_IMPORT_FORM.DEFAULT]: "default.test.ts",
+  [READ_IMPORT_FORM.RELATIVE_LINK]: "relative-link.test.ts",
 };
 const SUITE_FORM_BY_FILENAME = new Map<string, ReadImportForm>(
   Object.values(READ_IMPORT_FORM).map((form) => [SUITE_FILE_NAME[form], form]),
 );
 /** The data file the fixture suite opens; the fixture suite names it the same way. */
 const DATA_FILE_NAME = "data.txt";
+/** The symbolic link to the data file. */
+const DATA_LINK_NAME = "data-link.txt";
 /** The test-meta key under which the fixture suite reports the content it read. */
 const READ_CONTENT_META_KEY = "readContent";
 /** The directory inside the product directory that serves as the run's temp directory. */
 const RUN_TEMP_DIR = "run-tmp";
 /** The environment variable through which the fixture suite learns the path of the data file it must open. */
 const DATA_FILE_ENV = "READ_RECORDER_DATA_FILE";
+/** The environment variable through which the fixture suite learns the path of the link it must read through. */
+const DATA_LINK_ENV = "READ_RECORDER_DATA_LINK";
 const TEMP_PRODUCT_PREFIX = "spx-read-recorder-";
 const NODE_MODULES = "node_modules";
 const PRODUCT_SUBDIR = "product";
@@ -117,6 +127,7 @@ export async function createSharedReadRecorderWorkspace(): Promise<SharedReadRec
     const dataFileContent = sampleGeneratedValue(arbitraryDomainLiteral());
     await writeFile(join(productDir, DATA_FILE_NAME), dataFileContent);
     const dataFilePath = await realpath(join(productDir, DATA_FILE_NAME));
+    await symlink(dataFilePath, join(productDir, DATA_LINK_NAME));
     for (const form of Object.values(READ_IMPORT_FORM)) {
       await copyFile(join(FIXTURE_DIR, READS_FIXTURE[form]), join(productDir, SUITE_FILE_NAME[form]));
     }
@@ -174,11 +185,13 @@ async function runReadModulesInWorkspace(
   const vitestEntry = findProductVitestEntry(workspace.productDir);
   const priorExitCode = process.exitCode;
   const priorDataFile = process.env[DATA_FILE_ENV];
+  const priorDataLink = process.env[DATA_LINK_ENV];
   process.env[DATA_FILE_ENV] = workspace.dataFilePath;
+  process.env[DATA_LINK_ENV] = join(workspace.productDir, DATA_LINK_NAME);
   try {
     const vitest = await startVitest(
       VITEST_RUN_MODE,
-      [SUITE_FILE_NAME[READ_IMPORT_FORM.DEFAULT], SUITE_FILE_NAME[READ_IMPORT_FORM.NAMED]],
+      Object.values(SUITE_FILE_NAME),
       {
         root: workspace.productDir,
         watch: false,
@@ -195,19 +208,22 @@ async function runReadModulesInWorkspace(
     process.exitCode = priorExitCode;
     if (priorDataFile === undefined) delete process.env[DATA_FILE_ENV];
     else process.env[DATA_FILE_ENV] = priorDataFile;
+    if (priorDataLink === undefined) delete process.env[DATA_LINK_ENV];
+    else process.env[DATA_LINK_ENV] = priorDataLink;
   }
-  const defaultModule = observedModules.get(READ_IMPORT_FORM.DEFAULT);
-  const namedModule = observedModules.get(READ_IMPORT_FORM.NAMED);
-  if (defaultModule === undefined || namedModule === undefined) {
-    throw new Error("Expected both default and named read-recorder fixture modules to run");
-  }
+  const observed = (form: ReadImportForm): RecordedReadModuleObservation => {
+    const module = observedModules.get(form);
+    if (module === undefined) throw new Error(`Expected the ${form} read-recorder fixture module to run`);
+    return module;
+  };
   const files = await snapshotFiles(workspace.productDir);
   return {
     dataFilePath: workspace.dataFilePath,
     dataFileContent: workspace.dataFileContent,
     modules: {
-      [READ_IMPORT_FORM.DEFAULT]: defaultModule,
-      [READ_IMPORT_FORM.NAMED]: namedModule,
+      [READ_IMPORT_FORM.DEFAULT]: observed(READ_IMPORT_FORM.DEFAULT),
+      [READ_IMPORT_FORM.NAMED]: observed(READ_IMPORT_FORM.NAMED),
+      [READ_IMPORT_FORM.RELATIVE_LINK]: observed(READ_IMPORT_FORM.RELATIVE_LINK),
     },
     files,
     consoleOutput: [...consoleOutput].sort(compareCodeUnits),

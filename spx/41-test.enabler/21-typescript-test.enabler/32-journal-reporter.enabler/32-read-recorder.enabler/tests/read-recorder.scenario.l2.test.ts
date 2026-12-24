@@ -28,7 +28,7 @@ describe("read recorder over a real Vitest module", () => {
     if (workspace !== undefined) await workspace.cleanup();
   });
 
-  it("reports the same results, output, and files with and without the detached built recorder across default and named node:fs reads, recording the data file path in each module's metadata", async () => {
+  it("reports the same results, output, and files with and without the detached built recorder across default and named node:fs reads and a read through a relative path to a symbolic link, recording the data file's real path in each module's metadata", async () => {
     const { recorded, baseline } = await observeRecorderEffects(requireWorkspace());
 
     for (const form of Object.values(READ_IMPORT_FORM)) {
