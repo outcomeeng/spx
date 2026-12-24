@@ -15,7 +15,7 @@ name: Deterministic Verification
 
 on:
   push:
-    branches: [main]
+    branches: [work/diagnose-shard-3]
     paths-ignore:
       - CLAUDE.md
       - AGENTS.md
