@@ -29,6 +29,3 @@ receiving the exact key path in the diagnostic.
 **Resolution:** update `src/validation/literal/config.ts` diagnostics to quote
 the full user-visible path for every literal value config field, then adjust the
 config validation tests to assert the full path strings.
-
-**Skills:** `spec-tree:align`, `typescript:test-typescript`,
-`typescript:code-typescript`, `typescript:audit-typescript`.

@@ -136,11 +136,6 @@ feature work on June 17, 2026.
 `spx/21-infrastructure.enabler/43-precommit.enabler/precommit.md`; `lefthook.yml`
 `post-checkout` command; `src/lib/precommit/deps-install-gate.ts`.
 
-**Skills:** `spec-tree:contextualize`, `spec-tree:apply`,
-`typescript:code-typescript`, `typescript:test-typescript`,
-`typescript:audit-typescript-tests`, and
-`typescript:audit-typescript`.
-
 ## RESOLVED: `spx test` owns focused and changed-set verification
 
 Agents expect focused verification through the product CLI, for example:
@@ -196,11 +191,6 @@ during PR push loops. A second agent review called out the absent
 
 **Tracking classification:** Resolved for focused local verification. The
 full-suite package script remains a deliberate broad gate.
-
-**Skills:** `spec-tree:contextualize`, `spec-tree:apply`,
-`typescript:code-typescript`, `typescript:test-typescript`,
-`typescript:audit-typescript-tests`, and
-`typescript:audit-typescript`.
 
 ## Three test files register their cases from harness modules instead of owning the assertion flow
 

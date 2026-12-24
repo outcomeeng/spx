@@ -50,5 +50,5 @@ removed, and how Codex gets them now.
 **Impact:** the three files declare different plugins. Whether a session of Pi or Codex registers the
 retired marketplace again is not tested.
 
-**Settlement condition:** it is known for Pi and for Codex where the three skills come from, and neither
+**Settlement condition:** it is known for Pi and for Codex where the three plugins come from, and neither
 file names the retired marketplace or a plugin from it.

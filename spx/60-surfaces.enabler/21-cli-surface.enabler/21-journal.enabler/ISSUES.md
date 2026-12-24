@@ -110,6 +110,4 @@ This node's terminal output path passes values that originated outside the produ
 
 **Resolution:** compose this node's terminal-destined text through `src/lib/terminal-text/`, declaring each interpolated value authored or external at the point of composition; then add the node's own compliance assertion and co-located evidence that a control-byte-bearing value renders escaped. [`spx/54-diagnose.domain`](spx/54-diagnose.domain/diagnose.spec.md) carries the migrated shape and its evidence.
 
-**Skills:** `/apply`, `/test-typescript`, `/audit-typescript-code`.
-
 **Revisit condition:** before the next changeset touching this node's terminal output path.
