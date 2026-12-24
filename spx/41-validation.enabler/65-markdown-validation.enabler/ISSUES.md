@@ -29,8 +29,8 @@ At `33c862fa9`, `git grep` finds no "declaration graph" and no "lowest-common-an
 and by whether git tracks its target.
 
 `tsx src/cli.ts validation markdown spx` on a throwaway 4.0 tree reported no problem and exited 0.
-The spec of `20-low.capability` in that tree held these links, and the two Decision Records cited
-each other:
+The spec of `20-low.capability` in that tree held these links, each written tree-absolute from `spx/`,
+and the two Decision Records cited each other:
 
 | Link from `20-low.capability`                                   | What 4.0 asks                         |
 | --------------------------------------------------------------- | ------------------------------------- |
@@ -40,10 +40,11 @@ each other:
 | a contract of `50-inner.capability` inside `40-high.capability` | fails: past the boundary of a sibling |
 | a Decision Record of `40-high.capability`, which cites back     | fails: cycle                          |
 
-With one of these links pointed at a missing file, the same command exited 1.
+With one of these links pointed at a missing file, the same command exited 1. A node-local link that
+enters a child Node's directory already fails through the descendant-node diagnostic of the link rule.
 
 **Impact:** a spec that names its consumers, a contract link that reaches past a boundary and a cycle
 of citations all pass the gate of every Product that uses `spx validation`.
 
 **Settlement condition:** markdown validation, or a validation step of its own, fails each case of the
-table under a declaration that selects the 4.0 grammar, with a linked test for each.
+table in its tree-absolute form under a declaration that selects the 4.0 grammar, with a linked test for each.
