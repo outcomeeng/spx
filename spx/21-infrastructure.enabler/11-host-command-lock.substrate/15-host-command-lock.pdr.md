@@ -4,17 +4,23 @@ GOVERNS how `spx orchestration lock -- <command>` serializes heavy commands unde
 SO THAT agent sessions and automation across every repository, worktree, and session on one host
 CAN RELY ON one guarded command tree holding the slot at a time, started in order of arrival as soon as the processor has room and within a monotonic wait cap, until the last process holding its inherited lock descriptor exits, one terminal JSON result line on every outermost lock-enforced invocation, and direct pass-through execution without locking or result framing on unsupported platforms
 
-## Test.Compliance: slot exclusion, order, and idle check
+## Test.Compliance: slot exclusion
 
 - single-slot-tree-exclusion: ALWAYS: the slot admits one guarded command tree at a time among the commands run through `spx orchestration lock` that resolve the same orchestration lock file; it bounds outer command trees, not a runner's workers, memory, or I/O.
 - inherited-descriptor-retention: ALWAYS: a guarded command holds the slot from admission until the last process holding its inherited lock descriptor exits, whether or not the supervisor exits first.
 - advisory-holder-record: ALWAYS: a diagnosable advisory holder record names the active or orphaned run while the slot is held.
 - holder-record-diagnosis-only: NEVER: admission or release reads the holder record; it serves diagnosis only.
+
+## Test.Compliance: idle check
+
 - idle-check-while-waiting: ALWAYS: a waiting command reads the idle share of the processor every five seconds from its arrival on, while another command holds the slot too, and starts only when readings without a gap span at least ten seconds, each shows at least 30% idle, and the last one is at most ten seconds old; a reading covers the time since the reading before it and all logical CPUs together, and is invalid when the processor times it rests on are not finite numbers, have not advanced, or have run backwards.
 - no-pause-on-idle-host: NEVER: a free slot stays empty for a further reading when the first waiting command's readings already pass.
 - idle-check-reset: ALWAYS: a reading below 30% idle, an invalid reading, or a gap of more than ten seconds, between two readings or between the last reading and the moment of the decision, discards the readings before it, and the ten seconds start again.
 - load-average-untested: NEVER: a load average gates admission; it stays high for minutes after the work that raised it has ended.
 - memory-pressure-untested: NEVER: the memory pressure level of macOS gates admission; it can read 2 on a host that is half idle and writes nothing to swap.
+
+## Test.Compliance: order of arrival and wait cap
+
 - arrival-order: ALWAYS: the waiting command that arrived first starts first among the commands that wait at the same time, except that `stopped-waiter-passed-over` lets a later one pass a stopped one, and that `order-among-ticket-holders` leaves out commands without a ticket.
 - ended-waiter-blocks-nobody: NEVER: a waiting command that ended, was killed, or reached its cap holds back a later one.
 - stopped-waiter-passed-over: ALWAYS: a waiting command that is alive and in which a later one has itself seen no sign of waiting for 15 seconds, such as a stopped process, is passed over by that later one until it shows a sign again, and then has its old place.
