@@ -396,7 +396,7 @@
       },
       "tests/audit-evidence-model.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/audit-evidence-model.md",
@@ -672,12 +672,13 @@
           "src/lib/github-snapshot-sink/index.ts",
           "src/lib/github-snapshot-sink/pull-request-comment-client.ts",
           "src/lib/harness-environment-section.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/methodology/coding-agent.ts",
@@ -824,7 +825,7 @@
       },
       "tests/audit-evidence-validation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/audit-evidence-model.md",
@@ -1100,12 +1101,13 @@
           "src/lib/github-snapshot-sink/index.ts",
           "src/lib/github-snapshot-sink/pull-request-comment-client.ts",
           "src/lib/harness-environment-section.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/methodology/coding-agent.ts",
@@ -1636,7 +1638,7 @@
       },
       "tests/audit-order.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/audit-evidence-model.md",
@@ -1912,12 +1914,13 @@
           "src/lib/github-snapshot-sink/index.ts",
           "src/lib/github-snapshot-sink/pull-request-comment-client.ts",
           "src/lib/harness-environment-section.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/methodology/coding-agent.ts",
@@ -2056,7 +2059,7 @@
       },
       "tests/audit-scope.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/audit-evidence-model.md",
@@ -2261,7 +2264,24 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "read": [
+          "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/audit-evidence-model.md",
+          "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/tests/audit-changeset-class.mapping.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/tests/audit-changeset-root.conformance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/tests/audit-evidence-model.scenario.l2.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/tests/audit-evidence-validation.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/tests/audit-file-root.conformance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/tests/audit-finding.conformance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/tests/audit-order.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler/tests/audit-scope.conformance.l1.test.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-24_23-18-00-484-1b540d81326d"
       }
     }
   }

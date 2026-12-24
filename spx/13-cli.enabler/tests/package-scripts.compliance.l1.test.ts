@@ -53,4 +53,11 @@ describe("package scripts — CLI boundary compliance", () => {
     expect(scripts.format).toBe(FORMAT_INVOCATION);
     expect(scripts["format:check"]).toBe(FORMAT_CHECK_INVOCATION);
   });
+
+  it("no package script invokes Prettier", () => {
+    const invoking = Object.entries(scripts).filter(([, command]) => /prettier/i.test(command)).map(([name]) => name);
+
+    expect(Object.keys(scripts).length).toBeGreaterThan(0);
+    expect(invoking).toEqual([]);
+  });
 });

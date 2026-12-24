@@ -5,18 +5,19 @@
     "test": {
       "tests/admission.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/admission.scenario.l1.test.ts",
           "src/lib/config/cwd.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
@@ -39,20 +40,58 @@
           "testing/harnesses/process-lifecycle/signal-target.ts"
         ]
       },
-      "tests/load-gate.scenario.l1.test.ts": {
+      "tests/arrival-order.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
-          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/load-gate.scenario.l1.test.ts",
+          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/arrival-order.scenario.l1.test.ts",
           "src/lib/config/cwd.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
+          "src/lib/host-command-lock/lock-path.ts",
+          "src/lib/host-command-lock/result.ts",
+          "src/lib/process-lifecycle/exit-codes.ts",
+          "src/lib/process-lifecycle/foreground-handoff.ts",
+          "src/lib/process-lifecycle/guarded-supervision.ts",
+          "src/lib/process-lifecycle/handlers.ts",
+          "src/lib/process-lifecycle/index.ts",
+          "src/lib/process-lifecycle/install.ts",
+          "src/lib/process-lifecycle/managed-subprocess.ts",
+          "src/lib/process-lifecycle/registry.ts",
+          "src/lib/process-lifecycle/runner.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "testing/generators/host-command-lock/host-command-lock.ts",
+          "testing/generators/process-lifecycle/guarded-supervision.ts",
+          "testing/generators/sample.ts",
+          "testing/harnesses/host-command-lock/host-command-lock.ts",
+          "testing/harnesses/process-lifecycle/guarded-supervision.ts",
+          "testing/harnesses/process-lifecycle/signal-target.ts"
+        ]
+      },
+      "tests/idle-check.scenario.l1.test.ts": {
+        "verdict": "passed",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "read": [
+          "pnpm-lock.yaml",
+          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
+          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/idle-check.scenario.l1.test.ts",
+          "src/lib/config/cwd.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
+          "src/lib/host-command-lock/binding.ts",
+          "src/lib/host-command-lock/constants.ts",
+          "src/lib/host-command-lock/filesystem.ts",
+          "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
+          "src/lib/host-command-lock/index.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
@@ -77,18 +116,19 @@
       },
       "tests/lock-file.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/lock-file.compliance.l1.test.ts",
           "src/lib/config/cwd.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
@@ -113,18 +153,19 @@
       },
       "tests/lock-path.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/lock-path.mapping.l1.test.ts",
           "src/lib/config/cwd.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
@@ -145,18 +186,19 @@
       },
       "tests/nested.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/nested.compliance.l1.test.ts",
           "src/lib/config/cwd.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
@@ -181,18 +223,56 @@
       },
       "tests/nested.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/nested.scenario.l1.test.ts",
           "src/lib/config/cwd.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
+          "src/lib/host-command-lock/lock-path.ts",
+          "src/lib/host-command-lock/result.ts",
+          "src/lib/process-lifecycle/exit-codes.ts",
+          "src/lib/process-lifecycle/foreground-handoff.ts",
+          "src/lib/process-lifecycle/guarded-supervision.ts",
+          "src/lib/process-lifecycle/handlers.ts",
+          "src/lib/process-lifecycle/index.ts",
+          "src/lib/process-lifecycle/install.ts",
+          "src/lib/process-lifecycle/managed-subprocess.ts",
+          "src/lib/process-lifecycle/registry.ts",
+          "src/lib/process-lifecycle/runner.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "testing/generators/host-command-lock/host-command-lock.ts",
+          "testing/generators/process-lifecycle/guarded-supervision.ts",
+          "testing/generators/sample.ts",
+          "testing/harnesses/host-command-lock/host-command-lock.ts",
+          "testing/harnesses/process-lifecycle/guarded-supervision.ts",
+          "testing/harnesses/process-lifecycle/signal-target.ts"
+        ]
+      },
+      "tests/process-tree.scenario.l1.test.ts": {
+        "verdict": "passed",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "read": [
+          "pnpm-lock.yaml",
+          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
+          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/process-tree.scenario.l1.test.ts",
+          "src/lib/config/cwd.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
+          "src/lib/host-command-lock/binding.ts",
+          "src/lib/host-command-lock/constants.ts",
+          "src/lib/host-command-lock/filesystem.ts",
+          "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
+          "src/lib/host-command-lock/index.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
@@ -217,18 +297,19 @@
       },
       "tests/supervisor-death.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/supervisor-death.scenario.l1.test.ts",
           "src/lib/config/cwd.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
@@ -253,18 +334,19 @@
       },
       "tests/terminal-result.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/terminal-result.mapping.l1.test.ts",
           "src/lib/config/cwd.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
@@ -284,18 +366,19 @@
       },
       "tests/wait-cap.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/tests/wait-cap.scenario.l1.test.ts",
           "src/lib/config/cwd.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/process-lifecycle/exit-codes.ts",
@@ -322,23 +405,26 @@
     "audit": {
       "lock-file-creation-and-rewrite": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/constants.ts",
-          "src/lib/host-command-lock/filesystem.ts"
+          "src/lib/host-command-lock/filesystem.ts",
+          "src/lib/host-command-lock/host-command-lock.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-13_23-50-33-276-0f747c4dd5a8"
+        "run": "2026-12-24_23-18-21-782-d5aa5b32728e"
       },
       "no-explicit-unlock": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/host-command-lock.ts"
         ],
@@ -346,11 +432,11 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-13_23-50-33-276-0f747c4dd5a8"
+        "run": "2026-12-24_23-18-21-782-d5aa5b32728e"
       },
       "pinned-binding-flock-lifecycle": {
         "verdict": "passed",
-        "commit": "df4db408c84cffc0c96038706cd679464d03daa8",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "package.json",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
@@ -361,7 +447,37 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-13_23-50-33-276-0f747c4dd5a8"
+        "run": "2026-12-24_23-18-21-782-d5aa5b32728e"
+      },
+      "ticket-file-modes": {
+        "verdict": "passed",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "read": [
+          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
+          "src/lib/host-command-lock/arrival-order.ts",
+          "src/lib/host-command-lock/constants.ts",
+          "src/lib/host-command-lock/filesystem.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-24_23-18-21-782-d5aa5b32728e"
+      },
+      "ticket-lifecycle": {
+        "verdict": "passed",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "read": [
+          "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
+          "src/lib/host-command-lock/arrival-order.ts",
+          "src/lib/host-command-lock/binding.ts",
+          "src/lib/host-command-lock/filesystem.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-24_23-18-21-782-d5aa5b32728e"
       }
     }
   }

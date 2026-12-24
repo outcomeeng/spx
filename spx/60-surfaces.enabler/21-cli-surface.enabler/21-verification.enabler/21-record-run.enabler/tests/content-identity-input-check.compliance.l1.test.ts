@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { VERIFY_CLI_ERROR, VERIFY_CLI_EXIT_CODE, type VerifyInputCheckReport } from "@/commands/verify/cli";
+import { VERIFY_CLI_ERROR, type VerifyInputCheckReport } from "@/commands/verify/cli";
 import {
   VERIFY_INPUT_CHECK_FAILURE,
   VERIFY_INPUT_CHECK_RESULT,
@@ -30,7 +30,7 @@ describe("record-run input --check-file through the CLI descriptor", () => {
         const equal = expectedEqualUnder(relation, normalization);
 
         expect(observation.check.exitCode, observation.check.stderr).toBe(
-          equal ? VERIFY_CLI_EXIT_CODE.OK : VERIFY_CLI_EXIT_CODE.ERROR,
+          equal ? 0 : 1,
         );
         expect((JSON.parse(observation.check.stdout) as VerifyInputCheckReport).result).toBe(
           equal ? VERIFY_INPUT_CHECK_RESULT.EQUAL : VERIFY_INPUT_CHECK_RESULT.DIFFERENT,
@@ -49,7 +49,7 @@ describe("record-run input --check-file through the CLI descriptor", () => {
       bytes: undefined,
     });
 
-    expect(observation.check.exitCode).toBe(VERIFY_CLI_EXIT_CODE.CHECK_UNAVAILABLE);
+    expect(observation.check.exitCode).toBe(2);
     expect((JSON.parse(observation.check.stdout) as VerifyInputCheckFailureReport).result).toBe(
       VERIFY_INPUT_CHECK_FAILURE.CHECK_FILE_UNREADABLE,
     );
@@ -67,7 +67,7 @@ describe("record-run input --check-file through the CLI descriptor", () => {
       CONTENT_NORMALIZATION.UTF8_UNIVERSAL_NEWLINES,
     );
 
-    expect(observation.check.exitCode).toBe(VERIFY_CLI_EXIT_CODE.CHECK_UNAVAILABLE);
+    expect(observation.check.exitCode).toBe(2);
     expect((JSON.parse(observation.check.stdout) as VerifyInputCheckFailureReport).result).toBe(
       VERIFY_INPUT_CHECK_FAILURE.NORMALIZATION_FAILED,
     );
@@ -85,7 +85,7 @@ describe("record-run input --check-file through the CLI descriptor", () => {
       CONTENT_NORMALIZATION.UTF8_UNIVERSAL_NEWLINES,
     );
 
-    expect(observation.check.exitCode).toBe(VERIFY_CLI_EXIT_CODE.CHECK_UNAVAILABLE);
+    expect(observation.check.exitCode).toBe(2);
     expect((JSON.parse(observation.check.stdout) as VerifyInputCheckFailureReport).result).toBe(
       VERIFY_INPUT_CHECK_FAILURE.CONTENT_IDENTITY_UNAVAILABLE,
     );
@@ -97,7 +97,7 @@ describe("record-run input --check-file through the CLI descriptor", () => {
 
     const run = await observeCliInputCheckOfUnknownRun(runToken, path);
 
-    expect(run.exitCode).toBe(VERIFY_CLI_EXIT_CODE.CHECK_UNAVAILABLE);
+    expect(run.exitCode).toBe(2);
     expect(run.stdout).toHaveLength(0);
     expect(run.stderr).toContain(VERIFY_CLI_ERROR.RUN_NOT_FOUND);
   });

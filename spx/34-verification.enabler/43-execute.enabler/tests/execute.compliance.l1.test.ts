@@ -4,10 +4,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   exportShardBundle,
+  IMPORT_SHARDS_ERROR,
   importShardsCommand,
   RECORDER_OPERATION_ERROR,
   sha256Hex,
   SHARD_BUNDLE_FILES,
+  SHARD_BUNDLE_SCHEMA_VERSION,
 } from "@/commands/verification-exec";
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
 import { journalRunFilePath } from "@/domains/journal/run-scope";
@@ -29,6 +31,7 @@ import {
   appendableJournalCreationMarkerPath,
   appendableJournalSealMarkerPath,
 } from "@/lib/appendable-journal-store";
+import { GIT_HEAD_SHA_ARGS } from "@/lib/git/root";
 import {
   compareAsciiStrings,
   resolveVerificationBranchSlug,
@@ -232,11 +235,16 @@ describe("spx-driven verification executor compliance", () => {
   const SHARD_1_MOD = "spx/compliance-shard/tests/a.l1.test.ts";
   const SHARD_2_MOD = "spx/compliance-shard/tests/b.l1.test.ts";
   const EXTRA_MOD = "spx/compliance-shard/tests/c.l1.test.ts";
+  const DESCENDANT_MOD = "spx/compliance-shard/descendant/tests/d.l1.test.ts";
   const UTF8 = STATE_STORE_TEXT_ENCODING;
 
   async function seedExportedShards(
     fs: StateStoreFileSystem,
-    options: { readonly terminalStatus?: string; readonly headCommit?: string } = {},
+    options: {
+      readonly terminalStatus?: string;
+      readonly headCommit?: string;
+      readonly secondShardModules?: readonly string[];
+    } = {},
   ): Promise<void> {
     const productDir = TEST_PRODUCT_DIR;
     const branchSlug = TEST_BRANCH;
@@ -244,7 +252,7 @@ describe("spx-driven verification executor compliance", () => {
     const terminalStatus = options.terminalStatus ?? JOURNAL_RUN_STATE_STATUS.PASSED;
     const shards = [
       { index: 1, token: "2026-12-16-000001-shard01", modules: [SHARD_1_MOD] },
-      { index: 2, token: "2026-12-16-000002-shard02", modules: [SHARD_2_MOD] },
+      { index: 2, token: "2026-12-16-000002-shard02", modules: options.secondShardModules ?? [SHARD_2_MOD] },
     ];
     for (const shard of shards) {
       const runPathRes = journalRunFilePath({
@@ -371,6 +379,110 @@ describe("spx-driven verification executor compliance", () => {
       APPENDABLE_JOURNAL_SEAL_MARKER_CONTENT,
     );
     await expect(importFs.lstat(appendableJournalCreationMarkerPath(restoredRunPath.value))).resolves.toBeDefined();
+  });
+
+  /** Imports the two exported shards into a checkout that stands on `head`, or outside Git without one. */
+  async function importInto(
+    fs: StateStoreFileSystem,
+    checkout: {
+      readonly head?: string;
+      readonly discovered?: readonly string[];
+      readonly operands?: readonly string[];
+      readonly recursive?: boolean;
+    },
+  ) {
+    const { head } = checkout;
+    return importShardsCommand(
+      {
+        dir: "/export",
+        expectShards: 2,
+        operands: checkout.operands ?? [],
+        recursive: checkout.recursive ?? false,
+      },
+      {
+        cwd: "/clean",
+        resolveProductDir: async () => ({ productDir: "/clean", isGitRepo: head !== undefined }),
+        discoverTestFiles: async () => checkout.discovered ?? [SHARD_1_MOD, SHARD_2_MOD],
+        fs,
+        git: {
+          execa: async (_command, args) =>
+            head !== undefined && args.join() === GIT_HEAD_SHA_ARGS.join()
+              ? { exitCode: 0, stdout: head, stderr: "" }
+              : { exitCode: 1, stdout: "", stderr: "" },
+        },
+        processEnv: { SPX_VERIFY_BRANCH: TEST_BRANCH },
+      },
+    );
+  }
+
+  it("imports bundles of the checkout's own head commit and refuses a bundle of another one as stale", async () => {
+    const otherHead = [...TEST_HEAD].reverse().join("");
+    const ownFs = createInMemoryStateStoreFileSystem();
+    await seedExportedShards(ownFs);
+    const staleFs = createInMemoryStateStoreFileSystem();
+    await seedExportedShards(staleFs, { headCommit: otherHead });
+
+    const own = await importInto(ownFs, { head: TEST_HEAD });
+    const stale = await importInto(staleFs, { head: TEST_HEAD });
+
+    expect(own.exitCode, own.diagnostic).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    expect(stale.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(stale.diagnostic).toContain(IMPORT_SHARDS_ERROR.STALE_HEAD_COMMIT);
+  });
+
+  it("refuses a bundle without scope evidence for a partition that holds tests", async () => {
+    const fs = createInMemoryStateStoreFileSystem();
+    await seedExportedShards(fs, { secondShardModules: [] });
+
+    const result = await importInto(fs, {});
+
+    expect(result.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(result.diagnostic).toContain(IMPORT_SHARDS_ERROR.EMPTY_NONEMPTY_PARTITION);
+  });
+
+  it("refuses a bundle whose run recorded a module outside the expected scope", async () => {
+    const fs = createInMemoryStateStoreFileSystem();
+    await seedExportedShards(fs, { secondShardModules: [SHARD_2_MOD, EXTRA_MOD] });
+
+    const result = await importInto(fs, {});
+
+    expect(result.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(result.diagnostic).toContain(IMPORT_SHARDS_ERROR.SCOPE_MISMATCH);
+  });
+
+  it("writes a manifest naming the exported run, its shard, its expected tests and the digest of its journal", async () => {
+    const runToken = "2026-12-16-000002-shard02";
+    const bundle = "/export/shard-2";
+    const fs = createInMemoryStateStoreFileSystem();
+    await seedExportedShards(fs);
+
+    const manifest: unknown = JSON.parse(await fs.readFile(join(bundle, SHARD_BUNDLE_FILES.MANIFEST), UTF8));
+
+    expect(manifest).toMatchObject({
+      schemaVersion: SHARD_BUNDLE_SCHEMA_VERSION,
+      runToken,
+      headCommit: TEST_HEAD,
+      branchSlug: TEST_BRANCH,
+      shard: { index: 2, total: 2 },
+      expectedTestPaths: [SHARD_2_MOD],
+      sealed: true,
+      sha256: sha256Hex(await fs.readFile(join(bundle, runFileName(runToken)), UTF8)),
+    });
+  });
+
+  it("expects the tests its path operands select, and those of descendant nodes only with recursive", async () => {
+    const node = dirname(dirname(SHARD_1_MOD));
+    const discovered = [SHARD_1_MOD, SHARD_2_MOD, DESCENDANT_MOD];
+    const fs = createInMemoryStateStoreFileSystem();
+    await seedExportedShards(fs);
+
+    const ownTests = await importInto(fs, { discovered, operands: [node] });
+    const wholeSubtree = await importInto(fs, { discovered, operands: [node], recursive: true });
+
+    expect(ownTests.exitCode, ownTests.diagnostic).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    expect(ownTests.report?.expectedModuleCount).toBe(discovered.length - 1);
+    expect(wholeSubtree.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(wholeSubtree.diagnostic).toContain(IMPORT_SHARDS_ERROR.SCOPE_MISMATCH);
   });
 
   it("rejects missing markers, unsealed manifest, sha256 mismatch, truncated jsonl, non-passed status, duplicate shards, and subset coverage", async () => {

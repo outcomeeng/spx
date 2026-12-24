@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { VERIFY_CLI_ERROR, VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
-import { VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import { VERIFY_VERIFIER_KIND } from "@/domains/verify/verify";
+import { VERIFIER_KIND_RULE } from "@testing/fixtures/verify/record-run/verifier-kinds";
+import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { observeVerificationRunStartVerifier } from "@testing/harnesses/verify/harness";
 
@@ -34,6 +36,25 @@ describe("record-run start Verifier compliance", () => {
       { level: PROPERTY_LEVEL.L1 },
     );
   });
+
+  it("registers no Verifier kind beside the kinds the rule names", () => {
+    expect(new Set<string>(Object.values(VERIFY_VERIFIER_KIND))).toEqual(new Set(VERIFIER_KIND_RULE.accepted));
+  });
+
+  it.each(VERIFIER_KIND_RULE.refused)(
+    "rejects the kind %s, close to an accepted one, before a run exists",
+    async (kind) => {
+      const verifier = { ...sampleVerifyTestValue(VERIFY_TEST_GENERATOR.verifier()), kind };
+
+      const observation = await observeVerificationRunStartVerifier(verifier);
+
+      expect(observation.startResults.map((result) => result.exitCode)).toStrictEqual([VERIFY_CLI_EXIT_CODE.ERROR]);
+      expect(observation.startResults.map((result) => result.output)).toStrictEqual([
+        VERIFY_CLI_ERROR.VERIFIER_INVALID,
+      ]);
+      expect(observation.stateRootExists).toBe(false);
+    },
+  );
 
   it("rejects an empty Verifier id through spx verification run start before a run exists", async () => {
     await assertProperty(

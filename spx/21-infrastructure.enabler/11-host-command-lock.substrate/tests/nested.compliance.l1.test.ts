@@ -7,23 +7,17 @@
 import { describe, expect, it } from "vitest";
 
 import { createHostCommandLock } from "@/lib/host-command-lock";
-import {
-  arbitraryCommand,
-  arbitraryCpuCount,
-  CLEAN_EXIT_CODE,
-  quietSample,
-} from "@testing/generators/host-command-lock/host-command-lock";
+import { arbitraryCommand, CLEAN_EXIT_CODE } from "@testing/generators/host-command-lock/host-command-lock";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { MemoryHost, UNUSABLE_NESTED_CONTEXTS } from "@testing/harnesses/host-command-lock/host-command-lock";
 
-const cpuCount = sampleGeneratedValue(arbitraryCpuCount());
 const command = sampleGeneratedValue(arbitraryCommand());
 
 describe("a nested guarded call with an unusable context", () => {
   it.each(UNUSABLE_NESTED_CONTEXTS)(
     "never starts its command given %s",
     async (_name, environmentOf, status) => {
-      const host = new MemoryHost({ cpuCount, samples: [quietSample()] });
+      const host = new MemoryHost();
       const environment = environmentOf(host);
 
       const { exitCode, result } = await createHostCommandLock(host.deps({ environment })).run({ command });

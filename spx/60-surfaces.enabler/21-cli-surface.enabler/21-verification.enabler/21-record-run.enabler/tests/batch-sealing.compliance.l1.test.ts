@@ -1,7 +1,7 @@
 import { CommanderError } from "commander";
 import { describe, expect, it } from "vitest";
 
-import { VERIFY_BATCH_ERROR, VERIFY_BATCH_EXIT_CODE, verifyBatchSealCommand } from "@/commands/verify/batch-seal";
+import { VERIFY_BATCH_ERROR, verifyBatchSealCommand } from "@/commands/verify/batch-seal";
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import {
@@ -25,6 +25,7 @@ import { arbitraryDomainLiteral, arbitrarySourceFilePath } from "@testing/genera
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { helpOptionFlags, rejectsAsUnknownOption } from "@testing/harnesses/verify/evidence-help";
+import { createInMemoryVerifyCli } from "@testing/harnesses/verify/in-memory-cli";
 import { createInMemoryVerifyRepository, inMemoryRealpath } from "@testing/harnesses/verify/in-memory-repository";
 import { samplePayloadFileName } from "@testing/harnesses/verify/payload-run";
 import { observeVerificationInvocation } from "@testing/harnesses/verify/rejected-invocation";
@@ -152,7 +153,7 @@ describe("record-run batch sealing surface compliance (L1 in-memory)", () => {
       ],
     });
     const allSealed = await runScenario(samplePayloadFileName(), validManifest);
-    expect(allSealed.exitCode, allSealed.stderr).toBe(VERIFY_BATCH_EXIT_CODE.OK);
+    expect(allSealed.exitCode, allSealed.stderr).toBe(0);
     const allSealedReport = JSON.parse(allSealed.stdout) as BatchSealReport;
     expect(allSealedReport.sealed).toBe(1);
     expect(allSealedReport.failed).toBe(0);
@@ -181,7 +182,7 @@ describe("record-run batch sealing surface compliance (L1 in-memory)", () => {
       ],
     });
     const partial = await runScenario(VERIFY_INPUT_SOURCE.STDIN, partialManifest);
-    expect(partial.exitCode).toBe(VERIFY_BATCH_EXIT_CODE.PARTIAL_FAILURE);
+    expect(partial.exitCode).toBe(1);
     const partialReport = JSON.parse(partial.stdout) as BatchSealReport;
     expect(partialReport.sealed).toBe(1);
     expect(partialReport.failed).toBe(1);
@@ -191,9 +192,22 @@ describe("record-run batch sealing surface compliance (L1 in-memory)", () => {
 
     // 3. Pre-flight envelope rejection -> exit 2, empty stdout, diagnostic on stderr.
     const invalidEnvelope = await runScenario(VERIFY_INPUT_SOURCE.STDIN, "{ malformed");
-    expect(invalidEnvelope.exitCode).toBe(VERIFY_BATCH_EXIT_CODE.PREFLIGHT_ERROR);
+    expect(invalidEnvelope.exitCode).toBe(2);
     expect(invalidEnvelope.stdout).toHaveLength(0);
     expect(invalidEnvelope.stderr).toContain(VERIFY_BATCH_ERROR.ENVELOPE_INVALID);
+  });
+
+  it("batch-command-surface: exits 2 with a diagnostic on stderr and empty stdout for a manifest file it cannot read", async () => {
+    const cli = await createInMemoryVerifyCli();
+
+    const unreadable = await cli.runVerify([VERIFY_CLI.batchCommandName], [
+      flagOf(VERIFY_CLI.manifestOption),
+      samplePayloadFileName(),
+    ]);
+
+    expect(unreadable.exitCode).toBe(2);
+    expect(unreadable.stdout).toHaveLength(0);
+    expect(unreadable.stderr).toContain(VERIFY_BATCH_ERROR.MANIFEST_READ_FAILED);
   });
 
   it("batch-help-documents-manifest: documents --manifest <file|stdin>, envelope fields, and exit codes 0, 1, 2 with no foreign options", async () => {
@@ -227,9 +241,7 @@ describe("record-run batch sealing surface compliance (L1 in-memory)", () => {
     expect(helpText).toContain(BATCH_SEAL_MANIFEST_FIELD.SCHEMA_VERSION);
     expect(helpText).toContain(BATCH_SEAL_MANIFEST_FIELD.DEFAULTS);
     expect(helpText).toContain(BATCH_SEAL_MANIFEST_FIELD.RUNS);
-    expect(helpText).toContain(`${VERIFY_BATCH_EXIT_CODE.OK.toString()}:`);
-    expect(helpText).toContain(`${VERIFY_BATCH_EXIT_CODE.PARTIAL_FAILURE.toString()}:`);
-    expect(helpText).toContain(`${VERIFY_BATCH_EXIT_CODE.PREFLIGHT_ERROR.toString()}:`);
+    for (const exitCode of [0, 1, 2]) expect(helpText).toContain(`${exitCode.toString()}:`);
 
     // Only --manifest is listed in Options; options from other run subcommands are rejected.
     expect(helpOptionFlags(helpText)).toEqual([flagOf(VERIFY_CLI.manifestOption)]);

@@ -1,11 +1,11 @@
 {
-  "state": "failing",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/agent-test-output.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/85-agent-test-output.enabler/agent-test-output.md",
@@ -279,12 +279,13 @@
           "src/lib/github-snapshot-sink/index.ts",
           "src/lib/github-snapshot-sink/pull-request-comment-client.ts",
           "src/lib/harness-environment-section.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/methodology/coding-agent.ts",
@@ -412,7 +413,7 @@
       },
       "tests/agent-test-output.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/85-agent-test-output.enabler/agent-test-output.md",
@@ -686,12 +687,13 @@
           "src/lib/github-snapshot-sink/index.ts",
           "src/lib/github-snapshot-sink/pull-request-comment-client.ts",
           "src/lib/harness-environment-section.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/methodology/coding-agent.ts",
@@ -819,7 +821,7 @@
       },
       "tests/agent-test-output.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/85-agent-test-output.enabler/agent-test-output.md",
@@ -1093,12 +1095,13 @@
           "src/lib/github-snapshot-sink/index.ts",
           "src/lib/github-snapshot-sink/pull-request-comment-client.ts",
           "src/lib/harness-environment-section.ts",
+          "src/lib/host-command-lock/arrival-order.ts",
           "src/lib/host-command-lock/binding.ts",
           "src/lib/host-command-lock/constants.ts",
           "src/lib/host-command-lock/filesystem.ts",
           "src/lib/host-command-lock/host-command-lock.ts",
+          "src/lib/host-command-lock/idle-check.ts",
           "src/lib/host-command-lock/index.ts",
-          "src/lib/host-command-lock/load-gate.ts",
           "src/lib/host-command-lock/lock-path.ts",
           "src/lib/host-command-lock/result.ts",
           "src/lib/methodology/coding-agent.ts",
@@ -1230,7 +1233,19 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "read": [
+          "spx/41-test.enabler/85-agent-test-output.enabler/agent-test-output.md",
+          "spx/41-test.enabler/85-agent-test-output.enabler/tests/agent-test-output.compliance.l1.test.ts",
+          "spx/41-test.enabler/85-agent-test-output.enabler/tests/agent-test-output.scenario.l1.test.ts",
+          "spx/41-test.enabler/85-agent-test-output.enabler/tests/agent-test-output.scenario.l2.test.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-24_23-18-20-342-4f1fd75bd0c8"
       }
     }
   }

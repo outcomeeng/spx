@@ -12,21 +12,18 @@ import { createCliProgram } from "@/interfaces/cli/program";
 import { RESULT_SCHEMA, RESULT_STATUS } from "@/lib/host-command-lock";
 import {
   arbitraryCommand,
-  arbitraryCpuCount,
   arbitraryDistinctLabels,
   CLEAN_EXIT_CODE,
-  quietSample,
 } from "@testing/generators/host-command-lock/host-command-lock";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { MemoryHost } from "@testing/harnesses/host-command-lock/host-command-lock";
 
-const cpuCount = sampleGeneratedValue(arbitraryCpuCount());
 const [runId] = sampleGeneratedValue(arbitraryDistinctLabels(1));
 const command = sampleGeneratedValue(arbitraryCommand());
 
 describe("spx orchestration lock -- <command>", () => {
   it("runs exactly one child under the host command lock and writes the terminal result to standard error", async () => {
-    const host = new MemoryHost({ cpuCount, samples: [quietSample()] });
+    const host = new MemoryHost();
     const stderr: string[] = [];
     const exitCodes: number[] = [];
     const program = createCliProgram({

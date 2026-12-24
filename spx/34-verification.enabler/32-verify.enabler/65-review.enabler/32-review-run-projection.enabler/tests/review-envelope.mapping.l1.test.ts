@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { VERIFY_CLI_ERROR, VERIFY_CLI_EXIT_CODE, verifyAppendScopeCommand } from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
-import { REVIEW_TERMINAL_STATE, VERIFY_FINDING_DISPOSITION } from "@/domains/verify/verify";
+import { REVIEW_FINDING_DISPOSITION, REVIEW_TERMINAL_STATE, VERIFY_FINDING_DISPOSITION } from "@/domains/verify/verify";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import {
   appendFindingBatch,
@@ -90,17 +90,45 @@ describe("review envelope projection", () => {
       )).exitCode,
     ).toBe(VERIFY_CLI_EXIT_CODE.OK);
     for (const { scenario, deps, runToken } of [withDefectFindings, withFindingUnit]) {
-      const approved = await finishWithEnvelope(
-        scenario,
-        deps,
-        runToken,
-        JOURNAL_RUN_STATE_STATUS.APPROVED,
-        sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewApprovedTerminalMetadata()),
-      );
-      expect(approved.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-      expect(approved.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT)).toBe(true);
+      for (const state of [REVIEW_TERMINAL_STATE.APPROVED, REVIEW_TERMINAL_STATE.COMMENTED]) {
+        const approved = await finishWithEnvelope(
+          scenario,
+          deps,
+          runToken,
+          JOURNAL_RUN_STATE_STATUS.APPROVED,
+          sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalMetadataForState(state)),
+        );
+        expect(approved.exitCode, state).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+        expect(approved.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT), state).toBe(true);
+      }
       const rejected = await finishRun(scenario, deps, runToken, JOURNAL_RUN_STATE_STATUS.REJECTED);
       expect(rejected.terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.REJECTED);
     }
   });
+
+  it.each([REVIEW_FINDING_DISPOSITION.BLOCKING, REVIEW_FINDING_DISPOSITION.DEBT])(
+    "lets one %s finding alone determine rejection",
+    async (disposition) => {
+      const { scenario, deps, runToken } = await reviewAppendScenario();
+      const finding = sampleVerifyTestValue(
+        VERIFY_TEST_GENERATOR.defectReviewFinding().filter((drawn) => drawn.finding.disposition === disposition),
+      );
+      const idempotencyKey = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey());
+      await appendFindingBatch(scenario, deps, runToken, [{ finding, idempotencyKey }]);
+
+      for (const state of [REVIEW_TERMINAL_STATE.APPROVED, REVIEW_TERMINAL_STATE.COMMENTED]) {
+        const approved = await finishWithEnvelope(
+          scenario,
+          deps,
+          runToken,
+          JOURNAL_RUN_STATE_STATUS.APPROVED,
+          sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalMetadataForState(state)),
+        );
+        expect(approved.exitCode, state).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+        expect(approved.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT), state).toBe(true);
+      }
+      const rejected = await finishRun(scenario, deps, runToken, JOURNAL_RUN_STATE_STATUS.REJECTED);
+      expect(rejected.terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.REJECTED);
+    },
+  );
 });
