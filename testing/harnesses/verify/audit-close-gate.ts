@@ -83,11 +83,16 @@ export interface CloseAuditGateEnv {
   writeCommittedProbeClaim(entry: NodeStatusClaimEntry): Promise<void>;
   commitSubjectMutation(): Promise<string>;
   commitUnrelatedFile(): Promise<string>;
+  /** Commit the Probe's artifact, a governed file of the Node that no recorded Probe run judged. */
+  commitUnjudgedGovernedFile(): Promise<string>;
   runCloseAuditFinish(options: {
     readonly terminalStatus: JournalRunStateStatus;
     readonly activeCompositePin?: ProbeCompositePin;
     readonly scopeType?: VerifyScopeType;
+    /** The injected key: the harness's own when omitted, none when `null`. */
     readonly probeTrustedPublicKey?: string | null;
+    /** The environment `finish` reads; empty when omitted. */
+    readonly processEnv?: NodeJS.ProcessEnv;
   }): Promise<{
     readonly finished: CloseGateCommandResult;
     readonly eventsBefore: readonly JournalEvent[];
@@ -103,6 +108,8 @@ export interface WithCloseAuditGateOptions {
   readonly interveningUnverifiedNode?: boolean;
   readonly nonDeclarationProbeFixturePath?: boolean;
   readonly outsideSpxSpecLikePath?: boolean;
+  /** Whether the product configuration names the harness's public key as `verification.probePublicKey`. */
+  readonly publicKeyInConfig?: boolean;
 }
 
 /** Run `callback` against an in-memory git repository whose Node spec declares one `Probe:` row. */
@@ -116,7 +123,12 @@ export function withCloseAuditGateEnv(
   const artifactName = sampleVerifyTestValue(PROBE_TEST_GENERATOR.artifactName());
   const linked = options.linkedProbe ?? true;
 
-  return withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+  const config = {
+    ...currentMethodologyConfig(),
+    ...(options.publicKeyInConfig ? { verification: { probePublicKey: keyPair.publicKeyPem } } : {}),
+  };
+
+  return withPinnedNodeRepository(fixture, config, async (repository) => {
     const { env, git, stateFiles } = repository;
     const { productDir } = env;
     const probeRel = `probes/${probeSlug}/probe.md`;
@@ -246,6 +258,7 @@ export function withCloseAuditGateEnv(
       readonly activeCompositePin?: ProbeCompositePin;
       readonly scopeType?: VerifyScopeType;
       readonly probeTrustedPublicKey?: string | null;
+      readonly processEnv?: NodeJS.ProcessEnv;
     }) => {
       tick += 1;
       const at = new Date(CLOSE_RUN_TIME.getTime() + (tick + 100) * 1000);
@@ -262,7 +275,7 @@ export function withCloseAuditGateEnv(
         git,
         fs: stateFiles,
         files: env.files,
-        processEnv: {},
+        processEnv: finishOpts.processEnv ?? {},
         now: () => at,
         ...(trustedKey === null ? {} : { probeTrustedPublicKey: trustedKey }),
         ...(finishOpts.activeCompositePin === undefined ? {} : { activeCompositePin: finishOpts.activeCompositePin }),
@@ -343,6 +356,10 @@ export function withCloseAuditGateEnv(
       writeCommittedProbeClaim,
       commitSubjectMutation,
       commitUnrelatedFile: () => repository.commitUnrelatedFile(),
+      commitUnjudgedGovernedFile: async () => {
+        await env.writeRaw(artifactPath, `${artifactName}\n`);
+        return repository.commitAll();
+      },
       runCloseAuditFinish,
     });
   });
