@@ -1,5 +1,5 @@
 {
-  "state": "failing",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
@@ -2538,7 +2538,22 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "6e471a17711ecacb27de7a325962b6107dcedd58",
+        "read": [
+          "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/change-runs.md",
+          "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/tests/change-runs.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/tests/change-runs.conformance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/tests/change-runs.mapping.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/tests/change-runs.scenario.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/tests/change-runs.scenario.l2.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/54-change-runs.enabler/tests/run-comparison.mapping.l1.test.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-24_23-20-08-024-7328cb9f8932"
       }
     }
   }

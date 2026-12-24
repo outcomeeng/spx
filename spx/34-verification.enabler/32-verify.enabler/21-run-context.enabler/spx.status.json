@@ -9578,7 +9578,40 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "6e471a17711ecacb27de7a325962b6107dcedd58",
+        "read": [
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/run-context.md",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/run-context.scenario.l2.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-change-identity.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-change-identity.scenario.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-change-inventory.mapping.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-drive-mode.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-expectations.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-file-scope.property.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-file-scope.scenario.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-head-commit.mapping.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-input-check.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-input-check.mapping.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-input.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-input.scenario.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-name-status-inventory.mapping.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-payload-directory.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-payload-sweep.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-scope.mapping.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-scope.property.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-start-content-identity.property.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-start-expected-digest.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-start.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-start.scenario.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-verifier.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-verifier.scenario.l1.test.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-24_23-19-58-791-a9fe1a8b0ea4"
       }
     }
   }

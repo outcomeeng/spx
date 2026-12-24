@@ -3784,7 +3784,25 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "6e471a17711ecacb27de7a325962b6107dcedd58",
+        "read": [
+          "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/evidence-append.md",
+          "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/tests/evidence-append.scenario.l2.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/tests/verify-drive-mode.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/tests/verify-finding.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/tests/verify-idempotency.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/tests/verify-judged-deletions.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/tests/verify-judged-paths.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/tests/verify-payload.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/tests/verify-run-payload.compliance.l1.test.ts",
+          "spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/tests/verify-terminal-rejection.compliance.l1.test.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-24_23-20-05-680-369adf6905ac"
       }
     }
   }
