@@ -46,10 +46,10 @@ function requireEnv(): ManagedVerificationInputEnv {
 }
 
 describe("verification input inspect real-boundary agreement through the built executable", () => {
-  it("writes one JSON result with the canonical path and both content digests to standard output, exits 0, and leaves the worktree unchanged", async () => {
+  it("writes one JSON result with the canonical path of a file named by another spelling and both content digests to standard output, exits 0, and leaves the worktree unchanged", async () => {
     const shared = requireEnv();
 
-    const run = await runBuiltInputInspect(shared.root, textScenario.path);
+    const run = await runBuiltInputInspect(shared.root, `./${textScenario.path}`);
 
     expect(run.exitCode, run.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
     expect(JSON.parse(run.stdout)).toEqual({
