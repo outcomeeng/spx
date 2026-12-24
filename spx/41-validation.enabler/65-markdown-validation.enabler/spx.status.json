@@ -5,7 +5,7 @@
     "test": {
       "tests/markdown-validation-command.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "051d7668b331bb8937c63dd3759a22c7bbfffbab",
+        "commit": "4a29f639da8b941bed64ff617638c256922c5296",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
