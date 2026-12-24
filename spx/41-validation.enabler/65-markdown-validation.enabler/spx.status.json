@@ -5,7 +5,7 @@
     "test": {
       "tests/markdown-validation-command.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "948408c2256bc9ade6b83a3b4b2678a07d23abfa",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -122,6 +122,7 @@
           "spx/21-infrastructure.enabler/43-github-ci.enabler/21-snapshot-adapter.enabler/21-snapshot-adapter-architecture.adr.md",
           "spx/21-infrastructure.enabler/43-github-ci.enabler/21-snapshot-adapter.enabler/ISSUES.md",
           "spx/21-infrastructure.enabler/43-github-ci.enabler/21-snapshot-adapter.enabler/snapshot-adapter.md",
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/ISSUES.md",
           "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md",
           "spx/21-infrastructure.enabler/43-precommit.enabler/15-test-harness.enabler/test-harness.md",
           "spx/21-infrastructure.enabler/43-precommit.enabler/21-dist-rebuild-on-pull.adr.md",
