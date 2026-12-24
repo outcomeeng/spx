@@ -156,6 +156,8 @@ export type Halt = (typeof HALT)[keyof typeof HALT];
 export const INTERFERENCE = {
   FILE_REMOVED: "file-removed",
   LOCK_TAKEN_AND_FILE_REMOVED: "lock-taken-and-file-removed",
+  /** The other command holds the lock and removes the file only after the guard has created its next one. */
+  LOCK_TAKEN_AND_FILE_REMOVED_LATER: "lock-taken-and-file-removed-later",
 } as const;
 
 export type Interference = (typeof INTERFERENCE)[keyof typeof INTERFERENCE];
@@ -191,7 +193,8 @@ const NODE_KIND = { FILE: "file", DIRECTORY: "directory", LINK: "link", OTHER: "
 
 type NodeKind = (typeof NODE_KIND)[keyof typeof NODE_KIND];
 
-const GUARD_STATE = { RUNNING: "running", STOPPED: "stopped", ENDED: "ended" } as const;
+/** A halted guard does nothing any more and keeps its descriptors; an ended one has lost them. */
+const GUARD_STATE = { RUNNING: "running", STOPPED: "stopped", HALTED: "halted", ENDED: "ended" } as const;
 
 type GuardState = (typeof GUARD_STATE)[keyof typeof GUARD_STATE];
 
@@ -254,6 +257,8 @@ export interface RunScript extends Partial<RunRequest> {
   readonly onRead?: (count: number) => void;
   /** Called after each renewal of the guard's ticket. */
   readonly onRenewal?: () => void;
+  /** Called right before each opening of a ticket the guard has listed. */
+  readonly beforeTicketOpen?: () => void;
   readonly onSpawn?: (spawned: SpawnedChild) => void;
 }
 
@@ -308,8 +313,8 @@ export interface OuterSlotOptions {
   readonly descriptorFileId?: string;
 }
 
-/** A run outside the guards of a case that holds a slot, as a guard without tickets does. */
-export interface OccupiedSlot {
+/** What a run outside the guards of a case holds: a slot, or a ticket. */
+export interface Held {
   release(): void;
 }
 
@@ -343,6 +348,8 @@ export class Guard {
   linkAttempts = 0;
   interfered = false;
   replacedTicket = false;
+  /** Removes the guard's first ticket file, which another command has locked. */
+  removeLockedFile: (() => void) | undefined;
   /** The processor times the guard read last. */
   lastTimes: readonly ProcessorTimes[] = [];
   readonly report: Promise<RunReport>;
@@ -397,6 +404,7 @@ export class MemoryHost {
   private nextDescriptor: number;
   private nextInode = 1;
   private nextOrder = 0;
+  private runIdsGenerated = 0;
   private pumping = false;
   private queue: Scheduled[] = [];
   private idlePercents: number[];
@@ -545,10 +553,28 @@ export class MemoryHost {
   }
 
   /** Holds the slot of a lock file for a run that has no ticket. */
-  occupySlot(lockPath: string = this.identity.lockPath): OccupiedSlot {
+  occupySlot(lockPath: string = this.identity.lockPath): Held {
     const description: Description = { inode: this.lockFileAt(lockPath), copies: 1 };
     description.inode.lockedBy = description;
     return { release: () => releaseCopy(description) };
+  }
+
+  /** Holds a numbered ticket for a run outside the guards; its release removes the ticket, as an admitted owner does. */
+  holdTicket(number: number): Held {
+    const directory = ticketDirectoryOf(this.identity.lockPath);
+    if (!this.nodes.has(directory)) this.nodes.set(directory, this.createInode(NODE_KIND.DIRECTORY));
+    const path = join(directory, String(number));
+    const inode = this.createInode(NODE_KIND.FILE);
+    const description: Description = { inode, copies: 1 };
+    inode.lockedBy = description;
+    this.nodes.set(path, inode);
+    return {
+      release: () => {
+        if (this.nodes.get(path) !== inode) return;
+        this.nodes.delete(path);
+        releaseCopy(description);
+      },
+    };
   }
 
   exitChild(spawned: SpawnedChild, code: number | null, signal: NodeJS.Signals | null = null): void {
@@ -614,7 +640,7 @@ export class MemoryHost {
         waitSeconds: script.waitSeconds,
       })
       .then((report) => {
-        if (guard.state === GUARD_STATE.ENDED) return;
+        if (guard.state !== GUARD_STATE.RUNNING) return;
         if (outer !== undefined) this.closeDescriptor(guard, GUARDED_DESCRIPTOR_NUMBER);
         guard.finish(report, this.clockMs);
       });
@@ -637,10 +663,15 @@ export class MemoryHost {
       filesystem: { ...this.lockFilesystemOf(guard, script), ...this.ticketFilesystemOf(guard, script) },
       spawn: this.spawnOf(guard, script),
       createSupervisor: (spawnChild) => this.supervisorOf(guard, script.supervisorDeath, spawnChild),
-      generateRunId: () => this.identity.generatedRunId,
+      generateRunId: () => this.generateRunId(),
       processId: guard.pid,
       workingDirectory: this.identity.workingDirectory,
     };
+  }
+
+  private generateRunId(): string {
+    this.runIdsGenerated += 1;
+    return `${this.identity.generatedRunId}-${this.runIdsGenerated}`;
   }
 
   // The clock and the queue of everything that waits for it.
@@ -689,7 +720,7 @@ export class MemoryHost {
   }
 
   private sleep(guard: Guard, script: RunScript, ms: number): Promise<void> {
-    if (guard.state === GUARD_STATE.ENDED) return new Promise(() => undefined);
+    if (guard.state !== GUARD_STATE.RUNNING) return new Promise(() => undefined);
     if (script.sleepFailure !== undefined) return Promise.reject(script.sleepFailure);
     this.sleeps.push(ms);
     return new Promise((resolve) => {
@@ -745,7 +776,7 @@ export class MemoryHost {
 
   private closeDescriptor(guard: Guard, descriptor: number): void {
     const description = guard.descriptors.get(descriptor);
-    if (description === undefined) return;
+    if (description === undefined || guard.state === GUARD_STATE.HALTED) return;
     guard.descriptors.delete(descriptor);
     releaseCopy(description);
   }
@@ -784,7 +815,15 @@ export class MemoryHost {
     const ownUnlinked = inode.createdBy === guard && this.numberedNameOf(inode) === undefined;
     if (ownUnlinked && script.interference !== undefined && !guard.interfered) {
       guard.interfered = true;
-      for (const path of this.pathsOf(inode)) this.nodes.delete(path);
+      const removeFile = (): void => {
+        for (const path of this.pathsOf(inode)) this.nodes.delete(path);
+      };
+      if (script.interference === INTERFERENCE.LOCK_TAKEN_AND_FILE_REMOVED_LATER) {
+        inode.lockedBy = { inode, copies: 1 };
+        guard.removeLockedFile = removeFile;
+        return false;
+      }
+      removeFile();
       if (script.interference === INTERFERENCE.LOCK_TAKEN_AND_FILE_REMOVED) return false;
     }
     if (inode.lockedBy !== undefined) return false;
@@ -808,7 +847,7 @@ export class MemoryHost {
   private haltAfter(guard: Guard, script: RunScript, step: TicketStep): void {
     if (script.halt?.after !== step) return;
     if (script.halt.as === HALT.KILLED) this.kill(guard);
-    guard.state = GUARD_STATE.ENDED;
+    else guard.state = GUARD_STATE.HALTED;
     throw new GuardHalted();
   }
 
@@ -951,12 +990,15 @@ export class MemoryHost {
         if (this.nodes.has(path)) throw new HostError("EEXIST", path);
         const inode = this.createInode(NODE_KIND.FILE, { createdBy: guard });
         this.nodes.set(path, inode);
+        guard.removeLockedFile?.();
+        guard.removeLockedFile = undefined;
         const descriptor = this.open(guard, inode);
         this.haltAfter(guard, script, TICKET_STEP.CREATED);
         return descriptor;
       },
       openTicketFile: (path) => {
         assertRunning(guard);
+        script.beforeTicketOpen?.();
         return this.open(guard, this.nodeWithoutLink(path));
       },
       linkFile: (existingPath, addedPath) => this.linkFile(guard, script, existingPath, addedPath),

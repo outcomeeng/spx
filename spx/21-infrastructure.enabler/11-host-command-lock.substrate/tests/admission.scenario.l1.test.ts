@@ -157,6 +157,7 @@ describe("a guarded command whose collaborator fails before the command runs", (
     expect(result).toMatchObject({ runId: firstRunId, started: false, status });
     expect(exitCode).not.toBe(CLEAN_EXIT_CODE);
     expect(host.spawns).toEqual([]);
+    expect(host.ticketNames()).toEqual([]);
     expect(host.openGuardDescriptors()).toBe(0);
     expect(host.slotHeld()).toBe(false);
   });

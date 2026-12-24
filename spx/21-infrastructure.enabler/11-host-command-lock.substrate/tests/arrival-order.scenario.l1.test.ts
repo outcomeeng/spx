@@ -15,6 +15,8 @@ import {
   arbitrarySettledMomentMs,
   arbitraryWaitSecondsBeyondSpan,
   CLEAN_EXIT_CODE,
+  FIRST_TICKET_NUMBER,
+  NUMBERS_BEFORE_A_LONGER_ONE,
   secondsToMs,
   STATED_LIMITS,
 } from "@testing/generators/host-command-lock/host-command-lock";
@@ -57,6 +59,48 @@ describe("commands that arrived one after the other while another command holds 
       expect(host.ticketNames()).toEqual([]);
     },
   );
+});
+
+describe("commands whose ticket numbers gain a digit while they wait", () => {
+  it.each(NUMBERS_BEFORE_A_LONGER_ONE)(
+    "take the numbers above %i one by one and start in the order of their arrival",
+    async (heldNumber) => {
+      const host = new MemoryHost();
+      const slot = host.occupySlot();
+      const ticket = host.holdTicket(heldNumber);
+      const guards = [0, 1, 2].map((place) => host.launchAt(place * gapMs, clean));
+      host.at(settledMs, () => {
+        ticket.release();
+        slot.release();
+      });
+
+      await Promise.all(guards.map((guard) => guard.report));
+
+      expect(guards.map((guard) => guard.ticketNumber)).toEqual([1, 2, 3].map((step) => heldNumber + step));
+      expect(host.startOrder()).toEqual(guards);
+    },
+  );
+});
+
+describe("a listed ticket whose owner is admitted before the next command opens it", () => {
+  it("does not end the waiting command, which starts", async () => {
+    const host = new MemoryHost();
+    const ticket = host.holdTicket(FIRST_TICKET_NUMBER);
+    let opened = false;
+    const guard = host.launch({
+      ...clean,
+      beforeTicketOpen: () => {
+        opened = true;
+        ticket.release();
+      },
+    });
+
+    const { result } = await guard.report;
+
+    expect(opened).toBe(true);
+    expect(result?.started).toBe(true);
+    expect(guard.startedAtMs).toBeLessThan(READINGS_SPAN_MS + READING_INTERVAL_MS);
+  });
 });
 
 describe("two commands that read the same highest number", () => {
@@ -148,6 +192,7 @@ describe("a first waiting command that is stopped", () => {
     await Promise.all([stopped, passing, ...later].map((guard) => guard.report));
 
     expect(passing.startedAtMs).toBeGreaterThanOrEqual(lastSignAtMs + NO_SIGN_OF_WAITING_MS);
+    expect(passing.startedAtMs).toBeLessThan(lastSignAtMs + NO_SIGN_OF_WAITING_MS + READING_INTERVAL_MS);
     expect(ticketsWhilePassed).toContain(stopped.ticketNumber);
     expect(host.startOrder()).toEqual([passing, stopped, ...later]);
   });
@@ -182,7 +227,9 @@ describe("a first waiting command that is stopped", () => {
 
     await next.report;
 
-    expect(next.startedAtMs).toBeGreaterThanOrEqual(settledMs + pauseMs + NO_SIGN_OF_WAITING_MS);
+    const resumedAtMs = settledMs + pauseMs;
+    expect(next.startedAtMs).toBeGreaterThanOrEqual(resumedAtMs + NO_SIGN_OF_WAITING_MS);
+    expect(next.startedAtMs).toBeLessThan(resumedAtMs + NO_SIGN_OF_WAITING_MS + READING_INTERVAL_MS);
     expect(host.startOrder()).toEqual([next]);
   });
 });
@@ -257,6 +304,7 @@ describe("a live command whose ticket file another one removed before it was lin
     expect(later.ticketNumber).toBeGreaterThan(live.ticketNumber as number);
     expect(host.startOrder()).toEqual([live, later]);
     expect(host.numbersLinkedUnlocked).toEqual([]);
+    expect(host.namesUnlinkedUnlocked).toEqual([]);
   });
 });
 

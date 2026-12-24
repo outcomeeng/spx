@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { NOT_READY_EXIT_CODE, RESULT_STATUS } from "@/lib/host-command-lock";
 import {
   arbitraryArrivalGapMs,
+  arbitrarySettledMomentMs,
   arbitraryWaitSecondsBeyondSpan,
   arbitraryWaitSecondsInsideSpan,
   CLEAN_EXIT_CODE,
@@ -22,6 +23,7 @@ import { type Guard, MemoryHost, STALL_POINT } from "@testing/harnesses/host-com
 const { DEFAULT_WAIT_MS, READING_INTERVAL_MS, READINGS_SPAN_MS } = STATED_LIMITS;
 const waitSeconds = sampleGeneratedValue(arbitraryWaitSecondsBeyondSpan());
 const waitMs = secondsToMs(waitSeconds);
+const settledMs = sampleGeneratedValue(arbitrarySettledMomentMs());
 const gapMs = sampleGeneratedValue(arbitraryArrivalGapMs());
 
 describe("wait cap", () => {
@@ -77,6 +79,26 @@ describe("wait cap", () => {
 
     expect(result).toMatchObject({ started: false, status: RESULT_STATUS.NOT_READY });
     expect(capped.reportedAtMs).toBeLessThan(gapMs + waitMs + READING_INTERVAL_MS);
+    expect(host.startOrder()).toEqual([earlier]);
+  });
+
+  it("counts the wait for the turn and the wait for an idle processor against one cap", async () => {
+    const host = new MemoryHost();
+    const slot = host.occupySlot();
+    const earlier = host.launch({
+      childExitCode: CLEAN_EXIT_CODE,
+      onSpawn: () => host.setIdle(FULLY_BUSY_IDLE_PERCENT),
+    });
+    const capMs = 2 * settledMs;
+    const capped = host.launchAt(gapMs, { childExitCode: CLEAN_EXIT_CODE, waitSeconds: msToSeconds(capMs) });
+    host.at(settledMs, slot.release);
+
+    const [, { result }] = await Promise.all([earlier.report, capped.report]);
+
+    expect(earlier.startedAtMs).toBeLessThan(capMs);
+    expect(result).toMatchObject({ started: false, status: RESULT_STATUS.NOT_READY });
+    expect(capped.reportedAtMs).toBeGreaterThanOrEqual(gapMs + capMs);
+    expect(capped.reportedAtMs).toBeLessThan(gapMs + capMs + READING_INTERVAL_MS);
     expect(host.startOrder()).toEqual([earlier]);
   });
 

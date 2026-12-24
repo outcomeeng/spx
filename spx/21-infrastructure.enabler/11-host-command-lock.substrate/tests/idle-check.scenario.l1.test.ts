@@ -16,12 +16,14 @@ import {
   arbitraryPassingIdlePercent,
   arbitraryRaisedMemoryPressureLevel,
   arbitraryReadCount,
+  arbitraryRetryJitters,
   arbitrarySettledMomentMs,
   arbitraryUnderGapMs,
   arbitraryWaitSecondsBeyondSpan,
   CLEAN_EXIT_CODE,
   FULLY_BUSY_IDLE_PERCENT,
   FULLY_IDLE_PERCENT,
+  RETRY_DELAY_COUNT,
   STATED_LIMITS,
 } from "@testing/generators/host-command-lock/host-command-lock";
 import { sampleGeneratedValue } from "@testing/generators/sample";
@@ -44,6 +46,21 @@ describe("a guarded command that arrives at a free slot", () => {
     expect(guard.readsAtMs).toEqual([0, READING_INTERVAL_MS, 2 * READING_INTERVAL_MS]);
     expect(guard.startedAtMs).toBeGreaterThanOrEqual(READINGS_SPAN_MS);
     expect(guard.startedAtMs).toBeLessThan(READINGS_SPAN_MS + READING_INTERVAL_MS);
+  });
+
+  it("reads the processor every five seconds while it waits, whatever its randomized delays are", async () => {
+    const host = new MemoryHost();
+    const slot = host.occupySlot();
+    const guard = host.launch({
+      childExitCode: CLEAN_EXIT_CODE,
+      retryJitters: sampleGeneratedValue(arbitraryRetryJitters(RETRY_DELAY_COUNT)),
+    });
+    host.at(settledMs, slot.release);
+
+    await guard.report;
+
+    expect(guard.readsAtMs.length).toBeGreaterThan(settledMs / READING_INTERVAL_MS);
+    expect(guard.readsAtMs).toEqual(guard.readsAtMs.map((_, index) => index * READING_INTERVAL_MS));
   });
 
   it.each([
@@ -209,7 +226,26 @@ describe("a waiting command whose readings pass and grow old", () => {
 });
 
 describe("a command that waits behind a job that uses the whole processor", () => {
-  it("starts within 20 seconds after the job ends and never on readings of the job", async () => {
+  it("starts only after ten seconds of readings without the job when the job ends at the moment of a reading", async () => {
+    const host = new MemoryHost({ idlePercents: [FULLY_BUSY_IDLE_PERCENT] });
+    const slot = host.occupySlot();
+    const guard = host.launch({
+      childExitCode: CLEAN_EXIT_CODE,
+      onRead: (count) => {
+        if (count !== readCount) return;
+        host.setIdle(FULLY_IDLE_PERCENT);
+        slot.release();
+      },
+    });
+
+    await guard.report;
+
+    const endedAtMs = guard.readsAtMs[readCount - 1];
+    expect(guard.startedAtMs).toBeGreaterThanOrEqual(endedAtMs + READINGS_SPAN_MS);
+    expect(guard.startedAtMs).toBeLessThanOrEqual(endedAtMs + START_AFTER_BUSY_JOB_MS);
+  });
+
+  it("starts within 20 seconds after the job ends at any other moment", async () => {
     const host = new MemoryHost({ idlePercents: [FULLY_BUSY_IDLE_PERCENT] });
     const slot = host.occupySlot();
     const guard = host.launch({ childExitCode: CLEAN_EXIT_CODE });
@@ -220,7 +256,8 @@ describe("a command that waits behind a job that uses the whole processor", () =
 
     await guard.report;
 
-    expect(guard.startedAtMs).toBeGreaterThanOrEqual(settledMs + READINGS_SPAN_MS);
+    // A reading in which the job ends passes as soon as it shows 30% idle, so ten seconds are no lower bound here.
+    expect(guard.startedAtMs).toBeGreaterThan(settledMs);
     expect(guard.startedAtMs).toBeLessThanOrEqual(settledMs + START_AFTER_BUSY_JOB_MS);
   });
 });

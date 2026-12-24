@@ -186,9 +186,12 @@ export function arbitraryOverGapMs(): fc.Arbitrary<number> {
   return fc.integer({ min: STATED_LIMITS.MAX_READING_GAP_MS + 1, max: 6 * STATED_LIMITS.MAX_READING_GAP_MS });
 }
 
-/** A pause that spans a reading and stays below the largest gap between readings. */
+/** A pause that spans a reading and stays just below the largest gap between readings. */
 export function arbitraryUnderGapMs(): fc.Arbitrary<number> {
-  return fc.integer({ min: STATED_LIMITS.READING_INTERVAL_MS + 1, max: STATED_LIMITS.MAX_READING_GAP_MS - 2 });
+  return fc.integer({
+    min: STATED_LIMITS.MAX_READING_GAP_MS - MS_PER_SECOND,
+    max: STATED_LIMITS.MAX_READING_GAP_MS - 2,
+  });
 }
 
 /** A sleep of the host, or a jump of its wall clock, beyond the time after which a waiting command looks stopped. */
@@ -235,6 +238,12 @@ export const NORMAL_MEMORY_PRESSURE_LEVEL = 1;
 export function arbitraryRaisedMemoryPressureLevel(): fc.Arbitrary<number> {
   return fc.constantFrom(2, 4);
 }
+
+/** Ticket numbers after which the second next one has a digit more, so that text and number sort differently. */
+export const NUMBERS_BEFORE_A_LONGER_ONE: readonly number[] = [8, 98];
+
+/** The number of the first ticket in an empty directory. */
+export const FIRST_TICKET_NUMBER = 1;
 
 /** The clock milliseconds of a wait cap given in seconds, and back. */
 export function secondsToMs(seconds: number): number {
