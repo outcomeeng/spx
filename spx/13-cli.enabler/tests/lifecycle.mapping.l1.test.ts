@@ -34,10 +34,10 @@ describe("lifecycle exit codes", () => {
 
 describe("validation ProcessRunner defaults", () => {
   it.each([
-    { step: "ESLint", runner: defaultEslintProcessRunner },
-    { step: "formatting", runner: defaultFormattingProcessRunner },
-    { step: "Knip", runner: defaultKnipProcessRunner },
-    { step: "TypeScript", runner: defaultTypeScriptProcessRunner },
+    { step: "ESLint step", runner: defaultEslintProcessRunner },
+    { step: "formatting step", runner: defaultFormattingProcessRunner },
+    { step: "Knip step", runner: defaultKnipProcessRunner },
+    { step: "TypeScript step", runner: defaultTypeScriptProcessRunner },
   ])("maps the $step default to the shared lifecycle runner", ({ runner }) => {
     expect(runner).toBe(lifecycleProcessRunner);
   });
