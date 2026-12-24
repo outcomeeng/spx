@@ -13,6 +13,9 @@ validation:
         - "*.test.ts"
         - "*.test.tsx"
         - "Literal: No problems of type "
+        - SIGHUP
+        - SIGINT
+        - SIGTERM
         - append-finding
         - append-scope
         - event
