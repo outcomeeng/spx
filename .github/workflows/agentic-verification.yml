@@ -14,11 +14,12 @@ name: Agentic Verification
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 # The reusable narrows each job below this maximum; only its verdict-posting
 # job holds `pull-requests: write`.
 permissions:
+  checks: read
   contents: read
   pull-requests: write
 
