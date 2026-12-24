@@ -8,8 +8,6 @@
 
 **Resolution:** derive the guarded vector strictly from the arguments after the first `--`, reject tokens before it, write a usage diagnostic for a missing separator or command, and add scenarios for the missing separator, the empty command, and a pre-separator token.
 
-**Skills:** `/apply`, `/author-typescript-code`, `/author-typescript-test`, `/audit-typescript-code`, `/audit-typescript-test`.
-
 **Revisit condition:** when the node's lock command code is next changed.
 
 ## An invalid wait duration yields a result line with an empty run id: `src/interfaces/cli/orchestration.ts` `createOrchestrationDomain lock action` `spx/60-surfaces.enabler/21-cli-surface.enabler/21-orchestration.enabler/orchestration.md`
@@ -19,7 +17,5 @@ On an invalid `--wait-seconds`, the action builds its report with `terminalOutco
 **Impact:** the result line of an invalid-duration invocation lacks the run id that every other result line of [spx/60-surfaces.enabler/21-cli-surface.enabler/21-orchestration.enabler/orchestration.md](spx/60-surfaces.enabler/21-cli-surface.enabler/21-orchestration.enabler/orchestration.md) carries, so consumers correlating by run id cannot match it.
 
 **Resolution:** generate the run id in the command, or route the rejection through the library, so every result line carries a non-empty id; add a scenario for an invalid `--wait-seconds` without `--run-id`.
-
-**Skills:** `/apply`, `/author-typescript-code`, `/author-typescript-test`, `/audit-typescript-code`, `/audit-typescript-test`.
 
 **Revisit condition:** when the node's lock command code is next changed.

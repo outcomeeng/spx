@@ -5,7 +5,7 @@
     "test": {
       "tests/commander-diagnostics.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -407,7 +407,7 @@
       },
       "tests/foreground-handoff.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -429,7 +429,7 @@
       },
       "tests/guarded-supervision.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -451,7 +451,7 @@
       },
       "tests/guarded-supervision.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -476,7 +476,7 @@
       },
       "tests/lifecycle.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -598,7 +598,7 @@
       },
       "tests/lifecycle.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -661,7 +661,7 @@
       },
       "tests/lifecycle.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -683,7 +683,7 @@
       },
       "tests/lifecycle.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -705,7 +705,7 @@
       },
       "tests/lifecycle.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -825,7 +825,7 @@
       },
       "tests/package-scripts.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -839,7 +839,7 @@
       },
       "tests/pass-through-boundary.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -1239,7 +1239,7 @@
       },
       "tests/sanitize.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -1253,7 +1253,7 @@
       },
       "tests/sanitize.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -1268,7 +1268,7 @@
       },
       "tests/sanitize.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -1281,7 +1281,7 @@
       },
       "tests/terminal-text.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",
@@ -1297,7 +1297,7 @@
       },
       "tests/terminal-text.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/cli.md",

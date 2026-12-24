@@ -90,7 +90,7 @@ This is a contract decision, not a defect against the current spec: does `append
 reject malformed CloudEvents values (and with what error contract), or does the
 recording agent guarantee them? Settle it with an ADR + a rejection assertion
 when the agent-side recording is specified (audit/review reconciliation), then
-implement via `/apply`. Surfaced by automated review on PR #160.
+implement it. Surfaced by automated review on PR #160.
 
 Partially addressed at the CLI boundary on PR #226: `validateJournalEventInput`
 in `src/commands/journal/cli.ts` rejects an `append` whose input lacks a required

@@ -5,7 +5,7 @@
     "test": {
       "tests/markdown-validation-command.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
+        "commit": "348f6e72ebee5e6144b1395f4df4cad6406cc53d",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -111,6 +111,7 @@
           "spx/21-infrastructure.enabler/21-result-delivery.enabler/21-backend-dispatch.adr.md",
           "spx/21-infrastructure.enabler/21-result-delivery.enabler/PLAN.md",
           "spx/21-infrastructure.enabler/21-result-delivery.enabler/result-delivery.md",
+          "spx/21-infrastructure.enabler/32-dependency-updates.enabler/ISSUES.md",
           "spx/21-infrastructure.enabler/32-dependency-updates.enabler/dependency-updates.md",
           "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/15-local-quality-enforcement.adr.md",
           "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/21-sonarcloud-project-exclusions.adr.md",
@@ -122,6 +123,7 @@
           "spx/21-infrastructure.enabler/43-github-ci.enabler/21-snapshot-adapter.enabler/21-snapshot-adapter-architecture.adr.md",
           "spx/21-infrastructure.enabler/43-github-ci.enabler/21-snapshot-adapter.enabler/ISSUES.md",
           "spx/21-infrastructure.enabler/43-github-ci.enabler/21-snapshot-adapter.enabler/snapshot-adapter.md",
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/ISSUES.md",
           "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md",
           "spx/21-infrastructure.enabler/43-precommit.enabler/15-test-harness.enabler/test-harness.md",
           "spx/21-infrastructure.enabler/43-precommit.enabler/21-dist-rebuild-on-pull.adr.md",
@@ -286,6 +288,7 @@
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler/audit-run-projection.md",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/PLAN.md",
           "spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/audit.md",
+          "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler/ISSUES.md",
           "spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler/probe-evidence-model.md",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/15-review-payload.pdr.md",
           "spx/34-verification.enabler/32-verify.enabler/65-review.enabler/21-review-evidence-model.enabler/review-evidence-model.md",
@@ -923,7 +926,7 @@
       },
       "tests/markdown-validation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -1080,7 +1083,7 @@
       },
       "tests/markdown-validation.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -1191,7 +1194,7 @@
       },
       "tests/markdown-validation.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -1295,7 +1298,7 @@
       },
       "tests/markdown-validation.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "908a32881d4e6d33c34216b76838956df9d3c34a",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",

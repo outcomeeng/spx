@@ -5,7 +5,7 @@
     "test": {
       "tests/reachability-readings.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.domain/43-spx-reachability.enabler/spx-reachability.md",
@@ -46,7 +46,7 @@
       },
       "tests/reachability.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "c52eee425cf0de3d8a739cda4dab7060bad694d4",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.domain/43-spx-reachability.enabler/spx-reachability.md",

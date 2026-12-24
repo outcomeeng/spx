@@ -37,7 +37,7 @@ Later test-evidence audits cite these sites of `testing/harnesses/verify/harness
 
 Both patterns exist in the base branch of the local Change draft prototype. That changeset's net edit to the shared module removes the unused `finishTestRunWithSuppliedMetadata` helper; it introduces neither pattern. An inspection on 2026-09-08 found 25 test files under `spx/34-verification.enabler/32-verify.enabler` importing the shared module. The product-wide assertion-ownership issue remains in `spx/ISSUES.md`; this entry owns its verification-subtree instance and the related Git-boundary issue.
 
-**Repair scope:** inventory the called assertion functions and their owning tests, move behavioral predicates into those test callbacks, and retain observation and resource APIs in the harness. Use real Git for ordinary lifecycle cases, the changeset head-commit resolution the commit-peel line answers among them, so `isCommitPeelQueryFor` and its canned response leave the harness. Keep a controlled dependency only where a named testing-methodology exception applies, documenting the exception and preserving its typed boundary. Migrate one coherent lifecycle concern at a time through `/apply`, `/test`, `typescript:test-typescript`, and `typescript:code-typescript`; run its focused checks and audits before proceeding.
+**Repair scope:** inventory the called assertion functions and their owning tests, move behavioral predicates into those test callbacks, and retain observation and resource APIs in the harness. Use real Git for ordinary lifecycle cases, the changeset head-commit resolution the commit-peel line answers among them, so `isCommitPeelQueryFor` and its canned response leave the harness. Keep a controlled dependency only where a named testing-methodology exception applies, documenting the exception and preserving its typed boundary. Migrate one coherent lifecycle concern at a time; run its focused checks and audits before proceeding.
 
 **Disposition:** the operator approved separate maintenance on 2026-09-08. This broader repair is deferred from the first-use local Change draft prototype. Revisit when scheduling verification-harness maintenance or before a subsequent change extends the affected shared lifecycle harness. The prototype's new real-Git fixture harness remains in use.
 
@@ -139,7 +139,5 @@ This node's terminal output path passes values that originated outside the produ
 **Impact:** a value carrying an escape byte (`0x1b`) can reposition the cursor, recolor the terminal, or clear the screen; a value carrying a line feed can forge an additional diagnostic line that reads as if spx emitted it. Whoever controls the named origins controls those bytes.
 
 **Resolution:** compose the remaining terminal-destined text through `src/lib/terminal-text/`, declaring each interpolated value authored or external at the point of composition; then add the node's own compliance assertion and co-located evidence that a control-byte-bearing value renders escaped. [`spx/54-diagnose.domain`](spx/54-diagnose.domain/diagnose.spec.md) carries the migrated shape and its evidence, and `src/domains/verify/rejection-report.ts` now carries it for the rejection path.
-
-**Skills:** `/apply`, `/test-typescript`, `/audit-typescript-code`.
 
 **Revisit condition:** before the next changeset touching one of the named unescaped sites.

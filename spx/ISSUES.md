@@ -68,17 +68,17 @@ config resolution fails before any command reads it.
 
 **Resolution:** the sentence lives in the plugin's instruction template, so the
 correction is a template change in `outcomeeng/plugins` that drops the
-sentinel clause; `/update-instruction-block` then regenerates both guides.
+sentinel clause; both guides are then rendered again.
 Hand-editing the generated block is not a fix: the next regeneration restores
 the template text.
 
-## Session and worktree specs assert the retired `/handoff` and `/pickup` skills
+## Session and worktree specs assert the retired handoff and pickup flows
 
-**Evidence:** the installed spec-tree plugin ships neither `/handoff` nor
-`/pickup`; the router's Change Lifecycle section routes continuation through
-the Transitions of `/manage-change` and through `/author-change`.
+**Evidence:** the installed plugins ship neither a handoff nor a pickup
+flow; the router's Change Lifecycle section routes continuation through the
+Transitions of the Change.
 Specs, a decision, and tests under `spx/36-session.enabler` and
-`spx/38-worktree.domain` still name the two skills as the flows the product
+`spx/38-worktree.domain` still name the two flows as the ones the product
 serves: `spx/36-session.enabler/session.md` and
 `spx/38-worktree.domain/worktree.spec.md` name them in their `SO THAT` clauses;
 `spx/36-session.enabler/87-session-pick.enabler/session-pick.md` asserts that
@@ -86,22 +86,22 @@ serves: `spx/36-session.enabler/session.md` and
 `spx/38-worktree.domain/43-worktree-cli.capability/worktree-cli.spec.md` describes
 them as the flows that invoke `spx worktree release` and `status`;
 [`spx/36-session.enabler/43-session-store.enabler/21-list-json-contract.adr.md`](spx/36-session.enabler/43-session-store.enabler/21-list-json-contract.adr.md)
-cites the `/pickup` skill as a convention driver; the co-located tests under
+cites the pickup flow as a convention driver; the co-located tests under
 `spx/36-session.enabler/43-session-store.enabler`,
 `54-auto-injection.enabler`, `65-session-claim.enabler`, and
 `76-session-cli.enabler` carry the same names. The current-head review of the
 instruction-file change that retired the names from `CLAUDE.md` and
 `AGENTS.md` surfaced the gap.
 
-**Impact:** those nodes declare product behavior built on skills no installed
+**Impact:** those nodes declare product behavior built on flows no installed
 plugin provides, while the instruction files route continuation elsewhere; a
 reader of either surface receives a different account of how a session hands
 off and resumes.
 
 **Settlement condition:** the session and worktree nodes declare their
 handoff and resume behavior against the Change lifecycle and the Handoff the
-`release` Transition of `/manage-change` writes, or against an SPX-owned session flow named without
-the retired skills, and their tests follow.
+`release` Transition of a Change writes, or against an SPX-owned session flow named without
+the retired names, and their tests follow.
 
 ## Source-graph containment property fails on some generated inputs
 
@@ -169,8 +169,6 @@ The spec-tree fixture support now lives in `testing/generators/spec-tree.ts`; au
 
 Observed while verifying the spec-tree boundary correction on May 1, 2026: `pnpm run validate` passed and reported 231 `spx/no-test-owned-domain-constants` warnings from the existing debt manifest.
 
-**Skills:** `typescript:author-typescript-test`, `typescript:audit-typescript-test`, and `spec-tree:test`.
-
 **Resolution:** Convert each case to source-owned constants, source-side test-data generators, or inline assertion data as required by the testing guidance, then remove the owning node from `eslint.test-owned-constant-debt-nodes.json`.
 
 ## Literal-reuse and test-owned literal cleanup remains
@@ -180,8 +178,6 @@ Literal-reuse cleanup spans product config, CLI help text, value allowlist tests
 One concern remains:
 
 1. **ADR-21 test literal ownership** — Some findings reflect test-owned semantic constants per [21-typescript-conventions.adr.md](spx/41-validation.enabler/32-typescript-validation.enabler/21-typescript-conventions.adr.md): output markers, CLI flag strings, and spec-tree file-extension constants. ADR-21 requires source-owned values or generated fixture data instead of duplicated test-owned constants.
-
-**Skills:** `/typescript:author-typescript-test`, `/typescript:audit-typescript-test`, `/spec-tree:test`.
 
 **Scope:** Multi-node; clean up one owning subtree at a time.
 
@@ -212,8 +208,6 @@ The verification-subtree instance, its related canned Git responses, repair scop
 [`spx/12-test-infrastructure.adr.md`](12-test-infrastructure.adr.md) requires executed spec-tree test files to own the assertion flow, and the `what-goes-where` methodology reference states test infrastructure does not contain test assertion code. The register-suite-in-harness shape inverts that boundary: the harness owns the suite and the `tests/` file owns nothing. Sibling nodes such as [`spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler`](spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler) keep `describe`/`it`/`expect` directly in their `tests/*.test.ts` files, so the pattern is inconsistent product-wide.
 
 **Impact:** Each node's `tests/` directory no longer carries the node's evidence; assertion titles and structure sit one indirection away from the node. Cross-file duplication analysis reads test-suite duplication as harness duplication.
-
-**Skills:** `/author-typescript-test`, `/audit-typescript-test`, `/apply`.
 
 **Scope:** Product-wide, repaired one owning subtree at a time. Move each `register*()` or `assert*()` function's behavioral predicates into the node's executed `tests/*.test.ts` callbacks. Keep resource lifecycle, operation observations, and seed and run-count machinery in the harness; inspect expected-value construction for independent ownership. Retire redundant scenario/compliance duplicates as encountered, and run each node's tests plus its test-evidence audit after the move. Recount the affected callers when selecting a subtree rather than treating an earlier inventory as the current scope.
 

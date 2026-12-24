@@ -8,8 +8,6 @@ In the case `never starts the command when the cap expires between a passing win
 
 **Resolution:** a case whose sample or holder-record step advances the fake clock past the cap after the window passes, asserting no spawn and status `not_ready`.
 
-**Skills:** `/apply`, `/author-typescript-test`, `/audit-typescript-test`.
-
 **Revisit condition:** when the node's wait-cap evidence is next changed.
 
 ## A failing post-spawn holder-record write misreports a running child as unstarted: `src/lib/host-command-lock/host-command-lock.ts` `runOutermost spawnChild` [`spx/21-infrastructure.enabler/11-host-command-lock.substrate/15-host-command-lock.pdr.md`](spx/21-infrastructure.enabler/11-host-command-lock.substrate/15-host-command-lock.pdr.md)
@@ -19,7 +17,5 @@ In the case `never starts the command when the cap expires between a passing win
 **Impact:** the result line contradicts the terminal-result guarantee of [spx/21-infrastructure.enabler/11-host-command-lock.substrate/15-host-command-lock.pdr.md](spx/21-infrastructure.enabler/11-host-command-lock.substrate/15-host-command-lock.pdr.md): a started child is reported as not started, and its slot stays held without a supervisor observing it.
 
 **Resolution:** guard the post-spawn record write so a failure leaves the child supervised and reported, or terminate the spawned group before reporting `started:false`; add a scenario for a failing post-spawn record write.
-
-**Skills:** `/apply`, `/author-typescript-code`, `/audit-typescript-code`, `/author-typescript-test`.
 
 **Revisit condition:** when the node's supervision code is next changed.

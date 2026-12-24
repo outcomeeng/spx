@@ -32,3 +32,23 @@ only when the product configuration declares that marketplace.
 **Impact:** `43-agent-config.substrate` truthfully projects `state: "failing"` on `audit.local-state-not-tracked` until invoking-agent local state is decoupled from tracked product files.
 
 **Settlement condition:** A dedicated implementation Change moves invoking-agent Codex local state that embeds `productDir` to an ignored local-state path (or stops embedding `productDir` in tracked `.codex/config.toml`), updates the corresponding tests, and re-seals `audit.local-state-not-tracked` `approved`.
+
+## The project settings of Pi and Codex still name the retired marketplace
+
+**Evidence:** `.claude/settings.json` names neither the retired marketplace `outcomeeng/plugins` nor a
+plugin from it. Two other tracked settings files still do:
+
+- `.pi/claude-plugins.json` declares the marketplace and lists `product-graph`, `change-graph` and
+  `skill` from it.
+- `.codex/config.toml` enables `prose`, `instructions`, `typescript` and `product-tree`, each
+  `@outcomeeng`, the name of that marketplace. Its first comment says that it mirrors
+  `.claude/settings.json`, which names none of the four.
+
+Nobody has checked how Pi would get `product-graph`, `change-graph` and `skill` once its entries are
+removed, and how Codex gets them now.
+
+**Impact:** the three files declare different plugins. Whether a session of Pi or Codex registers the
+retired marketplace again is not tested.
+
+**Settlement condition:** it is known for Pi and for Codex where the three plugins come from, and neither
+file names the retired marketplace or a plugin from it.

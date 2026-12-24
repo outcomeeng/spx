@@ -12,8 +12,6 @@ This node's terminal output path passes values that originated outside the produ
 
 **Resolution:** compose this node's terminal-destined text through `src/lib/terminal-text/`, declaring each interpolated value authored or external at the point of composition; then add the node's own compliance assertion and co-located evidence that a control-byte-bearing value renders escaped. [spx/54-diagnose.domain](spx/54-diagnose.domain/diagnose.spec.md) carries the migrated shape and its evidence.
 
-**Skills:** `/apply`, `/test-typescript`, `/audit-typescript-code`.
-
 **Revisit condition:** before the next changeset touching this node's terminal output path.
 
 ## Located transcripts are parsed line by line, twice for a branch query
@@ -48,8 +46,6 @@ locator has answered, and a branch query parses each located transcript twice.
 
 **Resolution:** parse each located transcript once, deriving recorded positions and command
 evidence from the same row pass, and bound the row parse to the rows a selector can use.
-
-**Skills:** `/apply`, `/code-typescript`.
 
 **Revisit condition:** before the next changeset touching transcript record or command
 evidence parsing.
