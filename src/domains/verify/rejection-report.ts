@@ -7,9 +7,10 @@
  * glance and the retry is unambiguous.
  *
  * Composition runs through the terminal-text primitive, so the trust decision sits where each
- * value is embedded: the labels and the reason are product-authored and keep their bytes, while
- * the verification type arrives from the caller's own argv and is escaped. Escaping at the write
- * site cannot draw that line, because by then the block is one composite string.
+ * value is embedded: the labels are product-authored and keep their bytes, the reason keeps them
+ * too because its validator escapes every value it embeds, and the verification type arrives from
+ * the caller's own argv and is escaped. Escaping at the write site cannot draw that line, because
+ * by then the block is one composite string.
  *
  * @module domains/verify/rejection-report
  */
@@ -28,6 +29,7 @@ export const VERIFY_REJECTION_TEXT = {
   REASON_LABEL: "reason",
   APPEND_RETRY_NOTE: "the run is unchanged; fix the payload and retry with the same idempotency key",
   FINISH_RETRY_NOTE: "the run is unchanged and unsealed; fix the terminal completion and retry",
+  FINISH_EVIDENCE_NOTE: "the run is unchanged and unsealed; record the missing evidence and retry",
 } as const;
 
 const REJECTION_LINE_SEPARATOR = "\n";
@@ -51,7 +53,7 @@ export interface VerifyRejectionReport {
   readonly verificationType: string;
   /** The evidence kind the verb records — product-owned vocabulary. */
   readonly evidenceKind: string;
-  /** The validator's reason: the failing payload field path or the unmet structural requirement. */
+  /** The validator's reason, ready to print: the failing payload field path or the unmet requirement. */
   readonly reason: string;
   /** What survived the refusal and how to retry it, product-authored per verb. */
   readonly note: string;
@@ -65,7 +67,7 @@ function labelledLine(label: TerminalText, value: TerminalText): TerminalText {
 
 /**
  * Render a rejection for standard error. The verification type is escaped as an external segment;
- * every other segment is product-authored, so the block's alignment and line structure survive.
+ * every other segment is safe to print as it stands, so the block's alignment and line structure survive.
  */
 export function renderVerifyRejection(report: VerifyRejectionReport): string {
   const lines: readonly TerminalText[] = [

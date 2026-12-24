@@ -40,7 +40,11 @@ import {
   selectorUnresolvedReason,
   type VerifyScopeReconciliation,
 } from "@/domains/verify/reconciliation";
-import { renderVerifyRejection, VERIFY_REJECTION_TEXT } from "@/domains/verify/rejection-report";
+import {
+  renderVerifyRejection,
+  VERIFY_REJECTION_TEXT,
+  type VerifyRejectionReport,
+} from "@/domains/verify/rejection-report";
 import {
   type AuditRequiredProbeEvidence,
   type AuditScopeUnit,
@@ -88,6 +92,7 @@ import {
   scopeJudgedPathsOf,
   type StartContentExpectation,
   TERMINAL_METADATA_VALIDATION_ERROR,
+  type TerminalMetadataValidationError,
   terminalMetadataValidatorFor,
   validateJudgedDeletionsAgainstInventory,
   validateJudgedPathsAtHead,
@@ -203,6 +208,7 @@ export const VERIFY_CLI_ERROR = {
     "spx verification run finish requires a terminal status in the journal terminal-status vocabulary",
   TERMINAL_METADATA_INVALID: "spx verification run terminal metadata failed verification-type validation",
   TERMINAL_STATUS_CONFLICT: "spx verification run terminal status conflicts with the run's recorded evidence",
+  TERMINAL_EVIDENCE_MISSING: "spx verification run finish lacks evidence the verification type requires",
   FINISH_FAILED: "spx verification run could not record terminal completion",
   HEAD_COMMIT_UNRESOLVED: "spx verification run start could not resolve the head commit the run judges",
   RUN_CONTEXT_FAILED: "spx verification run could not record the run context",
@@ -2271,6 +2277,28 @@ interface TerminalValidationContext {
   readonly requiredProbes?: readonly AuditRequiredProbeEvidence[];
 }
 
+/** What a refused terminal completion opens with, and how its reader retries. */
+interface TerminalRefusalText {
+  readonly headline: VerifyRejectionReport["headline"];
+  readonly note: VerifyRejectionReport["note"];
+}
+
+/** The text of each class of refused terminal completion. */
+const TERMINAL_REFUSAL_TEXT: Readonly<Record<TerminalMetadataValidationError, TerminalRefusalText>> = {
+  [TERMINAL_METADATA_VALIDATION_ERROR.METADATA_INVALID]: {
+    headline: VERIFY_CLI_ERROR.TERMINAL_METADATA_INVALID,
+    note: VERIFY_REJECTION_TEXT.FINISH_RETRY_NOTE,
+  },
+  [TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT]: {
+    headline: VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT,
+    note: VERIFY_REJECTION_TEXT.FINISH_RETRY_NOTE,
+  },
+  [TERMINAL_METADATA_VALIDATION_ERROR.EVIDENCE_MISSING]: {
+    headline: VERIFY_CLI_ERROR.TERMINAL_EVIDENCE_MISSING,
+    note: VERIFY_REJECTION_TEXT.FINISH_EVIDENCE_NOTE,
+  },
+};
+
 function validateTerminalMetadata(
   verificationType: string,
   terminalStatus: string,
@@ -2298,13 +2326,10 @@ function validateTerminalMetadata(
   return {
     ok: false,
     error: renderVerifyRejection({
-      headline: validated.error === TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT
-        ? VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT
-        : VERIFY_CLI_ERROR.TERMINAL_METADATA_INVALID,
+      ...TERMINAL_REFUSAL_TEXT[validated.error],
       verificationType,
       evidenceKind: VERIFY_EVIDENCE_KIND.TERMINAL_METADATA,
       reason: validated.reason,
-      note: VERIFY_REJECTION_TEXT.FINISH_RETRY_NOTE,
     }),
   };
 }

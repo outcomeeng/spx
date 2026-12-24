@@ -24,6 +24,7 @@ import { RUNTIME_EVENT_NAMESPACE_DEFAULT } from "@/lib/agent-run-journal/config"
 import { GIT_ADD_STATUS_EXAMPLE } from "@/lib/git/name-status";
 import { parseSpecTreeNodeDirectoryName, SPEC_TREE_CONFIG } from "@/lib/spec-tree";
 import { branchScopeDir, compareAsciiStrings, composeScopeDir, runsDir, validateScopeToken } from "@/lib/state-store";
+import { externalValue } from "@/lib/terminal-text/terminal-text";
 import {
   type AvailableContentDigests,
   CONTENT_NORMALIZATION,
@@ -145,7 +146,7 @@ export const VERIFY_FINDING_DISPOSITION = {
 
 export type VerifyFindingDisposition = (typeof VERIFY_FINDING_DISPOSITION)[keyof typeof VERIFY_FINDING_DISPOSITION];
 
-/** The dispositions that record a defect the changeset introduces; a terminal rollup reads these alone. */
+/** The dispositions that record a defect the changeset introduces; an audit's terminal rollup reads these alone. */
 export const DEFECT_FINDING_DISPOSITIONS: ReadonlySet<VerifyFindingDisposition> = new Set([
   VERIFY_FINDING_DISPOSITION.BLOCKING,
   VERIFY_FINDING_DISPOSITION.DEBT,
@@ -498,6 +499,7 @@ export interface TerminalValidationInput {
 export const TERMINAL_METADATA_VALIDATION_ERROR = {
   METADATA_INVALID: "metadata-invalid",
   STATUS_CONFLICT: "status-conflict",
+  EVIDENCE_MISSING: "evidence-missing",
 } as const;
 
 export type TerminalMetadataValidationError =
@@ -505,8 +507,9 @@ export type TerminalMetadataValidationError =
 
 /**
  * A terminal-completion validation outcome. A rejection names the class of refusal the command
- * layer branches on and carries the reason a reader needs: which metadata field failed, or which
- * status the run's own evidence requires instead.
+ * layer branches on and carries the reason a reader needs: which metadata field failed, which status
+ * the run's own evidence requires instead, or which evidence the run lacks. The reason is ready to
+ * print: a value of the run's own evidence stands in it escaped.
  */
 export type TerminalMetadataValidationResult =
   | { readonly ok: true; readonly value: JsonValue | undefined }
@@ -523,6 +526,8 @@ export const TERMINAL_REQUIREMENT = {
   METADATA_MATCHES_EVIDENCE: "the terminal metadata agrees with the run's recorded evidence",
   NO_METADATA_ACCEPTED: "the verification type seals with no terminal metadata",
   PASSED_HAS_NO_FINDINGS: "a run sealing as passed recorded no findings",
+  REVIEW_FINDING_UNITS_ARE_NAMED:
+    "a recorded finding names the path of every reviewed unit whose coverage state is finding",
   PROBE_RETAINS_ARTIFACT: "a probe run recorded an artifact unit",
   PROBE_OBSERVES_ASSERTION: "a probe run recorded an assertion unit",
   PROBE_SPX_MANIFEST_VERIFIED: "a driveMode spx probe run recorded a verified signed manifest unit",
@@ -562,6 +567,17 @@ function rejectTerminalNamingStatuses(
     reason: `${TERMINAL_REASON_PREFIX}${requirement}${TERMINAL_STATUS_LIST_PREFIX}${
       statuses.join(TERMINAL_STATUS_LIST_SEPARATOR)
     }`,
+  };
+}
+
+/** Refuse a review's terminal completion naming the paths a recorded finding still has to name. */
+function rejectTerminalLackingFindingsFor(paths: readonly string[]): TerminalMetadataValidationResult {
+  const named = paths.map((path) => `"${externalValue(path)}"`).join(", ");
+  return {
+    ok: false,
+    error: TERMINAL_METADATA_VALIDATION_ERROR.EVIDENCE_MISSING,
+    reason:
+      `${TERMINAL_REASON_PREFIX}${TERMINAL_REQUIREMENT.REVIEW_FINDING_UNITS_ARE_NAMED}; no finding names ${named}`,
   };
 }
 
@@ -1512,11 +1528,13 @@ export function validateReviewTerminal(input: TerminalValidationInput): Terminal
   const metadata = input.metadata === undefined ? undefined : validateReviewTerminalMetadata(input.metadata);
   if (metadata !== undefined && !metadata.ok) return rejectTerminalMetadata(metadata.reason);
   const validated = metadata?.value;
+  // The missing finding could itself decide the status, so it is refused before any status is compared.
+  const unnamedPaths = reviewFindingUnitPathsWithoutFinding(input.events);
+  if (unnamedPaths.length > 0) return rejectTerminalLackingFindingsFor(unnamedPaths);
   // A review run seals only with a status in the review vocabulary. The journal terminal statuses
   // `isVerifyTerminalStatus` admits but review never uses — `failed`, `interrupted`, and the
-  // deterministic-runner status `passed` — never seal a review, even on a clean run whose evidence and
-  // metadata compute no concrete expected status; any status outside the journal vocabulary is already
-  // rejected upstream before this validator runs.
+  // deterministic-runner status `passed` — never seal a review; any status outside the journal
+  // vocabulary is already rejected upstream before this validator runs.
   if (!REVIEW_TERMINAL_STATUSES.has(input.terminalStatus)) {
     return rejectTerminal(
       TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
@@ -1525,14 +1543,13 @@ export function validateReviewTerminal(input: TerminalValidationInput): Terminal
   }
   const evidenceStatus = expectedReviewEvidenceTerminalStatus(input.events);
   const metadataStatus = expectedReviewMetadataTerminalStatus(validated);
-  if (evidenceStatus !== undefined && metadataStatus !== undefined && evidenceStatus !== metadataStatus) {
+  if (metadataStatus !== undefined && evidenceStatus !== metadataStatus) {
     return rejectTerminal(
       TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
       TERMINAL_REQUIREMENT.METADATA_MATCHES_EVIDENCE,
     );
   }
-  const expectedStatus = evidenceStatus ?? metadataStatus;
-  if (expectedStatus !== undefined && input.terminalStatus !== expectedStatus) {
+  if (input.terminalStatus !== evidenceStatus) {
     return rejectTerminal(
       TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
       TERMINAL_REQUIREMENT.STATUS_MATCHES_EVIDENCE,
@@ -2546,11 +2563,11 @@ export function terminalMetadataValidatorFor(verificationType: string): Terminal
   )[verificationType]?.[VERIFY_EVIDENCE_KIND.TERMINAL_METADATA];
 }
 
-function expectedReviewEvidenceTerminalStatus(events: readonly JournalEvent[]): string | undefined {
-  if (countDefectFindings(events) > 0 || countReviewScopeFindingUnits(events) > 0) {
-    return JOURNAL_RUN_STATE_STATUS.REJECTED;
-  }
-  return undefined;
+/** The status a review run's recorded findings determine: a blocking finding alone rejects the run. */
+function expectedReviewEvidenceTerminalStatus(events: readonly JournalEvent[]): string {
+  return countVerifyFindingsByDisposition(events)[VERIFY_FINDING_DISPOSITION.BLOCKING] > 0
+    ? JOURNAL_RUN_STATE_STATUS.REJECTED
+    : JOURNAL_RUN_STATE_STATUS.APPROVED;
 }
 
 function auditCoverageRejectsRun(scope: AuditScopeUnit): boolean {
@@ -3240,8 +3257,9 @@ export function countVerifyFindingsByDisposition(events: readonly JournalEvent[]
 }
 
 /**
- * The number of recorded findings that record a defect the changeset introduces — the findings a
- * terminal rollup reads. A `filed` or `stale` finding determines no terminal status.
+ * The number of recorded findings that record a defect the changeset introduces — the findings an
+ * audit's terminal rollup reads. A `filed` or `stale` finding determines no terminal status. A review
+ * run's status reads its `blocking` findings alone.
  */
 export function countDefectFindings(events: readonly JournalEvent[]): number {
   return recordedFindingsOf(events).filter(
@@ -3249,13 +3267,25 @@ export function countDefectFindings(events: readonly JournalEvent[]): number {
   ).length;
 }
 
-function countReviewScopeFindingUnits(events: readonly JournalEvent[]): number {
-  return events.filter((event) => {
-    if (event.type !== VERIFY_APPEND_EVENT_TYPE.SCOPE || !isJsonRecord(event.data)) return false;
-    const payload = event.data[VERIFY_APPEND_EVENT_FIELD.PAYLOAD];
-    const scope = validateReviewScope(payload);
-    return scope.ok && scope.value.coverageState === REVIEW_SCOPE_COVERAGE_STATE.FINDING;
-  }).length;
+/**
+ * The paths of the reviewed units in a finding coverage state that no recorded finding names, each
+ * once, in journal order. A finding of any disposition names a path by recording the same text,
+ * whichever side of the diff it anchors to and whether it is anchored at all.
+ */
+function reviewFindingUnitPathsWithoutFinding(events: readonly JournalEvent[]): readonly string[] {
+  const named = new Set(
+    recordedFindingsOf(events).flatMap(({ payload }) => {
+      const finding = validateReviewFinding(payload);
+      return finding.ok && finding.value.path !== undefined ? [finding.value.path] : [];
+    }),
+  );
+  const unnamed = events.flatMap((event) => {
+    if (event.type !== VERIFY_APPEND_EVENT_TYPE.SCOPE || !isJsonRecord(event.data)) return [];
+    const scope = validateReviewScope(event.data[VERIFY_APPEND_EVENT_FIELD.PAYLOAD]);
+    if (!scope.ok || scope.value.coverageState !== REVIEW_SCOPE_COVERAGE_STATE.FINDING) return [];
+    return named.has(scope.value.path) ? [] : [scope.value.path];
+  });
+  return [...new Set(unnamed)];
 }
 
 function lastSequenceOf(events: readonly JournalEvent[]): number {
