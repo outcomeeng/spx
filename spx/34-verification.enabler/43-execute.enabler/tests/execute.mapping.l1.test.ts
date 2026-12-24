@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { recorderTerminalStatusFor } from "@/commands/verification-exec";
+import { classifyTestPathStratum, recorderTerminalStatusFor } from "@/commands/verification-exec";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import {
   DEFAULT_SHARD_STRATUM,
@@ -58,6 +58,34 @@ describe("spx-driven verification executor terminal-status mapping", () => {
     expect(all[1]).toEqual([l1a, l1c]);
     expect(partitionTestPathsByStratum(paths, classify, { index: 1, total: 2 })).toEqual(all[0]);
     expect(partitionTestPathsByStratum(paths, classify, { index: 2, total: 2 })).toEqual(all[1]);
+  });
+
+  it("classifies each test file by the stratum its owning registry language declares, and by default without one", () => {
+    const lastStratum = "spx/map-shard/tests/a.late.test.ts";
+    const firstStratum = "spx/map-shard/tests/b.early.test.ts";
+    const undeclared = "spx/map-shard/tests/c.test.py";
+    const unowned = "spx/map-shard/tests/d.test.rs";
+    const language = streamingDescriptorYielding(JOURNAL_RUN_TERMINAL_STATUS.PASSED);
+    const registry = {
+      languages: [
+        {
+          ...language,
+          matchesTestFile: (path: string) => path.endsWith(".test.ts"),
+          shardStratum: (path: string) => (path.includes(".early.") ? "a-early" : "z-late"),
+        },
+        { ...language, matchesTestFile: (path: string) => path.endsWith(".test.py") },
+      ],
+    };
+
+    const partitions = partitionAllTestPathsByStratum(
+      [lastStratum, firstStratum, undeclared, unowned],
+      (path) => classifyTestPathStratum(path, registry),
+      2,
+    );
+
+    expect(classifyTestPathStratum(undeclared, registry)).toBe(DEFAULT_SHARD_STRATUM);
+    expect(classifyTestPathStratum(unowned, registry)).toBe(DEFAULT_SHARD_STRATUM);
+    expect(partitions).toEqual([[firstStratum, unowned], [undeclared, lastStratum]]);
   });
 
   it.each(["0/4", "5/4", "1/0", "abc", "1/2/3", "-1/2"])("rejects invalid shard spec %s", (raw) => {
