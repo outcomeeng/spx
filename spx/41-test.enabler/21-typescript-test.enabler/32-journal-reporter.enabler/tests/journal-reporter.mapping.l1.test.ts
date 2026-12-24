@@ -1,9 +1,11 @@
 import { join } from "node:path";
 
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { LOCKFILE_NAMES } from "@/test/languages/journal-reporter";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
+import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
 import {
   expectedFindingsForScenario,
   expectedScopeForScenario,
@@ -38,6 +40,35 @@ describe("journal reporter hook-to-evidence mapping", () => {
       );
     },
   );
+});
+
+describe("journal reporter scope for a module that reads installed dependencies", () => {
+  it("drops every file under node_modules, at the product root or below a package, whether loaded or opened", async () => {
+    await assertProperty(
+      fc.record({
+        scenario: JOURNAL_REPORTER_TEST_GENERATOR.mixedRunScenario(),
+        packageName: arbitraryDomainLiteral(),
+        file: arbitraryDomainLiteral(),
+      }),
+      async ({ scenario, packageName, file }) => {
+        const installed = [`node_modules/${file}`, `packages/${packageName}/node_modules/${file}`];
+        const loading = { ...scenario.reads, dependencyFiles: installed };
+        const opening = {
+          ...scenario.reads,
+          openedProductFiles: [...scenario.reads.openedProductFiles, ...installed],
+        };
+
+        for (const reads of [loading, opening]) {
+          const { scopes } = await observeJournalReporterMapping(
+            { ...scenario, reads },
+            JOURNAL_RUN_TERMINAL_STATUS.PASSED,
+          );
+          expect(scopes).toEqual([expectedScopeForScenario(scenario)]);
+        }
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
 });
 
 describe("journal reporter scope for a module whose reads are not directly observable", () => {
