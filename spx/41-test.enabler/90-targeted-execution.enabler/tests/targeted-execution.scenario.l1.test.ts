@@ -132,6 +132,30 @@ describe("targeted execution operand resolution", () => {
     expect(resolution.selected).toContain(descendantFile);
   });
 
+  it("leaves an unrelated node and a sibling whose name starts with the operand out of a recursive selection", () => {
+    const { productDir, parent, ownFile, descendantFile } = sampleDispatchValue(
+      TEST_DISPATCH_GENERATOR.nestedFiles(typescriptTestingLanguage),
+    );
+    const unrelated = sampleDispatchValue(
+      TEST_DISPATCH_GENERATOR.nodePath().filter((node) => !node.startsWith(parent) && !parent.startsWith(node)),
+    );
+    const unrelatedFile = sampleDispatchValue(
+      TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, unrelated),
+    );
+    const siblingFile = sampleDispatchValue(
+      TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, `${parent}-beside`),
+    );
+    expect(siblingFile.startsWith(nodeOperand(parent))).toBe(true);
+
+    const resolution = resolveTargetedTestFiles([ownFile, unrelatedFile, siblingFile, descendantFile], {
+      operands: [nodeOperand(parent)],
+      recursive: true,
+    }, { productDir });
+
+    expect(new Set(resolution.selected)).toEqual(new Set([ownFile, descendantFile]));
+    expect(resolution.unresolved).toEqual([]);
+  });
+
   it("resolves a node operand with a trailing slash like one without", () => {
     const { productDir, parent, ownFile, descendantFile } = sampleDispatchValue(
       TEST_DISPATCH_GENERATOR.nestedFiles(typescriptTestingLanguage),
