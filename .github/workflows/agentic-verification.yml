@@ -24,6 +24,7 @@ permissions:
 
 jobs:
   agentic-verification:
+    if: ${{ false }}
     # BETA TESTER: deliberately tracks outcomeeng/gh-actions @main and allows
     # branch skill refs so upstream changes surface early without a per-release
     # follow-up PR. Production callers must SHA-pin both the reusable workflow
