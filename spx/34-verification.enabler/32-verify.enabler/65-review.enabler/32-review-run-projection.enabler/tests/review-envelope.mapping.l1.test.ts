@@ -1,106 +1,220 @@
 import { describe, expect, it } from "vitest";
 
-import { VERIFY_CLI_ERROR, VERIFY_CLI_EXIT_CODE, verifyAppendScopeCommand } from "@/commands/verify/cli";
+import {
+  VERIFY_CLI_ERROR,
+  VERIFY_CLI_EXIT_CODE,
+  verifyAppendScopeCommand,
+  verifyFinishCommand,
+} from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
-import { REVIEW_TERMINAL_STATE, VERIFY_FINDING_DISPOSITION } from "@/domains/verify/verify";
-import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import {
+  REVIEW_FINDING_DISPOSITION,
+  REVIEW_TERMINAL_STATE,
+  REVIEW_TERMINAL_STATUSES,
+  type ReviewTerminalState,
+  TERMINAL_REQUIREMENT,
+  VERIFY_FINDING_DISPOSITION,
+} from "@/domains/verify/verify";
+import { type FindingWithKey, sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import {
   appendFindingBatch,
   assertFinishStatusAndRenderProjectTerminalMetadata,
-  assertReviewTerminalMetadataStateMapsTerminalStatus,
   finishRun,
   finishWithEnvelope,
   parseFinishReport,
+  readRunReports,
+  readVerifyRunEvents,
   reviewAppendScenario,
   verifyAppendOptions,
+  verifyFinishOptions,
 } from "@testing/harnesses/verify/harness";
+
+/** One batch of findings holding no `BLOCKING` disposition, and one holding nothing else. */
+function sampledFindings() {
+  const { BLOCKING, DEBT, FILED, STALE } = REVIEW_FINDING_DISPOSITION;
+  return {
+    withoutBlocking: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFindingBatchOf([DEBT, FILED, STALE])),
+    blocking: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFindingBatchOf([BLOCKING])),
+  };
+}
+
+/** Finish a fresh review run holding `findings`, with an envelope in `state` or none, and return the result and the journal around it. */
+async function finishReviewRun(
+  findings: readonly FindingWithKey[],
+  state: ReviewTerminalState | undefined,
+  terminalStatus: string,
+) {
+  const { scenario, fs, deps, runToken } = await reviewAppendScenario();
+  await appendFindingBatch(scenario, deps, runToken, findings);
+  const eventsBefore = await readVerifyRunEvents(scenario, runToken, fs);
+  const finished = state === undefined
+    ? await verifyFinishCommand(verifyFinishOptions(scenario, { run: runToken, terminalStatus }), deps)
+    : await finishWithEnvelope(
+      scenario,
+      deps,
+      runToken,
+      terminalStatus,
+      sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalMetadataForState(state)),
+    );
+  return { finished, eventsBefore, eventsAfter: await readVerifyRunEvents(scenario, runToken, fs) };
+}
 
 describe("review envelope projection", () => {
   it("maps terminal metadata into finish, status, and render projections", async () => {
     await assertFinishStatusAndRenderProjectTerminalMetadata();
   });
 
-  it("maps review terminal states into terminal status", async () => {
-    await assertReviewTerminalMetadataStateMapsTerminalStatus();
-  });
+  it("maps recorded findings to the terminal status through BLOCKING alone, refuses the other status, and lists every finding under its own disposition", async () => {
+    const { BLOCKING, DEBT, FILED, STALE } = REVIEW_FINDING_DISPOSITION;
+    const { APPROVED, REJECTED } = JOURNAL_RUN_STATE_STATUS;
+    for (
+      const { batches, sealed, refused } of [
+        { batches: [[DEBT]], sealed: APPROVED, refused: REJECTED },
+        { batches: [[FILED]], sealed: APPROVED, refused: REJECTED },
+        { batches: [[STALE]], sealed: APPROVED, refused: REJECTED },
+        { batches: [[DEBT], [FILED], [STALE]], sealed: APPROVED, refused: REJECTED },
+        { batches: [[BLOCKING]], sealed: REJECTED, refused: APPROVED },
+        { batches: [[DEBT], [FILED], [STALE], [BLOCKING]], sealed: REJECTED, refused: APPROVED },
+      ]
+    ) {
+      const { scenario, fs, deps, runToken } = await reviewAppendScenario();
+      const recorded = batches.flatMap((dispositions) =>
+        sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFindingBatchOf(dispositions)).map((entry) => ({
+          ...entry,
+          // Each batch samples its own keys, so the disposition keeps them apart within one run.
+          idempotencyKey: `${entry.idempotencyKey}-${entry.finding.finding.disposition}`,
+        }))
+      );
+      await appendFindingBatch(scenario, deps, runToken, recorded);
+      const eventsBefore = await readVerifyRunEvents(scenario, runToken, fs);
+      const label = batches.flat().join("+");
 
-  it("lets a run whose findings are all FILED or STALE take each envelope state's status", async () => {
-    // The spec's mapping: `approved` seals approved, `changes_requested` seals rejected, and
-    // `commented` preserves the caller-supplied status.
-    for (const state of Object.values(REVIEW_TERMINAL_STATE)) {
-      for (const callerStatus of [JOURNAL_RUN_STATE_STATUS.APPROVED, JOURNAL_RUN_STATE_STATUS.REJECTED]) {
-        const terminalStatus = state === REVIEW_TERMINAL_STATE.APPROVED
-          ? JOURNAL_RUN_STATE_STATUS.APPROVED
-          : state === REVIEW_TERMINAL_STATE.CHANGES_REQUESTED
-          ? JOURNAL_RUN_STATE_STATUS.REJECTED
-          : callerStatus;
-        const { scenario, deps, runToken } = await reviewAppendScenario();
-        const findings = await appendFindingBatch(
-          scenario,
-          deps,
-          runToken,
-          sampleVerifyTestValue(VERIFY_TEST_GENERATOR.filedOrStaleReviewFindingBatch()),
+      const conflicting = await verifyFinishCommand(
+        verifyFinishOptions(scenario, { run: runToken, terminalStatus: refused }),
+        deps,
+      );
+      expect(conflicting.exitCode, `${label}: ${conflicting.output}`).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+      expect(conflicting.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT), conflicting.output).toBe(true);
+      expect(await readVerifyRunEvents(scenario, runToken, fs)).toEqual(eventsBefore);
+
+      const finished = await finishRun(scenario, deps, runToken, sealed);
+      expect(finished.terminalStatus, label).toBe(sealed);
+      expect(finished.sealed).toBe(true);
+      const { render } = await readRunReports(scenario, deps, runToken);
+      expect(render.terminalStatus).toBe(sealed);
+      expect(render.findingCounts.total).toBe(recorded.length);
+      for (
+        const [section, disposition] of [
+          [VERIFY_FINDING_DISPOSITION.BLOCKING, BLOCKING],
+          [VERIFY_FINDING_DISPOSITION.DEBT, DEBT],
+          [VERIFY_FINDING_DISPOSITION.FILED, FILED],
+          [VERIFY_FINDING_DISPOSITION.STALE, STALE],
+        ] as const
+      ) {
+        expect(render.findings[section].map((finding) => finding.payload), `${label}: ${section}`).toEqual(
+          recorded
+            .filter((entry) => entry.finding.finding.disposition === disposition)
+            .map((entry) => JSON.parse(JSON.stringify(entry.finding))),
         );
-        const finished = await finishWithEnvelope(
-          scenario,
-          deps,
-          runToken,
-          terminalStatus,
-          sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalMetadataForState(state)),
-        );
-        expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-        const report = parseFinishReport(finished.output);
-        expect(report.terminalStatus).toBe(terminalStatus);
-        expect(report.findingCount).toBe(findings.length);
-        expect(report.findingCounts.total).toBe(findings.length);
-        expect(report.findingCounts[VERIFY_FINDING_DISPOSITION.BLOCKING]).toBe(0);
-        expect(report.findingCounts[VERIFY_FINDING_DISPOSITION.DEBT]).toBe(0);
-        expect(
-          report.findingCounts[VERIFY_FINDING_DISPOSITION.FILED]
-            + report.findingCounts[VERIFY_FINDING_DISPOSITION.STALE],
-        ).toBe(findings.length);
       }
     }
   });
 
-  it("lets a BLOCKING or DEBT finding, or a reviewed unit in a finding coverage state, determine rejection whatever the envelope states", async () => {
-    const batches = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.mixedDispositionReviewFindingBatches());
-    const withDefectFindings = await reviewAppendScenario();
-    await appendFindingBatch(
-      withDefectFindings.scenario,
-      withDefectFindings.deps,
-      withDefectFindings.runToken,
-      batches.filedOrStale,
-    );
-    await appendFindingBatch(
-      withDefectFindings.scenario,
-      withDefectFindings.deps,
-      withDefectFindings.runToken,
-      batches.defects,
-    );
-    const withFindingUnit = await reviewAppendScenario();
-    expect(
-      (await verifyAppendScopeCommand(
-        verifyAppendOptions(withFindingUnit.scenario, {
-          run: withFindingUnit.runToken,
-          payload: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.findingReviewScopeUnit())),
-          idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-        }),
-        withFindingUnit.deps,
-      )).exitCode,
-    ).toBe(VERIFY_CLI_EXIT_CODE.OK);
-    for (const { scenario, deps, runToken } of [withDefectFindings, withFindingUnit]) {
-      const approved = await finishWithEnvelope(
-        scenario,
-        deps,
-        runToken,
-        JOURNAL_RUN_STATE_STATUS.APPROVED,
-        sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewApprovedTerminalMetadata()),
-      );
-      expect(approved.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-      expect(approved.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT)).toBe(true);
-      const rejected = await finishRun(scenario, deps, runToken, JOURNAL_RUN_STATE_STATUS.REJECTED);
-      expect(rejected.terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.REJECTED);
+  it("maps a finding-covered unit to a refusal naming its path before any status is compared, until a finding of any disposition names that path", async () => {
+    const { APPROVED, REJECTED } = JOURNAL_RUN_STATE_STATUS;
+    for (
+      const { disposition, sealed } of [
+        { disposition: REVIEW_FINDING_DISPOSITION.BLOCKING, sealed: REJECTED },
+        { disposition: REVIEW_FINDING_DISPOSITION.DEBT, sealed: APPROVED },
+        { disposition: REVIEW_FINDING_DISPOSITION.FILED, sealed: APPROVED },
+        { disposition: REVIEW_FINDING_DISPOSITION.STALE, sealed: APPROVED },
+      ]
+    ) {
+      const coverage = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.findingCoverageScenario(disposition));
+      // One finding is enough to name the path, whether it is anchored on the other side or unanchored.
+      for (const naming of coverage.naming) {
+        const { scenario, fs, deps, runToken } = await reviewAppendScenario();
+        const appended = await verifyAppendScopeCommand(
+          verifyAppendOptions(scenario, {
+            run: runToken,
+            payload: JSON.stringify(coverage.unit),
+            idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
+          }),
+          deps,
+        );
+        expect(appended.exitCode, appended.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+
+        // The unit alone, then beside findings that name another path, another spelling, or no path.
+        for (const findings of [[], coverage.notNaming]) {
+          await appendFindingBatch(scenario, deps, runToken, findings);
+          const eventsBefore = await readVerifyRunEvents(scenario, runToken, fs);
+          for (const terminalStatus of REVIEW_TERMINAL_STATUSES) {
+            const refused = await verifyFinishCommand(
+              verifyFinishOptions(scenario, { run: runToken, terminalStatus }),
+              deps,
+            );
+            const label = `${disposition}, ${findings.length} other findings, ${terminalStatus}: ${refused.output}`;
+            expect(refused.exitCode, label).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+            expect(refused.output, label).toContain(coverage.unit.path);
+            expect(refused.output, label).not.toContain(TERMINAL_REQUIREMENT.STATUS_MATCHES_EVIDENCE);
+            expect(await readVerifyRunEvents(scenario, runToken, fs)).toEqual(eventsBefore);
+          }
+        }
+
+        await appendFindingBatch(scenario, deps, runToken, [naming]);
+        expect((await finishRun(scenario, deps, runToken, sealed)).terminalStatus).toBe(sealed);
+      }
+    }
+  });
+
+  it("maps each review state, and omitted metadata, to the terminal status it agrees with", async () => {
+    const { APPROVED, REJECTED } = JOURNAL_RUN_STATE_STATUS;
+    const { withoutBlocking, blocking } = sampledFindings();
+    for (
+      const { findings, state, terminalStatus } of [
+        { findings: [], state: undefined, terminalStatus: APPROVED },
+        { findings: [], state: REVIEW_TERMINAL_STATE.APPROVED, terminalStatus: APPROVED },
+        { findings: [], state: REVIEW_TERMINAL_STATE.COMMENTED, terminalStatus: APPROVED },
+        { findings: withoutBlocking, state: undefined, terminalStatus: APPROVED },
+        { findings: withoutBlocking, state: REVIEW_TERMINAL_STATE.APPROVED, terminalStatus: APPROVED },
+        { findings: withoutBlocking, state: REVIEW_TERMINAL_STATE.COMMENTED, terminalStatus: APPROVED },
+        { findings: blocking, state: undefined, terminalStatus: REJECTED },
+        { findings: blocking, state: REVIEW_TERMINAL_STATE.CHANGES_REQUESTED, terminalStatus: REJECTED },
+        { findings: blocking, state: REVIEW_TERMINAL_STATE.COMMENTED, terminalStatus: REJECTED },
+      ]
+    ) {
+      const { finished } = await finishReviewRun(findings, state, terminalStatus);
+      const label = `${findings.length} findings, state ${state}, status ${terminalStatus}: ${finished.output}`;
+      expect(finished.exitCode, label).toBe(VERIFY_CLI_EXIT_CODE.OK);
+      const report = parseFinishReport(finished.output);
+      expect(report.terminalStatus, label).toBe(terminalStatus);
+      expect(report.findingCount, label).toBe(findings.length);
+    }
+  });
+
+  it("refuses a review state or a supplied terminal status that conflicts with the status the findings map to", async () => {
+    const { APPROVED, REJECTED } = JOURNAL_RUN_STATE_STATUS;
+    const { withoutBlocking, blocking } = sampledFindings();
+    const everyState = [undefined, ...Object.values(REVIEW_TERMINAL_STATE)];
+    for (
+      const { findings, states, terminalStatus } of [
+        // The supplied status conflicts with the findings, whatever the review state.
+        { findings: [], states: everyState, terminalStatus: REJECTED },
+        { findings: withoutBlocking, states: everyState, terminalStatus: REJECTED },
+        { findings: blocking, states: everyState, terminalStatus: APPROVED },
+        // The supplied status agrees with the findings and the review state does not.
+        { findings: [], states: [REVIEW_TERMINAL_STATE.CHANGES_REQUESTED], terminalStatus: APPROVED },
+        { findings: withoutBlocking, states: [REVIEW_TERMINAL_STATE.CHANGES_REQUESTED], terminalStatus: APPROVED },
+        { findings: blocking, states: [REVIEW_TERMINAL_STATE.APPROVED], terminalStatus: REJECTED },
+      ]
+    ) {
+      for (const state of states) {
+        const { finished, eventsBefore, eventsAfter } = await finishReviewRun(findings, state, terminalStatus);
+        const label = `${findings.length} findings, state ${state}, status ${terminalStatus}: ${finished.output}`;
+        expect(finished.exitCode, label).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+        expect(finished.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT), label).toBe(true);
+        expect(eventsAfter).toEqual(eventsBefore);
+      }
     }
   });
 });

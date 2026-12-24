@@ -254,9 +254,58 @@ function arbitraryReviewFinding(): fc.Arbitrary<ReviewFinding> {
   return arbitraryReviewFindingWith(arbitraryReviewFindingMetadata());
 }
 
-/** A review finding whose disposition records a defect the changeset introduces, so the run it enters rejects. */
+/** A review finding whose disposition records a defect the changeset introduces: `BLOCKING` or `DEBT`. */
 function arbitraryDefectReviewFinding(): fc.Arbitrary<ReviewFinding> {
   return arbitraryReviewFindingWith(arbitraryReviewFindingMetadataWith(DEFECT_REVIEW_FINDING_DISPOSITIONS));
+}
+
+/** Whether a finding's disposition is the one that rejects the review run it enters. */
+function isBlockingReviewFinding(finding: ReviewFinding): boolean {
+  return finding.finding.disposition === REVIEW_FINDING_DISPOSITION.BLOCKING;
+}
+
+/** One to four review findings drawn from `dispositions`, each paired with an idempotency key of its own. */
+function arbitraryReviewFindingBatchOf(
+  dispositions: readonly ReviewFinding["finding"]["disposition"][],
+): fc.Arbitrary<readonly FindingWithKey[]> {
+  return fc.uniqueArray(
+    fc.record({
+      finding: arbitraryReviewFindingWith(arbitraryReviewFindingMetadataWith(dispositions)),
+      idempotencyKey: STATE_STORE_TEST_GENERATOR.scopeToken(),
+    }),
+    { selector: (entry) => entry.idempotencyKey, minLength: FINDING_BATCH_MIN, maxLength: FINDING_BATCH_MAX },
+  );
+}
+
+function arbitraryFindingCoverageScenario(
+  disposition: ReviewFinding["finding"]["disposition"],
+): fc.Arbitrary<FindingCoverageScenario> {
+  const metadata = arbitraryReviewFindingMetadataWith([disposition]);
+  return fc
+    .record({
+      drawnUnit: arbitraryReviewScopeUnit(),
+      anchored: arbitraryAnchoredReviewFindingWith(metadata),
+      unanchored: arbitraryUnanchoredReviewFindingWith(metadata),
+      otherPath: arbitrarySourceFilePath(),
+      keys: fc.uniqueArray(STATE_STORE_TEST_GENERATOR.scopeToken(), { minLength: 5, maxLength: 5 }),
+    })
+    .filter(({ drawnUnit, otherPath }) => drawnUnit.path !== otherPath)
+    .chain(({ drawnUnit, anchored, unanchored, otherPath, keys }) => {
+      const unit = { ...drawnUnit, coverageState: REVIEW_SCOPE_COVERAGE_STATE.FINDING };
+      const { path: _path, ...changesetWide } = unanchored;
+      return arbitraryEquivalentPathSpelling(unit.path).map((respelledPath) => ({
+        unit,
+        naming: [
+          { finding: { ...anchored, path: unit.path, side: otherAnchorSide(unit.side) }, idempotencyKey: keys[0] },
+          { finding: { ...unanchored, path: unit.path }, idempotencyKey: keys[1] },
+        ],
+        notNaming: [
+          { finding: { ...anchored, path: otherPath }, idempotencyKey: keys[2] },
+          { finding: { ...unanchored, path: respelledPath }, idempotencyKey: keys[3] },
+          { finding: changesetWide, idempotencyKey: keys[4] },
+        ],
+      }));
+    });
 }
 
 /** A review finding whose disposition is `FILED` or `STALE`, so it determines no terminal status. */
@@ -747,10 +796,25 @@ export interface FindingWithKey {
   readonly idempotencyKey: string;
 }
 
-/** Two review finding batches for one run — defect findings and filed-or-stale findings — with idempotency keys unique across both. */
+/**
+ * Two review finding batches for one run — defect findings, at least one of them `BLOCKING`, and
+ * filed-or-stale findings — with idempotency keys unique across both.
+ */
 export interface MixedDispositionReviewFindingBatches {
   readonly defects: readonly FindingWithKey[];
   readonly filedOrStale: readonly FindingWithKey[];
+}
+
+/**
+ * A reviewed unit in a finding coverage state beside findings of one disposition, with idempotency keys
+ * unique across all of them. `naming` findings each carry the unit's path as the same text: one anchored on
+ * the other side of the diff, one unanchored. `notNaming` findings do not: one names another file, one names
+ * the unit's file by a different spelling, and one concerns the changeset as a whole.
+ */
+export interface FindingCoverageScenario {
+  readonly unit: ReviewScopeUnit;
+  readonly naming: readonly FindingWithKey[];
+  readonly notNaming: readonly FindingWithKey[];
 }
 
 export interface FileScopeIdentityScenario {
@@ -985,7 +1049,8 @@ export const VERIFY_EVIDENCE_FREE_SEALING_TYPES: readonly ChangesetEvidenceType[
 /**
  * A valid scope unit of each verification type that a run may record as its first unit, given the
  * run's scope identity: a parentless, required audit unit whose subject is the run's scope identity
- * (the anchoring a file-scoped audit run demands of its root), a review unit, and a test module.
+ * (the anchoring a file-scoped audit run demands of its root), a clean review unit, which demands no
+ * recorded finding when the run finishes, and a test module.
  */
 const RUN_FIRST_SCOPE_UNIT: {
   readonly [Type in VerifyVerificationType]: (scopeIdentity: string) => fc.Arbitrary<object>;
@@ -996,7 +1061,8 @@ const RUN_FIRST_SCOPE_UNIT: {
       subject: scopeIdentity,
       coverageRequirement: AUDIT_COVERAGE_REQUIREMENT.REQUIRED,
     })),
-  [VERIFY_VERIFICATION_TYPE.REVIEW]: () => arbitraryReviewScopeUnit(),
+  [VERIFY_VERIFICATION_TYPE.REVIEW]: () =>
+    arbitraryReviewScopeUnit().map((unit) => ({ ...unit, coverageState: REVIEW_SCOPE_COVERAGE_STATE.CLEAN })),
   [VERIFY_VERIFICATION_TYPE.TEST]: () => fc.record({ [TEST_PAYLOAD_FIELD.MODULE_ID]: arbitraryTestFilePath() }),
   [VERIFY_VERIFICATION_TYPE.PROBE]: (scopeIdentity) =>
     fc.constant({
@@ -1195,8 +1261,8 @@ export interface JudgedEvidenceTerminalCase {
 /**
  * A judged scope unit of a run of `verificationType` naming `judgedPaths`, with a terminal status
  * that type accepts for the run it opens: `rejected` for an audit run whose only unit is an
- * uncovered required coverage gap and for a review run, whose `rejected` status no recorded unit
- * conflicts with, and `failed` for a test run, whose runner vocabulary has no agentic disposition.
+ * uncovered required coverage gap, `approved` for a review run, which records a clean unit and no
+ * finding, and `failed` for a test run, whose runner vocabulary has no agentic disposition.
  */
 function arbitraryJudgedEvidenceTerminalCase(
   verificationType: VerifyVerificationType,
@@ -1217,7 +1283,7 @@ function arbitraryJudgedEvidenceTerminalCase(
   };
   const terminalStatus: Readonly<Record<VerifyVerificationType, string>> = {
     [VERIFY_VERIFICATION_TYPE.AUDIT]: JOURNAL_RUN_STATE_STATUS.REJECTED,
-    [VERIFY_VERIFICATION_TYPE.REVIEW]: JOURNAL_RUN_STATE_STATUS.REJECTED,
+    [VERIFY_VERIFICATION_TYPE.REVIEW]: JOURNAL_RUN_STATE_STATUS.APPROVED,
     [VERIFY_VERIFICATION_TYPE.TEST]: JOURNAL_RUN_STATE_STATUS.FAILED,
     [VERIFY_VERIFICATION_TYPE.PROBE]: JOURNAL_RUN_STATE_STATUS.FAILED,
   };
@@ -1225,6 +1291,32 @@ function arbitraryJudgedEvidenceTerminalCase(
     payload: scopeUnitWithJudgedPaths(drawn, judgedPaths),
     terminalStatus: terminalStatus[verificationType],
   }));
+}
+
+/** Recorded evidence a verification type rejects: a judged scope unit, the findings beside it, and the status the run seals with. */
+export interface RejectedEvidenceCase extends JudgedEvidenceTerminalCase {
+  readonly findings: readonly FindingWithKey[];
+}
+
+/**
+ * Evidence a run of `verificationType` records that its type rejects, naming `judgedPaths`: a review run
+ * records a clean unit and a `BLOCKING` finding, which alone rejects it, and every other type records the
+ * one judged unit `arbitraryJudgedEvidenceTerminalCase` draws, whose status already rejects.
+ */
+function arbitraryRejectedEvidenceCase(
+  verificationType: VerifyVerificationType,
+  scopeIdentity: string,
+  judgedPaths: readonly string[],
+): fc.Arbitrary<RejectedEvidenceCase> {
+  const judged = arbitraryJudgedEvidenceTerminalCase(verificationType, scopeIdentity, judgedPaths);
+  if (verificationType !== VERIFY_VERIFICATION_TYPE.REVIEW) return judged.map((drawn) => ({ ...drawn, findings: [] }));
+  return fc
+    .record({ judged, findings: arbitraryReviewFindingBatchOf([REVIEW_FINDING_DISPOSITION.BLOCKING]) })
+    .map((drawn) => ({
+      payload: drawn.judged.payload,
+      findings: drawn.findings,
+      terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED,
+    }));
 }
 
 /** A field of the expectations document. */
@@ -1360,6 +1452,11 @@ export const VERIFY_TEST_GENERATOR = {
     judgedPaths: readonly string[],
   ): fc.Arbitrary<JudgedEvidenceTerminalCase> =>
     arbitraryJudgedEvidenceTerminalCase(verificationType, scopeIdentity, judgedPaths),
+  rejectedEvidenceCase: (
+    verificationType: VerifyVerificationType,
+    scopeIdentity: string,
+    judgedPaths: readonly string[],
+  ): fc.Arbitrary<RejectedEvidenceCase> => arbitraryRejectedEvidenceCase(verificationType, scopeIdentity, judgedPaths),
   judgedScopeUnit: (
     verificationType: VerifyVerificationType,
     scopeIdentity: string,
@@ -1608,20 +1705,28 @@ export const VERIFY_TEST_GENERATOR = {
   blankIdempotencyKey: (): fc.Arbitrary<string> => arbitraryBlankArgument(),
   blankPayloadSource: (): fc.Arbitrary<string> => arbitraryBlankArgument(),
   reviewFinding: (): fc.Arbitrary<ReviewFinding> => arbitraryReviewFinding(),
-  reviewTerminalStatus: (): fc.Arbitrary<string> => fc.constantFrom(...REVIEW_TERMINAL_STATUSES),
+  /** The status a review run that recorded no finding seals with. */
+  reviewTerminalStatus: (): fc.Arbitrary<string> => fc.constant(JOURNAL_RUN_STATE_STATUS.APPROVED),
+  /** The status a review run that recorded no finding seals with, then the other status of the review vocabulary. */
   distinctReviewTerminalStatuses: (): fc.Arbitrary<{ readonly first: string; readonly second: string }> =>
     fc
-      .tuple(fc.constantFrom(...REVIEW_TERMINAL_STATUSES), fc.constantFrom(...REVIEW_TERMINAL_STATUSES))
-      .filter(([first, second]) => first !== second)
-      .map(([first, second]) => ({ first, second })),
+      .constantFrom(...REVIEW_TERMINAL_STATUSES)
+      .filter((status) => status !== JOURNAL_RUN_STATE_STATUS.APPROVED)
+      .map((second) => ({ first: JOURNAL_RUN_STATE_STATUS.APPROVED, second })),
   invalidTerminalStatus: (): fc.Arbitrary<string> =>
     STATE_STORE_TEST_GENERATOR.scopeToken().filter((value) => !TERMINAL_STATUSES.includes(value)),
   blankTerminalStatus: (): fc.Arbitrary<string> => arbitraryBlankArgument(),
+  /** Defect findings, at least one of them `BLOCKING`, so the review run that records them seals `rejected`. */
   reviewFindingBatch: (): fc.Arbitrary<readonly FindingWithKey[]> =>
-    fc.uniqueArray(
-      fc.record({ finding: arbitraryDefectReviewFinding(), idempotencyKey: STATE_STORE_TEST_GENERATOR.scopeToken() }),
-      { selector: (entry) => entry.idempotencyKey, minLength: FINDING_BATCH_MIN, maxLength: FINDING_BATCH_MAX },
+    arbitraryReviewFindingBatchOf(DEFECT_REVIEW_FINDING_DISPOSITIONS).filter((entries) =>
+      entries.some((entry) => isBlockingReviewFinding(entry.finding))
     ),
+  reviewFindingBatchOf: (
+    dispositions: readonly ReviewFinding["finding"]["disposition"][],
+  ): fc.Arbitrary<readonly FindingWithKey[]> => arbitraryReviewFindingBatchOf(dispositions),
+  findingCoverageScenario: (
+    disposition: ReviewFinding["finding"]["disposition"],
+  ): fc.Arbitrary<FindingCoverageScenario> => arbitraryFindingCoverageScenario(disposition),
   mixedDispositionReviewFindingBatches: (): fc.Arbitrary<MixedDispositionReviewFindingBatches> =>
     fc
       .uniqueArray(
@@ -1636,7 +1741,7 @@ export const VERIFY_TEST_GENERATOR = {
         },
       )
       .filter((entries) =>
-        entries.some((entry) => DEFECT_REVIEW_FINDING_DISPOSITIONS.includes(entry.finding.finding.disposition))
+        entries.some((entry) => isBlockingReviewFinding(entry.finding))
         && entries.some((entry) => !DEFECT_REVIEW_FINDING_DISPOSITIONS.includes(entry.finding.finding.disposition))
       )
       .map((entries) => ({
@@ -1647,14 +1752,6 @@ export const VERIFY_TEST_GENERATOR = {
           !DEFECT_REVIEW_FINDING_DISPOSITIONS.includes(entry.finding.finding.disposition)
         ),
       })),
-  filedOrStaleReviewFindingBatch: (): fc.Arbitrary<readonly FindingWithKey[]> =>
-    fc.uniqueArray(
-      fc.record({
-        finding: arbitraryFiledOrStaleReviewFinding(),
-        idempotencyKey: STATE_STORE_TEST_GENERATOR.scopeToken(),
-      }),
-      { selector: (entry) => entry.idempotencyKey, minLength: FINDING_BATCH_MIN, maxLength: FINDING_BATCH_MAX },
-    ),
   unanchoredReviewFindingBatch: (): fc.Arbitrary<readonly FindingWithKey[]> =>
     fc
       .tuple(
@@ -1668,7 +1765,8 @@ export const VERIFY_TEST_GENERATOR = {
       ]),
   anchoredReviewFinding: (): fc.Arbitrary<ReviewFinding> => arbitraryAnchoredReviewFinding(),
   unanchoredReviewFinding: (): fc.Arbitrary<ReviewFinding> => arbitraryUnanchoredReviewFinding(),
-  defectReviewFinding: (): fc.Arbitrary<ReviewFinding> => arbitraryDefectReviewFinding(),
+  blockingReviewFinding: (): fc.Arbitrary<ReviewFinding> =>
+    arbitraryReviewFindingWith(arbitraryReviewFindingMetadataWith([REVIEW_FINDING_DISPOSITION.BLOCKING])),
   filedOrStaleReviewFinding: (): fc.Arbitrary<ReviewFinding> => arbitraryFiledOrStaleReviewFinding(),
   reviewFindingAnchorVariants: (): fc.Arbitrary<readonly ReviewFinding[]> =>
     fc.tuple(
@@ -1907,8 +2005,6 @@ export const VERIFY_TEST_GENERATOR = {
     ),
   reviewTerminalMetadataForState: (state: ReviewTerminalState): fc.Arbitrary<ReviewTerminalMetadata> =>
     arbitraryReviewTerminalMetadata(state),
-  findingReviewScopeUnit: (): fc.Arbitrary<ReviewScopeUnit> =>
-    arbitraryReviewScopeUnit().map((unit) => ({ ...unit, coverageState: REVIEW_SCOPE_COVERAGE_STATE.FINDING })),
   reviewApprovedTerminalMetadata: (): fc.Arbitrary<ReviewTerminalMetadata> =>
     arbitraryReviewTerminalMetadata(REVIEW_TERMINAL_STATE.APPROVED),
   reviewApprovedTerminalMetadataWithProvider: (): fc.Arbitrary<ReviewTerminalMetadata> =>

@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
-import { REVIEW_TERMINAL_STATUSES, VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
+import { VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
 import { VERIFY_CLI } from "@/interfaces/cli/verify";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import { arbitrarySourceFilePath } from "@testing/generators/literal/literal";
@@ -70,18 +70,18 @@ export function arbitraryChangeRunsScenario(): fc.Arbitrary<ChangeRunsScenario> 
 
 /**
  * For every verification type whose run `finish` seals with no scope or finding evidence, a terminal
- * status it seals with: any status of the review vocabulary for a review run, which no evidence
- * constrains; `rejected` for an audit run, because an audit that recorded no scope unit covered
- * nothing; and any status of the deterministic runner vocabulary for a test run, whose evidence-free
- * run records no failure. A `probe` run has none: `finish` seals it only once it recorded an artifact
- * and an assertion unit.
+ * status it seals with: `approved` for a review run, because it recorded no `BLOCKING` finding;
+ * `rejected` for an audit run, because an audit that recorded no scope unit covered nothing; and any
+ * status of the deterministic runner vocabulary for a test run, whose evidence-free run records no
+ * failure. A `probe` run has none: `finish` seals it only once it recorded an artifact and an
+ * assertion unit.
  */
 export function arbitraryEvidenceFreeTerminalStatuses(): fc.Arbitrary<
   Readonly<Record<ChangesetEvidenceType, string>>
 > {
   return fc.record(
     {
-      [VERIFY_VERIFICATION_TYPE.REVIEW]: fc.constantFrom(...REVIEW_TERMINAL_STATUSES),
+      [VERIFY_VERIFICATION_TYPE.REVIEW]: fc.constant(JOURNAL_RUN_STATE_STATUS.APPROVED),
       [VERIFY_VERIFICATION_TYPE.AUDIT]: fc.constant(JOURNAL_RUN_STATE_STATUS.REJECTED),
       [VERIFY_VERIFICATION_TYPE.TEST]: fc.constantFrom(...Object.values(JOURNAL_RUN_TERMINAL_STATUS)),
     } satisfies Record<ChangesetEvidenceType, fc.Arbitrary<string>>,

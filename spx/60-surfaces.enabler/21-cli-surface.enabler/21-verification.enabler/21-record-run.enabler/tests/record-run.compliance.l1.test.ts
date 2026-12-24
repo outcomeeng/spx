@@ -134,7 +134,7 @@ async function startInMemoryPayloadRun(cli: InMemoryVerifyCli, scopeFile: string
   const scopeUnit = JSON.stringify(
     sampleVerifyTestValue(VERIFY_TEST_GENERATOR.unjudgedScopeUnit(VERIFY_VERIFICATION_TYPE.REVIEW, scopeFile)),
   );
-  const finding = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFinding()));
+  const finding = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.blockingReviewFinding()));
   const terminalMetadata = JSON.stringify(
     sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewChangesRequestedTerminalMetadata()),
   );
@@ -504,6 +504,16 @@ describe("record run compliance", () => {
       dashCInvocationName,
       ...dashCRun.idempotencyOption(),
     ]);
+    const foundForDashC = await cli.runVerify(
+      [VERIFY_CLI.findingCommandName, VERIFY_CLI.addCommandName],
+      [
+        ...dashCRun.runSelectors,
+        cliFlagOf(VERIFY_CLI.payloadOption),
+        VERIFY_INPUT_SOURCE.STDIN,
+        ...dashCRun.idempotencyOption(),
+      ],
+      { input: dashCRun.finding },
+    );
     const finishedUnderDashC = await cli.run([
       ...directoryOption,
       VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
@@ -518,6 +528,7 @@ describe("record run compliance", () => {
 
     expect(addedUnderDashC.exitCode, addedUnderDashC.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
     expect((JSON.parse(addedUnderDashC.stdout) as VerifyAppendReport).idempotent, addedUnderDashC.stdout).toBe(false);
+    expect(foundForDashC.exitCode, foundForDashC.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
     expect(finishedUnderDashC.exitCode, finishedUnderDashC.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
     const dashCReport = JSON.parse(finishedUnderDashC.stdout) as VerifyFinishReport;
     expect(dashCReport.sealed).toBe(true);
@@ -577,7 +588,7 @@ describe("record run compliance", () => {
     const blockingFs = createBlockingRemovalFileSystem(cli.fs, payloadDirectory);
     const finished = await cli.runVerify(
       [VERIFY_CLI.finishCommandName],
-      [...run.runSelectors, cliFlagOf(VERIFY_CLI.terminalStatusOption), JOURNAL_RUN_STATE_STATUS.REJECTED],
+      [...run.runSelectors, cliFlagOf(VERIFY_CLI.terminalStatusOption), JOURNAL_RUN_STATE_STATUS.APPROVED],
       { fs: blockingFs },
     );
 

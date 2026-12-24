@@ -20,7 +20,7 @@ describe("verify finish payload-directory removal", () => {
       const run = await payloads.startRun();
       const added = await payloads.addScopeUnit(run);
       const linkedWorktreeDir = payloads.linkWorktree();
-      const finishOptions = { ...run.selectors, terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED };
+      const finishOptions = { ...run.selectors, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED };
 
       const finished = await verifyFinishCommand(finishOptions, payloads.deps({ cwd: linkedWorktreeDir }));
       const rendered = await verifyRenderCommand(run.selectors, payloads.deps());
@@ -44,7 +44,7 @@ describe("verify finish payload-directory removal", () => {
       const directoryBeforeFinish = await payloads.isDirectory(payloadDirectoryOf(run));
 
       const finished = await verifyFinishCommand(
-        { ...run.selectors, terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED },
+        { ...run.selectors, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED },
         payloads.deps(),
       );
       // An append to a sealed journal fails, so this append shows the finish sealed the journal.
@@ -68,7 +68,7 @@ describe("verify finish payload-directory removal", () => {
       const finished = await verifyFinishCommand(
         {
           ...run.selectors,
-          terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED,
+          terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
           runPayload: samplePayloadFileName(),
         },
         payloads.deps(),
@@ -88,7 +88,7 @@ describe("verify finish payload-directory removal", () => {
     await withInMemoryPayloadDirectoryRepository(async (payloads) => {
       const run = await payloads.startRun();
       const added = await payloads.addScopeUnit(run);
-      const finishOptions = { ...run.selectors, terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED };
+      const finishOptions = { ...run.selectors, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED };
 
       const finished = await verifyFinishCommand(finishOptions, payloads.payloadRemovalRefusingDeps());
       const status = await payloads.status(run);
@@ -112,7 +112,7 @@ describe("verify finish payload-directory removal", () => {
 
   it("reads the terminal metadata a run-relative name selects, and rejects a name resolving outside the payload directory before recording terminal completion", async () => {
     await withInMemoryPayloadDirectoryRepository(async (payloads) => {
-      const metadata = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewChangesRequestedTerminalMetadata());
+      const metadata = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewApprovedTerminalMetadata());
       const rejected = await payloads.startRun();
       const rejectedAdded = await payloads.addScopeUnit(rejected);
       const { outsidePath, linkName } = await payloads.stageEscapingPayload(rejected, JSON.stringify(metadata));
@@ -125,14 +125,14 @@ describe("verify finish payload-directory removal", () => {
         escapes.push({
           name,
           finished: await verifyFinishCommand(
-            { ...rejected.selectors, terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED, runPayload: name },
+            { ...rejected.selectors, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED, runPayload: name },
             payloads.deps(),
           ),
         });
       }
       const rejectedStatus = await payloads.status(rejected);
       const finished = await verifyFinishCommand(
-        { ...accepted.selectors, terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED, runPayload: metadataName },
+        { ...accepted.selectors, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED, runPayload: metadataName },
         payloads.deps(),
       );
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { VERIFY_CLI_EXIT_CODE, type VerifyFinishReport } from "@/commands/verify/cli";
+import type { JsonValue } from "@/lib/agent-run-journal";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { CHANGE_RUNS_TEST_GENERATOR } from "@testing/generators/verify/change-runs";
 import {
@@ -43,12 +44,22 @@ describe("verify finish sealing of a bound run that reconciles", () => {
         const unbound = await repository.startChangesetRun(verificationType, false);
         const bound = await repository.startChangesetRun(verificationType, true);
         const evidence = sampleVerifyTestValue(
-          VERIFY_TEST_GENERATOR.judgedEvidenceTerminalCase(verificationType, bound.scope, [repository.sourcePath]),
+          VERIFY_TEST_GENERATOR.rejectedEvidenceCase(verificationType, bound.scope, [repository.sourcePath]),
         );
         const unboundAppend = await repository.appendScope(unbound, evidence.payload);
         const boundAppend = await repository.appendScope(bound, evidence.payload);
         expect(unboundAppend.appended.exitCode, unboundAppend.appended.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         expect(boundAppend.appended.exitCode, boundAppend.appended.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+        for (const run of [unbound, bound]) {
+          for (const { finding, idempotencyKey } of evidence.findings) {
+            const found = await repository.appendFinding(
+              run,
+              JSON.parse(JSON.stringify(finding)) as JsonValue,
+              idempotencyKey,
+            );
+            expect(found.exitCode, found.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+          }
+        }
 
         const unboundFinish = await repository.finish(unbound, evidence.terminalStatus);
         const boundFinish = await repository.finish(bound, evidence.terminalStatus);
@@ -58,6 +69,7 @@ describe("verify finish sealing of a bound run that reconciles", () => {
         const unboundReport = JSON.parse(unboundFinish.output) as VerifyFinishReport;
         const boundReport = JSON.parse(boundFinish.output) as VerifyFinishReport;
         expect(boundReport.terminalStatus).toBe(evidence.terminalStatus);
+        expect(boundReport.findingCount).toBe(evidence.findings.length);
         expect({ ...boundReport, runToken: unboundReport.runToken }).toEqual(unboundReport);
         expect(boundReport.sealed).toBe(true);
       });

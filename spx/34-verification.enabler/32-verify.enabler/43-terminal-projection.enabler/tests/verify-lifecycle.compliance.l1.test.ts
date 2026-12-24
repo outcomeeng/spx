@@ -12,7 +12,8 @@ import {
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import {
   findTerminalEvent,
-  REVIEW_SCOPE_COVERAGE_STATE,
+  REVIEW_FINDING_DISPOSITION,
+  REVIEW_TERMINAL_STATUSES,
   VERIFY_APPEND_EVENT_TYPE,
   VERIFY_INPUT_SOURCE,
   VERIFY_SCOPE_ERROR,
@@ -74,9 +75,8 @@ async function startReviewRun() {
 type StartedReviewRun = Awaited<ReturnType<typeof startReviewRun>>;
 
 /**
- * Assert the run recorded no terminal completion and holds no seal marker, then finish it with a
- * freshly sampled terminal status: only an unsealed run records that status, since a finished run
- * returns its first terminal status, so the reported status proves the run stayed finishable.
+ * Assert the run, which recorded no finding, recorded no terminal completion and holds no seal marker,
+ * then finish it with the status such a review run seals with, so the run stayed finishable.
  */
 async function expectRunUnsealedAndFinishable(run: StartedReviewRun): Promise<void> {
   expect(findTerminalEvent(await readVerifyRunEvents(run.scenario, run.runToken, run.fs))).toBeUndefined();
@@ -211,7 +211,7 @@ describe("verify finish compliance", () => {
     await expectRunUnsealedAndFinishable(run);
   });
 
-  it("rejects approved review terminal status and metadata when finding evidence exists", async () => {
+  it("rejects approved review terminal status and metadata when a blocking finding is recorded", async () => {
     const run = await startReviewRun();
     await appendFindingBatch(run.scenario, run.deps, run.runToken);
 
@@ -229,15 +229,15 @@ describe("verify finish compliance", () => {
     expect(sealed.terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.REJECTED);
   });
 
-  it("rejects approved review terminal status and metadata when scope coverage reports a finding", async () => {
+  it("refuses a review run holding a finding-covered unit no recorded finding names, whichever status is supplied, until a finding names it", async () => {
     const run = await startReviewRun();
+    const coverage = sampleVerifyTestValue(
+      VERIFY_TEST_GENERATOR.findingCoverageScenario(REVIEW_FINDING_DISPOSITION.BLOCKING),
+    );
     const appended = await verifyAppendScopeCommand(
       verifyAppendOptions(run.scenario, {
         run: run.runToken,
-        payload: JSON.stringify({
-          ...sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewScopeUnit()),
-          coverageState: REVIEW_SCOPE_COVERAGE_STATE.FINDING,
-        }),
+        payload: JSON.stringify(coverage.unit),
         idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
       }),
       run.deps,
@@ -247,23 +247,33 @@ describe("verify finish compliance", () => {
     const eventsAfterScope = await readVerifyRunEvents(run.scenario, run.runToken, run.fs);
     expect(eventsAfterScope.filter((event) => event.type === VERIFY_APPEND_EVENT_TYPE.FINDING)).toHaveLength(0);
 
-    const finished = await finishWithMetadata(
-      run,
-      JOURNAL_RUN_STATE_STATUS.APPROVED,
-      sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewApprovedTerminalMetadata()),
-    );
+    for (const terminalStatus of REVIEW_TERMINAL_STATUSES) {
+      const finished = await verifyFinishCommand(
+        verifyFinishOptions(run.scenario, { run: run.runToken, terminalStatus }),
+        run.deps,
+      );
+      expect(finished.exitCode, `${terminalStatus}: ${finished.output}`).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+      expect(await readVerifyRunEvents(run.scenario, run.runToken, run.fs)).toEqual(eventsAfterScope);
+      await expect(run.fs.readFile(run.sealMarkerPath, STATE_STORE_TEXT_ENCODING)).rejects.toThrow();
+    }
 
-    expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-    expect(finished.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT), finished.output).toBe(true);
-    expect(findTerminalEvent(await readVerifyRunEvents(run.scenario, run.runToken, run.fs))).toBeUndefined();
-    await expect(run.fs.readFile(run.sealMarkerPath, STATE_STORE_TEXT_ENCODING)).rejects.toThrow();
+    await appendFindingBatch(run.scenario, run.deps, run.runToken, coverage.naming);
     const sealed = await finishRun(run.scenario, run.deps, run.runToken, JOURNAL_RUN_STATE_STATUS.REJECTED);
     expect(sealed.terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.REJECTED);
   });
 
-  it("accepts commented review terminal metadata with the caller-supplied terminal status", async () => {
-    for (const terminalStatus of [JOURNAL_RUN_STATE_STATUS.APPROVED, JOURNAL_RUN_STATE_STATUS.REJECTED]) {
+  it("accepts commented review terminal metadata with the terminal status the recorded findings require", async () => {
+    for (
+      const { findings, terminalStatus } of [
+        { findings: [], terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED },
+        {
+          findings: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFindingBatch()),
+          terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED,
+        },
+      ]
+    ) {
       const run = await startReviewRun();
+      await appendFindingBatch(run.scenario, run.deps, run.runToken, findings);
       const terminalMetadata = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewCommentedTerminalMetadata());
 
       const finished = await finishWithMetadata(run, terminalStatus, terminalMetadata);

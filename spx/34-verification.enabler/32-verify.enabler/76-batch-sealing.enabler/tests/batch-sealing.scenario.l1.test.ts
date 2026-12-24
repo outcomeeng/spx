@@ -89,7 +89,7 @@ describe("batch sealing scenarios (L1 in-memory)", () => {
         world.secondFile,
       ]),
     );
-    const reviewFinding = sampleGeneratedValue(VERIFY_TEST_GENERATOR.reviewFinding());
+    const reviewFinding = sampleGeneratedValue(VERIFY_TEST_GENERATOR.blockingReviewFinding());
     const reviewMetadata = sampleGeneratedValue(VERIFY_TEST_GENERATOR.reviewChangesRequestedTerminalMetadata());
     const auditScopeUnit = sampleGeneratedValue(
       VERIFY_TEST_GENERATOR.unjudgedScopeUnit(VERIFY_VERIFICATION_TYPE.AUDIT, world.firstFile),

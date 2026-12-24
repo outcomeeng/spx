@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { verifyAppendScopeCommand } from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import {
+  REVIEW_FINDING_DISPOSITION,
+  REVIEW_TERMINAL_STATUSES,
   TERMINAL_REQUIREMENT,
   terminalMetadataValidatorFor,
   type TerminalValidationInput,
@@ -14,6 +17,7 @@ import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/stat
 import { arbitraryFileAuditScopeScenario } from "@testing/generators/verify/audit";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { readVerificationFixture, withVerificationFixtureRun } from "@testing/harnesses/verify/audit-fixtures";
+import { readVerifyRunEvents, reviewAppendScenario, verifyAppendOptions } from "@testing/harnesses/verify/harness";
 
 /** Project one terminal-completion validation, so a case reads the refusal class and its reason. */
 function validateTerminal(
@@ -142,6 +146,32 @@ describe("verify terminal rejection reasons", () => {
     expect(result?.ok).toBe(false);
     expect(result?.ok === false ? result.reason : "").toContain(TERMINAL_REQUIREMENT.METADATA_MATCHES_EVIDENCE);
   });
+  it("names the path whose finding the run lacks, and no status requirement, when no recorded finding names a finding-covered review unit", async () => {
+    const { scenario, fs, deps, runToken } = await reviewAppendScenario();
+    const coverage = sampleVerifyTestValue(
+      VERIFY_TEST_GENERATOR.findingCoverageScenario(REVIEW_FINDING_DISPOSITION.BLOCKING),
+    );
+    const appended = await verifyAppendScopeCommand(
+      verifyAppendOptions(scenario, {
+        run: runToken,
+        payload: JSON.stringify(coverage.unit),
+        idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
+      }),
+      deps,
+    );
+    expect(appended.exitCode, appended.output).toBe(0);
+    const events = await readVerifyRunEvents(scenario, runToken, fs);
+
+    for (const terminalStatus of REVIEW_TERMINAL_STATUSES) {
+      const result = validateTerminal(VERIFY_VERIFICATION_TYPE.REVIEW, terminalStatus, undefined, events);
+      expect(result?.ok, terminalStatus).toBe(false);
+      const reason = result?.ok === false ? result.reason : "";
+      expect(reason).toContain(coverage.unit.path);
+      expect(reason).not.toContain(TERMINAL_REQUIREMENT.STATUS_MATCHES_EVIDENCE);
+      expect(reason).not.toContain(TERMINAL_REQUIREMENT.STATUS_IN_TYPE_VOCABULARY);
+    }
+  });
+
   it("reports the type vocabulary refusal through finish without changing the journal", async () => {
     await withVerificationFixtureRun(async (env) => {
       const before = await env.events();
