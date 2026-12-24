@@ -1,15 +1,59 @@
 import { executionRecordingScenarioCases } from "@testing/harnesses/testing/execution-recording-scenarios";
 import { describe, expect, it, registerHarnessTestCases } from "@testing/harnesses/vitest-registration";
 
-import { runTestsCommand } from "@/commands/test";
+import { runNodeCommand, runTestsCommand } from "@/commands/test";
+import { pythonTestingLanguage } from "@/test/languages/python";
 import { typescriptTestingLanguage } from "@/test/languages/typescript";
-import { readTestingRuns, TEST_PATH_VERDICT } from "@/test/run-state";
-import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
+import {
+  readTestingRuns,
+  selectLatestTerminalTestRunForNode,
+  TEST_PATH_VERDICT,
+  TEST_RUN_STATE_STATUS,
+} from "@/test/run-state";
+import { nodeOperand, sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
 import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
+import { createRecordingCommandRunner as createPythonRecordingRunner } from "@testing/harnesses/testing/python-recording-runner";
 import { SIMULATED_REPORT, type SimulatedFileStatus } from "@testing/harnesses/testing/simulated-report";
 import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 registerHarnessTestCases(executionRecordingScenarioCases);
+
+describe("per-node run over a node with tests in two languages", () => {
+  it("hands each language's runner its own file and records one run that covers both", async () => {
+    const node = sampleDispatchValue(TEST_DISPATCH_GENERATOR.nodePath());
+    const typescriptFile = sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, node));
+    const pythonFile = sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(pythonTestingLanguage, node));
+    const typescriptRunner = createRecordingCommandRunner({ present: true, exitCode: 0 });
+    const pythonRunner = createPythonRecordingRunner({ present: true, exitCode: 0 });
+
+    await withInMemoryTestingProduct(async (product) => {
+      await product.writeTestFile(typescriptFile);
+      await product.writeTestFile(pythonFile);
+
+      const { dispatch, recorded } = await runNodeCommand(
+        { productDir: product.productDir, nodePath: nodeOperand(node) },
+        product.commandDeps(typescriptRunner, {
+          runnerDepsFor: (language) => language.name === pythonTestingLanguage.name ? pythonRunner : typescriptRunner,
+        }),
+      );
+
+      const typescriptArgs = typescriptRunner.calls.flatMap((call) => call.args);
+      const pythonArgs = pythonRunner.calls.flatMap((call) => call.args);
+      expect(typescriptArgs).toContain(typescriptFile);
+      expect(typescriptArgs).not.toContain(pythonFile);
+      expect(pythonArgs).toContain(pythonFile);
+      expect(pythonArgs).not.toContain(typescriptFile);
+      expect(dispatch.exitCode).toBe(0);
+      expect(recorded.status).toBe(TEST_RUN_STATE_STATUS.PASSED);
+
+      const runs = await readTestingRuns(product.productDir, { fs: product.fs });
+      expect(runs.ok).toBe(true);
+      if (runs.ok) {
+        expect(selectLatestTerminalTestRunForNode(runs.value.terminalRuns, [typescriptFile, pythonFile])).toBeDefined();
+      }
+    });
+  });
+});
 
 describe("per-file verdicts in the recorded run", () => {
   it("records failed for the failing test file and passed for the passing test file of one run", async () => {
