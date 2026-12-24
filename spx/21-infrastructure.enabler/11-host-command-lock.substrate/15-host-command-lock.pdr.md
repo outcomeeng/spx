@@ -10,12 +10,12 @@ CAN RELY ON one guarded command tree holding the slot at a time, started in orde
 - inherited-descriptor-retention: ALWAYS: a guarded command holds the slot from admission until the last process holding its inherited lock descriptor exits, whether or not the supervisor exits first.
 - advisory-holder-record: ALWAYS: a diagnosable advisory holder record names the active or orphaned run while the slot is held.
 - holder-record-diagnosis-only: NEVER: admission or release reads the holder record; it serves diagnosis only.
-- idle-check-while-waiting: ALWAYS: a waiting command reads the idle share of the processor every five seconds from its arrival on, while another command holds the slot too, and starts only when each reading of the last ten seconds shows at least 30% idle; a reading covers the time since the reading before it and all logical CPUs together.
-- no-pause-on-idle-host: NEVER: a free slot stays empty for a further reading when the first waiting command's readings of the last ten seconds already pass.
-- idle-check-reset: ALWAYS: a reading below 30% idle, an invalid reading, or a gap of more than ten seconds between readings discards the readings before it, and the ten seconds start again.
+- idle-check-while-waiting: ALWAYS: a waiting command reads the idle share of the processor every five seconds from its arrival on, while another command holds the slot too, and starts only when readings without a gap cover the ten seconds up to that moment and each shows at least 30% idle; a reading covers the time since the reading before it and all logical CPUs together.
+- no-pause-on-idle-host: NEVER: a free slot stays empty for a further reading when the first waiting command's readings already pass.
+- idle-check-reset: ALWAYS: a reading below 30% idle, an invalid reading, or a gap of more than ten seconds, between two readings or between the last reading and the moment of the decision, discards the readings before it, and the ten seconds start again.
 - load-average-untested: NEVER: a load average gates admission; it stays high for minutes after the work that raised it has ended.
-- memory-pressure-untested: NEVER: the memory pressure level of macOS gates admission; it reads 2 on a host that is half idle and writes nothing to swap.
-- arrival-order: ALWAYS: the waiting command that arrived first starts first among the commands that wait at the same time.
+- memory-pressure-untested: NEVER: the memory pressure level of macOS gates admission; it can read 2 on a host that is half idle and writes nothing to swap.
+- arrival-order: ALWAYS: the waiting command that arrived first starts first among the commands that wait at the same time, except that `stopped-waiter-passed-over` lets a later one pass a stopped one, and that `order-among-ticket-holders` leaves out commands without a ticket.
 - ended-waiter-blocks-nobody: NEVER: a waiting command that ended, was killed, or reached its cap holds back a later one.
 - stopped-waiter-passed-over: ALWAYS: a waiting command that is alive and has shown no sign of waiting for 15 seconds, such as a stopped process, is passed over until it shows one again, and then has its old place.
 - new-place-per-call: ALWAYS: a command that reached its wait cap and is called again takes a new place at the end.

@@ -124,7 +124,7 @@ Run a heavy command under one host-wide slot shared by every repository, worktre
 spx orchestration lock [--run-id <id>] [--wait-seconds <n>] -- <command> [arguments...]
 ```
 
-Waiting commands start in the order in which they arrived, each as soon as the slot is free and the processor has been at least 30% idle for ten seconds. A command's standard streams and exit code pass through, and the final standard-error line is a JSON result. When the wait cap expires the command does not start and the exit code is 3. Supported only on macOS arm64 with local storage.
+Waiting commands start in the order in which they arrived, each as soon as the slot is free and the processor has been at least 30% idle for ten seconds. A command's standard streams and exit code pass through, and the final standard-error line is a JSON result. When the wait cap expires the command does not start and the exit code is 3. The lock works on macOS arm64 with local storage; on any other platform the command runs directly, without waiting and without a result line.
 
 ### Session Management
 

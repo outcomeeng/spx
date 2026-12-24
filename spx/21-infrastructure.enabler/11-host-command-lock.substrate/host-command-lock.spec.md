@@ -50,6 +50,10 @@ CAN take turns running heavy commands with no pause while the machine has room, 
   - Given a command that has waited for more than ten seconds behind a job that leaves the processor at least 30% idle
   - When that job ends
   - Then the command starts at its next retry, with no further reading in between
+- old-readings-do-not-count:
+  - Given a waiting command whose readings pass, and which is then stopped, or sleeps with the host, for more than ten seconds
+  - When it goes on and finds the slot free
+  - Then it starts only after new readings cover ten seconds
 - busy-job-ends:
   - Given a command that waits behind a job that uses the whole processor
   - When that job ends and the processor is idle from then on
@@ -58,6 +62,10 @@ CAN take turns running heavy commands with no pause while the machine has room, 
   - Given a host whose load averages lie far above its CPU count while its processor is at least 30% idle
   - When a guarded command arrives
   - Then it starts as on a host with low load averages
+- memory-pressure-ignored:
+  - Given a host whose memory pressure level is above normal while its processor is at least 30% idle
+  - When a guarded command arrives
+  - Then it starts as on a host with normal memory pressure
 
 ## Test.Scenario: order of arrival
 
@@ -78,9 +86,21 @@ CAN take turns running heavy commands with no pause while the machine has room, 
   - When the next one looks at the order
   - Then it removes the ticket of the killed command and starts in its place
 - stopped-waiter:
-  - Given a first waiting command that is alive and has not renewed its ticket for more than 15 seconds
+  - Given a first waiting command that is alive and stopped, and a second one that has seen the first one's ticket unchanged for 15 seconds
   - When the slot is free and the processor is idle
   - Then the next command starts, the ticket of the first stays, and once the first renews it, it goes before every command that arrived after it
+- host-sleep-keeps-order:
+  - Given several waiting commands and a sleep of the host, or a jump of the wall clock, of more than 15 seconds
+  - When they go on
+  - Then they start in the order in which they arrived
+- unfinished-ticket:
+  - Given a command that was killed after it created its ticket file and before the name without a number was removed
+  - When another command waits
+  - Then it removes that file, and a live command whose file was removed before it was linked still gets a place
+- order-per-lock-file:
+  - Given commands that wait on two lock files in one directory
+  - When they take their tickets
+  - Then neither group holds back the other
 - capped-waiter:
   - Given a waiting command that reaches its wait cap
   - When it ends
@@ -96,7 +116,7 @@ CAN take turns running heavy commands with no pause while the machine has room, 
   - Given a lock that stays busy until the wait cap
   - When the cap expires
   - Then the command never starts, the result line reports `started: false` and `status: not_ready`, the exit code is 3, and nothing re-queues the command
-- [held-slot-hits-wait-cap](tests/wait-cap.scenario.l1.test.ts):
+- [idle-check-hits-wait-cap](tests/wait-cap.scenario.l1.test.ts):
   - Given a free slot whose wait cap expires before the readings cover ten seconds, or between a passing idle check and the spawn
   - When the supervisor checks the cap
   - Then the command never starts and the result line reports `not_ready`
@@ -160,11 +180,12 @@ Each outermost invocation outcome maps to its process exit code and terminal JSO
 ## Test.Compliance: nested and lock-file guards
 
 - [nested-invalid-context](tests/nested.compliance.l1.test.ts): NEVER: a nested call whose descriptor is absent, changed, or no longer holds the lock starts its command; it fails `nested_context_invalid`, and a nested call resolving a different orchestration lock file fails `nested_lock_mismatch`.
-- [lock-file-discipline](tests/lock-file.compliance.l1.test.ts): NEVER: on macOS arm64, the guard starts its command through a lock file that fails to open, that another account owns, that is not a regular file, that lies on storage that is not local, or whose inode differs from the one it locked; each fails before start and no alternate path is tried.
+- [lock-file-discipline](tests/lock-file.compliance.l1.test.ts): NEVER: on macOS arm64, the guard starts its command through a lock file that fails to open, that another account owns, that is not a regular file, that lies on storage that is not local, or whose inode differs from the one it locked, or with a ticket directory or ticket that another account owns or that is a symbolic link; each fails before start and no alternate path is tried.
 
 ## Audit: kernel and lock discipline
 
 - lock-file-creation-and-rewrite: ALWAYS: missing lock directories are created with mode 0700 and the orchestration lock file with mode 0600, the lock file is opened without following a symbolic link, and the file is rewritten only in place and never unlinked, renamed, or replaced.
 - pinned-binding-flock-lifecycle: ALWAYS: the pinned binding loads from the installed package under Node 24 and takes, reports busy for, and releases at the last close a nonblocking exclusive lock that an inheriting child keeps after its parent closes its own copy.
+- ticket-file-modes: ALWAYS: the ticket directory is created with mode 0700 and each ticket with mode 0600.
 - ticket-lifecycle: ALWAYS: a ticket is locked before it is linked under a number, and is unlinked only by a process that holds its lock and has found that the path still names the locked inode.
 - no-explicit-unlock: NEVER: a code path releases the lock explicitly through the binding's unlock.
