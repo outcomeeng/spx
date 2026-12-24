@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
 import { VERIFY_CONTENT_ERROR, VERIFY_INPUT_CHECK_FAILURE } from "@/domains/verify/verify";
 import { CONTENT_NORMALIZATION } from "@/lib/verification-input";
 import { sampleGeneratedValue } from "@testing/generators/sample";
@@ -20,7 +19,7 @@ describe("record-run start content expectation through the CLI descriptor", () =
 
       const run = await observeCliStartContentExpectation(input.bytes, { sha256: expected, normalization });
 
-      expect(run.exitCode, run.stderr).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+      expect(run.exitCode, run.stderr).toBe(1);
       expect(run.stdout).toHaveLength(0);
       expect(run.stderr).toContain(expected);
       expect(run.stderr).toContain(observed);
@@ -36,7 +35,7 @@ describe("record-run start content expectation through the CLI descriptor", () =
         normalization,
       });
 
-      expect(run.exitCode, run.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(run.exitCode, run.stderr).toBe(0);
     }
   });
 
@@ -47,7 +46,7 @@ describe("record-run start content expectation through the CLI descriptor", () =
     for (const normalization of Object.values(CONTENT_NORMALIZATION)) {
       const run = await observeCliStartContentExpectation(input.bytes, { sha256: malformed, normalization });
 
-      expect(run.exitCode, run.stderr).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+      expect(run.exitCode, run.stderr).toBe(1);
       expect(run.stdout).toHaveLength(0);
       expect(run.stderr).toContain(VERIFY_CONTENT_ERROR.EXPECTED_DIGEST_MALFORMED);
     }
@@ -62,7 +61,7 @@ describe("record-run start content expectation through the CLI descriptor", () =
       normalization: CONTENT_NORMALIZATION.UTF8_UNIVERSAL_NEWLINES,
     });
 
-    expect(run.exitCode, run.stderr).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(run.exitCode, run.stderr).toBe(1);
     expect(run.stdout).toHaveLength(0);
     expect(run.stderr).toContain(VERIFY_INPUT_CHECK_FAILURE.NORMALIZATION_FAILED);
   });
@@ -73,7 +72,7 @@ describe("record-run start content expectation through the CLI descriptor", () =
     for (const normalization of Object.values(CONTENT_NORMALIZATION)) {
       const run = await observeCliStartContentExpectation(input.bytes, { normalization });
 
-      expect(run.exitCode, run.stderr).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+      expect(run.exitCode, run.stderr).toBe(1);
       expect(run.stdout).toHaveLength(0);
       expect(run.stderr).toContain(VERIFY_CONTENT_ERROR.NORMALIZATION_WITHOUT_DIGEST);
     }

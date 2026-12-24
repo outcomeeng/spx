@@ -150,9 +150,9 @@ async function startInMemoryPayloadRun(cli: InMemoryVerifyCli, scopeFile: string
       await cli.writeFile(join(report.payloadDirectory, name), content);
       return name;
     },
-    stageInvocationDirectoryPayload: async (name: string): Promise<string> => {
+    stageInvocationDirectoryPayload: async (name: string, content = scopeUnit): Promise<string> => {
       const directory = join(cli.productDir, sampleDirectoryName());
-      await cli.writeFile(join(directory, name), scopeUnit);
+      await cli.writeFile(join(directory, name), content);
       return directory;
     },
     stageCheckoutPayload: async (content = scopeUnit): Promise<string> => {
@@ -557,6 +557,39 @@ describe("record run compliance", () => {
     const finishReport = JSON.parse(finished.stdout) as VerifyFinishReport;
     expect(finishReport.sealed).toBe(true);
     expect(finishReport.terminalMetadata).toEqual(JSON.parse(runPayloadOnly.terminalMetadata));
+  });
+
+  it("run-payload-option-grammar: finding add reads --payload from stdin and from a file of the invocation directory -C names", async () => {
+    const cli = await createInMemoryVerifyCli();
+    const scopeFile = RUN_PAYLOAD_REPORTING_FIXTURE.filePath;
+    const commitMessage = sampleGeneratedValue(arbitraryDomainLiteral());
+    cli.repository.commit({ [scopeFile]: commitMessage }, commitMessage);
+    const run = await startInMemoryPayloadRun(cli, scopeFile);
+    const fileName = samplePayloadFileName();
+    const invocationDirectory = await run.stageInvocationDirectoryPayload(fileName, run.finding);
+    const findingAdd = [VERIFY_CLI.findingCommandName, VERIFY_CLI.addCommandName];
+
+    const fromStdin = await cli.runVerify(
+      findingAdd,
+      [...run.runSelectors, cliFlagOf(VERIFY_CLI.payloadOption), VERIFY_INPUT_SOURCE.STDIN, ...run.idempotencyOption()],
+      { input: run.finding },
+    );
+    const fromInvocationDirectory = await cli.run([
+      SPX_GLOBAL_OPTIONS.directory.short,
+      invocationDirectory,
+      VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
+      VERIFICATION_RUN_CLI_SURFACE.runCommandName,
+      ...findingAdd,
+      ...run.runSelectors,
+      cliFlagOf(VERIFY_CLI.payloadOption),
+      fileName,
+      ...run.idempotencyOption(),
+    ]);
+
+    for (const added of [fromStdin, fromInvocationDirectory]) {
+      expect(added.exitCode, added.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect((JSON.parse(added.stdout) as VerifyAppendReport).idempotent, added.stdout).toBe(false);
+    }
   });
 
   it("payload-removal-diagnostic: writes a diagnostic naming the payload directory to stderr when removal fails while writing the structured result to stdout", async () => {
