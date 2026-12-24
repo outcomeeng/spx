@@ -1,6 +1,6 @@
 # Issues: Dependency Updates
 
-## Updates behind main never merge, because the rebase Assertion and main's ruleset contradict each other
+## Updates behind main do not merge, because the rebase Assertion and main's ruleset contradict each other
 
 **Evidence:** two rules in force on 2026-12-24 exclude each other:
 
@@ -8,8 +8,8 @@
   conflicts, so that merging one update leaves the results of every other open update intact.
   `renovate.json` carries it out with `"rebaseWhen": "conflicted"`.
 - The ruleset "main: up-to-date deterministic verification", active since 2026-11-16, requires seven
-  checks on a branch that is level with `main`. Renovate cannot merge a branch
-  behind `main`, whatever its results.
+  checks on a branch that is level with `main`. Renovate cannot merge a branch behind
+  `main`, whatever its results.
 
 So each merge into `main` stops every other open update, and Renovate brings none of them up to date
 unless it conflicts. On 2026-12-24 all ten open pull requests of Renovate stood behind `main`:
