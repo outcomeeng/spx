@@ -24,10 +24,12 @@ import {
   LOCK_ENV,
   type LockBinding,
   type Platform,
+  type ProcessorTimes,
   RESULT_STATUS,
   type RunReport,
   type RunRequest,
   SUPPORTED_PLATFORM,
+  type TicketFilesystem,
 } from "@/lib/host-command-lock";
 import {
   createGuardedSupervisor,
@@ -68,37 +70,8 @@ const PATH_SEPARATOR = "/";
 const OTHER_ACCOUNT_UID_OFFSET = 1;
 const BUSY_STATES = 4;
 
-/** Processor time since the host started, by state, for one logical CPU, as `os.cpus()` reports it. */
-export interface ProcessorTimes {
-  readonly user: number;
-  readonly nice: number;
-  readonly sys: number;
-  readonly idle: number;
-  readonly irq: number;
-}
-
-/** The source of processor times the guard receives: one entry for each logical CPU, none when the host reports none. */
-export interface ProcessorTimesSource {
-  read(): readonly ProcessorTimes[];
-}
-
-/** The filesystem operations tickets add to those of the orchestration lock file. */
-export interface TicketFilesystem {
-  /** Opens a directory without following a symbolic link. */
-  openDirectory(path: string): number;
-  /** The names in a directory. */
-  listDirectory(path: string): readonly string[];
-  /** Creates a file that must not exist yet with the file mode, and opens it for reading and writing. */
-  createTicketFile(path: string): number;
-  /** Opens an existing file for reading and writing on a new open file description, without following a symbolic link. */
-  openTicketFile(path: string): number;
-  /** Adds a second name to a file; fails with `EEXIST` when the name is taken. */
-  linkFile(existingPath: string, addedPath: string): void;
-  unlinkFile(path: string): void;
-  /** Sets the modification time of an open file to the present wall-clock time. */
-  renewModificationTime(fd: number): void;
-  modifiedAtMs(fd: number): number;
-}
+/** The operations the guard uses on the orchestration lock file. */
+type LockFilesystem = Omit<HostCommandLockFilesystem, keyof TicketFilesystem>;
 
 /** Host measures that decide nothing; the host offers them so a case can show that they are ignored. */
 export interface IgnoredMeasures {
@@ -109,13 +82,7 @@ export interface IgnoredMeasures {
   readonly memoryPressure: { level(): number };
 }
 
-export type MemoryHostDeps =
-  & Partial<HostCommandLockDeps>
-  & IgnoredMeasures
-  & {
-    readonly processorTimes: ProcessorTimesSource;
-    readonly filesystem: HostCommandLockFilesystem & TicketFilesystem;
-  };
+export type MemoryHostDeps = Partial<HostCommandLockDeps> & IgnoredMeasures;
 
 /** What the host observed on the orchestration lock file and the guarded children, in the order it happened. */
 export const EVENT_KIND = {
@@ -927,7 +894,7 @@ export class MemoryHost {
     }
   }
 
-  private lockFilesystemOf(guard: Guard, script: RunScript): HostCommandLockFilesystem {
+  private lockFilesystemOf(guard: Guard, script: RunScript): LockFilesystem {
     const lockPath = script.lockPath ?? this.identity.lockPath;
     return {
       ensureDirectory: (path) => {

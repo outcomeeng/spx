@@ -1,7 +1,7 @@
 /**
  * The host command lock: one host-wide slot that a guarded command holds for its whole process
- * tree, admitted after a quiet load window and within a wait cap, and ended by one terminal
- * result.
+ * tree, given in the order of arrival as soon as the processor has room and within a wait cap, and
+ * ended by one terminal result.
  *
  * The slot is an exclusive `flock` lock on the orchestration lock file. The supervisor passes its
  * locked descriptor to the child, so the kernel keeps the slot held until the last holder of that
@@ -11,7 +11,7 @@
  */
 import type { ChildProcess } from "node:child_process";
 import { randomInt, randomUUID } from "node:crypto";
-import { availableParallelism, loadavg } from "node:os";
+import { cpus } from "node:os";
 import { dirname } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -27,32 +27,20 @@ import {
   INHERITED_STDIO,
 } from "@/lib/process-lifecycle";
 
+import { takePlace } from "./arrival-order";
 import { defaultLockBinding, type LockBinding } from "./binding";
 import {
   BUSY_RETRY_BASE_MS,
   BUSY_RETRY_JITTER_MS,
   DEFAULT_WAIT_SECONDS,
-  LOAD_WINDOW,
   LOCK_ENV,
   MILLISECONDS_PER_SECOND,
   SUPPORTED_PLATFORM,
 } from "./constants";
 import { defaultFilesystem, type HolderRecord, type HostCommandLockFilesystem } from "./filesystem";
-import {
-  gapExceedsLimit,
-  type LoadSample,
-  sampleExceedsLimit,
-  sampleIsValid,
-  windowAdmits,
-  windowHasEnoughSamples,
-} from "./load-gate";
+import { createIdleCheck, type ProcessorTimesSource } from "./idle-check";
 import { type Environment, resolveLockPath } from "./lock-path";
 import { OUTCOME_KIND, type ResultLine, type TerminalOutcome, terminalOutcome } from "./result";
-
-export interface LoadSource {
-  readonly cpuCount: number;
-  sample(): LoadSample;
-}
 
 export interface Platform {
   readonly os: string;
@@ -69,9 +57,9 @@ export interface HostCommandLockDeps {
   /** Wall-clock instant for the holder record. */
   readonly wallClockMs: () => number;
   readonly sleep: (ms: number) => Promise<void>;
-  /** Jitter added to the busy-retry delay, in `[0, BUSY_RETRY_JITTER_MS)`. */
+  /** Jitter added to the retry delay, in `[0, BUSY_RETRY_JITTER_MS)`. */
   readonly randomDelayMs: () => number;
-  readonly loadSource: LoadSource;
+  readonly processorTimes: ProcessorTimesSource;
   readonly binding: LockBinding;
   readonly filesystem: HostCommandLockFilesystem;
   readonly spawn: GuardedSpawn;
@@ -104,16 +92,6 @@ export interface HostCommandLock {
 const BASE_TEN = 10;
 const CHILD_DESCRIPTOR_ENV_VALUE = String(GUARDED_DESCRIPTOR_NUMBER);
 
-function productionLoadSource(): LoadSource {
-  return {
-    cpuCount: availableParallelism(),
-    sample: () => {
-      const [one, five, fifteen] = loadavg();
-      return { atMs: performance.now(), one, five, fifteen };
-    },
-  };
-}
-
 function productionDeps(): HostCommandLockDeps {
   return {
     environment: process.env,
@@ -122,7 +100,7 @@ function productionDeps(): HostCommandLockDeps {
     wallClockMs: () => Date.now(),
     sleep: (ms) => delay(ms),
     randomDelayMs: () => randomInt(BUSY_RETRY_JITTER_MS),
-    loadSource: productionLoadSource(),
+    processorTimes: { read: () => cpus().map((cpu) => cpu.times) },
     binding: defaultLockBinding,
     filesystem: defaultFilesystem,
     spawn: guardedSpawn,
@@ -204,7 +182,7 @@ function nestedContextFailure(
   return deps.binding.tryLock(fd) ? undefined : OUTCOME_KIND.NESTED_CONTEXT_INVALID;
 }
 
-/** Spawns a pass-through command inheriting standard streams, with no load window and no result line. */
+/** Spawns a pass-through command inheriting standard streams, with no ticket, no idle check, and no result line. */
 async function runPassThrough(
   deps: HostCommandLockDeps,
   request: RunRequest,
@@ -262,7 +240,7 @@ async function runOutermost(
   const fs = deps.filesystem;
   const startMs = deps.clock.nowMs();
   const capMs = (request.waitSeconds ?? DEFAULT_WAIT_SECONDS) * MILLISECONDS_PER_SECOND;
-  const capExpired = (): boolean => deps.clock.nowMs() - startMs >= capMs;
+  const capEndMs = startMs + capMs;
 
   fs.ensureDirectory(dirname(lockPath));
   const fd = fs.openLockFile(lockPath);
@@ -272,14 +250,9 @@ async function runOutermost(
       return report({ kind: OUTCOME_KIND.LOCK_FILE_ERROR });
     }
 
-    while (!deps.binding.tryLock(fd)) {
-      if (capExpired()) return report({ kind: OUTCOME_KIND.NOT_READY });
-      await deps.sleep(BUSY_RETRY_BASE_MS + deps.randomDelayMs());
-    }
+    if (!(await takeSlotInTurn(deps, lockPath, fd, capEndMs))) return report({ kind: OUTCOME_KIND.NOT_READY });
     const fileId = fs.fileIdOfDescriptor(fd);
     if (fs.fileIdOfPath(lockPath) !== fileId) return report({ kind: OUTCOME_KIND.LOCK_FILE_ERROR });
-
-    if (!(await admitAfterQuietWindow(deps, capExpired))) return report({ kind: OUTCOME_KIND.NOT_READY });
 
     const holder: HolderRecord = {
       runId,
@@ -289,6 +262,7 @@ async function runOutermost(
       childProcessGroup: null,
     };
     fs.writeHolderRecord(fd, holder);
+    if (deps.clock.nowMs() >= capEndMs) return report({ kind: OUTCOME_KIND.NOT_READY });
 
     let ended: ChildEnd | undefined;
     const spawnChild: GuardedSpawn = (command, args, options) => {
@@ -304,7 +278,7 @@ async function runOutermost(
       child.once("exit", (code, signal) => {
         ended = { code, signal };
       });
-      if (child.pid !== undefined) fs.writeHolderRecord(fd, { ...holder, childProcessGroup: child.pid });
+      if (child.pid !== undefined) recordProcessGroup(fs, fd, { ...holder, childProcessGroup: child.pid });
       return child;
     };
 
@@ -322,23 +296,47 @@ async function runOutermost(
 }
 
 /**
- * Samples load until a window admits the command. A sample that exceeds a limit or is invalid is
- * discarded with its window; a gap longer than the limit starts a fresh window at the late sample.
- * Resolves false when the wait cap expires first, including immediately before the spawn.
+ * Names the running child's process group in the holder record. The record serves diagnosis alone,
+ * so a failed write leaves the child running and supervised.
  */
-async function admitAfterQuietWindow(deps: HostCommandLockDeps, capExpired: () => boolean): Promise<boolean> {
-  const { loadSource } = deps;
-  let window: LoadSample[] = [];
-  for (;;) {
-    if (capExpired()) return false;
-    const sample = loadSource.sample();
-    if (!sampleIsValid(sample) || sampleExceedsLimit(sample, loadSource.cpuCount)) {
-      window = [];
-    } else {
-      window = window.length > 0 && gapExceedsLimit(window[window.length - 1], sample) ? [sample] : [...window, sample];
+function recordProcessGroup(fs: HostCommandLockFilesystem, fd: number, holder: HolderRecord): void {
+  try {
+    fs.writeHolderRecord(fd, holder);
+  } catch {
+    // Diagnosis then finds no process group, or no record; the child and its slot are unaffected.
+  }
+}
+
+/**
+ * Waits in the order of arrival and takes the slot once it is this command's turn, its readings show
+ * enough idle time, and the slot is free. Readings and retries each keep their own due time. Resolves
+ * false when the wait cap expires first, and gives the place in the order up in every case.
+ */
+async function takeSlotInTurn(
+  deps: HostCommandLockDeps,
+  lockPath: string,
+  fd: number,
+  capEndMs: number,
+): Promise<boolean> {
+  const nowMs = (): number => deps.clock.nowMs();
+  const place = takePlace(
+    { filesystem: deps.filesystem, binding: deps.binding, nowMs, ownerUid: process.getuid?.() },
+    lockPath,
+  );
+  try {
+    const idleCheck = createIdleCheck(deps.processorTimes, nowMs);
+    let retryAtMs = nowMs();
+    for (;;) {
+      if (nowMs() >= idleCheck.nextReadAtMs()) idleCheck.read();
+      if (nowMs() >= capEndMs) return false;
+      if (nowMs() >= retryAtMs) {
+        if (place.hasTurn() && idleCheck.passes() && deps.binding.tryLock(fd)) return true;
+        retryAtMs = nowMs() + BUSY_RETRY_BASE_MS + deps.randomDelayMs();
+      }
+      const wakeAtMs = Math.min(idleCheck.nextReadAtMs(), retryAtMs, capEndMs);
+      await deps.sleep(Math.max(0, Math.ceil(wakeAtMs - nowMs())));
     }
-    if (windowAdmits(window, loadSource.cpuCount)) return !capExpired();
-    if (windowHasEnoughSamples(window)) window = window.slice(1);
-    await deps.sleep(LOAD_WINDOW.SAMPLE_INTERVAL_MS);
+  } finally {
+    place.leave();
   }
 }
