@@ -1,9 +1,15 @@
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { executeVerificationRun, exportShardBundle, importShardsCommand } from "@/commands/verification-exec";
-import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
+import {
+  executeRunCommand,
+  executeVerificationRun,
+  exportShardBundle,
+  importShardsCommand,
+  SHARD_BUNDLE_FILES,
+} from "@/commands/verification-exec";
+import { VERIFY_CLI_EXIT_CODE, verifyRenderCommand } from "@/commands/verify/cli";
 import { journalRunFilePath } from "@/domains/journal/run-scope";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import {
@@ -33,6 +39,14 @@ import {
   eventsOfType,
   observeExecutorRun,
 } from "@testing/harnesses/verification-exec/harness";
+import {
+  createVerifyRunContextScenario,
+  parseRenderReport,
+  verifyDeps,
+  verifyRenderOptions,
+  withFileScope,
+  withVerificationType,
+} from "@testing/harnesses/verify/harness";
 
 describe("spx-driven verification executor scenarios", () => {
   it("drives the type's runner over the scope and reports the run locator", async () => {
@@ -172,6 +186,46 @@ describe("spx-driven verification executor scenarios", () => {
       executed: true,
       terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED,
     });
+  });
+
+  it("runs a shard whose partition is empty without its runner, records no scope, and seals passed", async () => {
+    const [discoveredTest = ""] = sampleGeneratedValue(JOURNAL_REPORTER_TEST_GENERATOR.runRequest()).testPaths;
+    const scenario = withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.TEST);
+    const fs = createInMemoryStateStoreFileSystem();
+    const recorder = verifyDeps(scenario, fs);
+    const exportDir = "/empty-shard-export";
+    let runnerCalls = 0;
+
+    const result = await executeRunCommand(
+      { verificationType: VERIFY_VERIFICATION_TYPE.TEST, operands: [], recursive: false, shard: "2/2", exportDir },
+      {
+        cwd: scenario.productDir,
+        resolveProductDir: async () => ({ productDir: scenario.productDir, isGitRepo: true }),
+        discoverTestFiles: async () => [discoveredTest],
+        resolveRunner: () => ({
+          async runTestsStreaming() {
+            runnerCalls += 1;
+            return { invoked: true, terminalStatus: JOURNAL_RUN_TERMINAL_STATUS.PASSED };
+          },
+        }),
+        recorder,
+      },
+    );
+
+    expect(runnerCalls).toBe(0);
+    expect(result.exitCode, result.diagnostic).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    expect(result.report).toMatchObject({ terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED, testPaths: [] });
+    const { scopeIdentity = "", runToken = "" } = result.report?.locator ?? {};
+    const rendered = parseRenderReport(
+      (await verifyRenderCommand(verifyRenderOptions(withFileScope(scenario, scopeIdentity), runToken), recorder))
+        .output,
+    );
+    expect(rendered).toMatchObject({ sealed: true, terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED });
+    expect(eventsOfType(rendered.events, VERIFY_APPEND_EVENT_TYPE.SCOPE)).toHaveLength(0);
+    const manifest: unknown = JSON.parse(
+      await fs.readFile(join(exportDir, SHARD_BUNDLE_FILES.MANIFEST), STATE_STORE_TEXT_ENCODING),
+    );
+    expect(manifest).toMatchObject({ shard: { index: 2, total: 2 }, expectedTestPaths: [] });
   });
 
   it("transfers N exported shard bundles to a clean checkout at a different root and restores store markers", async () => {
