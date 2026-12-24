@@ -103,8 +103,7 @@ spx is a TypeScript (ESM) CLI built with tsup, tested with Vitest, and parsed wi
 
 ### Commands
 
-- Gate: `pnpm run validate`
-- `pnpm run validate` (skips circular deps); markdown alone: `tsx src/cli.ts validation markdown <paths>`. Single steps: `pnpm run typecheck`, `lint`, `knip`, `circular` (never bare `tsc`).
+- Gate: `pnpm run validate` (skips circular deps); markdown alone: `tsx src/cli.ts validation markdown <paths>`. Single steps: `pnpm run typecheck`, `lint`, `knip`, `circular` (never bare `tsc`).
 - `pnpm run format` and `format:check` run dprint (no Prettier).
 - `pnpm run build` builds `dist/` for L2 CLI tests (`rebuild-dist` skips feature worktrees, so `dist/` is stale after edits or rebase; rebuild before treating L2 failures as real).
 - `spx test --agent --changed --base origin/main` (or `tsx src/cli.ts test …` when touching `spx test`): always `--agent`, once in foreground, never tail/poll/retry; never raw Vitest or `pnpm test`.
