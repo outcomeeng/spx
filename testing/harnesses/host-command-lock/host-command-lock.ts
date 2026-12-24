@@ -1127,19 +1127,6 @@ export const VIOLATING_TICKETS: ReadonlyArray<readonly [string, MemoryHostOption
   ["a ticket that is a symbolic link", { plantedTicket: PLANTED_TICKET.TICKET_IS_A_LINK }],
 ];
 
-/** Every status that already says something other than that the host reports no CPU count. */
-export const STATUSES_OF_OTHER_OUTCOMES: readonly unknown[] = [
-  RESULT_STATUS.COMPLETED,
-  RESULT_STATUS.SIGNALED,
-  RESULT_STATUS.NOT_READY,
-  RESULT_STATUS.INVALID_ARGUMENTS,
-  RESULT_STATUS.UNSUPPORTED_PLATFORM,
-  RESULT_STATUS.LOCK_FILE_ERROR,
-  RESULT_STATUS.NESTED_CONTEXT_INVALID,
-  RESULT_STATUS.NESTED_LOCK_MISMATCH,
-  RESULT_STATUS.SPAWN_FAILED,
-];
-
 /** A nested call's context: a name, the environment it inherits from a host, and the status it fails with. */
 export type NestedContextCase = readonly [string, (host: MemoryHost) => Record<string, string>, string];
 

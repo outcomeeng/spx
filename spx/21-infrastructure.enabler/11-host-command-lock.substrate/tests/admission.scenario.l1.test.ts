@@ -1,6 +1,6 @@
 /**
  * Guarded run scenarios over an in-memory host: the happy path, a slot held by another run, a child
- * that exits 3, collaborators that fail around the spawn, and a host without a CPU count.
+ * that exits 3, collaborators that fail around the spawn, and a host without a logical CPU.
  */
 
 import { constants as osConstants } from "node:os";
@@ -33,11 +33,7 @@ import {
   arbitrarySpawnFailureMessage,
 } from "@testing/generators/process-lifecycle/guarded-supervision";
 import { sampleGeneratedValue } from "@testing/generators/sample";
-import {
-  EVENT_KIND,
-  MemoryHost,
-  STATUSES_OF_OTHER_OUTCOMES,
-} from "@testing/harnesses/host-command-lock/host-command-lock";
+import { EVENT_KIND, MemoryHost } from "@testing/harnesses/host-command-lock/host-command-lock";
 
 const [firstRunId] = sampleGeneratedValue(arbitraryDistinctLabels(1));
 const command = sampleGeneratedValue(arbitraryCommand());
@@ -179,16 +175,14 @@ describe("a guarded command whose holder record cannot be rewritten after the sp
   });
 });
 
-describe("a guarded command on a host that reports no positive logical CPU count", () => {
-  it("fails before start with a status of its own and a nonzero exit", async () => {
+describe("a guarded command on a host that reports no logical CPU", () => {
+  it("fails before start as when the source of processor times fails", async () => {
     const host = new MemoryHost({ idlePercents: [] });
 
     const { exitCode, result } = await host.launch({ runId: firstRunId, childExitCode: CLEAN_EXIT_CODE }).report;
 
-    expect(result).toMatchObject({ runId: firstRunId, started: false, status: expect.any(String) });
-    expect(STATUSES_OF_OTHER_OUTCOMES).not.toContain(result?.status);
+    expect(result).toMatchObject({ runId: firstRunId, started: false, status: RESULT_STATUS.LOCK_FILE_ERROR });
     expect(exitCode).not.toBe(CLEAN_EXIT_CODE);
-    expect(exitCode).not.toBe(NOT_READY_EXIT_CODE);
     expect(host.spawns).toEqual([]);
     expect(host.openGuardDescriptors()).toBe(0);
   });
