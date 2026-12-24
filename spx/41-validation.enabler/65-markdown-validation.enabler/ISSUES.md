@@ -53,17 +53,20 @@ The links to another Node were tree-absolute. A node-local link that enters a ch
 already fails through the descendant-node diagnostic of the link rule. With one link pointed at a
 missing file, the command exited 1.
 
-A Probe Assertion with a link to `child.spec.md#plain`, where the child's spec holds the row `plain`,
-failed with "should have a valid fragment identifier". Row links in a cycle or to a child are
-therefore untested, as is every cycle that holds a `contracts/` link.
+A Probe Assertion of `40-high.capability` with a link to
+`spx/20-peer.capability/peer.spec.md#plain`, where that spec holds the row `plain`, failed with
+"should have a valid fragment identifier". So did one with a link to a row of its own spec. A row
+link in a cycle, to a child, or from a rule to an Assertion meets the same refusal, so the checks
+that 4.0 asks for these links are untested, as is every cycle that holds a `contracts/` link.
 
 **Impact:** in a Product that selects the 4.0 grammar, a spec that names its consumers, a contract link
 that reaches past a boundary and a cycle of citations all pass the gate, and a correct Probe row link
 does not.
 
 **Settlement condition:** under a declaration that selects the 4.0 grammar, markdown validation or a
-validation step of its own passes a row link whose file holds a row with that slug, and fails each of
-the following, with a linked test for the pass and for each failure:
+validation step of its own passes a row link of a Probe Assertion whose file holds a row with that
+slug and that no case below covers, and fails each of the following, with a linked test for the pass and
+for each failure:
 
 - a cycle through Decision Record citations, through `contracts/` links, through Probe row links, and
   through a mix of them;
