@@ -9,6 +9,7 @@ import {
 } from "@/commands/verify/batch-seal";
 import { verifyChangeRunsCommand } from "@/commands/verify/change-runs";
 import {
+  VERIFY_CLI_ERROR,
   VERIFY_CLI_EXIT_CODE,
   verifyAppendFindingCommand,
   verifyAppendScopeCommand,
@@ -19,6 +20,7 @@ import {
 } from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import {
+  BATCH_SEAL_ENTRY_ERROR,
   BATCH_SEAL_MANIFEST_FIELD,
   BATCH_SEAL_RESULT_STATUS,
   BATCH_SEAL_SCHEMA_VERSION,
@@ -29,6 +31,10 @@ import { VERIFY_SCOPE_SEPARATOR, VERIFY_SCOPE_TYPE, VERIFY_VERIFICATION_TYPE } f
 import { compareAsciiStrings, STATE_STORE_TEXT_ENCODING } from "@/lib/state-store";
 import { arbitraryDomainLiteral, arbitrarySourceFilePath } from "@testing/generators/literal/literal";
 import { sampleGeneratedValue } from "@testing/generators/sample";
+import {
+  arbitraryAuditFindingMissingRequiredField,
+  arbitraryAuditScopeMissingRequiredField,
+} from "@testing/generators/verify/audit";
 import { composeVerifierOperand, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { createInMemoryVerifyRepository, inMemoryRealpath } from "@testing/harnesses/verify/in-memory-repository";
 import { sampleIdempotencyKey, samplePayloadFileName } from "@testing/harnesses/verify/payload-run";
@@ -347,7 +353,7 @@ describe("batch sealing scenarios (L1 in-memory)", () => {
     });
     if (badAfterRes.status === BATCH_SEAL_RESULT_STATUS.FAILED) {
       expect(badAfterRes.runToken).not.toBeNull();
-      expect(badAfterRes.error.length).toBeGreaterThan(0);
+      expect(badAfterRes.error).toContain(VERIFY_CLI_ERROR.TERMINAL_STATUS_INVALID);
     }
 
     // Both valid sibling entries remain sealed and uncorrupted.
@@ -369,6 +375,75 @@ describe("batch sealing scenarios (L1 in-memory)", () => {
       );
       expect(status.exitCode, status.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
       expect((JSON.parse(status.output) as VerifyStatusReport).sealed).toBe(true);
+    }
+  });
+
+  it("isolates-malformed-entry: names the reason of an entry whose scope, evidence payload or input fails, between sealed siblings", async () => {
+    const world = await createBatchTestWorld();
+    const scopeUnit = sampleGeneratedValue(
+      VERIFY_TEST_GENERATOR.unjudgedScopeUnit(VERIFY_VERIFICATION_TYPE.AUDIT, world.firstFile),
+    );
+    const malformedScope = sampleGeneratedValue(arbitraryAuditScopeMissingRequiredField());
+    const malformedFinding = sampleGeneratedValue(arbitraryAuditFindingMissingRequiredField());
+    const valid = {
+      [BATCH_SEAL_MANIFEST_FIELD.SCOPE]: world.firstFile,
+      [BATCH_SEAL_MANIFEST_FIELD.INPUT]: sampleGeneratedValue(arbitraryDomainLiteral()),
+      [BATCH_SEAL_MANIFEST_FIELD.SCOPES]: [{ [BATCH_SEAL_MANIFEST_FIELD.PAYLOAD]: scopeUnit }],
+      [BATCH_SEAL_MANIFEST_FIELD.TERMINAL_STATUS]: JOURNAL_RUN_STATE_STATUS.APPROVED,
+    };
+    const { [BATCH_SEAL_MANIFEST_FIELD.SCOPE]: _scope, ...withoutScope } = valid;
+    const failing = [
+      { entry: withoutScope, opensRun: false, reasons: [BATCH_SEAL_ENTRY_ERROR.MISSING_SCOPE] },
+      {
+        entry: {
+          ...valid,
+          [BATCH_SEAL_MANIFEST_FIELD.SCOPES]: [{ [BATCH_SEAL_MANIFEST_FIELD.PAYLOAD]: malformedScope.payload }],
+        },
+        opensRun: true,
+        reasons: [VERIFY_CLI_ERROR.SCOPE_INVALID, malformedScope.missingField],
+      },
+      {
+        entry: {
+          ...valid,
+          [BATCH_SEAL_MANIFEST_FIELD.FINDINGS]: [{ [BATCH_SEAL_MANIFEST_FIELD.PAYLOAD]: malformedFinding.payload }],
+        },
+        opensRun: true,
+        reasons: [VERIFY_CLI_ERROR.FINDING_INVALID, malformedFinding.missingField],
+      },
+      {
+        entry: { ...valid, [BATCH_SEAL_MANIFEST_FIELD.INPUT]: { file: samplePayloadFileName() } },
+        opensRun: false,
+        reasons: [VERIFY_CLI_ERROR.INPUT_READ_FAILED],
+      },
+    ];
+    const manifestName = samplePayloadFileName();
+    await world.fs.writeFile(
+      join(world.productDir, manifestName),
+      JSON.stringify({
+        [BATCH_SEAL_MANIFEST_FIELD.SCHEMA_VERSION]: BATCH_SEAL_SCHEMA_VERSION,
+        [BATCH_SEAL_MANIFEST_FIELD.DEFAULTS]: {
+          [BATCH_SEAL_MANIFEST_FIELD.VERIFICATION_TYPE]: VERIFY_VERIFICATION_TYPE.AUDIT,
+          [BATCH_SEAL_MANIFEST_FIELD.SCOPE_TYPE]: VERIFY_SCOPE_TYPE.FILE,
+        },
+        [BATCH_SEAL_MANIFEST_FIELD.RUNS]: [valid, ...failing.map(({ entry }) => entry), valid],
+      }),
+    );
+
+    const result = await verifyBatchSealCommand({ manifest: manifestName }, world.deps);
+
+    expect(result.exitCode, result.output).toBe(VERIFY_BATCH_EXIT_CODE.PARTIAL_FAILURE);
+    const report = JSON.parse(result.output) as BatchSealReport;
+    expect(report.sealed).toBe(2);
+    expect(report.failed).toBe(failing.length);
+    expect(report.results.at(0)?.status).toBe(BATCH_SEAL_RESULT_STATUS.SEALED);
+    expect(report.results.at(-1)?.status).toBe(BATCH_SEAL_RESULT_STATUS.SEALED);
+    for (const [position, { opensRun, reasons }] of failing.entries()) {
+      const index = position + 1;
+      const entry = report.results[index];
+      if (entry.status !== BATCH_SEAL_RESULT_STATUS.FAILED) throw new Error(`expected entry ${index} to fail`);
+      expect(entry.index).toBe(index);
+      expect(entry.runToken !== null, entry.error).toBe(opensRun);
+      for (const reason of reasons) expect(entry.error).toContain(reason);
     }
   });
 });
