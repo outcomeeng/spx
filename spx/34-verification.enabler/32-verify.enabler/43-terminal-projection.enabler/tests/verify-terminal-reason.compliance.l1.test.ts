@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { verifyAppendScopeCommand } from "@/commands/verify/cli";
+import {
+  VERIFY_CLI_ERROR,
+  VERIFY_CLI_EXIT_CODE,
+  verifyAppendScopeCommand,
+  verifyFinishCommand,
+} from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
+import { VERIFY_REJECTION_TEXT } from "@/domains/verify/rejection-report";
 import {
   REVIEW_FINDING_DISPOSITION,
   REVIEW_TERMINAL_STATUSES,
@@ -13,11 +19,18 @@ import {
 } from "@/domains/verify/verify";
 import type { JournalEvent, JsonValue } from "@/lib/agent-run-journal";
 import { AUDIT_FIXTURE } from "@testing/fixtures/verify/audit";
+import { sampleGeneratedValue } from "@testing/generators/sample";
 import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
+import { arbitraryTerminalEscapingCase } from "@testing/generators/terminal-text/terminal-text";
 import { arbitraryFileAuditScopeScenario } from "@testing/generators/verify/audit";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { readVerificationFixture, withVerificationFixtureRun } from "@testing/harnesses/verify/audit-fixtures";
-import { readVerifyRunEvents, reviewAppendScenario, verifyAppendOptions } from "@testing/harnesses/verify/harness";
+import {
+  readVerifyRunEvents,
+  reviewAppendScenario,
+  verifyAppendOptions,
+  verifyFinishOptions,
+} from "@testing/harnesses/verify/harness";
 
 /** Project one terminal-completion validation, so a case reads the refusal class and its reason. */
 function validateTerminal(
@@ -170,6 +183,36 @@ describe("verify terminal rejection reasons", () => {
       expect(reason).not.toContain(TERMINAL_REQUIREMENT.STATUS_MATCHES_EVIDENCE);
       expect(reason).not.toContain(TERMINAL_REQUIREMENT.STATUS_IN_TYPE_VOCABULARY);
     }
+  });
+
+  it("prints the missing finding's path escaped, under the missing-evidence headline and its retry note", async () => {
+    const { scenario, fs, deps, runToken } = await reviewAppendScenario();
+    const path = sampleGeneratedValue(arbitraryTerminalEscapingCase());
+    const { unit } = sampleVerifyTestValue(
+      VERIFY_TEST_GENERATOR.findingCoverageScenario(REVIEW_FINDING_DISPOSITION.BLOCKING),
+    );
+    const appended = await verifyAppendScopeCommand(
+      verifyAppendOptions(scenario, {
+        run: runToken,
+        payload: JSON.stringify({ ...unit, path: path.input }),
+        idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
+      }),
+      deps,
+    );
+    expect(appended.exitCode, appended.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    const before = await readVerifyRunEvents(scenario, runToken, fs);
+
+    const refused = await verifyFinishCommand(
+      verifyFinishOptions(scenario, { run: runToken, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED }),
+      deps,
+    );
+
+    expect(refused.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(refused.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_EVIDENCE_MISSING), refused.output).toBe(true);
+    expect(refused.output).toContain(VERIFY_REJECTION_TEXT.FINISH_EVIDENCE_NOTE);
+    expect(refused.output).toContain(path.escaped);
+    expect(refused.output).not.toContain(path.input);
+    expect(await readVerifyRunEvents(scenario, runToken, fs)).toEqual(before);
   });
 
   it("reports the type vocabulary refusal through finish without changing the journal", async () => {
