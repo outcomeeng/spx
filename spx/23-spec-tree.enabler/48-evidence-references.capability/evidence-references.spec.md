@@ -4,7 +4,7 @@ id: 01a1544a-a86d-7d78-b38c-b81076b8641f
 
 # Evidence References
 
-PROVIDES the leading slug that opens each Assertion of a node spec and each decision rule of a decision record, and the evidence references a node spec declares — each reference's verification type and key, read from an assertion's evidence tag or from a 4.0 row's slug link or Audit group, and, for a link, whether its target resolves — read from the spec into the tree snapshot
+PROVIDES the leading slug that opens each Assertion of a node spec and each decision rule of a decision record, and the evidence references a node spec declares — each reference's verification type and key, read from an assertion's evidence tag or from a 4.0 row's slug link or Audit group, and, for a link, whether its target resolves — and every test a node spec links, read from the spec into the tree snapshot
 SO THAT every consumer that reports, selects, validates, or projects verification results by assertion
 CAN key a result by the leading slug of an Audit Assertion, the rule slug of an audit tag, or the node-local evidence path its assertion declares, and judge each leading slug, without parsing spec text itself
 
@@ -105,6 +105,11 @@ Under a methodology declaration that selects the 4.0 grammar, an untagged row or
 
 - [first-real-tag](tests/evidence-references.compliance.l1.test.ts): ALWAYS: an assertion line yields at most one evidence reference: for its first real evidence tag the one the `tag-forms` Mapping states, and, when it holds none, only the one the `row-references` Mapping states; a real tag is a link tag with a path or an audit tag with a slug anywhere on the line outside a code span, or an audit tag without a slug or a legacy review tag followed on the line by nothing beyond an optional closing parenthesis and an optional sentence-final period; bracketed text elsewhere in an assertion is prose
 - [duplicate-audit-slug](tests/evidence-references.compliance.l1.test.ts): NEVER: a spec holding two audit tags with one rule slug reads successfully; the read fails naming the spec and the slug
+
+### Test.Compliance: linked tests
+
+- every-linked-test: ALWAYS: beside its evidence references, a node carries the node-local path of every test its spec links, in order of appearance and each path once: under a declaration that selects the 3.x grammar the target of every real `test` link tag, several on one line included, and under a declaration that selects the 4.0 grammar the test linked on the slug of each row and group heading; a declaration that migrates from 3.x to 4.0 yields both.
+- references-unchanged: NEVER: the linked tests of a node add to, remove from, or reorder its evidence references, which `first-real-tag` limits to one for each line.
 
 ### Audit: slug grammar
 
