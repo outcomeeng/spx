@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import { PROBE_MANIFEST_FIELD } from "@/domains/verify/probe-manifest";
-import { TERMINAL_REQUIREMENT } from "@/domains/verify/verify";
+import { TERMINAL_REQUIREMENT, VERIFY_DRIVE_MODE, type VerifyDriveMode } from "@/domains/verify/verify";
 import { buildSignedManifestScopeUnit, PROBE_TEST_GENERATOR } from "@testing/generators/verify/probe";
 import { sampleVerifyTestValue } from "@testing/generators/verify/verify";
 import {
@@ -16,10 +16,22 @@ import {
   startSpxProbeRun,
 } from "@testing/harnesses/verify/probe";
 
+/**
+ * The Mapping's rows in each drive mode whose manifest standing they hold for without a manifest:
+ * `passed-clean` in caller mode alone, and every other row, whose standing is any, in both.
+ */
+function rowsWithoutManifest() {
+  return PROBE_TEST_GENERATOR.terminalCases().flatMap((row) => {
+    const isPassedClean = row.terminalStatus === JOURNAL_RUN_STATE_STATUS.PASSED && !row.withFinding;
+    const driveModes = isPassedClean ? [VERIFY_DRIVE_MODE.CALLER] : Object.values(VERIFY_DRIVE_MODE);
+    return driveModes.map((driveMode) => ({ ...row, driveMode }));
+  });
+}
+
 /** A probe run carrying its protocol, an assertion and an artifact, and a finding when asked. */
-async function runWithEvidence(withFinding: boolean) {
+async function runWithEvidence(withFinding: boolean, driveMode: VerifyDriveMode) {
   const units = sampleVerifyTestValue(PROBE_TEST_GENERATOR.runUnits());
-  const run = await startProbeRun(units.protocol);
+  const run = await startProbeRun(units.protocol, { driveMode });
   for (const unit of [units.protocolUnit, units.assertionUnit, units.artifactUnit]) {
     const added = await addProbeScope(run, unit);
     expect(added.exitCode, added.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
@@ -32,10 +44,10 @@ async function runWithEvidence(withFinding: boolean) {
 }
 
 describe("probe terminal mapping", () => {
-  it.each(PROBE_TEST_GENERATOR.terminalCases().filter((row) => row.named === undefined))(
-    "$case: finish seals $terminalStatus",
-    async ({ terminalStatus, withFinding }) => {
-      const run = await runWithEvidence(withFinding);
+  it.each(rowsWithoutManifest().filter((row) => row.named === undefined))(
+    "$case (driveMode: $driveMode): finish seals $terminalStatus",
+    async ({ terminalStatus, withFinding, driveMode }) => {
+      const run = await runWithEvidence(withFinding, driveMode);
 
       const finished = await finishProbeRun(run, terminalStatus);
 
@@ -44,10 +56,10 @@ describe("probe terminal mapping", () => {
     },
   );
 
-  it.each(PROBE_TEST_GENERATOR.terminalCases().filter((row) => row.named !== undefined))(
-    "$case: finish refuses $terminalStatus (finding recorded: $withFinding), naming $named, and records nothing",
-    async ({ terminalStatus, withFinding, named }) => {
-      const run = await runWithEvidence(withFinding);
+  it.each(rowsWithoutManifest().filter((row) => row.named !== undefined))(
+    "$case (driveMode: $driveMode): finish refuses $terminalStatus (finding recorded: $withFinding), naming $named, and records nothing",
+    async ({ terminalStatus, withFinding, driveMode, named }) => {
+      const run = await runWithEvidence(withFinding, driveMode);
       const before = await probeRunEvents(run);
 
       const finished = await finishProbeRun(run, terminalStatus);
