@@ -44,7 +44,7 @@ Ten of the 26 runs searched for the failure on the branch `work/diagnose-shard-3
 keeps its journal: five on a push, <https://github.com/outcomeeng/spx/actions/runs/51533446082>, and
 five on the draft #883, <https://github.com/outcomeeng/spx/actions/runs/51537641227>. All ten passed.
 
-After 10:11 UTC the shard ran 23 more times that day, up to 12:14 UTC, and passed each time. Twenty of these
+After 10:11 UTC the shard ran 23 more times that day, up to 12:19 UTC, and passed each time. Twenty of these
 runs searched for the failure on the draft #886, <https://github.com/outcomeeng/spx/actions/runs/51566777151>.
 All 49 runs of the day by what started them:
 
