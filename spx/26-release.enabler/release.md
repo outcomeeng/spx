@@ -21,6 +21,12 @@ CAN reach users as a released version carrying accurate, current release informa
 - ALWAYS: the release product context classifies the spec tree each release-range endpoint commits by the naming-schema versions that endpoint's committed methodology declaration selects, so an endpoint declaring 3.2 and an endpoint declaring 4.0 are each read by their own grammar ([test](tests/endpoint-grammar.compliance.l1.test.ts))
 - NEVER: gate a release on an in-tree domain — running validation, testing, or agentic verification before a release is the product exercising its own commands, not a release dependency ([audit])
 
+### Test.Compliance: ownership of changed files
+
+- test-links-by-grammar: ALWAYS: at each release-range endpoint, the release product context reads the test links of a specification in the form that endpoint's grammar gives them, the `[test]` link of 3.x and the link on a row's slug in 4.0, so a changed file that a linked test reaches has the node of that specification as an owner in either form.
+- audit-rows-by-grammar: ALWAYS: at each release-range endpoint, a changed file that an audit rule names by its exact path in inline code has the node of that rule as an owner, whether the rule carries the `[audit]` tag of 3.x or stands under an `Audit` heading in 4.0.
+- one-reachability-scan: ALWAYS: the release product context asks each language once per release-range endpoint which tests reach the changed files, for all changed files together, and receives for each test the changed files it reaches.
+
 ### Test.Scenario: real boundary
 
 - [agrees-with-real-repository](tests/release-context.scenario.l2.test.ts):
