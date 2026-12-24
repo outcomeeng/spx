@@ -9,7 +9,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { createSignalSuspender, FOREGROUND_SIGNALS, type SignalListener } from "@/lib/process-lifecycle";
+import { createSignalSuspender, type SignalListener } from "@/lib/process-lifecycle";
 import { RecordingSignalTarget } from "@testing/harnesses/process-lifecycle/signal-target";
 
 /** Draw a single value from an arbitrary for an example-based scenario. */
@@ -17,10 +17,10 @@ function sample<T>(arbitrary: fc.Arbitrary<T>): T {
   return fc.sample(arbitrary, 1)[0];
 }
 
-/** A distinct, generated listener set for every foreground signal. */
+/** A distinct, generated listener set for each signal a foreground handoff suspends, SIGINT and SIGTERM. */
 function generatedListeners(): Map<NodeJS.Signals, SignalListener[]> {
   return new Map(
-    FOREGROUND_SIGNALS.map((signal) => {
+    (["SIGINT", "SIGTERM"] as const).map((signal) => {
       const count = sample(fc.integer({ min: 1, max: 4 }));
       const listeners: SignalListener[] = Array.from({ length: count }, () => () => {});
       return [signal, listeners] as const;
@@ -35,7 +35,7 @@ describe("foreground-handoff signal suspender", () => {
 
     const restore = createSignalSuspender(target).suspend();
 
-    for (const signal of FOREGROUND_SIGNALS) {
+    for (const signal of originals.keys()) {
       const suspended = target.listeners(signal);
       expect(suspended).toHaveLength(1);
       for (const original of originals.get(signal) ?? []) {
@@ -45,7 +45,7 @@ describe("foreground-handoff signal suspender", () => {
 
     restore();
 
-    for (const signal of FOREGROUND_SIGNALS) {
+    for (const signal of originals.keys()) {
       expect(target.listeners(signal)).toEqual(originals.get(signal));
     }
   });
