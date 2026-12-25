@@ -1170,7 +1170,7 @@ function linkedTestLineReference(
   line: LinkedTestLine,
   grammar: LinkedTestGrammarCase,
 ): readonly SpecTreeEvidenceReference[] {
-  const [firstTag] = line.tagPaths;
+  const firstTag = line.tagPaths.at(0);
   if (grammar.readsTags && firstTag !== undefined) {
     return [resolvedPathReference(SPEC_TREE_VERIFICATION_TYPE.TEST, firstTag)];
   }
