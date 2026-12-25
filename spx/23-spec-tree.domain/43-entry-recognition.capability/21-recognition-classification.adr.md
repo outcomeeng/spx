@@ -15,8 +15,8 @@ SO THAT one entry stream partitions into the valid tree, the superseded list, an
 - valid-descent: ALWAYS: directory descent follows only valid node entries; superseded and invalid ordered directories are not traversed
 - one-part-each: ALWAYS: the valid tree, the superseded list, and the invalid residual partition the classified ordered directories, each of which appears in exactly one
 - separate-fields: ALWAYS: the snapshot carries the superseded entries and the invalid residual as fields distinct from the assembled valid tree
+- no-hardcoded-form: NEVER: classification branches on a hardcoded suffix or naming form outside the injected versions
 
 ### Audit: one entry stream
 
 - union-members: ALWAYS: superseded and invalid are members of the source-entry union, so one entry stream carries every classification without a parallel channel or a separate scanner
-- no-hardcoded-form: NEVER: classification branches on a hardcoded suffix or naming form outside the injected versions

@@ -12,11 +12,11 @@ SO THAT the code that enforces the grammar owns it, a name of an earlier grammar
 - accepted-sets: ALWAYS: the union of the selected versions' accepted sets defines valid, and the union of the accepted sets of the versions ordered before the declared target's, less the valid set, defines superseded, so a name only a later grammar accepts is invalid
 - selection-from-declaration: ALWAYS: the selected versions are a function of the methodology declaration alone
 - classification-inputs: ALWAYS: a name's classification is a function of the selected versions, the declared target, and the name with its enclosing path alone, independent of process environment, traversal order, and file contents
+- self-contained-versions: ALWAYS: the grammar is an ordered set of self-contained naming-schema versions, each carrying its accepted filename forms, from which the product's methodology declaration selects the members a read accepts
 
 ### Audit: grammar
 
 - tokens-once: ALWAYS: every Spec-Tree filename grammar token — kind and product suffixes, evidence modes, execution levels, language tails, the runner token, segment and order separators, the order pattern, coordination-note names, and eval-lane names — is declared exactly once in the spec-tree library's `as const` registry surface and consumed through the library surface
-- self-contained-versions: ALWAYS: the grammar is an ordered set of self-contained naming-schema versions, each carrying its accepted filename forms, from which the product's methodology declaration selects the members a read accepts
 - forms-in-one-spec: ALWAYS: the forms each version accepts stand once, in the Assertions of the Node `spx/23-spec-tree.domain/29-filename-grammar.capability`
 - library-owned-versions: ALWAYS: the naming-schema versions are owned by the spec-tree library and exposed through its surface; downstream products obtain them by invoking spx
 - hand-authored-registry: NEVER: the grammar registry is produced by codegen, a build step, or runtime scanning; it is hand-authored `as const`

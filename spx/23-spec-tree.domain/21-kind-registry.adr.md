@@ -15,11 +15,11 @@ SO THAT path parsing, rendering, assembly, validation, authoring, and configurat
 - decision-digest: ALWAYS: at every methodology version a decision's Digest is its decision statement, the first prose paragraph after its title
 - no-digest-without-opening: ALWAYS: an output-node kind with no resolved opening keyword cannot supply a Digest
 - root-kind-name: ALWAYS: the 4.0 root, which has no directory suffix, declares its kind in its front matter, and that `kind` is read against the product kind's name rather than a separately declared value
+- declaration-admits: ALWAYS: the grammar a product's methodology declaration selects, under [spx/13-agent-capability-lifecycle.pdr.md](spx/13-agent-capability-lifecycle.pdr.md), decides which registered kinds a read admits
 
 ### Audit: one registry
 
 - declared-once: ALWAYS: every admitted kind is declared exactly once in `SPEC_TREE_CONFIG.KINDS`
-- declaration-admits: ALWAYS: the grammar a product's methodology declaration selects, under [spx/13-agent-capability-lifecycle.pdr.md](spx/13-agent-capability-lifecycle.pdr.md), decides which registered kinds a read admits
 - complete-entries: ALWAYS: every kind entry carries category, label, suffix, and aliases, and every node kind entry carries its opening selector
 - derived-views: ALWAYS: `Kind` is `keyof typeof KIND_REGISTRY`, and node and decision types and every derived registry are computed from that object without parallel kind, suffix, category, label, alias, or opening constants
 - descriptor-beside-registry: ALWAYS: the spec-tree configuration descriptor is co-located with the registry
