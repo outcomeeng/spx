@@ -183,14 +183,20 @@ const ISSUES_ENTRY_FIELD = {
 } as const;
 
 /**
- * The evidence a finding carries beyond its disposition: the carrier reference, and the base-ref
- * evidence — a location observable at the scope's base ref — a `filed` finding names to place its
- * defect outside the changeset. A finding read from a run sealed before the carrier reference names
- * its entry instead.
+ * Where a finding says its defect is carried: the carrier reference, or the entry a finding read
+ * from a run sealed before the carrier reference names instead.
  */
-export interface FindingDispositionEvidence {
+interface FindingCarrierEvidence {
   readonly carrier?: FindingCarrierReference;
   readonly issuesEntry?: IssuesEntryReference;
+}
+
+/**
+ * The evidence a finding carries beyond its disposition: where its defect is carried, and the
+ * base-ref evidence — a location observable at the scope's base ref — a `filed` finding names to
+ * place its defect outside the changeset.
+ */
+export interface FindingDispositionEvidence extends FindingCarrierEvidence {
   readonly baseRefEvidence?: string;
 }
 
@@ -1344,7 +1350,7 @@ function readFindingCarrier(
   fields: FindingDispositionEvidenceFields,
   read: FindingRead,
   ...path: readonly string[]
-): EvidenceValidationResult<Pick<FindingDispositionEvidence, "carrier" | "issuesEntry">> {
+): EvidenceValidationResult<FindingCarrierEvidence> {
   const field = fields.carrier;
   const carrier = readOptionalRecord(payload, field);
   if (carrier.state === OPTIONAL_FIELD_STATE.PRESENT) {

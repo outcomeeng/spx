@@ -2205,7 +2205,7 @@ async function resolveProjectedRunAddress(
         scopeIdentity: options.scope,
         backendIdentity,
         storageNamespace: branchScopesDir(productDir),
-        searchedTarget: runToken,
+        searchedTarget: branchScopesDir(productDir),
       }),
     };
   }
