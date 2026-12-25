@@ -126,7 +126,7 @@ For each methodology line SPX reads sources on, every naming-schema version the 
 | order-separator    | order separator         | `-`                                                                                             | `-`                                                                                             |
 | path-separator     | path separator          | `/`                                                                                             | `/`                                                                                             |
 | order-pattern      | order pattern           | matches every index the 3.x index form accepts                                                  | matches every index the 4.0 index form accepts                                                  |
-| coordination-notes | coordination-note names | `PLAN.md`, `ISSUES.md`                                                                          | `ISSUES.md`                                                                                     |
+| coordination-notes | coordination-note names | `PLAN.md`, `ISSUES.md`                                                                          | none                                                                                            |
 | eval-lane-names    | eval-lane names         | `evals`, `eval.toml`, `cases.jsonl`, `prompt.md`, `prompt.template.md`, `history.jsonl`, `runs` | `evals`, `eval.toml`, `cases.jsonl`, `prompt.md`, `prompt.template.md`, `history.jsonl`, `runs` |
 | spec-file-suffix   | spec-file suffix        | `.md`                                                                                           | `.spec.md`                                                                                      |
 
@@ -247,7 +247,7 @@ The naming-schema version a methodology line selects maps each node-local note n
 | ---------- | ----- | ----------- | ------------ |
 | plan-3x    | `3.2` | `PLAN.md`   | accepted     |
 | issues-3x  | `3.2` | `ISSUES.md` | accepted     |
-| issues-4-0 | `4.0` | `ISSUES.md` | accepted     |
+| issues-4-0 | `4.0` | `ISSUES.md` | not accepted |
 | plan-4-0   | `4.0` | `PLAN.md`   | not accepted |
 
 ### Test.Property: naming-schema forms
