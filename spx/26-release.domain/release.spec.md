@@ -6,7 +6,7 @@ malleability: spec
 # Release
 
 DEFINES release data AS the package version, the commits since the previous release tag, the version delta and the changed paths of one release, computed from the product's git history
-OWNS per-release generation of release notes and documentation updates from the product's git history interpreted through the product's specifications and decisions, plus governed, provenance-bearing publication
+OWNS per-release generation of release notes and documentation updates from the product's git history interpreted through the product's specifications and decisions, plus governed, provenance-bearing publication, under [spx/26-release.domain/15-release-model.pdr.md](spx/26-release.domain/15-release-model.pdr.md) and [spx/26-release.domain/18-release-architecture.adr.md](spx/26-release.domain/18-release-architecture.adr.md)
 SO THAT every capability the product ships
 CAN reach users as a released version carrying accurate, current release information
 
@@ -21,7 +21,7 @@ CAN reach users as a released version carrying accurate, current release informa
 
 ### Test.Compliance: release CLI output
 
-- release-output-escaped: ALWAYS: release CLI output escapes control bytes in every externally-originated value it reports — the changelog path, the updated documentation paths, the release tag, and a failed command's error message, which it reports unabridged at any length — while preserving product-authored labels and line structure.
+- release-output-escaped: ALWAYS: release CLI output escapes control bytes in every externally-originated value it reports — the changelog path, the updated documentation paths, the release tag, and a failed command's error message, which it reports unabridged at any length — while preserving product-authored labels and line structure, per [spx/13-cli.enabler/15-cli-architecture.adr.md](spx/13-cli.enabler/15-cli-architecture.adr.md).
 
 ### Audit: release contents
 
