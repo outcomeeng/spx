@@ -114,6 +114,11 @@ export function payloadDirectoryOf(run: PayloadRun): string {
   return run.report.payloadDirectory;
 }
 
+/** The branch key `run` stands under, read from where its payload directory stands: `<branch key>/<type>/<root>/<run>`. */
+export function branchKeyOf(run: PayloadRun): string {
+  return basename(dirname(dirname(dirname(payloadDirectoryOf(run)))));
+}
+
 /**
  * `fs`, except that every removal of a run payload directory refuses with a generated reason, so a sealed
  * run's payload directory stays while every other store operation proceeds.

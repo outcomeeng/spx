@@ -19,11 +19,11 @@ import {
   verifyFinishOptions,
   verifyStatusOptions,
 } from "@testing/harnesses/verify/harness";
-import { createLookupRepository } from "@testing/harnesses/verify/run-lookup";
+import { createLookupRepository, NO_CHECKOUT_HOLDS_THE_RUN } from "@testing/harnesses/verify/run-lookup";
 
-const READ_COMMANDS = [["status", verifyStatusCommand], ["render", verifyRenderCommand]] as const;
-
-describe.each(READ_COMMANDS)("%s of a run by its token", (_name, command) => {
+describe.each(
+  Object.entries({ status: verifyStatusCommand, render: verifyRenderCommand }),
+)("%s of a run by its token", (_name, command) => {
   it("reports a run its own branch key alone holds, and that key", async () => {
     const { holder, runToken } = await createLookupRepository();
 
@@ -45,7 +45,7 @@ describe.each(READ_COMMANDS)("%s of a run by its token", (_name, command) => {
       runToken,
       branchSlug: holder.branchKey,
       sealed: true,
-      terminalStatus: "approved",
+      terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
       nextActions: [],
     });
     expect(await holderEvents()).toEqual(before);
@@ -77,7 +77,7 @@ describe.each(READ_COMMANDS)("%s of a run by its token", (_name, command) => {
     const result = await command(verifyStatusOptions(other.scenario, unknown), other.deps);
 
     expect(result.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-    expect(result.output).toContain("no checkout of the repository holds the run token");
+    expect(result.output).toContain(NO_CHECKOUT_HOLDS_THE_RUN);
     expect(result.output).toContain(unknown);
   });
 
@@ -96,16 +96,18 @@ describe.each(READ_COMMANDS)("%s of a run by its token", (_name, command) => {
   });
 });
 
-const WRITE_COMMANDS = [
-  ["scope add", verifyAppendScopeCommand, VERIFY_TEST_GENERATOR.scopePayload().map((unit) => JSON.stringify(unit))],
-  [
-    "finding add",
-    verifyAppendFindingCommand,
-    VERIFY_TEST_GENERATOR.defectReviewFinding().map((finding) => JSON.stringify(finding)),
-  ],
-] as const;
-
-describe.each(WRITE_COMMANDS)("%s to a run by its token", (_name, command, payloads) => {
+describe.each(
+  Object.entries({
+    scopeAdd: {
+      command: verifyAppendScopeCommand,
+      payloads: VERIFY_TEST_GENERATOR.scopePayload().map((unit) => JSON.stringify(unit)),
+    },
+    findingAdd: {
+      command: verifyAppendFindingCommand,
+      payloads: VERIFY_TEST_GENERATOR.defectReviewFinding().map((finding) => JSON.stringify(finding)),
+    },
+  }),
+)("%s to a run by its token", (_name, { command, payloads }) => {
   it("is carried out under the branch key SPX_VERIFY_BRANCH names", async () => {
     const { otherNamingHolder, runToken, holderEvents } = await createLookupRepository();
     const before = await holderEvents();
@@ -156,7 +158,10 @@ describe("finish of a run by its token", () => {
 
     expect(result.exitCode, result.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
     const status = await verifyStatusCommand(verifyStatusOptions(holder.scenario, runToken), holder.deps);
-    expect(parseStatusReport(status.output)).toMatchObject({ sealed: true, terminalStatus: "approved" });
+    expect(parseStatusReport(status.output)).toMatchObject({
+      sealed: true,
+      terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
+    });
   });
 
   it("is refused as not found when only another branch key holds the run, and changes no journal", async () => {

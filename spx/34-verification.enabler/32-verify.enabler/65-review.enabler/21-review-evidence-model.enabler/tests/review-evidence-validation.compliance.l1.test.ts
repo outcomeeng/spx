@@ -21,6 +21,8 @@ import {
   REFUSED_CARRIER_CASES,
   sampleVerifyTestValue,
   VERIFY_TEST_GENERATOR,
+  WRITTEN_FINDING_FIELD,
+  writtenReviewFindingPath,
 } from "@testing/generators/verify/verify";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { readVerifyRunEvents, reviewAppendScenario, verifyAppendOptions } from "@testing/harnesses/verify/harness";
@@ -45,29 +47,23 @@ describe("review evidence validation", () => {
     );
   });
 
-  it("names the missing required field, entry reference, or base-ref evidence when it rejects a review finding payload", () => {
-    for (
-      const scenarios of [
-        arbitraryReviewFindingMissingRequiredField(),
-      ]
-    ) {
-      assertProperty(
-        scenarios,
-        (scenario) => {
-          const result = evidenceValidatorFor(VERIFY_VERIFICATION_TYPE.REVIEW, VERIFY_EVIDENCE_KIND.FINDING)?.({
-            payload: scenario.payload,
-            events: [],
-            selector: {
-              scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
-              scopeIdentity: sampleReviewScopeIdentity(),
-            },
-          });
-          expect(result?.ok).toBe(false);
-          expect(result?.ok === false ? result.reason : "").toContain(scenario.missingField);
-        },
-        { level: PROPERTY_LEVEL.L1 },
-      );
-    }
+  it("names the missing required field when it rejects a review finding payload", () => {
+    assertProperty(
+      arbitraryReviewFindingMissingRequiredField(),
+      (scenario) => {
+        const result = evidenceValidatorFor(VERIFY_VERIFICATION_TYPE.REVIEW, VERIFY_EVIDENCE_KIND.FINDING)?.({
+          payload: scenario.payload,
+          events: [],
+          selector: {
+            scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
+            scopeIdentity: sampleReviewScopeIdentity(),
+          },
+        });
+        expect(result?.ok).toBe(false);
+        expect(result?.ok === false ? result.reason : "").toContain(scenario.missingField);
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
   });
 
   it.each(REFUSED_CARRIER_CASES.map((refused) => [refused.label, refused] as const))(
@@ -77,7 +73,7 @@ describe("review evidence validation", () => {
         arbitraryReviewFindingWithRefusedCarrier(refused),
         (payload) => {
           const result = validateReviewFinding(payload);
-          expect(result.ok ? "" : result.reason).toContain(`"finding.${refused.failingPath}"`);
+          expect(result.ok ? "" : result.reason).toContain(`"${writtenReviewFindingPath(refused.failingPath)}"`);
         },
         { level: PROPERTY_LEVEL.L1 },
       );
@@ -89,7 +85,9 @@ describe("review evidence validation", () => {
       arbitraryReviewFindingWithoutBaseRefEvidence(),
       (payload) => {
         const result = validateReviewFinding(payload);
-        expect(result.ok ? "" : result.reason).toContain("\"finding.baseRefEvidence\"");
+        expect(result.ok ? "" : result.reason).toContain(
+          `"${writtenReviewFindingPath(WRITTEN_FINDING_FIELD.BASE_REF_EVIDENCE)}"`,
+        );
       },
       { level: PROPERTY_LEVEL.L1 },
     );

@@ -11,12 +11,12 @@ import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import { type FindingWithKey, sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { withInMemoryPayloadDirectoryRepository } from "@testing/harnesses/verify/in-memory-payload-directory";
 import { isDirectory, withPayloadDirectoryRepository } from "@testing/harnesses/verify/payload-directory";
-import { payloadDirectoryOf, type PayloadRunLifecycle } from "@testing/harnesses/verify/payload-run";
+import { branchKeyOf, payloadDirectoryOf, type PayloadRunLifecycle } from "@testing/harnesses/verify/payload-run";
 
-/** What `status` and `render` report of one finished run, without the run token, times and paths that differ per repository. */
+/** What `status` and `render` report of one finished run, without the run token, branch key, times and paths that differ per repository. */
 function terminalReadingOf(status: VerifyStatusReport, render: VerifyRenderReport) {
-  const { runToken: _statusToken, ...statusFields } = status;
-  const { runToken: _renderToken, events, ...renderFields } = render;
+  const { runToken: _statusToken, branchSlug: _statusKey, ...statusFields } = status;
+  const { runToken: _renderToken, branchSlug: _renderKey, events, ...renderFields } = render;
   return { status: statusFields, render: { ...renderFields, eventTypes: events.map((event) => event.type) } };
 }
 
@@ -47,11 +47,12 @@ async function finishAndRead(
   const rendered = await verifyRenderCommand(run.selectors, lifecycle.deps());
   expect(status.exitCode, status.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
   expect(rendered.exitCode, rendered.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+  const statusReport = JSON.parse(status.output) as VerifyStatusReport;
+  const renderReport = JSON.parse(rendered.output) as VerifyRenderReport;
+  expect(statusReport.branchSlug).toBe(branchKeyOf(run));
+  expect(renderReport.branchSlug).toBe(branchKeyOf(run));
   return {
-    reading: terminalReadingOf(
-      JSON.parse(status.output) as VerifyStatusReport,
-      JSON.parse(rendered.output) as VerifyRenderReport,
-    ),
+    reading: terminalReadingOf(statusReport, renderReport),
     payloadDirectory: payloadDirectoryOf(run),
   };
 }

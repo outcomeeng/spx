@@ -31,6 +31,9 @@ import {
 
 const CHECKOUT_COUNT = 3;
 
+/** What a refused lookup has to say of the checkouts it searched, written out apart from the source. */
+export const NO_CHECKOUT_HOLDS_THE_RUN = "no checkout of the repository holds the run token";
+
 /** One checkout: its scenario and dependencies, and the branch key its commands use on their own. */
 export interface LookupCheckout {
   readonly scenario: VerifyRunContextScenario;

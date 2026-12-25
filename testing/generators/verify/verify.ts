@@ -8,7 +8,6 @@ import {
   VERIFICATION_CONTEXT_SUBJECT_KIND,
   type VerificationContextSubject,
 } from "@/domains/verification-context/context";
-import { evidenceFieldPath } from "@/domains/verify/evidence-rejection";
 import { REVIEW_CHANGESET_FINDING_SUBJECT } from "@/domains/verify/review-run-set";
 import { MERGE_PERIOD_BACKEND, type RunSetRunEvidence, type RunSetSelector } from "@/domains/verify/run-set";
 import {
@@ -99,6 +98,24 @@ export function arbitraryFindingCarrierReference(): fc.Arbitrary<FindingCarrierR
   );
 }
 
+/** The label the payload decisions retired, as each finding schema spelled it. */
+export const RETIRED_FINDING_LABEL = { AUDIT: "stale", REVIEW: "STALE" } as const;
+
+/**
+ * The finding fields a refusal names, written out as the payload decisions spell them, so a renamed
+ * field in the source fails the tests that expect it.
+ */
+export const WRITTEN_FINDING_FIELD = {
+  BASE_REF_EVIDENCE: "baseRefEvidence",
+  DISPOSITION: "disposition",
+  SEVERITY: "severity",
+} as const;
+
+/** The payload path of one field of a review finding's metadata, as a refusal names it. */
+export function writtenReviewFindingPath(field: string): string {
+  return `finding.${field}`;
+}
+
 /** One carrier a `filed` finding is refused with, and the field path below the carrier the refusal names. */
 export interface RefusedCarrierCase {
   readonly label: string;
@@ -123,7 +140,7 @@ export const REFUSED_CARRIER_CASES: readonly RefusedCarrierCase[] = [
     failingPath: "carrier",
   },
   { label: "a Change without its repository", carrier: { change: "#12" }, failingPath: "carrier.change" },
-  { label: "a Change without its number", carrier: { change: "owner/repo" }, failingPath: "carrier.change" },
+  { label: "a Change without its number", carrier: { change: "acme/widgets" }, failingPath: "carrier.change" },
   { label: "a Change numbered zero", carrier: { change: "owner/repo#0" }, failingPath: "carrier.change" },
   {
     label: "a Change named by its URL",
@@ -143,7 +160,7 @@ export function arbitrarySealedEntryEvidence(): fc.Arbitrary<JsonValue> {
   return fc
     .tuple(STATE_STORE_TEST_GENERATOR.scopeToken(), STATE_STORE_TEST_GENERATOR.scopeToken(), arbitraryBaseRefEvidence())
     .map(([node, heading, baseRefEvidence]) => ({
-      issuesEntry: { path: `spx/${node}/ISSUES.md`, heading },
+      issuesEntry: { path: posix.join(node, SPEC_TREE_GRAMMAR.COORDINATION_NOTE.ISSUES), heading },
       baseRefEvidence,
     }));
 }
@@ -2228,7 +2245,10 @@ export function arbitraryReviewFindingWithRefusedCarrier(refused: RefusedCarrier
 /** A `FILED` review finding that names its carrier and no base-ref evidence. */
 export function arbitraryReviewFindingWithoutBaseRefEvidence(): fc.Arbitrary<JsonValue> {
   return arbitraryFiledReviewFinding().map((finding) =>
-    withoutNestedField(JSON.parse(JSON.stringify(finding)) as JsonValue, ["finding", "baseRefEvidence"])
+    withoutNestedField(JSON.parse(JSON.stringify(finding)) as JsonValue, [
+      "finding",
+      WRITTEN_FINDING_FIELD.BASE_REF_EVIDENCE,
+    ])
   );
 }
 

@@ -17,7 +17,6 @@ import {
   VERIFY_SCOPE_TYPE,
   VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
-import { compareAsciiStrings } from "@/lib/state-store";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { JOURNAL_REPORTER_TEST_GENERATOR } from "@testing/generators/testing/journal-reporter";
 import { arbitraryFileAuditScopeScenario, arbitrarySealedEntryAuditFinding } from "@testing/generators/verify/audit";
@@ -156,21 +155,14 @@ describe("verify status compliance", () => {
         [audit.scenario, audit.deps, auditRunToken, JOURNAL_RUN_STATE_STATUS.APPROVED, auditRecorded],
       ] as const
     ) {
+      const expectedCounts: Record<string, number> = { blocking: 0, debt: 0, filed: 0, total: recorded.length };
+      for (const label of recorded) expectedCounts[label] += 1;
       const finishReport = await finishRun(scenario, deps, runToken, terminalStatus);
       const reports = await readRunReports(scenario, deps, runToken);
       for (const report of [finishReport, reports.status, reports.render]) {
         expect(report.runToken).toBe(runToken);
         expect(report.findingCount).toBe(recorded.length);
-        expect(report.findingCounts.total).toBe(recorded.length);
-        expect(Object.keys(report.findingCounts).sort(compareAsciiStrings)).toEqual([
-          "blocking",
-          "debt",
-          "filed",
-          "total",
-        ]);
-        for (const disposition of Object.values(VERIFY_FINDING_DISPOSITION)) {
-          expect(report.findingCounts[disposition]).toBe(recorded.filter((value) => value === disposition).length);
-        }
+        expect(report.findingCounts).toEqual(expectedCounts);
       }
     }
   });

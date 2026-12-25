@@ -1,7 +1,6 @@
 import * as fc from "fast-check";
 import { posix } from "node:path";
 
-import { evidenceFieldPath } from "@/domains/verify/evidence-rejection";
 import {
   AUDIT_CLASS,
   AUDIT_COVERAGE_REQUIREMENT,
@@ -17,7 +16,6 @@ import {
   buildAppendEvent,
   type FindingCarrierReference,
   VERIFY_APPEND_EVENT_TYPE,
-  VERIFY_FINDING_DISPOSITION,
   VERIFY_SCOPE_SEPARATOR,
   type VerifyAppendEventType,
   type VerifyFindingDisposition,
@@ -37,6 +35,7 @@ import {
   sampleVerifyTestValue,
   VERIFY_TEST_GENERATOR,
   withoutNestedField,
+  WRITTEN_FINDING_FIELD,
 } from "@testing/generators/verify/verify";
 
 const AUDIT_COVERAGE_REQUIREMENTS = Object.values(AUDIT_COVERAGE_REQUIREMENT);
@@ -81,7 +80,7 @@ export interface FileAuditScopeScenario {
   readonly filedFindingAppends: readonly AuditFindingAppend[];
 }
 
-/** One filed-or-stale finding payload paired with the caller idempotency key that appends it. */
+/** One filed finding payload paired with the caller idempotency key that appends it. */
 export interface AuditFindingAppend {
   readonly payload: JsonValue;
   readonly idempotencyKey: string;
@@ -809,7 +808,7 @@ export function arbitraryAuditFindingWithRefusedCarrier(refused: RefusedCarrierC
 /** A `filed` audit finding that names its carrier and no base-ref evidence. */
 export function arbitraryAuditFindingWithoutBaseRefEvidence(): fc.Arbitrary<JsonValue> {
   return arbitraryFiledAuditFinding().map((finding) =>
-    withoutNestedField(JSON.parse(JSON.stringify(finding)) as JsonValue, ["baseRefEvidence"])
+    withoutNestedField(JSON.parse(JSON.stringify(finding)) as JsonValue, [WRITTEN_FINDING_FIELD.BASE_REF_EVIDENCE])
   );
 }
 

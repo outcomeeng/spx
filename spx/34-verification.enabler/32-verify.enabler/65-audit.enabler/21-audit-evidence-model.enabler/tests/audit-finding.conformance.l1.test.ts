@@ -8,6 +8,7 @@ import {
   VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
 import { arbitraryAuditFindingValidationScenario, arbitraryFiledAuditFinding } from "@testing/generators/verify/audit";
+import { RETIRED_FINDING_LABEL, WRITTEN_FINDING_FIELD } from "@testing/generators/verify/verify";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 
 describe("audit finding payload conformance", () => {
@@ -48,8 +49,11 @@ describe("audit finding payload conformance", () => {
     assertProperty(
       arbitraryFiledAuditFinding(),
       (finding) => {
-        const result = validateAuditFinding({ ...JSON.parse(JSON.stringify(finding)), severity: "stale" });
-        expect(result.ok ? "" : result.reason).toContain("\"severity\"");
+        const result = validateAuditFinding({
+          ...JSON.parse(JSON.stringify(finding)),
+          severity: RETIRED_FINDING_LABEL.AUDIT,
+        });
+        expect(result.ok ? "" : result.reason).toContain(`"${WRITTEN_FINDING_FIELD.SEVERITY}"`);
       },
       { level: PROPERTY_LEVEL.L1 },
     );

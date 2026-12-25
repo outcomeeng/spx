@@ -26,7 +26,7 @@ import {
   arbitraryInvalidAuditScopeScenario,
   invalidCoveredCoverageGapAuditScopePayloads,
 } from "@testing/generators/verify/audit";
-import { REFUSED_CARRIER_CASES, sampleVerifyTestValue } from "@testing/generators/verify/verify";
+import { REFUSED_CARRIER_CASES, sampleVerifyTestValue, WRITTEN_FINDING_FIELD } from "@testing/generators/verify/verify";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { withVerificationFixtureRun } from "@testing/harnesses/verify/audit-fixtures";
 import {
@@ -159,26 +159,20 @@ describe("audit evidence validation", () => {
     );
   });
 
-  it("names the missing required field, entry reference, or base-ref evidence when it rejects an audit finding payload", () => {
-    for (
-      const scenarios of [
-        arbitraryAuditFindingMissingRequiredField(),
-      ]
-    ) {
-      assertProperty(
-        scenarios,
-        (scenario) => {
-          const result = evidenceValidatorFor(VERIFY_VERIFICATION_TYPE.AUDIT, VERIFY_EVIDENCE_KIND.FINDING)?.({
-            payload: scenario.payload,
-            events: [],
-            selector: { scopeType: VERIFY_SCOPE_TYPE.CHANGESET, scopeIdentity: scenario.scopeIdentity },
-          });
-          expect(result?.ok).toBe(false);
-          expect(result?.ok === false ? result.reason : "").toContain(scenario.missingField);
-        },
-        { level: PROPERTY_LEVEL.L1 },
-      );
-    }
+  it("names the missing required field when it rejects an audit finding payload", () => {
+    assertProperty(
+      arbitraryAuditFindingMissingRequiredField(),
+      (scenario) => {
+        const result = evidenceValidatorFor(VERIFY_VERIFICATION_TYPE.AUDIT, VERIFY_EVIDENCE_KIND.FINDING)?.({
+          payload: scenario.payload,
+          events: [],
+          selector: { scopeType: VERIFY_SCOPE_TYPE.CHANGESET, scopeIdentity: scenario.scopeIdentity },
+        });
+        expect(result?.ok).toBe(false);
+        expect(result?.ok === false ? result.reason : "").toContain(scenario.missingField);
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
   });
 
   it.each(REFUSED_CARRIER_CASES.map((refused) => [refused.label, refused] as const))(
@@ -200,7 +194,7 @@ describe("audit evidence validation", () => {
       arbitraryAuditFindingWithoutBaseRefEvidence(),
       (payload) => {
         const result = validateAuditFinding(payload);
-        expect(result.ok ? "" : result.reason).toContain("\"baseRefEvidence\"");
+        expect(result.ok ? "" : result.reason).toContain(`"${WRITTEN_FINDING_FIELD.BASE_REF_EVIDENCE}"`);
       },
       { level: PROPERTY_LEVEL.L1 },
     );

@@ -8,7 +8,12 @@ import {
   validateReviewTerminalMetadata,
 } from "@/domains/verify/verify";
 import type { JsonValue } from "@/lib/agent-run-journal";
-import { VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import {
+  RETIRED_FINDING_LABEL,
+  VERIFY_TEST_GENERATOR,
+  WRITTEN_FINDING_FIELD,
+  writtenReviewFindingPath,
+} from "@testing/generators/verify/verify";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 
 describe("review payload conformance", () => {
@@ -139,9 +144,11 @@ describe("review payload conformance", () => {
     assertProperty(
       VERIFY_TEST_GENERATOR.filedReviewFinding(),
       (finding) => {
-        const payload = { ...finding, finding: { ...finding.finding, disposition: "STALE" } };
+        const payload = { ...finding, finding: { ...finding.finding, disposition: RETIRED_FINDING_LABEL.REVIEW } };
         const result = validateReviewFinding(payload as unknown as JsonValue);
-        expect(result.ok ? "" : result.reason).toContain("\"finding.disposition\"");
+        expect(result.ok ? "" : result.reason).toContain(
+          `"${writtenReviewFindingPath(WRITTEN_FINDING_FIELD.DISPOSITION)}"`,
+        );
       },
       { level: PROPERTY_LEVEL.L1 },
     );
