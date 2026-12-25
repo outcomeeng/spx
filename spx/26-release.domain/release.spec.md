@@ -5,7 +5,7 @@ malleability: spec
 
 # Release
 
-DEFINES release data AS the package version, the release endpoint, the commits since the previous release tag, the version delta and the changed paths of one release
+DEFINES release data AS the package version, the commits since the previous release tag, the version delta and the changed paths of one release, computed from the product's git history
 OWNS per-release generation of release notes and documentation updates from the product's git history interpreted through the product's specifications and decisions, plus governed, provenance-bearing publication
 SO THAT every capability the product ships
 CAN reach users as a released version carrying accurate, current release information
