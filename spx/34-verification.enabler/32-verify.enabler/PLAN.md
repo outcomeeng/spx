@@ -12,7 +12,7 @@
 
 ## Remaining lifecycle work
 
-1. Resolve `spx/34-verification.enabler/32-verify.enabler/ISSUES.md` next-action filtering before a verification type can register only part of the evidence-action surface.
+1. Decide whether `status` and `render` filter their next actions by the validators a run's type registers, before a verification type can register only part of the evidence-action surface.
 2. Keep run-set context projection out of the individual-run lifecycle; `spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler` owns it as the separate run-set layer.
 3. Treat `spx journal read-set` as a raw journal substrate only; verification producers consume the run-set projection `spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler` provides.
 

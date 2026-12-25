@@ -4,7 +4,7 @@
 
 The declared assertions cover the two recorded reference kinds a session carries directly — the `git_ref` branch and the `specs` and `files` entries. A third reference kind is reserved for this node and not yet declared: the spec-node status behind each `specs` entry, where the entry's parent directory names a node whose current state the caller wants reconciled against the session's assumptions.
 
-That coverage is blocked on a surface gap outside this node. `spx spec status` accepts no positional product path operand and its JSON projection exposes node records only through a recursive `children` tree, so a caller resolving one node by tree-relative id must walk the whole projection. The gap is recorded against its owning node in [`spx/31-spec-domain.enabler/ISSUES.md`](spx/31-spec-domain.enabler/ISSUES.md).
+That coverage is blocked on a surface gap outside this node. `spx spec status` accepts no positional product path operand and its JSON projection exposes node records only through a recursive `children` tree, so a caller resolving one node by tree-relative id must walk the whole projection. The gap belongs to `spx/31-spec-domain.enabler`.
 
 Declare the node-status reference kind here once that surface admits a path operand and a direct per-node record lookup. Adding a reference kind is additive: the mapping assertions gain a row, and the totality property already quantifies over whatever reference set a session carries.
 
