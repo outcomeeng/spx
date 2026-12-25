@@ -2280,6 +2280,28 @@ const REVIEW_ANCHOR_FIELD_GROUPS = [
   [REVIEW_PAYLOAD_FIELD.LINE, REVIEW_PAYLOAD_FIELD.POSITION],
 ] as const;
 
+/** A reviewed unit and an anchored finding beside values that name no line or position of either. */
+export interface ReviewInvalidLocationScenario {
+  readonly unit: ReviewScopeUnit;
+  readonly finding: ReviewFinding;
+  /** One value of each kind that is no positive integer: zero, a negative number, a fraction, and a string. */
+  readonly invalidLocations: readonly JsonValue[];
+}
+
+/** Each draw holds every kind of invalid location, so no kind depends on being drawn. */
+export function arbitraryReviewInvalidLocationScenario(): fc.Arbitrary<ReviewInvalidLocationScenario> {
+  return fc.record({
+    unit: arbitraryReviewScopeUnit(),
+    finding: arbitraryAnchoredReviewFinding(),
+    invalidLocations: fc.tuple(
+      fc.constant(0),
+      fc.integer({ max: -1 }),
+      fc.integer({ min: 1 }).map((whole) => whole + 0.5),
+      fc.string(),
+    ),
+  });
+}
+
 /**
  * Review finding payloads carrying some but not all of line-or-position, side, and diff hunk: an
  * anchored finding with a non-empty proper subset of its anchor groups removed.

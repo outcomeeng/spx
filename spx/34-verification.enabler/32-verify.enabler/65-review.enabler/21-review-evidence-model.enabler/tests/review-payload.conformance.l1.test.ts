@@ -1,4 +1,3 @@
-import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -9,6 +8,7 @@ import {
 } from "@/domains/verify/verify";
 import type { JsonValue } from "@/lib/agent-run-journal";
 import {
+  arbitraryReviewInvalidLocationScenario,
   RETIRED_FINDING_LABEL,
   VERIFY_TEST_GENERATOR,
   WRITTEN_FINDING_FIELD,
@@ -63,16 +63,14 @@ describe("review payload conformance", () => {
     "rejects a reviewed unit and an anchored finding whose %s is no positive integer, naming the field",
     (field) => {
       assertProperty(
-        fc.record({
-          unit: VERIFY_TEST_GENERATOR.reviewScopeUnit(),
-          finding: VERIFY_TEST_GENERATOR.anchoredReviewFinding(),
-          invalid: fc.oneof(fc.integer({ max: 0 }), fc.integer({ min: 1 }).map((whole) => whole + 0.5), fc.string()),
-        }),
-        ({ unit, finding, invalid }) => {
-          const scoped = validateReviewScope({ ...unit, [field]: invalid });
-          const found = validateReviewFinding({ ...finding, [field]: invalid } as unknown as JsonValue);
-          expect(scoped.ok ? "" : scoped.reason).toContain(`"${field}"`);
-          expect(found.ok ? "" : found.reason).toContain(`"${field}"`);
+        arbitraryReviewInvalidLocationScenario(),
+        ({ unit, finding, invalidLocations }) => {
+          for (const invalid of invalidLocations) {
+            const scoped = validateReviewScope({ ...unit, [field]: invalid });
+            const found = validateReviewFinding({ ...finding, [field]: invalid } as unknown as JsonValue);
+            expect(scoped.ok ? "" : scoped.reason).toContain(`"${field}"`);
+            expect(found.ok ? "" : found.reason).toContain(`"${field}"`);
+          }
         },
         { level: PROPERTY_LEVEL.L1 },
       );
