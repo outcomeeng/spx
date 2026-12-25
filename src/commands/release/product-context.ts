@@ -32,6 +32,7 @@ import {
   type SpecTreeSource,
   type SpecTreeSourceRef,
 } from "@/lib/spec-tree";
+import type { RelatedTestResolution } from "@/test/languages/types";
 import { type TestingRegistry, testingRegistry } from "@/test/registry";
 
 const NOT_FOUND_ERROR_CODE = "ENOENT";
@@ -242,7 +243,10 @@ function createReleaseEndpointSpecTreeSource(
       if (sourceRef.path === undefined) throw new Error("Committed source refs require a path");
       return await readCommittedText(sourceRef.path);
     },
-    ...(selection === undefined ? {} : { linkGrammar: async () => specTreeLinkGrammar(selection) }),
+    ...(selection === undefined ? {} : {
+      linkGrammar: async () => specTreeLinkGrammar(selection),
+      grammarSelection: async () => selection,
+    }),
   };
 }
 
@@ -273,63 +277,64 @@ async function resolveEndpointOwnership(
   changedPaths: readonly string[],
   registry: TestingRegistry,
 ): Promise<readonly ReleaseEndpointPathOwnership[]> {
-  const nodeDeclarations = await readNodeDeclarations(endpoint);
-  const linkedOwners = linkedTestOwners(nodeDeclarations);
-  const auditOwners = auditDeclarationOwners(await readAuditDeclarations(endpoint, nodeDeclarations), changedPaths);
-  return Promise.all(
-    changedPaths.map((path) =>
-      resolveEndpointPathOwnership(productDir, endpoint, path, registry, linkedOwners, auditOwners.get(path) ?? [])
-    ),
-  );
+  const auditOwners: ReadonlyMap<string, readonly string[]> = endpoint.selection === undefined
+    ? new Map()
+    : auditDeclarationOwners(await readAuditDeclarations(endpoint), changedPaths, endpoint.selection);
+  const testOwners = linkedTestOwners(endpoint.snapshot);
+  const evidence = await relatedEvidence(productDir, endpoint, changedPaths, registry);
+  return changedPaths.map((path) => {
+    if (!evidence.sourcePaths.has(path)) return { path, classifiedAsSource: false, candidateNodeIds: [] };
+    const reachingTests = evidence.testPathsBySource.get(path) ?? [];
+    const claimedNodeIds = new Set([
+      ...(auditOwners.get(path) ?? []),
+      ...reachingTests.flatMap((testPath) => testOwners.get(testPath) ?? []),
+    ]);
+    return reduceEndpointClaims(endpoint.snapshot, path, [...claimedNodeIds]);
+  });
 }
 
-async function resolveEndpointPathOwnership(
-  productDir: string,
-  endpoint: ReleaseContextEndpoint,
-  path: string,
-  registry: TestingRegistry,
-  linkedOwners: ReadonlyMap<string, string>,
-  auditOwners: readonly string[],
-): Promise<ReleaseEndpointPathOwnership> {
-  const claimedNodeIds = new Set(auditOwners);
-  const related = await relatedEvidenceClaims(productDir, endpoint, path, registry);
-  for (const testPath of related.testPaths) {
-    const owner = linkedOwners.get(testPath);
-    if (owner !== undefined) claimedNodeIds.add(owner);
-  }
-  if (!related.classifiedAsSource) return { path, classifiedAsSource: false, candidateNodeIds: [] };
-  return reduceEndpointClaims(endpoint.snapshot, path, [...claimedNodeIds]);
+interface RelatedEvidence {
+  /** The changed paths some language resolves as source at the endpoint. */
+  readonly sourcePaths: ReadonlySet<string>;
+  readonly testPathsBySource: ReadonlyMap<string, readonly string[]>;
 }
 
-async function relatedEvidenceClaims(
+/** Asks each language once for the tests at the endpoint that reach the changed paths. */
+async function relatedEvidence(
   productDir: string,
   endpoint: ReleaseContextEndpoint,
-  path: string,
+  changedPaths: readonly string[],
   registry: TestingRegistry,
-): Promise<{ readonly classifiedAsSource: boolean; readonly testPaths: readonly string[] }> {
-  let classifiedAsSource = false;
-  const testPaths = new Set<string>();
+): Promise<RelatedEvidence> {
+  const sourcePaths = new Set<string>();
+  const testPathsBySource = new Map<string, string[]>();
   for (const language of registry.languages) {
-    const resolution = await resolveLanguageClaims(productDir, endpoint, path, language);
+    const resolution = await resolveLanguageEvidence(productDir, endpoint, changedPaths, language);
     if (resolution === null) continue;
-    if (resolution.resolvedSourcePaths.includes(path)) classifiedAsSource = true;
-    for (const testPath of resolution.testPaths) testPaths.add(testPath);
+    for (const path of resolution.resolvedSourcePaths) sourcePaths.add(path);
+    for (const { testPath, sourcePaths: reachedPaths } of resolution.relatedTests) {
+      for (const path of reachedPaths) {
+        const testPaths = testPathsBySource.get(path) ?? [];
+        testPaths.push(testPath);
+        testPathsBySource.set(path, testPaths);
+      }
+    }
   }
-  return { classifiedAsSource, testPaths: [...testPaths] };
+  return { sourcePaths, testPathsBySource };
 }
 
-async function resolveLanguageClaims(
+async function resolveLanguageEvidence(
   productDir: string,
   endpoint: ReleaseContextEndpoint,
-  path: string,
+  changedPaths: readonly string[],
   language: TestingRegistry["languages"][number],
-) {
+): Promise<RelatedTestResolution | null> {
   if (language.relatedTestPaths === undefined) return null;
   const candidateTestPaths = endpoint.paths.filter((candidate) => language.matchesTestFile(candidate));
   if (candidateTestPaths.length === 0) return null;
   try {
     return await language.relatedTestPaths(
-      { productDir, sourcePaths: [path], candidateTestPaths, baseRef: endpoint.ref },
+      { productDir, sourcePaths: changedPaths, candidateTestPaths, baseRef: endpoint.ref },
       {
         isLanguagePresent: () => true,
         readFile: (candidate) => readCommittedPath(endpoint, candidate),
@@ -365,7 +370,6 @@ async function readNodeDeclarations(endpoint: ReleaseContextEndpoint): Promise<r
  */
 async function readAuditDeclarations(
   endpoint: ReleaseContextEndpoint,
-  nodeDeclarations: readonly ReleaseEndpointDeclaration[],
 ): Promise<readonly ReleaseEndpointDeclaration[]> {
   const decisions = endpoint.snapshot.decisions.flatMap((decision) => {
     const ownerNodeId = decision.parentId ?? endpoint.snapshot.product?.id;
@@ -373,7 +377,7 @@ async function readAuditDeclarations(
       ? []
       : [{ path: decision.ref.path, ownerNodeId }];
   });
-  const declarations = [...nodeDeclarations];
+  const declarations = [...await readNodeDeclarations(endpoint)];
   for (const decision of decisions) {
     declarations.push({ ...decision, content: await readCommittedPath(endpoint, decision.path) });
   }

@@ -4,6 +4,7 @@ import MarkdownIt from "markdown-it";
 
 import {
   compareSpecContextOrdinal,
+  readSpecTreeAuditRules,
   readSpecTreeDeclaredRootKind,
   recognizeSpecTreeFilesystemEntry,
   resolveSpecTreePathOwnership,
@@ -21,9 +22,7 @@ import {
 import { encodeReleasePromptData } from "./prompt-data";
 import type { ReleaseData } from "./release-data";
 
-const TEST_LINK_PATTERN = /\[test\]\(([^)]+)\)/gu;
 const INLINE_CODE_PATTERN = /`([^`]+)`/gu;
-const AUDIT_TAG = "[audit";
 const MARKDOWN_LINK_OPEN_TOKEN = "link_open";
 const MARKDOWN_LINK_HREF_ATTRIBUTE = "href";
 
@@ -212,35 +211,41 @@ export function reduceEndpointClaims(
   };
 }
 
-/** Maps each linked test path to the node whose specification links it. */
-export function linkedTestOwners(specifications: readonly ReleaseEndpointDeclaration[]): ReadonlyMap<string, string> {
-  const owners = new Map<string, string>();
-  for (const specification of specifications) {
-    for (const match of specification.content.matchAll(TEST_LINK_PATTERN)) {
-      const linkedPath = match[1];
-      owners.set(posix.normalize(posix.join(posix.dirname(specification.path), linkedPath)), specification.ownerNodeId);
-    }
-  }
-  return owners;
+/** Maps each test a node specification links to the nodes whose specifications link it. */
+export function linkedTestOwners(snapshot: SpecTreeSnapshot): ReadonlyMap<string, readonly string[]> {
+  return groupOwners(snapshot.allNodes.flatMap((node) => {
+    const specificationPath = node.ref?.path;
+    if (specificationPath === undefined) return [];
+    return node.linkedTests.map((linkedTest): OwnerClaim => ({
+      path: posix.join(posix.dirname(specificationPath), linkedTest),
+      ownerNodeId: node.id,
+    }));
+  }));
 }
 
-/** Maps each changed path an audit declaration names in inline code to the nodes declaring it. */
+/** Maps each changed path an audit rule names in inline code to the nodes whose subtree the rule governs. */
 export function auditDeclarationOwners(
   declarations: readonly ReleaseEndpointDeclaration[],
   changedPaths: readonly string[],
+  selection: SpecTreeGrammarSelection,
 ): ReadonlyMap<string, readonly string[]> {
+  const changed = new Set(changedPaths);
+  return groupOwners(declarations.flatMap(({ content, ownerNodeId }) =>
+    readSpecTreeAuditRules(content, selection)
+      .flatMap((rule) => [...rule.matchAll(INLINE_CODE_PATTERN)].map((match) => match[1]))
+      .filter((path) => changed.has(path))
+      .map((path): OwnerClaim => ({ path, ownerNodeId }))
+  ));
+}
+
+type OwnerClaim = { readonly path: string; readonly ownerNodeId: string };
+
+function groupOwners(claims: readonly OwnerClaim[]): ReadonlyMap<string, readonly string[]> {
   const owners = new Map<string, Set<string>>();
-  for (const declaration of declarations) {
-    for (const line of declaration.content.split("\n")) {
-      if (!line.includes(AUDIT_TAG)) continue;
-      const references = new Set([...line.matchAll(INLINE_CODE_PATTERN)].map((match) => match[1]));
-      for (const path of changedPaths) {
-        if (!references.has(path)) continue;
-        const pathOwners = owners.get(path) ?? new Set<string>();
-        pathOwners.add(declaration.ownerNodeId);
-        owners.set(path, pathOwners);
-      }
-    }
+  for (const { path, ownerNodeId } of claims) {
+    const pathOwners = owners.get(path) ?? new Set<string>();
+    pathOwners.add(ownerNodeId);
+    owners.set(path, pathOwners);
   }
   return new Map([...owners].map(([path, pathOwners]) => [path, [...pathOwners]]));
 }

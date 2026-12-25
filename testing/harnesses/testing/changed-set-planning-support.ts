@@ -209,7 +209,7 @@ export function descriptorWithRelatedTests(
     relatedTestPaths: (request: RelatedTestRequest) => {
       const selectedTestPaths = testPaths.filter((testPath) => request.candidateTestPaths.includes(testPath));
       return Promise.resolve({
-        testPaths: selectedTestPaths,
+        relatedTests: selectedTestPaths.map((testPath) => ({ testPath, sourcePaths: resolvedSourcePaths })),
         resolvedSourcePaths: selectedTestPaths.length > 0 ? resolvedSourcePaths : [],
       });
     },
@@ -221,7 +221,7 @@ export function descriptorResolvingWithoutTests(
 ): TestingLanguageDescriptor {
   return {
     ...typescriptTestingLanguage,
-    relatedTestPaths: () => Promise.resolve({ testPaths: [], resolvedSourcePaths }),
+    relatedTestPaths: () => Promise.resolve({ relatedTests: [], resolvedSourcePaths }),
   };
 }
 
@@ -233,7 +233,7 @@ export function recordingRelatedTestDescriptor(): RecordingRelatedTestDescriptor
       ...typescriptTestingLanguage,
       relatedTestPaths: (request: RelatedTestRequest) => {
         calls.push(request);
-        return Promise.resolve({ testPaths: [], resolvedSourcePaths: [] });
+        return Promise.resolve({ relatedTests: [], resolvedSourcePaths: [] });
       },
     },
   };

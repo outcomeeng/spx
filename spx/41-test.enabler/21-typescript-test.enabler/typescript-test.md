@@ -37,8 +37,8 @@ CAN execute this product's TypeScript tests with exclusion flags derived from `s
 
 ### Test.Compliance: related tests
 
-- changed-files-per-test: ALWAYS: one related-test request for several changed files selects every candidate test that reaches one of them and reports, for each, the changed files it reaches; the result for a test depends neither on the other changed files nor on the other candidate tests of the request, modules that import each other included.
-- shared-module-reads: NEVER: one related-test request reads or traverses a module again because it carries several changed files.
+- [changed-files-per-test](tests/typescript-test.compliance.l1.test.ts): ALWAYS: one related-test request for several changed files selects every candidate test that reaches one of them and reports, for each, the changed files it reaches; the result for a test depends neither on the other changed files nor on the other candidate tests of the request, modules that import each other included.
+- [shared-module-reads](tests/typescript-test.compliance.l1.test.ts): NEVER: one related-test request reads or traverses a module again because it carries several changed files.
 
 ### Test.Scenario: multi-project exclusion
 

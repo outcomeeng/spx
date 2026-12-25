@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { runTestsCommand } from "@/commands/test";
 import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
+import { compareAsciiStrings } from "@/lib/state-store";
 import { pythonTestingLanguage } from "@/test/languages/python";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import { runTestsStreaming, typescriptTestingLanguage } from "@/test/languages/typescript";
@@ -20,6 +21,7 @@ import vitestConfig, {
 } from "@root/vitest.config";
 import { CONFIG_TEST_GENERATOR } from "@testing/generators/config/descriptors";
 import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
+import { arbitraryImportGraphScenario } from "@testing/generators/testing/import-graph";
 import {
   expectedFindingsForScenario,
   expectedScopeForScenario,
@@ -33,6 +35,7 @@ import {
   createRecordingEvidenceSink,
   createScenarioDrivingVitestRunStarter,
 } from "@testing/harnesses/testing/journal-reporter-memory";
+import { observeRelatedTests } from "@testing/harnesses/testing/related-tests";
 import {
   runNeighbourReportScenario,
   runReportedEntriesScenario,
@@ -313,6 +316,70 @@ describe("vitest multi-project pool and worker bounds", () => {
         }
       },
       { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
+    );
+  });
+});
+
+describe("related tests of several changed files", () => {
+  it("selects every test that reaches a changed file and reports the changed files each one reaches", async () => {
+    await assertProperty(
+      arbitraryImportGraphScenario(),
+      async (scenario) => {
+        const { resolution } = await observeRelatedTests(scenario);
+
+        expect(
+          resolution.relatedTests.map(({ testPath, sourcePaths }) => ({
+            testPath,
+            sourcePaths: [...sourcePaths].sort(compareAsciiStrings),
+          })),
+        ).toEqual(scenario.expected);
+        expect([...resolution.resolvedSourcePaths].sort(compareAsciiStrings)).toEqual(
+          [...new Set(scenario.expected.flatMap(({ sourcePaths }) => sourcePaths))].sort(compareAsciiStrings),
+        );
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+
+  it("reports the same for a test whatever other changed files and candidate tests the request carries", async () => {
+    await assertProperty(
+      arbitraryImportGraphScenario(),
+      async (scenario) => {
+        const together = await observeRelatedTests(scenario);
+
+        for (const testPath of scenario.testPaths) {
+          for (const changedPath of scenario.changedPaths) {
+            const alone = await observeRelatedTests({
+              ...scenario,
+              testPaths: [testPath],
+              changedPaths: [changedPath],
+            });
+            const reachedTogether = together.resolution.relatedTests.some((related) =>
+              related.testPath === testPath && related.sourcePaths.includes(changedPath)
+            );
+            expect(alone.resolution.relatedTests).toEqual(
+              reachedTogether ? [{ testPath, sourcePaths: [changedPath] }] : [],
+            );
+          }
+        }
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+
+  it("reads each module once, and the same modules for several changed files as for one", async () => {
+    await assertProperty(
+      arbitraryImportGraphScenario(),
+      async (scenario) => {
+        const together = await observeRelatedTests(scenario);
+
+        expect(together.reads).toHaveLength(new Set(together.reads).size);
+        for (const changedPath of scenario.changedPaths) {
+          const alone = await observeRelatedTests({ ...scenario, changedPaths: [changedPath] });
+          expect(together.reads).toEqual(alone.reads);
+        }
+      },
+      { level: PROPERTY_LEVEL.L1 },
     );
   });
 });

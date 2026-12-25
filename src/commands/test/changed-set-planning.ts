@@ -186,9 +186,7 @@ async function relatedTestPaths(
         : relatedDeps,
     );
     for (const sourceFile of languageResolution.resolvedSourcePaths) resolved.add(sourceFile);
-    if (languageResolution.testPaths.length > 0) {
-      testPaths.push(...languageResolution.testPaths);
-    }
+    testPaths.push(...languageResolution.relatedTests.map(({ testPath }) => testPath));
   }
 
   return {
