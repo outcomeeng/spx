@@ -359,9 +359,9 @@ function carriesAuditTag(text: string): boolean {
 const INDENTED_LINE_PATTERN = /^\s+\S/u;
 const RULE_LINE_SEPARATOR = " ";
 
-type ListItem = { readonly text: string; readonly groupType: SpecTreeGroupType | undefined };
+type ListItem = { readonly lines: readonly string[]; readonly groupType: SpecTreeGroupType | undefined };
 
-/** The top-level list items of a text outside fenced code blocks, each joined with its indented lines. */
+/** The top-level list items of a text outside fenced code blocks, each with its indented lines. */
 function listItems(text: string): readonly ListItem[] {
   const items: { lines: string[]; groupType: SpecTreeGroupType | undefined }[] = [];
   let open = false;
@@ -376,13 +376,14 @@ function listItems(text: string): readonly ListItem[] {
       open = false;
     }
   }
-  return items.map(({ lines, groupType }) => ({ text: lines.join(RULE_LINE_SEPARATOR), groupType }));
+  return items;
 }
 
 /**
  * The text of every audit rule of a node spec or decision record, in document order. A rule is a
  * list item with its indented lines. Under a selection of the 3.x grammar, an audit rule carries an
- * audit tag: slugged, pathless, linked, or in the legacy review spelling. Under a selection of the
+ * audit tag on one of its lines: slugged, pathless, linked, or in the legacy review spelling. A
+ * pathless tag stands at the end of its own line, whichever line follows. Under a selection of the
  * 4.0 grammar, it stands under an Audit heading.
  */
 export function readSpecTreeAuditRules(text: string, selection: SpecTreeGrammarSelection): readonly string[] {
@@ -390,9 +391,9 @@ export function readSpecTreeAuditRules(text: string, selection: SpecTreeGrammarS
   const readsRows = selectsFourZeroGrammar(selection);
   return listItems(text)
     .filter((item) =>
-      (readsRows && item.groupType === SPEC_TREE_GROUP_TYPE.AUDIT) || (readsTags && carriesAuditTag(item.text))
+      (readsRows && item.groupType === SPEC_TREE_GROUP_TYPE.AUDIT) || (readsTags && item.lines.some(carriesAuditTag))
     )
-    .map((item) => item.text);
+    .map((item) => item.lines.join(RULE_LINE_SEPARATOR));
 }
 
 /** The rule slugs of a spec's slugged audit tags, in document order, each once. */

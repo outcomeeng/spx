@@ -133,6 +133,21 @@ const AUDIT_RULE_FORMS: readonly WrittenForm[] = [
     lines: (_slug, path) => ["### Compliance", "", `- ALWAYS: \`${path}\` stays small`, "  and readable ([audit])"],
   },
   {
+    label: "a pathless audit tag before an indented line of the rule",
+    fourZero: false,
+    lines: (_slug, path) => ["### Compliance", "", `- ALWAYS: \`${path}\` stays small ([audit])`, "  and readable"],
+  },
+  {
+    label: "a legacy review tag before a nested item of the rule",
+    fourZero: false,
+    lines: (_slug, path) => ["### Compliance", "", `- ALWAYS: \`${path}\` stays small ([review])`, "  - and readable"],
+  },
+  {
+    label: "a pathless audit tag before a line that names the file",
+    fourZero: false,
+    lines: (_slug, path) => ["### Compliance", "", "- ALWAYS: each file stays small ([audit])", `  - \`${path}\``],
+  },
+  {
     label: "a row under an Audit heading",
     fourZero: true,
     lines: (slug, path) => ["### Audit", "", `- ${slug}: ALWAYS: \`${path}\` stays small.`],
