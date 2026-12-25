@@ -108,8 +108,8 @@ Under a methodology declaration that selects the 4.0 grammar, an untagged row or
 
 ### Test.Compliance: linked tests
 
-- every-linked-test: ALWAYS: beside its evidence references, a node carries the node-local path of every test its spec links, in order of appearance and each path once: under a declaration that selects the 3.x grammar the target of every real `test` link tag, several on one line included, and under a declaration that selects the 4.0 grammar the test linked on the slug of each row and Mapping heading; a declaration that migrates from 3.x to 4.0 yields both.
-- references-unchanged: NEVER: the linked tests of a node add to, remove from, or reorder its evidence references, which `first-real-tag` limits to one for each line.
+- [every-linked-test](tests/evidence-references.compliance.l1.test.ts): ALWAYS: beside its evidence references, a node carries the node-local path of every test its spec links, in order of appearance and each path once: under a declaration that selects the 3.x grammar the target of every real `test` link tag, several on one line included, and under a declaration that selects the 4.0 grammar the test linked on the slug of each row and Mapping heading; a declaration that migrates from 3.x to 4.0 yields both.
+- [references-unchanged](tests/evidence-references.compliance.l1.test.ts): NEVER: the linked tests of a node add to, remove from, or reorder its evidence references, which `first-real-tag` limits to one for each line.
 
 ### Audit: slug grammar
 

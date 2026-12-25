@@ -304,6 +304,97 @@ export async function readSpecEvidenceReferences(
   return references;
 }
 
+/**
+ * The node-local path of every test a node spec links, in order of appearance and each path once.
+ * Under a selection of the 3.x grammar, every real `test` link tag of an assertion line yields its
+ * target, several on one line included. Under a selection of the 4.0 grammar, the slug of a row or
+ * of a Mapping heading under a test group yields the test it links. A target outside the node
+ * yields nothing.
+ */
+export function readSpecLinkedTests(
+  specText: string,
+  grammar: SpecTreeLinkGrammar,
+  selection: SpecTreeGrammarSelection,
+): readonly string[] {
+  const readsTags = selectsThreeXGrammar(selection);
+  const readsRows = selectsFourZeroGrammar(selection);
+  const paths = new Set<string>();
+  for (const specLine of specLines(specText)) {
+    const hrefs = [
+      ...(readsRows ? linkedTestSlugTargets(specLine) : []),
+      ...(readsTags && isTagEligible(specLine) ? testTagTargets(specLine.text) : []),
+    ];
+    for (const href of hrefs) {
+      const link = grammar.parseSpecTreeLink(href);
+      if (link.kind === SPEC_TREE_LINK_KIND.NODE_LOCAL) paths.add(link.path);
+    }
+  }
+  return [...paths];
+}
+
+function linkedTestSlugTargets(specLine: SpecLine): readonly string[] {
+  if (specLine.fenced || specLine.groupType !== SPEC_TREE_GROUP_TYPE.TEST) return [];
+  const leading = readLineLeadingSlug(specLine.line, specLine.text);
+  return leading?.kind === SPEC_TREE_LEADING_SLUG_KIND.SLUG && leading.href !== undefined ? [leading.href] : [];
+}
+
+function testTagTargets(line: string): readonly string[] {
+  return evidenceTagGroups(line).flatMap((groups) => {
+    const href = groups[LINK_TAG_GROUP.HREF];
+    return groups[LINK_TAG_GROUP.TEXT] === SPEC_TREE_EVIDENCE_LINK_TEXT.TEST && href !== undefined ? [href] : [];
+  });
+}
+
+/** An audit tag linked to a document, the 3.x form whose link names the decision the audit reads. */
+const LINKED_AUDIT_TAG_PATTERN = new RegExp(
+  String.raw`\[(?:${alternation(Object.values(SPEC_TREE_AUDIT_TAG_TEXT))})\]\([^)]+\)`,
+  "u",
+);
+
+function carriesAuditTag(text: string): boolean {
+  return LINKED_AUDIT_TAG_PATTERN.test(withoutCodeSpans(text))
+    || evidenceTagGroups(text).some((groups) => groups[LINK_TAG_GROUP.AUDIT_TEXT] !== undefined);
+}
+
+const INDENTED_LINE_PATTERN = /^\s+\S/u;
+const RULE_LINE_SEPARATOR = " ";
+
+type ListItem = { readonly text: string; readonly groupType: SpecTreeGroupType | undefined };
+
+/** The top-level list items of a text outside fenced code blocks, each joined with its indented lines. */
+function listItems(text: string): readonly ListItem[] {
+  const items: { lines: string[]; groupType: SpecTreeGroupType | undefined }[] = [];
+  let open = false;
+  for (const specLine of specLines(text)) {
+    if (specLine.fenced) continue;
+    if (specLine.text.startsWith(SPEC_TREE_ASSERTION_BULLET_PREFIX)) {
+      items.push({ lines: [specLine.text], groupType: specLine.groupType });
+      open = true;
+    } else if (open && INDENTED_LINE_PATTERN.test(specLine.text)) {
+      items.at(-1)?.lines.push(specLine.text.trim());
+    } else if (specLine.text.trim().length > 0) {
+      open = false;
+    }
+  }
+  return items.map(({ lines, groupType }) => ({ text: lines.join(RULE_LINE_SEPARATOR), groupType }));
+}
+
+/**
+ * The text of every audit rule of a node spec or decision record, in document order. A rule is a
+ * list item with its indented lines. Under a selection of the 3.x grammar, an audit rule carries an
+ * audit tag: slugged, pathless, linked, or in the legacy review spelling. Under a selection of the
+ * 4.0 grammar, it stands under an Audit heading.
+ */
+export function readSpecTreeAuditRules(text: string, selection: SpecTreeGrammarSelection): readonly string[] {
+  const readsTags = selectsThreeXGrammar(selection);
+  const readsRows = selectsFourZeroGrammar(selection);
+  return listItems(text)
+    .filter((item) =>
+      (readsRows && item.groupType === SPEC_TREE_GROUP_TYPE.AUDIT) || (readsTags && carriesAuditTag(item.text))
+    )
+    .map((item) => item.text);
+}
+
 /** The rule slugs of a spec's slugged audit tags, in document order, each once. */
 export function readSpecAuditTagSlugs(specText: string): readonly string[] {
   const slugs = new Set<string>();

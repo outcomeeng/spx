@@ -7,13 +7,19 @@ import {
   arbitraryBracketedProseScenario,
   arbitraryCodeSpanScenario,
   arbitraryDuplicateAuditSlugScenario,
+  arbitraryLinkedTestScenario,
   arbitraryRepeatedSlugAcrossSpecsScenario,
   arbitraryTagPositionScenario,
   arbitraryTwoTagLineScenario,
   arbitraryUnadmittedTagTailScenario,
   arbitraryUnkeyedAuditScenario,
+  LINKED_TEST_GRAMMAR_CASES,
 } from "@testing/generators/spec-tree/evidence-references";
-import { readEvidenceSpecsFromFilesystem } from "@testing/harnesses/spec-tree/evidence-references";
+import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
+import {
+  readEvidenceSpecsFromFilesystem,
+  readEvidenceSpecsFromMemory,
+} from "@testing/harnesses/spec-tree/evidence-references";
 
 describe("unkeyed audit references", () => {
   it("reads a pathless audit tag and a legacy review tag as unkeyed audit references", async () => {
@@ -129,4 +135,36 @@ describe("audit rule slug uniqueness", () => {
       ),
     ).toEqual(scenario.specs.map(() => 1));
   });
+});
+
+describe("tests a node spec links", () => {
+  it.each(LINKED_TEST_GRAMMAR_CASES.map((grammar) => [grammar.label, grammar] as const))(
+    "carries every linked test in order of appearance and once, under a declaration that selects %s",
+    async (_label, grammar) => {
+      await assertProperty(
+        arbitraryLinkedTestScenario(grammar),
+        async (scenario) => {
+          const snapshot = await readEvidenceSpecsFromMemory([scenario], grammar.declaration);
+
+          expect(snapshot.allNodes.map(({ linkedTests }) => linkedTests)).toEqual([scenario.linkedTests]);
+        },
+        { level: PROPERTY_LEVEL.L1 },
+      );
+    },
+  );
+
+  it.each(LINKED_TEST_GRAMMAR_CASES.map((grammar) => [grammar.label, grammar] as const))(
+    "leaves the evidence references at one for each line, under a declaration that selects %s",
+    async (_label, grammar) => {
+      await assertProperty(
+        arbitraryLinkedTestScenario(grammar),
+        async (scenario) => {
+          const snapshot = await readEvidenceSpecsFromMemory([scenario], grammar.declaration);
+
+          expect(snapshot.allNodes.map(({ evidenceReferences }) => evidenceReferences)).toEqual([scenario.expected]);
+        },
+        { level: PROPERTY_LEVEL.L1 },
+      );
+    },
+  );
 });

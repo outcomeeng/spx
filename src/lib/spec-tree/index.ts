@@ -39,7 +39,12 @@ import {
   SPEC_TREE_NODE_STATE,
 } from "./config";
 import { compareSpecContextOrdinal } from "./context-manifest";
-import { isFileNotFound, readSpecEvidenceReferences, type SpecTreeEvidenceReference } from "./evidence-references";
+import {
+  isFileNotFound,
+  readSpecEvidenceReferences,
+  readSpecLinkedTests,
+  type SpecTreeEvidenceReference,
+} from "./evidence-references";
 import {
   priorNamingSchemaVersions,
   selectSpecTreeGrammar,
@@ -179,6 +184,7 @@ export type {
 export {
   readSpecAuditRowSlugs,
   readSpecAuditTagSlugs,
+  readSpecTreeAuditRules,
   selectsFourZeroGrammar,
   selectsThreeXGrammar,
   SPEC_TREE_EVIDENCE_KEY_KIND,
@@ -478,6 +484,8 @@ export type SpecTreeNode = {
   readonly children: readonly SpecTreeNode[];
   /** The evidence each tagged assertion of the node's spec declares, in order of appearance. */
   readonly evidenceReferences: readonly SpecTreeEvidenceReference[];
+  /** The node-local path of every test the node's spec links, in order of appearance, each once. */
+  readonly linkedTests: readonly string[];
 };
 
 export type SpecTreeSnapshot = {
@@ -1129,8 +1137,8 @@ export async function readSpecTree(options: SpecTreeOptions): Promise<SpecTreeSn
   const nodeEntries = entries.filter(isNodeEntry);
   const grammarSelection = await options.source.grammarSelection?.() ?? KNOWN_GRAMMAR_SELECTION;
   const linkGrammar = await options.source.linkGrammar?.() ?? specTreeLinkGrammar(KNOWN_GRAMMAR_SELECTION);
-  const nodeEvidenceReferences = await Promise.all(
-    nodeEntries.map((entry) => readNodeEvidenceReferences(entry, options.source, linkGrammar, grammarSelection)),
+  const nodeEvidence = await Promise.all(
+    nodeEntries.map((entry) => readNodeEvidence(entry, options.source, linkGrammar, grammarSelection)),
   );
   for (const [index, entry] of nodeEntries.entries()) {
     const state = deriveState(entry, evidenceByParent.get(entry.id) ?? [], options.evidence);
@@ -1145,7 +1153,7 @@ export async function readSpecTree(options: SpecTreeOptions): Promise<SpecTreeSn
       state,
       decisions: decisionsByParent.get(entry.id) ?? [],
       children: [],
-      evidenceReferences: nodeEvidenceReferences[index] ?? [],
+      ...(nodeEvidence[index] ?? NO_NODE_EVIDENCE),
     });
   }
 
@@ -1355,28 +1363,38 @@ function deriveState(
   return SPEC_TREE_NODE_STATE.SPECIFIED;
 }
 
-async function readNodeEvidenceReferences(
+type NodeEvidence = {
+  readonly evidenceReferences: SpecTreeNode["evidenceReferences"];
+  readonly linkedTests: SpecTreeNode["linkedTests"];
+};
+
+const NO_NODE_EVIDENCE: NodeEvidence = { evidenceReferences: [], linkedTests: [] };
+
+async function readNodeEvidence(
   entry: SpecTreeNodeSourceEntry,
   source: SpecTreeSource,
   linkGrammar: SpecTreeLinkGrammar,
   grammarSelection: SpecTreeGrammarSelection,
-): Promise<readonly SpecTreeEvidenceReference[]> {
+): Promise<NodeEvidence> {
   const specRef = entry.ref;
   const specPath = specRef?.path;
-  if (source.readText === undefined || specRef === undefined || specPath === undefined) return [];
+  if (source.readText === undefined || specRef === undefined || specPath === undefined) return NO_NODE_EVIDENCE;
   const readText = source.readText.bind(source);
   const specText = await readText(specRef).catch((error: unknown) => {
     if (isFileNotFound(error)) return null;
     throw error;
   });
-  if (specText === null) return [];
-  return readSpecEvidenceReferences(
-    specPath,
-    specText,
-    linkGrammar,
-    grammarSelection,
-    (path) => readText({ id: path, path }),
-  );
+  if (specText === null) return NO_NODE_EVIDENCE;
+  return {
+    evidenceReferences: await readSpecEvidenceReferences(
+      specPath,
+      specText,
+      linkGrammar,
+      grammarSelection,
+      (path) => readText({ id: path, path }),
+    ),
+    linkedTests: readSpecLinkedTests(specText, linkGrammar, grammarSelection),
+  };
 }
 
 function sortNodes(nodes: MutableSpecTreeNode[]): void {
