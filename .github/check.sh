@@ -122,7 +122,7 @@ run_test() {
 
 run_test_shard() {
   if [ "$#" -ne 2 ]; then
-    echo "Usage: scripts/check.sh test-shard <index>/<total> <export-dir>" >&2
+    echo "Usage: .github/check.sh test-shard <index>/<total> <export-dir>" >&2
     exit 2
   fi
   if light_run; then
@@ -134,7 +134,7 @@ run_test_shard() {
 
 run_status_sharded() {
   if [ "$#" -ne 2 ]; then
-    echo "Usage: scripts/check.sh status-sharded <import-dir> <total>" >&2
+    echo "Usage: .github/check.sh status-sharded <import-dir> <total>" >&2
     exit 2
   fi
   pnpm exec tsx src/cli.ts verification test import-shards "$1" --expect-shards "$2"

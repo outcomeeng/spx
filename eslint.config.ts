@@ -199,7 +199,6 @@ export function buildEslintConfig(options: BuildEslintConfigOptions = {}) {
       files: [
         "src/**/*.{ts,tsx}",
         "bin/**/*.{ts,tsx}",
-        "scripts/**/*.{ts,tsx}",
         "testing/**/*.{ts,tsx}",
         "spx/**/*.{ts,tsx}",
       ],
@@ -331,7 +330,6 @@ export function buildEslintConfig(options: BuildEslintConfigOptions = {}) {
       files: [
         "src/**/*.{ts,tsx}",
         "bin/**/*.{ts,tsx}",
-        "scripts/**/*.{ts,tsx}",
         "testing/generators/**/*.{ts,tsx}",
       ],
       plugins: {

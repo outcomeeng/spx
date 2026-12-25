@@ -14,14 +14,14 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { defaultGitDependencies } from "../src/lib/git/root";
+import { defaultGitDependencies } from "./lib/git/root";
 import {
   defaultMethodologyFetchFileSystem,
   parseFetchArguments,
   PLUGINS_REPOSITORY,
   PLUGINS_REPOSITORY_URL,
   runMethodologyFetch,
-} from "../src/lib/methodology/fetch";
+} from "./lib/methodology/fetch";
 
 const CLONE_TEMP_PREFIX = "spx-methodology-fetch-";
 const EXIT_FAILURE = 1;

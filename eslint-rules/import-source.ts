@@ -20,7 +20,6 @@ export type ModuleSource =
 const INTERNAL_ALIAS_PREFIXES = [
   "@/",
   "@root/",
-  "@scripts/",
   "@testing/",
   "@eslint-rules/",
 ] as const;

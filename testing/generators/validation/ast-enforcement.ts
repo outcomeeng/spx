@@ -953,7 +953,7 @@ export function astImportSourceExtensionRun(): ValidationGeneratedRuleTesterRun 
       valid: [
         "import { parse } from './parser';",
         "import type { Config } from '@/config/types';",
-        "export { parse } from '@scripts/run/validate';",
+        "export { parse } from '@testing/run/validate';",
         "const mod = import('@eslint-rules/no-spec-references');",
         "import external from 'published-package/index.js';",
       ],
@@ -987,7 +987,7 @@ export function astDeepRelativeImportRun(): ValidationGeneratedRuleTesterRun {
         "import { parse } from './parser';",
         "import { parse } from '../parser';",
         "import { parse } from '@/scanner/patterns';",
-        "const mod = import('@scripts/run/validate');",
+        "const mod = import('@testing/run/validate');",
       ],
       invalid: [
         {

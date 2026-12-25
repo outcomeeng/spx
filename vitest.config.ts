@@ -63,7 +63,6 @@ export default defineConfig({
       "@": `${root}/src`,
       "@root": root,
       "@testing": `${root}/testing`,
-      "@scripts": `${root}/scripts`,
       "@eslint-rules": `${root}/eslint-rules`,
     },
   },
@@ -103,7 +102,6 @@ export default defineConfig({
       reporter: ["text", "json", "html"],
       include: [
         "src/**/*.ts",
-        "scripts/**/*.ts",
         "testing/harnesses/**/*.ts",
         "eslint-rules/**/*.ts",
       ],

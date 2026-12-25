@@ -2,7 +2,7 @@ name: Deterministic Verification
 
 # Deterministic verification (validate + test verdict modes). Mirrors
 # agentic-verification.yml, which carries the audit + review verdict modes.
-# Each job runs stages of `just check` (backed by scripts/check.sh), keeping
+# Each job runs stages of `just check` (backed by .github/check.sh), keeping
 # CI aligned with the local full deterministic gate. The sharded test matrix
 # and status projection wait for Validation and the build, so the suite and the
 # status projection run only once Validation passes.
