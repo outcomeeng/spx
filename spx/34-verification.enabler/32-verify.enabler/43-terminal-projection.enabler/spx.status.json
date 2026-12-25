@@ -5,7 +5,7 @@
     "test": {
       "tests/terminal-projection.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/terminal-projection.md",
@@ -436,7 +436,7 @@
       },
       "tests/verify-drive-mode.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/terminal-projection.md",
@@ -850,7 +850,7 @@
       },
       "tests/verify-finish-malformed-context.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/terminal-projection.md",
@@ -1270,7 +1270,7 @@
       },
       "tests/verify-finish-reconcile.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/terminal-projection.md",
@@ -1691,7 +1691,7 @@
       },
       "tests/verify-finish-repeat.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/terminal-projection.md",
@@ -2111,7 +2111,7 @@
       },
       "tests/verify-finish-sealing.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/terminal-projection.md",
@@ -2531,7 +2531,7 @@
       },
       "tests/verify-lifecycle.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/terminal-projection.md",
@@ -2945,7 +2945,7 @@
       },
       "tests/verify-lifecycle.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/terminal-projection.md",
@@ -3359,7 +3359,7 @@
       },
       "tests/verify-payload-removal.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/terminal-projection.md",
@@ -3780,7 +3780,7 @@
       },
       "tests/verify-render.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/terminal-projection.md",
@@ -4194,7 +4194,7 @@
       },
       "tests/verify-render.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/terminal-projection.md",
@@ -4608,7 +4608,7 @@
       },
       "tests/verify-status.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/terminal-projection.md",
@@ -5022,7 +5022,7 @@
       },
       "tests/verify-terminal-reason.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/terminal-projection.md",

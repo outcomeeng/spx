@@ -5,7 +5,7 @@
     "test": {
       "tests/literal-fixture-harness.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/36-literal-fixture-harness.enabler/literal-fixture-harness.md",
@@ -101,7 +101,7 @@
       },
       "tests/literal-fixture-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/36-literal-fixture-harness.enabler/literal-fixture-harness.md",
@@ -198,7 +198,7 @@
       },
       "tests/literal-fixture-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/36-literal-fixture-harness.enabler/literal-fixture-harness.md",

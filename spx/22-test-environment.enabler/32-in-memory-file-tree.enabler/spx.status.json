@@ -5,7 +5,7 @@
     "test": {
       "tests/in-memory-file-tree.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/in-memory-file-tree.md",
@@ -55,7 +55,7 @@
       },
       "tests/in-memory-file-tree.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-in-memory-file-tree.enabler/in-memory-file-tree.md",
