@@ -4,7 +4,7 @@ id: 01a1544a-a86d-7d78-b38c-b81076b8641f
 
 # Evidence References
 
-PROVIDES the leading slug that opens each Assertion of a node spec and each decision rule of a decision record, and the evidence references a node spec declares — each reference's verification type and key, read from an assertion's evidence tag or from a 4.0 row's slug link or Audit group, and, for a link, whether its target resolves — and every test a node spec links, read from the spec into the tree snapshot
+PROVIDES the leading slug that opens each Assertion of a node spec and each decision rule of a decision record, and the evidence references a node spec declares — each reference's verification type and key, read from an assertion's evidence tag or from a 4.0 row's slug link or Audit group, and, for a link, whether its target resolves — and every test a node spec links, read from the spec into the tree snapshot, and the audit rules a node spec or decision record holds
 SO THAT every consumer that reports, selects, validates, or projects verification results by assertion
 CAN key a result by the leading slug of an Audit Assertion, the rule slug of an audit tag, or the node-local evidence path its assertion declares, and judge each leading slug, without parsing spec text itself
 
@@ -103,13 +103,20 @@ Under a methodology declaration that selects the 4.0 grammar, an untagged row or
 
 ### Test.Compliance: evidence tags
 
-- [first-real-tag](tests/evidence-references.compliance.l1.test.ts): ALWAYS: an assertion line yields at most one evidence reference: for its first real evidence tag the one the `tag-forms` Mapping states, and, when it holds none, only the one the `row-references` Mapping states; a real tag is a link tag with a path or an audit tag with a slug anywhere on the line outside a code span, or an audit tag without a slug or a legacy review tag followed on the line by nothing beyond an optional closing parenthesis and an optional sentence-final period; bracketed text elsewhere in an assertion is prose
+- [first-real-tag](tests/evidence-references.compliance.l1.test.ts): ALWAYS: an assertion line yields at most one evidence reference: for its first real evidence tag the one the `tag-forms` Mapping states, and, when it holds none, only the one the `row-references` Mapping states; a real tag stands on a list item that opens with `-`, nested or not, under `## Assertions` and outside a fenced code block, and is a link tag with a path or an audit tag with a slug anywhere on the line outside a code span, or an audit tag without a slug or a legacy review tag followed on the line by nothing beyond an optional closing parenthesis and an optional sentence-final period; bracketed text elsewhere in an assertion is prose
 - [duplicate-audit-slug](tests/evidence-references.compliance.l1.test.ts): NEVER: a spec holding two audit tags with one rule slug reads successfully; the read fails naming the spec and the slug
 
 ### Test.Compliance: linked tests
 
-- every-linked-test: ALWAYS: beside its evidence references, a node carries the node-local path of every test its spec links, in order of appearance and each path once: under a declaration that selects the 3.x grammar the target of every real `test` link tag, several on one line included, and under a declaration that selects the 4.0 grammar the test linked on the slug of each row and Mapping heading; a declaration that migrates from 3.x to 4.0 yields both.
+- every-linked-test: ALWAYS: beside its evidence references, a node carries the node-local path of every test its spec links, in order of appearance and each path once: under a declaration that selects the 3.x grammar the target of every real `test` link tag, several on one line included, and under a declaration that selects the 4.0 grammar the test linked on the slug of each row and Mapping heading that stands under a test group heading, or is one, outside a fenced code block; a declaration that migrates from 3.x to 4.0 yields both, on one line the test of the slug before those of the tags.
+- linked-test-path: ALWAYS: the path of a linked test is its link's target as written, decoded and without its fragment, whether or not the file exists; a target that is not node-local, such as a tree-absolute path, a path that climbs with `../`, a path into a descendant node, a URL, or an empty target, yields no linked test and fails no read.
 - references-unchanged: NEVER: the linked tests of a node add to, remove from, or reorder its evidence references, which `first-real-tag` limits to one for each line.
+
+### Test.Compliance: audit rules
+
+- audit-rule-extent: ALWAYS: the audit-rule reader takes each list item that opens with `-` at the start of its line as one rule, together with the indented lines that follow it up to the next line that starts without indentation, nested items and lines after an empty line included; a fenced code block neither belongs to a rule nor ends it, and a paragraph, a table row, a numbered item, an item that opens with `*`, and an indented item with no rule above it are no rule.
+- audit-rule-forms: ALWAYS: in every section of a node spec or decision record, under a declaration that selects the 3.x grammar a rule is an audit rule when one of its lines carries, outside a code span, an audit or legacy review tag that has a slug or a link, or one that has neither and ends the line as `first-real-tag` states; under a declaration that selects the 4.0 grammar, when the nearest heading above it reads `Audit` or `Audit: <subject>`, at any heading level, whether or not the rule opens with a slug; under a declaration that migrates from 3.x to 4.0, when either holds.
+- audit-rule-text: ALWAYS: the reader returns the text of each audit rule in document order, its lines without their indentation and joined by one space, and a repeated rule as often as it stands.
 
 ### Audit: slug grammar
 

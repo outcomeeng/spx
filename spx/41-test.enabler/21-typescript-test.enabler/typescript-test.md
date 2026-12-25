@@ -38,7 +38,12 @@ CAN execute this product's TypeScript tests with exclusion flags derived from `s
 ### Test.Compliance: related tests
 
 - changed-files-per-test: ALWAYS: one related-test request for several changed files selects every candidate test that reaches one of them and reports, for each, the changed files it reaches; the result for a test depends neither on the other changed files nor on the other candidate tests of the request, modules that import each other included.
-- shared-module-reads: NEVER: one related-test request reads or traverses a module again because it carries several changed files.
+- shared-module-reads: NEVER: one related-test request reads a module again because it carries several changed files.
+- related-test-result: ALWAYS: a related-test request reports the selected tests in the order of its candidates and, for the whole request, each changed file that a selected test reaches once; a candidate that is missing or is no TypeScript test file is left out, a product without TypeScript yields an empty result, and a module read that fails for another reason than a missing file fails the request.
+
+### Audit: related tests
+
+- one-walk-per-test: ALWAYS: one related-test request walks the imports a candidate test reaches once for all its changed files together; a walk for each changed file fails.
 
 ### Test.Scenario: multi-project exclusion
 
