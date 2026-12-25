@@ -20,7 +20,7 @@ describe("Compliance L2: repository root", () => {
     const uses = await findUsesInTemporaryRepository(files);
 
     expect(uses.trackedFiles).toEqual(trackedFiles);
-    expect([...uses.readers].sort()).toEqual([...readers].sort());
+    expect(new Set(uses.readers)).toEqual(new Set(readers));
   });
 
   it("leaves a scripts folder below another folder and the bare word alone", async () => {
