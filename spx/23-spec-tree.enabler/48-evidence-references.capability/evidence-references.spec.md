@@ -109,7 +109,7 @@ Under a methodology declaration that selects the 4.0 grammar, an untagged row or
 ### Test.Compliance: linked tests
 
 - every-linked-test: ALWAYS: beside its evidence references, a node carries the node-local path of every test its spec links, in order of appearance and each path once: under a declaration that selects the 3.x grammar the target of every real `test` link tag, several on one line included, and under a declaration that selects the 4.0 grammar the test linked on the slug of each row and Mapping heading that stands under a test group heading, or is one, outside a fenced code block; a declaration that migrates from 3.x to 4.0 yields both, on one line the test of the slug before those of the tags.
-- linked-test-path: ALWAYS: the path of a linked test is its link's target as written, decoded and without its fragment, whether or not the file exists; a target that is not node-local, such as a tree-absolute path, a path that climbs with `../`, a path into a descendant node, a URL, or an empty target, yields no linked test and fails no read.
+- linked-test-path: ALWAYS: the path of a linked test is its link's target without its query and fragment, percent-decoded, or left as written when its escapes do not decode, whether or not the file exists; a target that is not node-local, such as a tree-absolute path, a path that climbs with `../`, a path into a descendant node, a URL, or an empty target, yields no linked test and fails no read.
 - references-unchanged: NEVER: the linked tests of a node add to, remove from, or reorder its evidence references, which `first-real-tag` limits to one for each line.
 
 ### Test.Compliance: audit rules
