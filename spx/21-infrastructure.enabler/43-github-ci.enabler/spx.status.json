@@ -13,7 +13,19 @@
         "verdict": "not-run"
       },
       "markdown-only-fast-path": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "19557483aa39a8dfe8704df6098e8a217d99ce7a",
+        "read": [
+          ".github/workflows/deterministic-verification.yml",
+          "justfile",
+          "scripts/check.sh",
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-25_04-35-21-721-278cb98a77e1"
       },
       "non-verification-build-labels": {
         "verdict": "not-run"
