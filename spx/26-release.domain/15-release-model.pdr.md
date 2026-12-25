@@ -28,12 +28,12 @@ CAN RELY ON a release whose contents come from the product's git history and the
 
 ### Audit: contents
 
-- contents-from-history: ALWAYS: a release's contents derive from the product's git history, including changes to decisions, specifications, and implementation
+- contents-from-history: ALWAYS: a release derives its contents from the product's git history — commits, tags, and version, including changes to decisions, specifications, and implementation — and interprets those changes through the available product specifications and decisions
 - applicable-specifications: ALWAYS: generated release notes and documentation updates account for the product specification, governing decisions, and every affected specification that applies to the released changes when present; evidence and implementation establish what the release delivers, and a declaration alone never establishes implemented behavior
 - faithful-to-changes: ALWAYS: generated release notes and documentation updates stay faithful to the release's changes; each producer and its independent faithfulness auditor judge against identical product context, release inputs, and shared standards
-- effect-by-context: NEVER: a commit type determines whether a change has a user-visible effect; every changed implementation path contributes applicable product context or a pre-generation unresolved-path diagnostic
-- context-of-both-endpoints: ALWAYS: shared, deleted, and reassigned paths retain all applicable context from both release endpoints, and a path with no applicable specification at either endpoint is reported before generation
-- one-version-and-changes: ALWAYS: release notes, documentation updates, and publication agree on the released version and the changes it contains
+- effect-by-context: NEVER: a commit type determines whether a change has a user-visible effect; every changed implementation path contributes applicable product context or, where neither release endpoint holds an applicable specification, a diagnostic before generation
+- context-of-both-endpoints: ALWAYS: shared, deleted, and reassigned paths retain all applicable context from both release endpoints
+- one-version-and-changes: ALWAYS: release notes, documentation updates, and publication operate from the same release data, so they agree on the released version and the changes it contains
 - spec-tree-optional: ALWAYS: a product without a spec tree can be released
 
 ### Audit: preparation and publication

@@ -12,15 +12,13 @@ SO THAT no public release page claims a package the registry does not hold, and 
 - confirmation-reads: ALWAYS: a fresh publication's confirmation classifies each read before it waits — no record yet, or a record matching the verified name, version, and tagged commit but carrying no provenance, is re-read under a bounded backoff, while a record naming another name, version, or commit fails at once with the differing field named, and an exhausted backoff fails the publication with the hosted release unchanged
 - exact-changelog-section: ALWAYS: changelog-section extraction returns the exact validated section for the verified release version and rejects changelogs that omit that version or define it more than once
 - hosted-release-reconciled: ALWAYS: GitHub Release reconciliation derives the tag, title, target commit, and body from verified release inputs and performs an idempotent create-or-update operation only after package confirmation succeeds
-- tagged-checkout-only: NEVER: a package publication is attempted from a product checkout whose head is not the tagged commit — publication fails before any package-registry or repository-host request
+- tagged-checkout-only: NEVER: a package publication is attempted from a product checkout whose head is not the tagged commit — publication fails before any package-registry or repository-host request, so the payload the registry receives and the commit it records are the tag's
 - workflow-authority: ALWAYS: the publication workflow installs the packaged CLI's runtime dependencies and invokes `spx release publish` with the tag that triggered the run, only after deterministic verification, and grants the publication job the minimum combined authority of `contents: write` and `id-token: write`, while every other job retains read-only repository contents
 
 ### Audit: outcome of a dispatch
 
 - published-and-exposed: ALWAYS: successful dispatch implies that the verified package identity exists with provenance and exactly one GitHub Release for the tag exposes the validated changelog section
 - repeat-converges: ALWAYS: repeated dispatch with the same verified release inputs converges on the same registry and GitHub state without attempting a duplicate package publication
-- tagged-payload: ALWAYS: package publication is attempted only from a product checkout whose head is the tagged commit, so the payload the registry receives and the commit it records are the tag's; a mismatch fails before the immutable publish rather than after it
-- host-after-registry: ALWAYS: GitHub Release mutation occurs only after package publication is confirmed for the verified release identity
 
 ### Audit: orchestration
 

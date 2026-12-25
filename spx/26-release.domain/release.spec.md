@@ -23,12 +23,6 @@ CAN reach users as a released version carrying accurate, current release informa
 
 - release-output-escaped: ALWAYS: release CLI output escapes control bytes in every externally-originated value it reports — the changelog path, the updated documentation paths, the release tag, and a failed command's error message, which it reports unabridged at any length — while preserving product-authored labels and line structure, per [spx/13-cli.enabler/15-cli-architecture.adr.md](spx/13-cli.enabler/15-cli-architecture.adr.md).
 
-### Audit: release contents
-
-- contents-from-history: ALWAYS: a release derives its contents from the product's git history — commits, tags, and version — and interprets those changes through available product specifications and decisions, including governing and affected node context for changed implementation paths selected across both release-range endpoint trees; products without a spec tree remain supported.
-- shared-release-data: ALWAYS: release notes, documentation updates, and publication operate from the same release data, so they agree on what the release contains.
-- no-in-tree-gate: NEVER: gate a release on an in-tree domain — running validation, testing, or agentic verification before a release is the product exercising its own commands, not a release dependency.
-
 ### Test.Scenario: real boundary
 
 - agrees-with-real-repository:
