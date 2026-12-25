@@ -9,6 +9,10 @@ PROVIDES GitHub Actions integration for deterministic verification, release publ
 SO THAT source and release checks, agentic verification runs, dependency policy checks, and security scorecards executing in GitHub Actions
 CAN run the exact deterministic gate a developer runs locally under names aligned with the verification taxonomy, skip redundant test and packaging stages on non-test, non-skill Markdown-only changes, keep full validation and testing out of local push hooks, and durably retain agentic run event histories as Actions artifacts through the verification workflow's upload and download steps while surfacing their projections as PR comments, without the journal library holding GitHub-specific I/O
 
+## Test.Compliance: repository root
+
+- no-root-scripts-folder: NEVER: the repository tracks a file under a `scripts/` folder at its root, or its `justfile`, `package.json`, `tsconfig.json`, `eslint.config.ts`, `vitest.config.ts` or a file under `.github/` names a path under that folder; a `scripts/` folder below another folder lies outside this rule.
+
 ## Audit: github actions integration
 
 - verdict-mode-workflow-names: ALWAYS: GitHub Actions verification workflows carry their verdict-mode name — Deterministic Verification for the validate-and-test lanes, Agentic Verification for the audit-and-review lanes — with the deterministic workflow's jobs and steps identifying validation and test work, and the agentic workflow carrying no spx-assigned verification-kind name.
