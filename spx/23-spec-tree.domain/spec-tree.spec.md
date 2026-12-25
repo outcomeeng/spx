@@ -1,0 +1,92 @@
+---
+id: 01a2adba-39d8-79a2-a694-00364084c11c
+malleability: spec
+---
+
+# Spec Tree
+
+DEFINES a naming-schema version AS one complete set of the filename forms that the methodology lines it serves accept
+DEFINES a superseded name AS a name that no version the methodology declaration selects accepts and that a version ordered before the declared target's does
+DEFINES an invalid name AS a name that attempts a node and that neither a selected version nor an earlier one accepts
+OWNS the backend-neutral spec-tree library with a single public TypeScript surface for source records, tree snapshots, node state, projections, next-node selection, product-path ownership resolution, and link-target classification with decision-citation resolution, plus the kind vocabulary of `KIND_REGISTRY`, under [spx/23-spec-tree.domain/15-public-library-surface.adr.md](spx/23-spec-tree.domain/15-public-library-surface.adr.md), [spx/23-spec-tree.domain/21-kind-registry.adr.md](spx/23-spec-tree.domain/21-kind-registry.adr.md), and [spx/23-spec-tree.domain/26-filename-grammar.adr.md](spx/23-spec-tree.domain/26-filename-grammar.adr.md)
+SO THAT spec commands, spec application, validation, testing, release context selection, session handoff, and adapters for filesystem, Linear, GitHub Issues, ORM-backed records, or paper ledgers
+CAN consume the product's spec tree through stable contracts without owning traversal, suffix parsing, hierarchy assembly, state derivation, ownership reduction, or registry vocabulary themselves
+
+## Assertions
+
+### Test.Scenario: reading a source
+
+- snapshot-from-records:
+  - Given a `SpecTreeSource` that exposes product, node, decision, and evidence records
+  - When `readSpecTree({ source })` runs
+  - Then it returns a `SpecTreeSnapshot` with recognized entries, assembled parent-child relationships, sorted siblings, decisions, derived node states, and the evidence references each node's spec declares
+
+### Test.Scenario: grammar selection
+
+- four-zero-declaration:
+  - Given a product directory whose methodology declaration's `methodology.version` is on the 4.0 line
+  - When `readSpecTree` reads the source `createFilesystemSpecTreeSource({ productDir })` creates for that directory
+  - Then the root spec and node directories the 4.0 grammar accepts are valid entries, and `.enabler` and `.outcome` node directories classify superseded
+- three-two-declaration:
+  - Given a product directory whose methodology declaration's `methodology.version` is on the 3.2 line
+  - When `readSpecTree` reads the source `createFilesystemSpecTreeSource({ productDir })` creates for that directory
+  - Then the root and node directories the 3.x grammar accepts are valid entries, and node directories whose suffix only the 4.0 grammar accepts classify invalid
+- migrating-declaration:
+  - Given a product directory whose methodology declaration's `methodology.version` is on the 4.0 line and whose `methodology.migratingFrom` is on the 3.2 line
+  - When `readSpecTree` reads the source `createFilesystemSpecTreeSource({ productDir })` creates for that directory
+  - Then every name either grammar accepts is a valid entry of the one assembled tree
+- unread-line:
+  - Given a product directory whose `methodology.version` or `methodology.migratingFrom` is on a line other than 3.0, 3.1, 3.2, and 4.0, such as `3.3.0`
+  - When `readSpecTree` reads the source `createFilesystemSpecTreeSource({ productDir })` creates for that directory
+  - Then the read fails naming the declared version and the methodology lines spx reads
+
+### Test.Scenario: root product files
+
+- several-roots:
+  - Given a tree holding more than one root product file, in any combination of `<name>.product.md` and `<name>.spec.md`
+  - When `readSpecTree` runs
+  - Then the read fails naming each root product file
+- root-without-kind:
+  - Given a 4.0 root product file, `<name>.product.md` or migration-compatible `<name>.spec.md`, whose front matter does not declare `kind: product`, and which is no 3.x root `<name>.product.md` admitted through a selected 3.x version while `methodology.migratingFrom` is declared
+  - When `readSpecTree` runs
+  - Then the read fails naming that file
+- product-vision-files:
+  - Given a 4.0 product directory holding a root `<name>.product.md` Product Vision or migration-compatible `<name>.spec.md`, either declaring `kind: product`, a nested `<index>-<slug>.product/<slug>.product.md`, and a Portfolio reference `<index>-<slug>.product/<slug>.product.md`
+  - When `readSpecTree` runs
+  - Then it assembles the root product and each `.product` node, resolving its Product Vision file for context queries and validation, and falls back to migration-compatible `<slug>.spec.md` inside a `.product` directory when `<slug>.product.md` is absent
+
+### Test.Conformance: public surface
+
+- surface-exports: ALWAYS: `src/lib/spec-tree/index.ts` exports the declared source, options, snapshot, node, read, projection, next-node, ownership, registry, and grammar contracts
+
+### Test.Property: ownership
+
+- governing-owner: ALWAYS: ownership resolution returns the ordinally deduplicated candidate nodes and their lowest common ancestor as governing owner for every product path and set of claimed node identities, using the product root when candidates span top-level branches and an unresolved result when no candidate exists; source backend, duplicate claims, and claim order do not change the result
+
+### Test.Compliance: decisions and links
+
+- decision-attachment: ALWAYS: decisions with a parent id attach to that parent node and remain available in the snapshot's flat decision list
+- link-kinds: ALWAYS: each link target has one link kind: a URL scheme is `url`, a fragment or query alone `no-path`, a leading slash `root-anchored`, a `..` segment `parent-climb`, a relative path whose first segment names a node directory `descendant-node`, a backslash separator `backslash-separated`, a path from `spx/` `tree-absolute`, and any other relative path `node-local`; only `tree-absolute` and `node-local` resolve to a product-relative path
+- citation-by-link: ALWAYS: a decision citation binds only through a `tree-absolute` or `node-local` link whose resolved path names a decision record the selection recognizes; a decision path written as text, bare or in an inline code span, binds none
+- evidence-node-local: NEVER: a `test`, `eval`, or `probe` evidence link is admitted `tree-absolute`
+
+### Test.Compliance: lint boundary
+
+- lint-rejects-bypass: ALWAYS: the spec-tree lint rules reject a consumer that imports an internal spec-tree module and a spec-tree test that intercepts a module, and accept a consumer of the public surface and a test that injects its source
+- lint-configuration-applies: ALWAYS: the ESLint configuration of the product applies these rules with the same results
+
+### Audit: library boundary
+
+- import-boundary: ALWAYS: source consumers import spec-tree contracts through `src/lib/spec-tree/index.ts`; a module outside `src/lib/spec-tree/` that imports another module of it fails
+- commands-parse-nothing: NEVER: a CLI command module parses spec-tree source records, directory suffixes, decision suffixes, or hierarchy; commands consume snapshots and projections from the public surface, and each command module that splits a tree name or matches a suffix itself fails
+- exported-operation-contracts: ALWAYS: each operation `src/lib/spec-tree/index.ts` exports consumes or returns the exported source, snapshot, node, or projection contracts; an operation whose signature names an unexported type fails
+- explicit-inputs: ALWAYS: tree operations receive source, registry, and evidence through their parameters; an operation that reads the process environment, the working directory, or the filesystem for one of them fails
+- claims-from-callers: ALWAYS: ownership resolution takes the claimed identities from its caller; a search for claims inside the library fails
+- one-library: ALWAYS: the kind registry and the configuration descriptor stand in `src/lib/spec-tree/config.ts`; a second spec-tree library surface, such as `src/spec`, fails
+- extraction-keeps-results: ALWAYS: a change that moves code between internal modules leaves the exported surface and the snapshot and projection for equal inputs as they were; an export or a result that changes with the move fails
+- no-module-interception: NEVER: a spec-tree registry or source test uses `vi.mock()`, `jest.mock()`, `memfs`, or module interception; each such use fails
+
+### Audit: grammar selection
+
+- selection-through-source: ALWAYS: a read receives the grammar selection through its source; a methodology parameter on a read operation fails
+- no-consumer-selection: NEVER: a consumer resolves a product's methodology declaration to choose the grammar for a read; each consumer that does fails

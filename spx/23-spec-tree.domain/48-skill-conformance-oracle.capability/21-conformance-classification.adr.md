@@ -1,0 +1,27 @@
+# Conformance Classification
+
+CONSTRAINS how the skill-conformance oracle judges a path beneath the tracked `spx/` tree
+TO a binary verdict, valid for a form a Spec-Tree skill operation produces and foreign for every other path, from a classifier that reads its forms from the versioned grammar and composes the entry recognizer, under [spx/23-spec-tree.domain/29-filename-grammar.capability/21-versioned-grammar-model.adr.md](spx/23-spec-tree.domain/29-filename-grammar.capability/21-versioned-grammar-model.adr.md) and beside [spx/23-spec-tree.domain/43-entry-recognition.capability/21-recognition-classification.adr.md](spx/23-spec-tree.domain/43-entry-recognition.capability/21-recognition-classification.adr.md)
+SO THAT a consumer learns whether a skill operation produces a path while the snapshot and its residual stay as entry recognition defines them
+
+## Verification
+
+### Test.Property: verdicts
+
+- one-verdict: ALWAYS: every path beneath the tree receives exactly one verdict, so the valid and foreign sets partition the tree's paths
+- verdict-inputs: ALWAYS: a path's verdict is a function of the path, its ancestry context, and the injected naming-schema version set alone, independent of process environment, traversal order, and file contents; the ancestry context is the parent node directory slug and kind, and whether the record sits directly under a node directory, under an evidence directory, under an eval-lane directory, under a knowledge root, under a probe directory, or at the product root
+
+### Test.Compliance: recognized forms
+
+- canonical-spec-file: ALWAYS: a spec file carrying the canonical spec document-kind suffix directly within a node directory classifies valid by its suffix, independent of the parent slug
+- product-vision-file: ALWAYS: under the 4.0 version a Product Vision file carrying the grammar's product suffix classifies valid directly within a `.product` node directory and foreign within any other node directory
+- superseded-spec-file: ALWAYS: a bare `{slug}.md` file directly within a node directory classifies valid when its stem equals the parent node directory slug and foreign when the stem differs
+- token-forms: ALWAYS: coordination-note, eval-lane, knowledge-root, probe-directory, and exclusion-registry paths matching their grammar tokens classify valid, and a path matching no recognized form classifies foreign
+
+### Audit: classifier
+
+- version-set-parameter: ALWAYS: the classifier accepts the naming-schema version set as a parameter defaulting to the library's owned versions, so classification is verified by injecting schema-version fixtures
+- forms-from-grammar: ALWAYS: the oracle reads every recognized form — spec-file, coordination-note, eval-lane, knowledge-root, probe-directory, exclusion-registry, and the entry-recognizer forms — from the grammar surface of the Node `spx/23-spec-tree.domain/29-filename-grammar.capability`; its recognized-form set equals the forms the grammar declares, and it hard-codes none
+- composed-recognizer: ALWAYS: the oracle composes the entry recognizer for product, node, decision, and evidence forms rather than re-deriving them
+- recognition-unchanged: NEVER: the oracle alters entry recognition's classification or the assembled snapshot; it is a distinct read over the same grammar
+- classifier-fixtures: NEVER: `vi.mock()`, `jest.mock()`, `memfs`, or any test-double stands in for the classifier or its naming-schema version set; tests inject version fixtures as local `as const` parameters and real filesystem records
