@@ -32,7 +32,6 @@ import {
   SPEC_TREE_EVIDENCE_LINK_TEXT,
   SPEC_TREE_EVIDENCE_TARGET,
   SPEC_TREE_GRAMMAR,
-  SPEC_TREE_LINKED_AUDIT_FILE,
   SPEC_TREE_METHODOLOGY_LINE,
   SPEC_TREE_VERIFICATION_TYPE,
   type SpecTreeEvidenceReference,
@@ -304,9 +303,9 @@ function assertionOfForm(
   }
 }
 
-/** An audit link to the file its rule slug names. */
+/** An audit link to the file its rule slug names, written out so that it does not follow the reader's constant. */
 function linkedAuditTag(slug: string): string {
-  return `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}](${SPEC_TREE_LINKED_AUDIT_FILE.PREFIX}${slug}${SPEC_TREE_LINKED_AUDIT_FILE.SUFFIX})`;
+  return `[audit](audits/${slug}.md)`;
 }
 
 function unkeyedAuditAssertion(text: string, tagText: string, tail: string = TAG_CLOSE): GeneratedAssertion {
@@ -1063,7 +1062,7 @@ export type LinkedTestTargetCase = {
 
 const LINKED_TEST_FILE = "tests/capture.scenario.l1.test.ts";
 
-/** The cases of `linked-test-path`; no target file exists. */
+/** Link targets of each kind, with the path each one yields; no target file exists. */
 export const LINKED_TEST_TARGET_CASES: readonly LinkedTestTargetCase[] = [
   { label: "a plain path", target: LINKED_TEST_FILE, path: LINKED_TEST_FILE },
   { label: "a path with a fragment", target: `${LINKED_TEST_FILE}#case`, path: LINKED_TEST_FILE },
