@@ -35,6 +35,11 @@ CAN execute this product's TypeScript tests with exclusion flags derived from `s
 - ALWAYS: TypeScript runner command construction, explicit test-file arguments, exclusion arguments, and tool invocation stay inside the selected TypeScript adapter per [`spx/41-test.enabler/11-test-runner-environments.pdr.md`](spx/41-test.enabler/11-test-runner-environments.pdr.md) ([audit])
 - NEVER: write vitest configuration into `vitest.config.ts`, `tsconfig.json`, or `package.json` — exclusion flags pass at invocation time ([audit])
 
+### Test.Compliance: related tests
+
+- changed-files-per-test: ALWAYS: one related-test request for several changed files reports, for each test it selects, the changed files that test reaches, so that the changed files of one test are the same whether they are asked for together or one at a time.
+- shared-module-reads: NEVER: one related-test request reads or traverses a module again because it carries several changed files.
+
 ### Test.Scenario: multi-project exclusion
 
 - [multi-project-exclusion-propagation](tests/typescript-test.scenario.l2.test.ts):
