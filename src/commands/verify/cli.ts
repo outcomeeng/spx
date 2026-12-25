@@ -12,6 +12,7 @@ import {
   readJournalCliEnvironment,
 } from "@/commands/journal/cli";
 import {
+  findJournalRunBranchSlugs,
   isJournalRunSealed,
   JOURNAL_RUNTIME_ERROR,
   listJournalRuns,
@@ -173,6 +174,9 @@ export const VERIFY_CLI_ERROR = {
   INPUT_REQUIRED: "spx verification run start requires --input <input-source>",
   RUN_REQUIRED: "spx verification run existing-run commands require an explicit --run <run-token>",
   RUN_NOT_FOUND: "spx verification run could not locate the requested run",
+  RUN_IN_NO_CHECKOUT:
+    "spx verification run could not locate the requested run: no checkout of the repository holds the run token",
+  RUN_UNDER_SEVERAL_BRANCHES: "spx verification run found the run token under more than one branch key",
   RUN_SELECTOR_MISMATCH: "spx verification run selector does not match the recorded run",
   CHANGED_SCOPE_FAILED: "spx verification run could not derive the changeset changed-file scope",
   CHANGE_INVENTORY_FAILED: "spx verification run could not derive the changeset change inventory",
@@ -444,6 +448,8 @@ export const VERIFY_STATUS_REPORT_FIELD = {
 
 export interface VerifyStatusReport {
   readonly runToken: string;
+  /** The branch key of the run store that holds the run, whichever checkout asks. */
+  readonly branchSlug: string;
   readonly verificationType: string;
   readonly scopeType: string;
   readonly sealed: boolean;
@@ -461,6 +467,8 @@ export interface VerifyStatusReport {
 
 export interface VerifyRenderReport {
   readonly runToken: string;
+  /** The branch key of the run store that holds the run, whichever checkout asks. */
+  readonly branchSlug: string;
   readonly findingCount: number;
   readonly findingCounts: VerifyFindingCounts;
   readonly findings: VerifyFindingsByDisposition;
@@ -2124,12 +2132,28 @@ async function resolveExistingRunAddress(
   if (options.run.trim().length === 0) return { ok: false, error: VERIFY_CLI_ERROR.RUN_REQUIRED };
   const resolved = await resolveVerifyScope(deps);
   if (!resolved.ok) return resolved;
-  const runScope: VerifyRunScope = {
+  return runAddressUnder(resolved.value.branchSlug, {
     productDir: resolved.value.productDir,
-    branchSlug: resolved.value.branchSlug,
     type: options.verificationType,
     runToken: options.run,
-  };
+    backendIdentity: resolved.value.backendIdentity,
+    selector: selector.value,
+  });
+}
+
+/** The address of a run under one branch key of the run store. */
+function runAddressUnder(
+  branchSlug: string,
+  run: {
+    readonly productDir: string;
+    readonly type: string;
+    readonly runToken: string;
+    readonly backendIdentity: string;
+    readonly selector: VerifyRunSelector;
+  },
+): Result<VerifyExistingRunAddress> {
+  const { productDir, type, runToken, backendIdentity, selector } = run;
+  const runScope: VerifyRunScope = { productDir, branchSlug, type, runToken };
   const namespace = verifyRunsDir(runScope);
   if (!namespace.ok) return namespace;
   const inputPath = verifyInputRecordPath(runScope);
@@ -2137,15 +2161,55 @@ async function resolveExistingRunAddress(
   return {
     ok: true,
     value: {
-      productDir: resolved.value.productDir,
-      runToken: options.run,
-      journalScope: { type: options.verificationType, runToken: options.run, branchSlug: resolved.value.branchSlug },
+      productDir,
+      runToken,
+      journalScope: { type, runToken, branchSlug },
       namespace: namespace.value,
-      backendIdentity: resolved.value.backendIdentity,
+      backendIdentity,
       inputRecordPath: inputPath.value,
-      selector: selector.value,
+      selector,
     },
   };
+}
+
+/**
+ * Resolve the address a read-only projection reads a run at: under the one branch key of the store
+ * the repository's checkouts share that holds the token, whichever checkout asks. A token no branch
+ * key holds, or more than one does, is refused. A command that writes to a run resolves its address
+ * under its own branch key instead.
+ */
+async function resolveProjectedRunAddress(
+  options: VerifyExistingRunSelector,
+  deps: VerifyCliDeps,
+): Promise<Result<VerifyExistingRunAddress>> {
+  const own = await resolveExistingRunAddress(options, deps);
+  if (!own.ok) return own;
+  const { productDir, runToken, backendIdentity, selector } = own.value;
+  const type = options.verificationType;
+  const holders = await findJournalRunBranchSlugs(
+    { productDir, type, runToken },
+    { ...(deps.fs === undefined ? {} : { fs: deps.fs }) },
+  );
+  if (!holders.ok) return holders;
+  const [holder, ...further] = holders.value;
+  if (further.length > 0) {
+    return { ok: false, error: `${VERIFY_CLI_ERROR.RUN_UNDER_SEVERAL_BRANCHES}: ${holders.value.join(", ")}` };
+  }
+  if (holders.value.length === 0) {
+    return {
+      ok: false,
+      error: verifyRunLocatorDiagnostic(VERIFY_CLI_ERROR.RUN_IN_NO_CHECKOUT, {
+        runToken,
+        verificationType: type,
+        scopeType: options.scopeType,
+        scopeIdentity: options.scope,
+        backendIdentity,
+        storageNamespace: branchScopesDir(productDir),
+        searchedTarget: runToken,
+      }),
+    };
+  }
+  return runAddressUnder(holder, { productDir, type, runToken, backendIdentity, selector });
 }
 
 /**
@@ -2597,7 +2661,7 @@ export async function verifyStatusCommand(
   options: VerifyStatusCliOptions,
   deps: VerifyCliDeps,
 ): Promise<CliCommandResult> {
-  const run = await resolveExistingRunAddress(options, deps);
+  const run = await resolveProjectedRunAddress(options, deps);
   if (!run.ok) return errorResult(run.error);
   const events = await readRunJournalEvents(run.value.journalScope, deps);
   if (!events.ok) {
@@ -2614,6 +2678,7 @@ export async function verifyStatusCommand(
   const projection = projectVerifyRun(events.value);
   const report: VerifyStatusReport = {
     runToken: run.value.runToken,
+    branchSlug: run.value.journalScope.branchSlug,
     verificationType: options.verificationType,
     scopeType: options.scopeType,
     sealed: projection.sealed,
@@ -2637,7 +2702,7 @@ export async function verifyRenderCommand(
   options: VerifyRenderCliOptions,
   deps: VerifyCliDeps,
 ): Promise<CliCommandResult> {
-  const run = await resolveExistingRunAddress(options, deps);
+  const run = await resolveProjectedRunAddress(options, deps);
   if (!run.ok) return errorResult(run.error);
   const events = await readRunJournalEvents(run.value.journalScope, deps);
   if (!events.ok) {
@@ -2654,6 +2719,7 @@ export async function verifyRenderCommand(
   const projection = projectVerifyRun(events.value);
   const report: VerifyRenderReport = {
     runToken: run.value.runToken,
+    branchSlug: run.value.journalScope.branchSlug,
     findingCount: projection.findingCount,
     findingCounts: projection.findingCounts,
     findings: projection.findings,

@@ -133,14 +133,12 @@ export function isVerifyVerificationType(value: string): value is VerifyVerifica
  * finding-disposition rule. Each verification type spells the class on its own axis — audit
  * `severity`, review `disposition` — and the projection reads one class per finding:
  * `blocking` and `debt` name a defect the changeset introduces; `filed` names a defect the
- * changeset does not introduce, already owed in the owning node's `ISSUES.md`; `stale` names an
- * `ISSUES.md` entry whose defect is no longer observable and carries no defect.
+ * changeset does not introduce, carried by an open Change or by the list put to the Operator.
  */
 export const VERIFY_FINDING_DISPOSITION = {
   BLOCKING: "blocking",
   DEBT: "debt",
   FILED: "filed",
-  STALE: "stale",
 } as const;
 
 export type VerifyFindingDisposition = (typeof VERIFY_FINDING_DISPOSITION)[keyof typeof VERIFY_FINDING_DISPOSITION];
@@ -151,35 +149,47 @@ export const DEFECT_FINDING_DISPOSITIONS: ReadonlySet<VerifyFindingDisposition> 
   VERIFY_FINDING_DISPOSITION.DEBT,
 ]);
 
-/** The dispositions whose finding names an `ISSUES.md` entry rather than a defect of the changeset. */
-const ENTRY_REFERENCING_DISPOSITIONS: ReadonlySet<VerifyFindingDisposition> = new Set([
-  VERIFY_FINDING_DISPOSITION.FILED,
-  VERIFY_FINDING_DISPOSITION.STALE,
-]);
-
 /** Whether a disposition records a defect the changeset introduces. */
 export function isDefectDisposition(disposition: VerifyFindingDisposition): boolean {
   return DEFECT_FINDING_DISPOSITIONS.has(disposition);
 }
 
-/** The `ISSUES.md` entry a `filed` or `stale` finding names: the note's path and the entry's heading. */
-export interface IssuesEntryReference {
+/**
+ * Where the defect of a `filed` finding is carried: the open Change that covers it, in the
+ * canonical `owner/repo#N` form, or the list put to the Operator, as an `https://` URL.
+ */
+export type FindingCarrierReference =
+  | { readonly change: string; readonly list?: undefined }
+  | { readonly list: string; readonly change?: undefined };
+
+/** The field names of the carrier reference, shared by the audit and review finding schemas. */
+export const FINDING_CARRIER_FIELD = {
+  CHANGE: "change",
+  LIST: "list",
+} as const;
+
+/**
+ * The `ISSUES.md` entry a `filed` finding named before it named a carrier: the note's path and the
+ * entry's heading. Runs sealed then still hold it; no new finding is accepted with it alone.
+ */
+interface IssuesEntryReference {
   readonly path: string;
   readonly heading: string;
 }
 
-/** The field names of the `ISSUES.md` entry reference, shared by the audit and review finding schemas. */
-export const ISSUES_ENTRY_FIELD = {
+const ISSUES_ENTRY_FIELD = {
   PATH: "path",
   HEADING: "heading",
 } as const;
 
 /**
- * The evidence a finding carries beyond its disposition: the entry reference a `filed` or `stale`
- * finding names, and the base-ref evidence — a location observable at the scope's base ref — a
- * `filed` finding names to place its defect outside the changeset.
+ * The evidence a finding carries beyond its disposition: the carrier reference, and the base-ref
+ * evidence — a location observable at the scope's base ref — a `filed` finding names to place its
+ * defect outside the changeset. A finding read from a run sealed before the carrier reference names
+ * its entry instead.
  */
 export interface FindingDispositionEvidence {
+  readonly carrier?: FindingCarrierReference;
   readonly issuesEntry?: IssuesEntryReference;
   readonly baseRefEvidence?: string;
 }
@@ -189,7 +199,6 @@ export const REVIEW_FINDING_DISPOSITION = {
   BLOCKING: "BLOCKING",
   DEBT: "DEBT",
   FILED: "FILED",
-  STALE: "STALE",
 } as const;
 
 export type ReviewFindingDisposition = (typeof REVIEW_FINDING_DISPOSITION)[keyof typeof REVIEW_FINDING_DISPOSITION];
@@ -199,7 +208,6 @@ export const REVIEW_FINDING_DISPOSITION_CLASS: Readonly<Record<ReviewFindingDisp
   [REVIEW_FINDING_DISPOSITION.BLOCKING]: VERIFY_FINDING_DISPOSITION.BLOCKING,
   [REVIEW_FINDING_DISPOSITION.DEBT]: VERIFY_FINDING_DISPOSITION.DEBT,
   [REVIEW_FINDING_DISPOSITION.FILED]: VERIFY_FINDING_DISPOSITION.FILED,
-  [REVIEW_FINDING_DISPOSITION.STALE]: VERIFY_FINDING_DISPOSITION.STALE,
 };
 
 export interface ReviewFindingMetadata extends FindingDispositionEvidence {
@@ -1198,7 +1206,7 @@ export const REVIEW_PAYLOAD_FIELD = {
   FINDING: "finding",
   DISPOSITION: "disposition",
   SUMMARY: "summary",
-  ISSUES_ENTRY: "issuesEntry",
+  CARRIER: "carrier",
   BASE_REF_EVIDENCE: "baseRefEvidence",
   LINE: "line",
   POSITION: "position",
@@ -1245,7 +1253,7 @@ export const AUDIT_PAYLOAD_FIELD = {
   LANGUAGE_PARTITION: "languagePartition",
   RULE: "rule",
   SEVERITY: "severity",
-  ISSUES_ENTRY: "issuesEntry",
+  CARRIER: "carrier",
   BASE_REF_EVIDENCE: "baseRefEvidence",
   LOCATION: "location",
   MESSAGE: "message",
@@ -1286,28 +1294,85 @@ function readIssuesEntryReference(
   return readRequiredStrings(payload, REQUIRED_ISSUES_ENTRY_STRING_FIELDS, ...path);
 }
 
+const HTTPS_URL_PATTERN = /^https:\/\/\S+$/u;
+
+function isHttpsUrl(value: string): boolean {
+  return HTTPS_URL_PATTERN.test(value) && URL.canParse(value);
+}
+
+/** Read a carrier reference, which names a Change or a list and never both. */
+function readFindingCarrierReference(
+  payload: { readonly [key: string]: JsonValue },
+  ...path: readonly string[]
+): EvidenceValidationResult<FindingCarrierReference> {
+  const namesChange = carriesField(payload, FINDING_CARRIER_FIELD.CHANGE);
+  if (namesChange === carriesField(payload, FINDING_CARRIER_FIELD.LIST)) return rejectEvidenceField(...path);
+  const { change, list } = payload;
+  if (namesChange) {
+    return typeof change === "string" && isVerifyChangeIdentity(change)
+      ? acceptEvidence({ change })
+      : rejectEvidenceField(...path, FINDING_CARRIER_FIELD.CHANGE);
+  }
+  return typeof list === "string" && isHttpsUrl(list)
+    ? acceptEvidence({ list })
+    : rejectEvidenceField(...path, FINDING_CARRIER_FIELD.LIST);
+}
+
 /**
- * Read the evidence a finding's disposition demands beyond the disposition itself. A `filed` or
- * `stale` finding names its `ISSUES.md` entry, and a `filed` finding additionally names the base-ref
- * evidence that places its defect outside the changeset; a `blocking` or `debt` finding may carry
- * either field but needs neither. Each field is read under the same payload path whichever axis —
- * audit `severity` or review `disposition` — selected the class.
+ * Whether a finding is read to be appended, or from a run's journal. A recorded finding may hold the
+ * `ISSUES.md` entry that stood in the place of the carrier reference when its run was sealed.
+ */
+const FINDING_READ = {
+  APPENDED: "appended",
+  RECORDED: "recorded",
+} as const;
+
+type FindingRead = (typeof FINDING_READ)[keyof typeof FINDING_READ];
+
+const RECORDED_ISSUES_ENTRY = "issuesEntry";
+
+/** The names one payload schema gives the fields a finding's disposition evidence stands in. */
+interface FindingDispositionEvidenceFields {
+  readonly carrier: string;
+  readonly baseRefEvidence: string;
+}
+
+/** Read where a finding's defect is carried; a `filed` finding has to say it, any other one may. */
+function readFindingCarrier(
+  payload: { readonly [key: string]: JsonValue },
+  disposition: VerifyFindingDisposition,
+  fields: FindingDispositionEvidenceFields,
+  read: FindingRead,
+  ...path: readonly string[]
+): EvidenceValidationResult<Pick<FindingDispositionEvidence, "carrier" | "issuesEntry">> {
+  const field = fields.carrier;
+  const carrier = readOptionalRecord(payload, field);
+  if (carrier.state === OPTIONAL_FIELD_STATE.PRESENT) {
+    const reference = readFindingCarrierReference(carrier.value, ...path, field);
+    return reference.ok ? acceptEvidence({ carrier: reference.value }) : forwardEvidenceRejection(reference);
+  }
+  if (carrier.state === OPTIONAL_FIELD_STATE.INVALID) return rejectEvidenceField(...path, field);
+  if (read === FINDING_READ.RECORDED && carriesField(payload, RECORDED_ISSUES_ENTRY)) {
+    const entry = readIssuesEntryReference(payload[RECORDED_ISSUES_ENTRY], ...path, RECORDED_ISSUES_ENTRY);
+    return entry.ok ? acceptEvidence({ issuesEntry: entry.value }) : forwardEvidenceRejection(entry);
+  }
+  return disposition === VERIFY_FINDING_DISPOSITION.FILED ? rejectEvidenceField(...path, field) : acceptEvidence({});
+}
+
+/**
+ * Read the evidence a finding's disposition demands beyond the disposition itself. A `filed` finding
+ * names where its defect is carried and the base-ref evidence that places the defect outside the
+ * changeset; a `blocking` or `debt` finding may carry either field but needs neither.
  */
 function readFindingDispositionEvidence(
   payload: { readonly [key: string]: JsonValue },
   disposition: VerifyFindingDisposition,
-  fields: { readonly issuesEntry: string; readonly baseRefEvidence: string },
+  fields: FindingDispositionEvidenceFields,
+  read: FindingRead,
   ...path: readonly string[]
 ): EvidenceValidationResult<FindingDispositionEvidence> {
-  const entry = readOptionalRecord(payload, fields.issuesEntry);
-  const requiresEntry = ENTRY_REFERENCING_DISPOSITIONS.has(disposition);
-  if (entry.state === OPTIONAL_FIELD_STATE.INVALID || (requiresEntry && entry.state === OPTIONAL_FIELD_STATE.ABSENT)) {
-    return rejectEvidenceField(...path, fields.issuesEntry);
-  }
-  const issuesEntry = entry.state === OPTIONAL_FIELD_STATE.PRESENT
-    ? readIssuesEntryReference(entry.value, ...path, fields.issuesEntry)
-    : undefined;
-  if (issuesEntry !== undefined && !issuesEntry.ok) return forwardEvidenceRejection(issuesEntry);
+  const carrier = readFindingCarrier(payload, disposition, fields, read, ...path);
+  if (!carrier.ok) return forwardEvidenceRejection(carrier);
   const baseRef = readOptionalString(payload, fields.baseRefEvidence);
   const requiresBaseRef = disposition === VERIFY_FINDING_DISPOSITION.FILED;
   if (
@@ -1318,23 +1383,24 @@ function readFindingDispositionEvidence(
   }
   const baseRefEvidence = optionalFieldValue(baseRef);
   return acceptEvidence({
-    ...(issuesEntry === undefined ? {} : { issuesEntry: issuesEntry.value }),
+    ...carrier.value,
     ...(baseRefEvidence === undefined ? {} : { baseRefEvidence }),
   });
 }
 
 const REVIEW_DISPOSITION_EVIDENCE_FIELDS = {
-  issuesEntry: REVIEW_PAYLOAD_FIELD.ISSUES_ENTRY,
+  carrier: REVIEW_PAYLOAD_FIELD.CARRIER,
   baseRefEvidence: REVIEW_PAYLOAD_FIELD.BASE_REF_EVIDENCE,
 } as const;
 
 const AUDIT_DISPOSITION_EVIDENCE_FIELDS = {
-  issuesEntry: AUDIT_PAYLOAD_FIELD.ISSUES_ENTRY,
+  carrier: AUDIT_PAYLOAD_FIELD.CARRIER,
   baseRefEvidence: AUDIT_PAYLOAD_FIELD.BASE_REF_EVIDENCE,
 } as const;
 
 function readReviewFindingMetadata(
   payload: JsonValue | undefined,
+  read: FindingRead,
   ...path: readonly string[]
 ): EvidenceValidationResult<ReviewFindingMetadata> {
   if (!isJsonRecord(payload)) return rejectEvidenceField(...path);
@@ -1349,6 +1415,7 @@ function readReviewFindingMetadata(
     payload,
     REVIEW_FINDING_DISPOSITION_CLASS[disposition],
     REVIEW_DISPOSITION_EVIDENCE_FIELDS,
+    read,
     ...path,
   );
   if (!evidence.ok) return forwardEvidenceRejection(evidence);
@@ -1400,10 +1467,19 @@ function readAnchoredReviewFinding(
  * missing field.
  */
 export function validateReviewFinding(payload: JsonValue): EvidenceValidationResult<ReviewFinding> {
+  return readReviewFinding(payload, FINDING_READ.APPENDED);
+}
+
+/** Read a `review` finding from a run's journal, one sealed before the carrier reference included. */
+export function readRecordedReviewFinding(payload: JsonValue): EvidenceValidationResult<ReviewFinding> {
+  return readReviewFinding(payload, FINDING_READ.RECORDED);
+}
+
+function readReviewFinding(payload: JsonValue, read: FindingRead): EvidenceValidationResult<ReviewFinding> {
   if (!isJsonRecord(payload)) return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.PAYLOAD_IS_OBJECT);
   const required = readRequiredStrings(payload, REQUIRED_REVIEW_FINDING_STRING_FIELDS);
   if (!required.ok) return forwardEvidenceRejection(required);
-  const finding = readReviewFindingMetadata(payload.finding, REVIEW_PAYLOAD_FIELD.FINDING);
+  const finding = readReviewFindingMetadata(payload.finding, read, REVIEW_PAYLOAD_FIELD.FINDING);
   if (!finding.ok) return forwardEvidenceRejection(finding);
   const line = readOptionalPositiveInteger(payload, REVIEW_PAYLOAD_FIELD.LINE);
   const position = readOptionalPositiveInteger(payload, REVIEW_PAYLOAD_FIELD.POSITION);
@@ -1756,12 +1832,21 @@ function validateAuditFindingEvidence(
 }
 
 export function validateAuditFinding(payload: JsonValue): EvidenceValidationResult<AuditFinding> {
+  return readAuditFinding(payload, FINDING_READ.APPENDED);
+}
+
+function readAuditFinding(payload: JsonValue, read: FindingRead): EvidenceValidationResult<AuditFinding> {
   if (!isJsonRecord(payload)) return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.PAYLOAD_IS_OBJECT);
   const required = readRequiredStrings(payload, REQUIRED_AUDIT_FINDING_STRING_FIELDS);
   if (!required.ok) return forwardEvidenceRejection(required);
   const { severity } = payload;
   if (!isAuditFindingSeverity(severity)) return rejectEvidenceField(AUDIT_PAYLOAD_FIELD.SEVERITY);
-  const dispositionEvidence = readFindingDispositionEvidence(payload, severity, AUDIT_DISPOSITION_EVIDENCE_FIELDS);
+  const dispositionEvidence = readFindingDispositionEvidence(
+    payload,
+    severity,
+    AUDIT_DISPOSITION_EVIDENCE_FIELDS,
+    read,
+  );
   if (!dispositionEvidence.ok) return forwardEvidenceRejection(dispositionEvidence);
   const producerIdentity = validateAuditProducerIdentity(
     readRequiredRecord(payload, AUDIT_PAYLOAD_FIELD.PRODUCER_IDENTITY),
@@ -3192,12 +3277,13 @@ export function countVerifyFindings(events: readonly JournalEvent[]): number {
 /**
  * The disposition class a recorded finding payload rolls up under: an audit finding's severity, a
  * review finding's disposition class, and no class for a finding shape that carries neither — a
- * `test` finding is a failing case, not a disposed defect.
+ * `test` finding is a failing case, not a disposed defect. A `filed` finding of a run sealed before
+ * the carrier reference keeps its class.
  */
 export function findingDispositionOf(payload: JsonValue): VerifyFindingDisposition | undefined {
-  const audit = validateAuditFinding(payload);
+  const audit = readAuditFinding(payload, FINDING_READ.RECORDED);
   if (audit.ok) return audit.value.severity;
-  const review = validateReviewFinding(payload);
+  const review = readRecordedReviewFinding(payload);
   if (review.ok) return REVIEW_FINDING_DISPOSITION_CLASS[review.value.finding.disposition];
   return undefined;
 }
@@ -3218,7 +3304,6 @@ export function groupVerifyFindingsByDisposition(events: readonly JournalEvent[]
     [VERIFY_FINDING_DISPOSITION.BLOCKING]: [],
     [VERIFY_FINDING_DISPOSITION.DEBT]: [],
     [VERIFY_FINDING_DISPOSITION.FILED]: [],
-    [VERIFY_FINDING_DISPOSITION.STALE]: [],
   };
   for (const finding of recordedFindingsOf(events)) {
     if (finding.disposition === undefined) continue;
@@ -3234,14 +3319,13 @@ export function countVerifyFindingsByDisposition(events: readonly JournalEvent[]
     [VERIFY_FINDING_DISPOSITION.BLOCKING]: groups[VERIFY_FINDING_DISPOSITION.BLOCKING].length,
     [VERIFY_FINDING_DISPOSITION.DEBT]: groups[VERIFY_FINDING_DISPOSITION.DEBT].length,
     [VERIFY_FINDING_DISPOSITION.FILED]: groups[VERIFY_FINDING_DISPOSITION.FILED].length,
-    [VERIFY_FINDING_DISPOSITION.STALE]: groups[VERIFY_FINDING_DISPOSITION.STALE].length,
     total: countVerifyFindings(events),
   };
 }
 
 /**
  * The number of recorded findings that record a defect the changeset introduces — the findings a
- * terminal rollup reads. A `filed` or `stale` finding determines no terminal status.
+ * terminal rollup reads. A `filed` finding determines no terminal status.
  */
 export function countDefectFindings(events: readonly JournalEvent[]): number {
   return recordedFindingsOf(events).filter(

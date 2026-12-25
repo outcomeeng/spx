@@ -1,8 +1,8 @@
 import type { FindingIdentityFields } from "@/domains/verify/run-set";
 import {
+  readRecordedReviewFinding,
   type ReviewFinding,
   type ReviewScopeUnit,
-  validateReviewFinding,
   validateReviewScope,
   VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
@@ -67,7 +67,7 @@ function wholePayloadIdentity(payload: JsonValue): FindingIdentityFields {
  * canonical identity instead of throwing.
  */
 export function reviewRunSetFindingIdentity(payload: JsonValue): FindingIdentityFields {
-  const finding = validateReviewFinding(payload);
+  const finding = readRecordedReviewFinding(payload);
   return finding.ok ? reviewFindingIdentityFields(finding.value) : wholePayloadIdentity(payload);
 }
 

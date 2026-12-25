@@ -221,7 +221,7 @@ export function isDeclarationOrGovernancePath(productRelativePath: string): bool
   if (file.endsWith(KIND_REGISTRY.adr.suffix) || file.endsWith(KIND_REGISTRY.pdr.suffix)) {
     return true;
   }
-  return file === SPEC_TREE_GRAMMAR.COORDINATION_NOTE.ISSUES || file === SPEC_TREE_GRAMMAR.STATUS_FILENAME;
+  return file === SPEC_TREE_GRAMMAR.STATUS_FILENAME;
 }
 
 function isDeclarationOnlyChangeset(mergedChangesetPaths: readonly string[] | undefined): boolean {
