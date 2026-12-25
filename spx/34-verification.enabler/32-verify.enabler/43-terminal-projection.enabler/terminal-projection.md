@@ -6,7 +6,7 @@ id: 01a22983-cc5c-753d-8b30-cc6ce3d832bf
 
 PROVIDES terminal completion, removal of the sealed run's payload directory, type-specific terminal validation, resumable status, finding-count projection, and rendered journal projection for typed verification runs
 SO THAT agents, CI jobs, and launchers
-CAN close a scoped verification run with a terminal status and optional terminal metadata and inspect the run's durable state from its journal history
+CAN close a scoped verification run with a terminal status and optional terminal metadata and inspect the run's durable state from its journal history in every checkout of the repository
 
 ## Assertions
 
@@ -45,6 +45,19 @@ CAN close a scoped verification run with a terminal status and optional terminal
 - [finding-counts](tests/verify-status.compliance.l1.test.ts): ALWAYS: `finish`, `status`, and `render` report the run token and, from the journal projection of every sealed run, audit and review alike, the finding count per disposition — `blocking`, `debt`, `filed` — with the authoritative total beside them
 - [render-unsealed](tests/verify-render.compliance.l1.test.ts): ALWAYS: `render` projects an unsealed run read-only — reporting `sealed: false` with no terminal status, appending no journal event, and sealing no run
 - [drive-mode-actions](tests/verify-drive-mode.compliance.l1.test.ts): ALWAYS: status and render next actions filter by the recorded drive mode, so an unsealed spx-driven run advertises no caller evidence-append action such as `scope add` or `finding add`
+
+### Test.Mapping: run-lookup
+
+For a verification type and a run token, `status` and `render` look for the run under every branch key of the run store the repository's checkouts share on one machine, whichever branch or detached head the calling checkout stands on, and append no journal event. `finish`, `scope add` and `finding add` look under the branch key of the calling checkout alone.
+
+| Case             | Command                              | Branch keys that hold the token                   | Outcome                                                                    |
+| ---------------- | ------------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------- |
+| own-key          | `status`, `render`                   | the calling checkout's alone                      | the run's projection                                                       |
+| other-key-sealed | `status`, `render`                   | one other, whose run is sealed                    | the run's projection                                                       |
+| other-key-open   | `status`, `render`                   | one other, whose run is unsealed                  | the run's projection                                                       |
+| no-key           | `status`, `render`                   | none                                              | refused, with a message that no checkout of the repository holds the token |
+| two-keys         | `status`, `render`                   | two, whether or not one is the calling checkout's | refused, with a message that names both branch keys                        |
+| write-from-other | `finish`, `scope add`, `finding add` | one other                                         | refused as not found, and the run's journal stays as it was                |
 
 ### Test.Compliance: payload directory
 
