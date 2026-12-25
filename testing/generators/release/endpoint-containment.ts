@@ -40,7 +40,7 @@ export interface EndpointContainmentCase {
   readonly fails: boolean;
 }
 
-/** The cases of `endpoint-containment`. */
+/** Nestings each grammar admits or forbids, at endpoints that declare one grammar or migrate. */
 export const ENDPOINT_CONTAINMENT_CASES: readonly EndpointContainmentCase[] = [
   {
     label: "3.2 forbids an outcome under an enabler",

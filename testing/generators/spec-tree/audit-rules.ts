@@ -87,7 +87,7 @@ function extentCase(
   };
 }
 
-/** The cases of `audit-rule-extent`. */
+/** Texts that decide which lines belong to one rule, and which items are no rule. */
 export const AUDIT_RULE_EXTENT_CASES: readonly AuditRuleCase[] = [
   extentCase(
     "indented lines",
@@ -151,7 +151,7 @@ function headedCase(label: string, headings: readonly string[], groups: boolean)
   };
 }
 
-/** The cases of `audit-rule-forms`. */
+/** Texts that decide which rules are audit rules, by their tag or by their heading. */
 export const AUDIT_RULE_FORM_CASES: readonly AuditRuleCase[] = [
   taggedCase("an audit tag with a slug", (slug) => `([audit:${slug}])`),
   taggedCase("an audit tag with a slug before more text", (slug) => `([audit:${slug}]) holds`),
@@ -195,7 +195,7 @@ export const AUDIT_RULE_FORM_CASES: readonly AuditRuleCase[] = [
   headedCase("a rule under a test heading", ["### Test.Compliance: size"], false),
 ];
 
-/** The cases of `audit-rule-text`. */
+/** Texts that decide the order, the joined lines, and the repetition of the rules returned. */
 export const AUDIT_RULE_TEXT_CASES: readonly AuditRuleCase[] = [
   {
     label: "rules of both forms in document order",
