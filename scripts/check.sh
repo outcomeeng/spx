@@ -19,6 +19,11 @@ case "$stage" in
     ;;
 esac
 
+LIGHT_CHANGE="no test and no build reads the changed files"
+
+# Succeeds when every changed path is Markdown outside the gated folders or one of four settings
+# files at the root. The list is fixed: status claims miss what a child process reads, so a list
+# built from them would skip tests that are needed.
 markdown_only() {
   # Release tags always run the full gate.
   if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
@@ -73,6 +78,8 @@ markdown_only() {
       spx/*|src/*|testing/*|methodology/*|migration/*|tests/*|*/tests/*|evals/*|*/evals/*|SKILL.md|*/SKILL.md|references/*|*/references/*)
         return 1
         ;;
+      .claude/settings.json|.pi/claude-plugins.json|.editorconfig|renovate.json)
+        ;;
       *.md)
         ;;
       *)
@@ -94,7 +101,7 @@ run_validate() {
 
 run_circular() {
   if markdown_only; then
-    echo "Skipping circular: Markdown-only change outside gated paths."
+    echo "Skipping circular: $LIGHT_CHANGE."
     return 0
   fi
   pnpm run circular
@@ -106,7 +113,7 @@ run_build() {
 
 run_test() {
   if markdown_only; then
-    echo "Skipping test: Markdown-only change outside gated paths."
+    echo "Skipping test: $LIGHT_CHANGE."
     return 0
   fi
   pnpm exec tsx src/cli.ts verification test run
@@ -119,7 +126,7 @@ run_test_shard() {
     exit 2
   fi
   if markdown_only; then
-    echo "Skipping test-shard: Markdown-only change outside gated paths."
+    echo "Skipping test-shard: $LIGHT_CHANGE."
     return 0
   fi
   pnpm exec tsx src/cli.ts verification test run --shard "$1" --export-dir "$2"
@@ -144,7 +151,7 @@ run_is_markdown_only() {
 
 run_validate_published() {
   if markdown_only; then
-    echo "Skipping validate-published: Markdown-only change outside gated paths."
+    echo "Skipping validate-published: $LIGHT_CHANGE."
     return 0
   fi
   pnpm run validate:published
@@ -152,7 +159,7 @@ run_validate_published() {
 
 run_circular_published() {
   if markdown_only; then
-    echo "Skipping circular-published: Markdown-only change outside gated paths."
+    echo "Skipping circular-published: $LIGHT_CHANGE."
     return 0
   fi
   pnpm run circular:published
@@ -160,7 +167,7 @@ run_circular_published() {
 
 run_package() {
   if markdown_only; then
-    echo "Skipping package: Markdown-only change outside gated paths."
+    echo "Skipping package: $LIGHT_CHANGE."
     return 0
   fi
   pnpm pack --dry-run
@@ -207,7 +214,7 @@ case "$stage" in
   all)
     run_validate
     if markdown_only; then
-      echo "Skipping circular, build, test, validate-published, circular-published, and package: Markdown-only change outside gated paths."
+      echo "Skipping circular, build, test, validate-published, circular-published, and package: $LIGHT_CHANGE."
       exit 0
     fi
     run_circular
