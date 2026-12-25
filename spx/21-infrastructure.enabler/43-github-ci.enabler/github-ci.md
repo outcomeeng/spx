@@ -11,7 +11,7 @@ CAN run the exact deterministic gate a developer runs locally under names aligne
 
 ## Test.Compliance: repository root
 
-- no-root-scripts-folder: NEVER: the repository tracks a file under a `scripts/` folder at its root, or its `justfile`, `package.json`, `tsconfig.json`, `eslint.config.ts`, `vitest.config.ts` or a file under `.github/` names a path under that folder; a `scripts/` folder below another folder lies outside this rule.
+- no-root-scripts-folder: NEVER: the repository tracks a file under a `scripts/` folder at its root; a `scripts/` folder below another folder lies outside this rule.
 
 ## Audit: github actions integration
 
