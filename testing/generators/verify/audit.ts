@@ -805,6 +805,18 @@ export function arbitraryAuditFindingWithRefusedCarrier(refused: RefusedCarrierC
   );
 }
 
+/** A `blocking` or `debt` audit finding, which needs no carrier, with the refused one of the case. */
+export function arbitraryDefectAuditFindingWithRefusedCarrier(refused: RefusedCarrierCase): fc.Arbitrary<JsonValue> {
+  return arbitraryDefectAuditFinding().map((finding) =>
+    JSON.parse(JSON.stringify({ ...finding, carrier: refused.carrier })) as JsonValue
+  );
+}
+
+/** A `filed` audit finding of an older run whose issues entry lacks its heading. */
+export function arbitraryMalformedEntryAuditFinding(): fc.Arbitrary<JsonValue> {
+  return arbitrarySealedEntryAuditFinding().map((finding) => withoutNestedField(finding, ["issuesEntry", "heading"]));
+}
+
 /** A `filed` audit finding that names its carrier and no base-ref evidence. */
 export function arbitraryAuditFindingWithoutBaseRefEvidence(): fc.Arbitrary<JsonValue> {
   return arbitraryFiledAuditFinding().map((finding) =>

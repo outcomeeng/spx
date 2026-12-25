@@ -53,6 +53,7 @@ import {
   unenumeratedValue,
   withField,
   withoutField,
+  WRITTEN_FILED_EVIDENCE_HELP,
 } from "@testing/harnesses/verify/evidence-help";
 import {
   inspectVerificationEvidenceCommands,
@@ -649,6 +650,14 @@ describe("record run compliance", () => {
     );
     for (const field of Object.values(VERIFY_SCOPE_PAYLOAD_FIELD)) {
       expect(helpFieldLine(scopeAccounting, field)).toBeDefined();
+    }
+  });
+
+  it("evidence-help-names-fields: finding add --help states what the carrier and base-ref evidence hold and when each is required", async () => {
+    const cli = await createInMemoryVerifyCli();
+    const help = cli.captureSubcommandHelp([VERIFY_CLI.findingCommandName, VERIFY_CLI.addCommandName]);
+    for (const [verificationType, lines] of Object.entries(WRITTEN_FILED_EVIDENCE_HELP)) {
+      expect(helpSectionLines(help, verificationType)).toEqual(expect.arrayContaining([...lines]));
     }
   });
 

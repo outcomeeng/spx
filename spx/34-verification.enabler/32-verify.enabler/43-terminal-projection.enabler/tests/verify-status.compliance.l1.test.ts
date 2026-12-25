@@ -19,8 +19,13 @@ import {
 } from "@/domains/verify/verify";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { JOURNAL_REPORTER_TEST_GENERATOR } from "@testing/generators/testing/journal-reporter";
-import { arbitraryFileAuditScopeScenario, arbitrarySealedEntryAuditFinding } from "@testing/generators/verify/audit";
 import {
+  arbitraryFileAuditScopeScenario,
+  arbitraryMalformedEntryAuditFinding,
+  arbitrarySealedEntryAuditFinding,
+} from "@testing/generators/verify/audit";
+import {
+  arbitraryMalformedEntryReviewFinding,
   arbitrarySealedEntryReviewFinding,
   sampleVerifyTestValue,
   VERIFY_TEST_GENERATOR,
@@ -185,6 +190,26 @@ describe("verify status compliance", () => {
       expect(reports.render.findings.filed.map(({ payload }) => payload)).toEqual([recorded]);
       for (const report of [reports.status, reports.render]) {
         expect(report.findingCounts).toEqual({ blocking: 0, debt: 0, filed: 1, total: 1 });
+      }
+    },
+  );
+
+  it.each([
+    [VERIFY_VERIFICATION_TYPE.REVIEW, arbitraryMalformedEntryReviewFinding()],
+    [VERIFY_VERIFICATION_TYPE.AUDIT, arbitraryMalformedEntryAuditFinding()],
+  ])(
+    "counts a %s finding recorded with a malformed issues entry in the total and under no disposition class",
+    async (type, findings) => {
+      const { scenario, deps } = createVerifyAppendScenario(
+        withVerificationType(createVerifyRunContextScenario(), type),
+      );
+      const runToken = await startedRunToken(scenario, deps);
+      await recordRawFinding(scenario, deps, runToken, sampleGeneratedValue(findings));
+
+      const reports = await readRunReports(scenario, deps, runToken);
+
+      for (const report of [reports.status, reports.render]) {
+        expect(report.findingCounts).toEqual({ blocking: 0, debt: 0, filed: 0, total: 1 });
       }
     },
   );

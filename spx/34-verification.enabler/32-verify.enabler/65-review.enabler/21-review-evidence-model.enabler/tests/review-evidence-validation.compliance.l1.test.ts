@@ -12,6 +12,7 @@ import {
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import {
+  arbitraryDefectReviewFindingWithRefusedCarrier,
   arbitraryReviewFindingMissingRequiredField,
   arbitraryReviewFindingWithoutAnchor,
   arbitraryReviewFindingWithoutBaseRefEvidence,
@@ -19,6 +20,7 @@ import {
   arbitraryReviewFindingWithRefusedCarrier,
   arbitraryReviewScopeMissingRequiredField,
   arbitrarySealedEntryReviewFinding,
+  MALFORMED_CARRIER_CASES,
   REFUSED_CARRIER_CASES,
   sampleVerifyTestValue,
   VERIFY_TEST_GENERATOR,
@@ -72,6 +74,20 @@ describe("review evidence validation", () => {
     (_label, refused) => {
       assertProperty(
         arbitraryReviewFindingWithRefusedCarrier(refused),
+        (payload) => {
+          const result = validateReviewFinding(payload);
+          expect(result.ok ? "" : result.reason).toContain(`"${writtenReviewFindingPath(refused.failingPath)}"`);
+        },
+        { level: PROPERTY_LEVEL.L1 },
+      );
+    },
+  );
+
+  it.each(MALFORMED_CARRIER_CASES.map((refused) => [refused.label, refused] as const))(
+    "refuses a BLOCKING or DEBT review finding with %s, naming the failing path",
+    (_label, refused) => {
+      assertProperty(
+        arbitraryDefectReviewFindingWithRefusedCarrier(refused),
         (payload) => {
           const result = validateReviewFinding(payload);
           expect(result.ok ? "" : result.reason).toContain(`"${writtenReviewFindingPath(refused.failingPath)}"`);

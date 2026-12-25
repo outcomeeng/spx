@@ -21,13 +21,19 @@ import {
   arbitraryAuditScopeIncompatibleKind,
   arbitraryAuditScopeMissingRequiredField,
   arbitraryAuditScopeParentedToSelf,
+  arbitraryDefectAuditFindingWithRefusedCarrier,
   arbitraryFileAuditScopeScenario,
   arbitraryInvalidAuditFindingScenario,
   arbitraryInvalidAuditScopeScenario,
   arbitrarySealedEntryAuditFinding,
   invalidCoveredCoverageGapAuditScopePayloads,
 } from "@testing/generators/verify/audit";
-import { REFUSED_CARRIER_CASES, sampleVerifyTestValue, WRITTEN_FINDING_FIELD } from "@testing/generators/verify/verify";
+import {
+  MALFORMED_CARRIER_CASES,
+  REFUSED_CARRIER_CASES,
+  sampleVerifyTestValue,
+  WRITTEN_FINDING_FIELD,
+} from "@testing/generators/verify/verify";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { withVerificationFixtureRun } from "@testing/harnesses/verify/audit-fixtures";
 import {
@@ -181,6 +187,20 @@ describe("audit evidence validation", () => {
     (_label, refused) => {
       assertProperty(
         arbitraryAuditFindingWithRefusedCarrier(refused),
+        (payload) => {
+          const result = validateAuditFinding(payload);
+          expect(result.ok ? "" : result.reason).toContain(`"${refused.failingPath}"`);
+        },
+        { level: PROPERTY_LEVEL.L1 },
+      );
+    },
+  );
+
+  it.each(MALFORMED_CARRIER_CASES.map((refused) => [refused.label, refused] as const))(
+    "refuses a blocking or debt audit finding with %s, naming the failing path",
+    (_label, refused) => {
+      assertProperty(
+        arbitraryDefectAuditFindingWithRefusedCarrier(refused),
         (payload) => {
           const result = validateAuditFinding(payload);
           expect(result.ok ? "" : result.reason).toContain(`"${refused.failingPath}"`);

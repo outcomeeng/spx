@@ -152,9 +152,24 @@ export const REFUSED_CARRIER_CASES: readonly RefusedCarrierCase[] = [
   { label: "a list without encryption", carrier: { list: "http://example.com/list" }, failingPath: "carrier.list" },
   { label: "a list without a scheme", carrier: { list: "example.com/list" }, failingPath: "carrier.list" },
   { label: "a list without a host", carrier: { list: "https://" }, failingPath: "carrier.list" },
+  { label: "a list that is no valid URL", carrier: { list: "https://[" }, failingPath: "carrier.list" },
+  {
+    label: "a list with text before its scheme",
+    carrier: { list: "ftp:https://example.com/list" },
+    failingPath: "carrier.list",
+  },
+  {
+    label: "a list that is an array",
+    carrier: { list: ["https://example.com/list"] },
+    failingPath: "carrier.list",
+  },
+  { label: "a Change that is an array", carrier: { change: ["owner/repo#12"] }, failingPath: "carrier.change" },
   { label: "a list with a space", carrier: { list: "https://example.com/a list" }, failingPath: "carrier.list" },
   { label: "a list named as a Change", carrier: { list: "owner/repo#12" }, failingPath: "carrier.list" },
 ];
+
+/** The refused carriers a finding names, which a finding that needs no carrier is refused with as well. */
+export const MALFORMED_CARRIER_CASES = REFUSED_CARRIER_CASES.filter((refused) => refused.carrier !== undefined);
 
 /** The reference a `filed` finding named before it named a carrier, as runs sealed then hold it. */
 export function arbitrarySealedEntryEvidence(): fc.Arbitrary<JsonValue> {
@@ -2241,6 +2256,20 @@ export function arbitraryReviewFindingWithRefusedCarrier(refused: RefusedCarrier
     const bare = withoutNestedField(payload.finding, ["carrier"]) as { readonly [key: string]: JsonValue };
     return { ...payload, finding: refused.carrier === undefined ? bare : { ...bare, carrier: refused.carrier } };
   });
+}
+
+/** A `BLOCKING` or `DEBT` review finding, which needs no carrier, with the refused one of the case. */
+export function arbitraryDefectReviewFindingWithRefusedCarrier(refused: RefusedCarrierCase): fc.Arbitrary<JsonValue> {
+  return arbitraryDefectReviewFinding().map((finding) =>
+    JSON.parse(JSON.stringify({ ...finding, finding: { ...finding.finding, carrier: refused.carrier } })) as JsonValue
+  );
+}
+
+/** A `FILED` review finding of an older run whose issues entry lacks its heading. */
+export function arbitraryMalformedEntryReviewFinding(): fc.Arbitrary<JsonValue> {
+  return arbitrarySealedEntryReviewFinding().map((finding) =>
+    withoutNestedField(finding, ["finding", "issuesEntry", "heading"])
+  );
 }
 
 /** A `FILED` review finding that names its carrier and no base-ref evidence. */

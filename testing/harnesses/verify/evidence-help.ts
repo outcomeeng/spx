@@ -306,6 +306,25 @@ export function helpFieldLine(section: readonly string[], fieldName: string): st
   return section.find((line) => line.startsWith(prefix));
 }
 
+/**
+ * The help lines of the fields a finding places its defect outside the changeset with, written out
+ * apart from the source: what each field holds, and when the validator requires it.
+ */
+export const WRITTEN_FILED_EVIDENCE_HELP = {
+  [VERIFY_VERIFICATION_TYPE.AUDIT]: [
+    "    carrier: object; required when severity is filed",
+    "    carrier.change: string; the open Change that covers the defect, as owner/repo#number; required when carrier names no list",
+    "    carrier.list: string; the list put to the Operator, as an https:// URL; required when carrier names no change",
+    "    baseRefEvidence: string; required when severity is filed",
+  ],
+  [VERIFY_VERIFICATION_TYPE.REVIEW]: [
+    "    finding.carrier: object; required when finding.disposition is FILED",
+    "    finding.carrier.change: string; the open Change that covers the defect, as owner/repo#number; required when finding.carrier names no list",
+    "    finding.carrier.list: string; the list put to the Operator, as an https:// URL; required when finding.carrier names no change",
+    "    finding.baseRefEvidence: string; required when finding.disposition is FILED",
+  ],
+} as const;
+
 /** The allowed values a help field line lists, or none when it lists none. */
 export function helpAllowedValues(line: string): string[] {
   const part = line.split(EVIDENCE_PAYLOAD_HELP.partsSeparator).find((segment) =>

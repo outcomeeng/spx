@@ -17,7 +17,10 @@ import { slugBranchIdentity, STATE_STORE_TEXT_ENCODING } from "@/lib/state-store
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 
-import { createInMemoryStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
+import {
+  createDelegatingStateStoreFileSystem,
+  createInMemoryStateStoreFileSystem,
+} from "@testing/harnesses/state/in-memory-file-system";
 
 import {
   createRecordingStreamSink,
@@ -33,6 +36,23 @@ const CHECKOUT_COUNT = 3;
 
 /** What a refused lookup has to say of the checkouts it searched, written out apart from the source. */
 export const NO_CHECKOUT_HOLDS_THE_RUN = "no checkout of the repository holds the run token";
+
+/** The reason a store that cannot be read gives. */
+export const UNREADABLE_STORE_REASON = "the run store refuses to be read";
+
+/** The dependencies of `checkout` over its store, whose directories cannot be listed. */
+export function unreadableStoreDeps(checkout: LookupCheckout): VerifyCliDeps {
+  const { fs } = checkout.deps;
+  if (fs === undefined) throw new Error("run lookup harness: the checkout has no store");
+  return {
+    ...checkout.deps,
+    fs: createDelegatingStateStoreFileSystem(fs, {
+      readdir: async () => {
+        throw new Error(UNREADABLE_STORE_REASON);
+      },
+    }),
+  };
+}
 
 /** One checkout: its scenario and dependencies, and the branch key its commands use on their own. */
 export interface LookupCheckout {

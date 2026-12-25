@@ -19,7 +19,12 @@ import {
   verifyFinishOptions,
   verifyStatusOptions,
 } from "@testing/harnesses/verify/harness";
-import { createLookupRepository, NO_CHECKOUT_HOLDS_THE_RUN } from "@testing/harnesses/verify/run-lookup";
+import {
+  createLookupRepository,
+  NO_CHECKOUT_HOLDS_THE_RUN,
+  UNREADABLE_STORE_REASON,
+  unreadableStoreDeps,
+} from "@testing/harnesses/verify/run-lookup";
 
 describe.each(
   Object.entries({ status: verifyStatusCommand, render: verifyRenderCommand }),
@@ -79,6 +84,15 @@ describe.each(
     expect(result.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
     expect(result.output).toContain(NO_CHECKOUT_HOLDS_THE_RUN);
     expect(result.output).toContain(unknown);
+  });
+
+  it("refuses when the run store cannot be read, giving the reason", async () => {
+    const { holder, runToken } = await createLookupRepository();
+
+    const result = await command(verifyStatusOptions(holder.scenario, runToken), unreadableStoreDeps(holder));
+
+    expect(result.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(result.output).toContain(UNREADABLE_STORE_REASON);
   });
 
   it("refuses a token two branch keys hold, naming both, whether or not one is its own", async () => {
