@@ -1,3 +1,5 @@
+import { posix } from "node:path";
+
 import {
   auditDeclarationOwners,
   changedContextTargets,
@@ -21,6 +23,8 @@ import { defaultGitDependencies, type GitDependencies } from "@/lib/git/root";
 import {
   readSpecTree,
   resolveCommittedSpecTreeGrammarSelection,
+  SPEC_TREE_CONFIG,
+  SPEC_TREE_GRAMMAR,
   SPEC_TREE_ROOT_PREFIX,
   specContextAncestors,
   specContextDecisions,
@@ -158,6 +162,7 @@ async function addSelectedNodeDocuments(
   }
 }
 
+/** Adds the documents a target reads; a node directory without a committed specification contributes none. */
 async function addTargetDocuments(
   endpoint: ReleaseContextEndpoint,
   target: SpecTreeNode,
@@ -168,8 +173,27 @@ async function addTargetDocuments(
     await addDocument(endpoint, RELEASE_CONTEXT_KIND.DECISION, decision.ref);
   }
   for (const node of [...contextNodes, ...specContextLowerIndexSiblings(endpoint.snapshot, contextNodes)]) {
+    if (!commitsSpecification(endpoint, node)) continue;
     await addDocument(endpoint, RELEASE_CONTEXT_KIND.SPECIFICATION, node.ref);
   }
+}
+
+const SPECIFICATION_SUFFIXES: readonly string[] = [
+  ...Object.values(SPEC_TREE_GRAMMAR.SPEC_FILE),
+  SPEC_TREE_CONFIG.PRODUCT.SUFFIX,
+];
+
+/**
+ * Whether the endpoint commits a file in the node's directory under any name a specification can
+ * have. A specification under another name than the node's reference still counts, so that reading
+ * it fails the release instead of leaving the document out.
+ */
+function commitsSpecification(endpoint: ReleaseContextEndpoint, node: SpecTreeNode): boolean {
+  const path = node.ref?.path;
+  if (path === undefined) return true;
+  return SPECIFICATION_SUFFIXES.some((suffix) =>
+    endpoint.pathSet.has(posix.join(posix.dirname(path), `${node.slug}${suffix}`))
+  );
 }
 
 type ContextDocumentAdder = (
