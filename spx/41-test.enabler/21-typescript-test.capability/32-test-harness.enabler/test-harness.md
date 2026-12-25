@@ -1,7 +1,7 @@
 # TypeScript Runner Test Harness
 
 PROVIDES the TypeScript Vitest-runner fixtures — a recording command runner that captures constructed commands and returns a configured outcome, a real product-rooted command runner over a temporary product materialized from committed fixture suites, and a fast-check generator for TypeScript test paths and runner inputs
-SO THAT the `spx/41-test.enabler/21-typescript-test.enabler` tests
+SO THAT the `spx/41-test.enabler/21-typescript-test.capability` tests
 CAN verify command construction, the detection gate, and exclusion-flag generation at `l1`, drive real Vitest at `l2` without inheriting repository configuration, and rely on distinct excluded-node generation — without hand-written fixtures or filesystem mocking
 
 ## Assertions

@@ -17,7 +17,7 @@ that disabled literal validation with `LITERAL_VALIDATION_ENABLED=0` must set
 tag `v0.6.8` exists, `npm view @outcomeeng/spx version` reports `0.6.7`, and
 tag `v0.6.5` contains the validation config-descriptor replacement. This
 repository has no root `CHANGELOG.md` artifact; release-notes generation is
-itself pending under `spx/26-release.enabler/32-release-notes.enabler/`.
+itself pending under `spx/26-release.domain/32-release-notes.enabler/`.
 
 **Revisit condition:** include this migration note when adding a changelog,
 release-notes surface, validation configuration docs, or another user-facing

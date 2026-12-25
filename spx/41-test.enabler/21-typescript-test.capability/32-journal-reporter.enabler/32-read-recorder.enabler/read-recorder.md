@@ -1,7 +1,7 @@
 # Read Recorder
 
 PROVIDES a Vitest worker-side recorder that observes the files its worker reads while a test module runs and leaves their absolute paths in the module's metadata
-SO THAT the reporter of `spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler`, which sees no file a test opens at run time,
+SO THAT the reporter of `spx/41-test.enabler/21-typescript-test.capability/32-journal-reporter.enabler`, which sees no file a test opens at run time,
 CAN append a test module's scope carrying every file the module opened, without reading any file itself
 
 ## Assertions

@@ -285,7 +285,7 @@ on that signal is killed rather than slowed.
 
 ## The README's release procedure has no governing node
 
-`README.md` "Publishing a Release" states the operator-facing release procedure — the four phases `spx/local/merging.md` declares under Deploy and Release. No spec assertion or linked test governs that prose: [`spx/26-release.enabler/32-documentation-sync.enabler`](spx/26-release.enabler/32-documentation-sync.enabler/documentation-sync.md) names the README only as the default target of `spx release docs sync`, whose contract is rewriting product release-version references, and no other node names the file.
+`README.md` "Publishing a Release" states the operator-facing release procedure — the four phases `spx/local/merging.md` declares under Deploy and Release. No spec assertion or linked test governs that prose: [`spx/26-release.domain/32-documentation-sync.enabler`](spx/26-release.domain/32-documentation-sync.enabler/documentation-sync.md) names the README only as the default target of `spx release docs sync`, whose contract is rewriting product release-version references, and no other node names the file.
 
 **Impact:** an overlay change that alters the release sequence invalidates the README's guidance with no verification that exposes the drift; the two are kept aligned by hand under the touched-file rule.
 

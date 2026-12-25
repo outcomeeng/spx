@@ -12,7 +12,7 @@ CAN exercise production behavior with explicit failure controls and without repe
 
 ### Compliance
 
-- ALWAYS: the harness consumes domains from `spx/26-release.enabler/24-release-test-generators.enabler` and owns reusable release setup, dependency controls, cleanup, execution policy, and failure diagnostics ([audit])
+- ALWAYS: the harness consumes domains from `spx/26-release.domain/24-release-test-generators.enabler` and owns reusable release setup, dependency controls, cleanup, execution policy, and failure diagnostics ([audit])
 - ALWAYS: combinatorial release properties execute controlled dependency cases in memory when real process or filesystem operations would multiply with the generated run count ([audit])
 - ALWAYS: controlled package and repository-host publishers implement production-owned interfaces and expose requests and state transitions as observations without deciding whether the asserted behavior passed ([audit])
 - NEVER: executed release test files construct release paths, dependency bags, runner settings, reusable values, or cleanup policy; they register harness cases and assert the governed outcome ([audit])

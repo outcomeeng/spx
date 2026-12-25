@@ -112,7 +112,7 @@ See packet-level PLAN files for per-node evidence items; this section records cr
 - After F1 and T2 settle, inspect F1's PLAN for ignore-source deletion candidates and create a follow-up packet only when a concrete production deletion remains.
 - After F1 settles, evaluate whether the parent `spx/17-file-inclusion.enabler/` spec needs a separate parent-level file-inclusion API alignment packet; create that packet only when a concrete parent-spec change is identified.
 - After C1 or C2 merges, evaluate whether common pickup rules should move from this config tranche PLAN to a neutral coordination artifact before assigning cross-domain packets such as E0 or S1.
-- `spx/41-test.enabler/21-python-test.enabler/` and `spx/41-test.enabler/21-typescript-test.enabler/` are current language-skill specs, not implementation packets for this config/status tranche.
+- `spx/41-test.enabler/21-python-test.enabler/` and `spx/41-test.enabler/21-typescript-test.capability/` are current language-skill specs, not implementation packets for this config/status tranche.
 
 ## Evidence Required
 

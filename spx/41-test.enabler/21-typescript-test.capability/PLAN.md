@@ -3,17 +3,17 @@
 > Reconcile against `spx/34-verification.enabler/PLAN.md` (the all-slice program
 > plan), `spx/34-verification.enabler/verification.md`,
 > `spx/34-verification.enabler/43-execute.enabler/execute.md`, this node's
-> `typescript-test.md`, and the child spec
-> `spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md`
+> `typescript-test.spec.md`, and the child spec
+> `spx/41-test.enabler/21-typescript-test.capability/32-journal-reporter.enabler/journal-reporter.md`
 > first. This note is coordination for the reporter slice, not product truth.
 
 ## Composed structure
 
 The journal-streaming reporter concern is decomposed into the child enabler
-`spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler`
+`spx/41-test.enabler/21-typescript-test.capability/32-journal-reporter.enabler`
 (Declared, in `spx/EXCLUDE`), at index 32 — an independent peer of
-`spx/41-test.enabler/21-typescript-test.enabler/32-test-harness.enabler`, with no
-ordering edge proven between them. The parent `typescript-test.md` keeps its
+`spx/41-test.enabler/21-typescript-test.capability/32-test-harness.enabler`, with no
+ordering edge proven between them. The parent `typescript-test.spec.md` keeps its
 CLI-flag adapter concern (spawn Vitest with `--exclude`, return an exit code,
 serving `spx test`); the child owns the programmatic run and the reporter
 (serving `spx verification test run`).
@@ -29,7 +29,7 @@ the applying audit gates between:
    receives by injection (never constructing journal events). The programmatic
    Vitest run is started through the Node API (`startVitest` / `createVitest`)
    with the reporter registered in the run's `reporters`, not via a `--reporter`
-   CLI flag. Keep the CLI-flag path (`typescript-test.md`) intact and separate —
+   CLI flag. Keep the CLI-flag path (`typescript-test.spec.md`) intact and separate —
    both coexist until the equivalence gate (`spx/34-verification.enabler/PLAN.md`).
    The reporter is TypeScript/Vitest-specific and lives here per
    [`spx/19-language-registration.adr.md`](spx/19-language-registration.adr.md); the executor stays language-neutral and
@@ -64,7 +64,7 @@ the applying audit gates between:
    with one passing and one failing case. `l2` real-tool tests are provisioned in
    CI per [`spx/41-test.enabler/15-ci-runner-toolchain.adr.md`](spx/41-test.enabler/15-ci-runner-toolchain.adr.md). The reporter's test
    fixtures (a fake recorder-port sink, synthetic Vitest events) either extend
-   `spx/41-test.enabler/21-typescript-test.enabler/32-test-harness.enabler` or are
+   `spx/41-test.enabler/21-typescript-test.capability/32-test-harness.enabler` or are
    owned by a test-harness child of the reporter node — settle in `/test`.
 
 5. **Un-EXCLUDE** the child once its tests pass, then regenerate the committed

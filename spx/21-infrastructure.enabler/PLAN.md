@@ -30,7 +30,7 @@ Candidate homes:
 
 - `spx/21-infrastructure.enabler/` for broad Node/package runtime mechanics
 - `spx/13-cli.enabler/` only for CLI-specific process runtime behavior
-- `spx/26-release.enabler/` only for publish workflow runtime constraints
+- `spx/26-release.domain/` only for publish workflow runtime constraints
 
 ## Rule for the move
 
