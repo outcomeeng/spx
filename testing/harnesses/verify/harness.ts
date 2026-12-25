@@ -4,7 +4,12 @@ import { basename, join } from "node:path";
 import { type Command, CommanderError } from "commander";
 import * as fc from "fast-check";
 
-import { type JournalCliDeps, journalOpenCommand, journalReadCommand } from "@/commands/journal/cli";
+import {
+  journalAppendCommand,
+  type JournalCliDeps,
+  journalOpenCommand,
+  journalReadCommand,
+} from "@/commands/journal/cli";
 import type { JournalStreamSink } from "@/commands/journal/runtime";
 import type { ExecuteRunCliOptions } from "@/commands/verification-exec";
 import type { VerifyBatchSealCliOptions } from "@/commands/verify/batch-seal";
@@ -58,6 +63,7 @@ import {
   AUDIT_KIND,
   auditPriorContextSelectorForScopeUnit,
   type AuditScopeUnit,
+  buildAppendEvent,
   filterAuditScopeUnitsForPriorContext,
   findTerminalEvent,
   projectVerifyRun,
@@ -123,6 +129,7 @@ import {
   type StateStoreFileSystem,
 } from "@/lib/state-store";
 import { arbitrarySourceFilePath, sampleLiteralTestValue } from "@testing/generators/literal/literal";
+import { sampleGeneratedValue } from "@testing/generators/sample";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import { JOURNAL_REPORTER_TEST_GENERATOR } from "@testing/generators/testing/journal-reporter";
 import {
@@ -3241,6 +3248,30 @@ export async function openRawJournalRun(
     throw new Error(`raw journal open failed in harness: ${opened.output}`);
   }
   return parseRawJournalOpenReport(opened.output);
+}
+
+/** Append a finding event to a run's journal as recorded, past the validation `finding add` applies. */
+export async function recordRawFinding(
+  scenario: VerifyRunContextScenario,
+  deps: VerifyCliDeps,
+  runToken: string,
+  payload: JsonValue,
+): Promise<void> {
+  if (deps.journalBinding === undefined) throw new Error("raw finding append needs a journal binding");
+  const appended = await journalAppendCommand(
+    { type: scenario.verificationType, runToken },
+    buildAppendEvent({
+      eventType: VERIFY_APPEND_EVENT_TYPE.FINDING,
+      idempotencyKey: sampleGeneratedValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
+      payload,
+      at: scenario.launchedAt,
+    }),
+    deps.journalBinding,
+    deps,
+  );
+  if (appended.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+    throw new Error(`raw finding append failed in harness: ${appended.output}`);
+  }
 }
 
 export function singleTerminalEvent(events: readonly JournalEvent[]): JournalEvent {

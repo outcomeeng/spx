@@ -20,9 +20,8 @@ import {
   type AuditProducerIdentity,
   type AuditProducerProvenance,
   type AuditScopeUnit,
+  type FindingCarrierReference,
   type FindingDispositionEvidence,
-  ISSUES_ENTRY_FIELD,
-  type IssuesEntryReference,
   PROBE_PAYLOAD_FIELD,
   PROBE_UNIT_KIND,
   REVIEW_ANCHOR_SIDE,
@@ -70,10 +69,9 @@ const DEFECT_REVIEW_FINDING_DISPOSITIONS: readonly ReviewFinding["finding"]["dis
   REVIEW_FINDING_DISPOSITION.BLOCKING,
   REVIEW_FINDING_DISPOSITION.DEBT,
 ];
-/** The dispositions the review payload decision names as entry-referencing, enumerated from the vocabulary members. */
-const FILED_OR_STALE_REVIEW_FINDING_DISPOSITIONS: readonly ReviewFinding["finding"]["disposition"][] = [
+/** The one disposition the review payload decision places outside the changeset. */
+const FILED_REVIEW_FINDING_DISPOSITIONS: readonly ReviewFinding["finding"]["disposition"][] = [
   REVIEW_FINDING_DISPOSITION.FILED,
-  REVIEW_FINDING_DISPOSITION.STALE,
 ];
 const REVIEW_ANCHOR_SIDES = Object.values(REVIEW_ANCHOR_SIDE);
 const REVIEW_SCOPE_COVERAGE_STATES = Object.values(REVIEW_SCOPE_COVERAGE_STATE);
@@ -91,13 +89,74 @@ function arbitraryNonDisposition(): fc.Arbitrary<string> {
   return fc.string().filter((value) => !(REVIEW_FINDING_DISPOSITIONS as readonly string[]).includes(value));
 }
 
-/** An `ISSUES.md` entry reference: the issues note's path under a node plus the entry's heading. */
-export function arbitraryIssuesEntryReference(): fc.Arbitrary<IssuesEntryReference> {
-  return fc.record({
-    [ISSUES_ENTRY_FIELD.PATH]: STATE_STORE_TEST_GENERATOR.scopeToken()
-      .map((node) => posix.join(node, SPEC_TREE_GRAMMAR.COORDINATION_NOTE.ISSUES)),
-    [ISSUES_ENTRY_FIELD.HEADING]: STATE_STORE_TEST_GENERATOR.scopeToken(),
-  });
+/** A carrier reference: the open Change that covers a defect, or the list put to the Operator, never both. */
+export function arbitraryFindingCarrierReference(): fc.Arbitrary<FindingCarrierReference> {
+  return fc.oneof(
+    fc
+      .tuple(STATE_STORE_TEST_GENERATOR.scopeToken(), STATE_STORE_TEST_GENERATOR.scopeToken(), fc.integer({ min: 1 }))
+      .map(([owner, repository, number]) => ({ change: `${owner}/${repository}#${String(number)}` })),
+    fc.webUrl({ validSchemes: ["https"], withFragments: true, withQueryParameters: true }).map((list) => ({ list })),
+  );
+}
+
+/** One carrier a `filed` finding is refused with, and the field path below the carrier the refusal names. */
+export interface RefusedCarrierCase {
+  readonly label: string;
+  /** The carrier as written; absent when the finding names none. */
+  readonly carrier?: JsonValue;
+  readonly failingPath: string;
+}
+
+/** Carriers in neither form, in both forms, or in a malformed one, written out beside the path each one fails at. */
+export const REFUSED_CARRIER_CASES: readonly RefusedCarrierCase[] = [
+  { label: "no carrier", failingPath: "carrier" },
+  { label: "a carrier that is no object", carrier: "owner/repo#12", failingPath: "carrier" },
+  { label: "a carrier in neither form", carrier: {}, failingPath: "carrier" },
+  {
+    label: "a carrier in the form of an entry",
+    carrier: { path: "spx/ISSUES.md", heading: "Entry" },
+    failingPath: "carrier",
+  },
+  {
+    label: "a carrier in both forms",
+    carrier: { change: "owner/repo#12", list: "https://example.com/list" },
+    failingPath: "carrier",
+  },
+  { label: "a Change without its repository", carrier: { change: "#12" }, failingPath: "carrier.change" },
+  { label: "a Change without its number", carrier: { change: "owner/repo" }, failingPath: "carrier.change" },
+  { label: "a Change numbered zero", carrier: { change: "owner/repo#0" }, failingPath: "carrier.change" },
+  {
+    label: "a Change named by its URL",
+    carrier: { change: "https://github.com/owner/repo/issues/12" },
+    failingPath: "carrier.change",
+  },
+  { label: "a Change that is a number", carrier: { change: 12 }, failingPath: "carrier.change" },
+  { label: "a list without encryption", carrier: { list: "http://example.com/list" }, failingPath: "carrier.list" },
+  { label: "a list without a scheme", carrier: { list: "example.com/list" }, failingPath: "carrier.list" },
+  { label: "a list without a host", carrier: { list: "https://" }, failingPath: "carrier.list" },
+  { label: "a list with a space", carrier: { list: "https://example.com/a list" }, failingPath: "carrier.list" },
+  { label: "a list named as a Change", carrier: { list: "owner/repo#12" }, failingPath: "carrier.list" },
+];
+
+/** The reference a `filed` finding named before it named a carrier, as runs sealed then hold it. */
+export function arbitrarySealedEntryEvidence(): fc.Arbitrary<JsonValue> {
+  return fc
+    .tuple(STATE_STORE_TEST_GENERATOR.scopeToken(), STATE_STORE_TEST_GENERATOR.scopeToken(), arbitraryBaseRefEvidence())
+    .map(([node, heading, baseRefEvidence]) => ({
+      issuesEntry: { path: `spx/${node}/ISSUES.md`, heading },
+      baseRefEvidence,
+    }));
+}
+
+/** A `FILED` review finding as a run sealed before the carrier reference holds it. */
+export function arbitrarySealedEntryReviewFinding(): fc.Arbitrary<JsonValue> {
+  return fc
+    .tuple(arbitraryFiledReviewFinding(), arbitrarySealedEntryEvidence())
+    .map(([finding, evidence]) => {
+      const payload = JSON.parse(JSON.stringify(finding)) as { readonly [key: string]: JsonValue };
+      const { disposition, summary } = finding.finding;
+      return { ...payload, finding: { disposition, summary, ...(evidence as { readonly [key: string]: JsonValue }) } };
+    });
 }
 
 /** Base-ref evidence: a location observable at the scope's base ref. */
@@ -107,32 +166,26 @@ export function arbitraryBaseRefEvidence(): fc.Arbitrary<string> {
 
 /**
  * The evidence a disposition class demands, by the declared relationship: a `filed` finding names
- * its entry and base-ref evidence, a `stale` finding names its entry, and a defect finding names
- * neither.
+ * its carrier and base-ref evidence, and a defect finding names neither.
  */
 export function findingDispositionEvidenceFor(
   disposition: VerifyFindingDisposition,
-  issuesEntry: IssuesEntryReference,
+  carrier: FindingCarrierReference,
   baseRefEvidence: string,
 ): FindingDispositionEvidence {
-  if (disposition === VERIFY_FINDING_DISPOSITION.FILED) return { issuesEntry, baseRefEvidence };
-  if (disposition === VERIFY_FINDING_DISPOSITION.STALE) return { issuesEntry };
-  return {};
+  return disposition === VERIFY_FINDING_DISPOSITION.FILED ? { carrier, baseRefEvidence } : {};
 }
 
 /**
  * The evidence a review disposition demands, by the declared relationship on the review axis: a
- * `FILED` finding names its entry and base-ref evidence, a `STALE` finding names its entry, and a
- * defect finding names neither.
+ * `FILED` finding names its carrier and base-ref evidence, and a defect finding names neither.
  */
 export function reviewFindingDispositionEvidenceFor(
   disposition: ReviewFinding["finding"]["disposition"],
-  issuesEntry: IssuesEntryReference,
+  carrier: FindingCarrierReference,
   baseRefEvidence: string,
 ): FindingDispositionEvidence {
-  if (disposition === REVIEW_FINDING_DISPOSITION.FILED) return { issuesEntry, baseRefEvidence };
-  if (disposition === REVIEW_FINDING_DISPOSITION.STALE) return { issuesEntry };
-  return {};
+  return disposition === REVIEW_FINDING_DISPOSITION.FILED ? { carrier, baseRefEvidence } : {};
 }
 
 function arbitraryReviewFindingMetadataWith(
@@ -142,13 +195,13 @@ function arbitraryReviewFindingMetadataWith(
     .tuple(
       fc.constantFrom(...dispositions),
       STATE_STORE_TEST_GENERATOR.scopeToken(),
-      arbitraryIssuesEntryReference(),
+      arbitraryFindingCarrierReference(),
       arbitraryBaseRefEvidence(),
     )
-    .map(([disposition, summary, issuesEntry, baseRefEvidence]) => ({
+    .map(([disposition, summary, carrier, baseRefEvidence]) => ({
       disposition,
       summary,
-      ...reviewFindingDispositionEvidenceFor(disposition, issuesEntry, baseRefEvidence),
+      ...reviewFindingDispositionEvidenceFor(disposition, carrier, baseRefEvidence),
     }));
 }
 
@@ -259,9 +312,9 @@ function arbitraryDefectReviewFinding(): fc.Arbitrary<ReviewFinding> {
   return arbitraryReviewFindingWith(arbitraryReviewFindingMetadataWith(DEFECT_REVIEW_FINDING_DISPOSITIONS));
 }
 
-/** A review finding whose disposition is `FILED` or `STALE`, so it determines no terminal status. */
-function arbitraryFiledOrStaleReviewFinding(): fc.Arbitrary<ReviewFinding> {
-  return arbitraryReviewFindingWith(arbitraryReviewFindingMetadataWith(FILED_OR_STALE_REVIEW_FINDING_DISPOSITIONS));
+/** A review finding whose disposition is `FILED`, so it determines no terminal status. */
+function arbitraryFiledReviewFinding(): fc.Arbitrary<ReviewFinding> {
+  return arbitraryReviewFindingWith(arbitraryReviewFindingMetadataWith(FILED_REVIEW_FINDING_DISPOSITIONS));
 }
 
 function arbitraryLineReviewFinding(): fc.Arbitrary<ReviewFinding> {
@@ -747,10 +800,10 @@ export interface FindingWithKey {
   readonly idempotencyKey: string;
 }
 
-/** Two review finding batches for one run — defect findings and filed-or-stale findings — with idempotency keys unique across both. */
+/** Two review finding batches for one run — defect findings and filed findings — with idempotency keys unique across both. */
 export interface MixedDispositionReviewFindingBatches {
   readonly defects: readonly FindingWithKey[];
-  readonly filedOrStale: readonly FindingWithKey[];
+  readonly filed: readonly FindingWithKey[];
 }
 
 export interface FileScopeIdentityScenario {
@@ -1626,7 +1679,7 @@ export const VERIFY_TEST_GENERATOR = {
     fc
       .uniqueArray(
         fc.record({
-          finding: fc.oneof(arbitraryDefectReviewFinding(), arbitraryFiledOrStaleReviewFinding()),
+          finding: fc.oneof(arbitraryDefectReviewFinding(), arbitraryFiledReviewFinding()),
           idempotencyKey: STATE_STORE_TEST_GENERATOR.scopeToken(),
         }),
         {
@@ -1643,14 +1696,14 @@ export const VERIFY_TEST_GENERATOR = {
         defects: entries.filter((entry) =>
           DEFECT_REVIEW_FINDING_DISPOSITIONS.includes(entry.finding.finding.disposition)
         ),
-        filedOrStale: entries.filter((entry) =>
+        filed: entries.filter((entry) =>
           !DEFECT_REVIEW_FINDING_DISPOSITIONS.includes(entry.finding.finding.disposition)
         ),
       })),
-  filedOrStaleReviewFindingBatch: (): fc.Arbitrary<readonly FindingWithKey[]> =>
+  filedReviewFindingBatch: (): fc.Arbitrary<readonly FindingWithKey[]> =>
     fc.uniqueArray(
       fc.record({
-        finding: arbitraryFiledOrStaleReviewFinding(),
+        finding: arbitraryFiledReviewFinding(),
         idempotencyKey: STATE_STORE_TEST_GENERATOR.scopeToken(),
       }),
       { selector: (entry) => entry.idempotencyKey, minLength: FINDING_BATCH_MIN, maxLength: FINDING_BATCH_MAX },
@@ -1669,7 +1722,7 @@ export const VERIFY_TEST_GENERATOR = {
   anchoredReviewFinding: (): fc.Arbitrary<ReviewFinding> => arbitraryAnchoredReviewFinding(),
   unanchoredReviewFinding: (): fc.Arbitrary<ReviewFinding> => arbitraryUnanchoredReviewFinding(),
   defectReviewFinding: (): fc.Arbitrary<ReviewFinding> => arbitraryDefectReviewFinding(),
-  filedOrStaleReviewFinding: (): fc.Arbitrary<ReviewFinding> => arbitraryFiledOrStaleReviewFinding(),
+  filedReviewFinding: (): fc.Arbitrary<ReviewFinding> => arbitraryFiledReviewFinding(),
   reviewFindingAnchorVariants: (): fc.Arbitrary<readonly ReviewFinding[]> =>
     fc.tuple(
       arbitraryLineReviewFinding(),
@@ -1743,7 +1796,8 @@ export const VERIFY_TEST_GENERATOR = {
         }),
         line: fc.integer({ min: 1 }),
       }),
-      arbitraryReviewFindingMissingDispositionEvidence().map((scenario) => scenario.payload),
+      fc.constantFrom(...REFUSED_CARRIER_CASES).chain(arbitraryReviewFindingWithRefusedCarrier),
+      arbitraryReviewFindingWithoutBaseRefEvidence(),
       fc.record({
         path: arbitrarySourceFilePath(),
         side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
@@ -2150,25 +2204,6 @@ export function arbitraryReviewFindingMissingRequiredField(): fc.Arbitrary<Revie
     .map(([finding, missingField]) => ({ payload: reviewPayloadWithoutField(finding, missingField), missingField }));
 }
 
-/**
- * The evidence field each entry-referencing disposition demands, as the dotted payload path a
- * rejection names: the entry itself, its path or heading, or the base-ref evidence a `filed`
- * finding carries. The field list is the declared relationship, not the validator's branch order.
- */
-function missingDispositionEvidencePaths(
-  disposition: ReviewFinding["finding"]["disposition"],
-): readonly (readonly string[])[] {
-  const entry = [REVIEW_PAYLOAD_FIELD.ISSUES_ENTRY];
-  const entryFields = [
-    entry,
-    [...entry, ISSUES_ENTRY_FIELD.PATH],
-    [...entry, ISSUES_ENTRY_FIELD.HEADING],
-  ];
-  return disposition === REVIEW_FINDING_DISPOSITION.FILED
-    ? [...entryFields, [REVIEW_PAYLOAD_FIELD.BASE_REF_EVIDENCE]]
-    : entryFields;
-}
-
 /** Remove one nested field named by its path segments from a JSON record. */
 export function withoutNestedField(payload: JsonValue, path: readonly string[]): JsonValue {
   if (path.length === 0) return payload;
@@ -2181,28 +2216,20 @@ export function withoutNestedField(payload: JsonValue, path: readonly string[]):
   return { ...record, [head]: withoutNestedField(record[head] ?? {}, rest) };
 }
 
-/** One review finding whose `FILED` or `STALE` disposition lacks exactly one field the disposition demands. */
-export interface ReviewMissingDispositionEvidenceScenario {
-  readonly payload: JsonValue;
-  readonly missingField: string;
+/** A `FILED` review finding whose carrier is the refused one of the case. */
+export function arbitraryReviewFindingWithRefusedCarrier(refused: RefusedCarrierCase): fc.Arbitrary<JsonValue> {
+  return arbitraryFiledReviewFinding().map((finding) => {
+    const payload = JSON.parse(JSON.stringify(finding)) as { readonly [key: string]: JsonValue };
+    const bare = withoutNestedField(payload.finding, ["carrier"]) as { readonly [key: string]: JsonValue };
+    return { ...payload, finding: refused.carrier === undefined ? bare : { ...bare, carrier: refused.carrier } };
+  });
 }
 
-/** Review findings each missing one piece of the evidence their `FILED` or `STALE` disposition demands. */
-export function arbitraryReviewFindingMissingDispositionEvidence(): fc.Arbitrary<
-  ReviewMissingDispositionEvidenceScenario
-> {
-  return arbitraryFiledOrStaleReviewFinding()
-    .chain((finding) =>
-      fc
-        .constantFrom(...missingDispositionEvidencePaths(finding.finding.disposition))
-        .map((path) => ({
-          payload: withoutNestedField(JSON.parse(JSON.stringify(finding)) as JsonValue, [
-            REVIEW_PAYLOAD_FIELD.FINDING,
-            ...path,
-          ]),
-          missingField: evidenceFieldPath(REVIEW_PAYLOAD_FIELD.FINDING, ...path),
-        }))
-    );
+/** A `FILED` review finding that names its carrier and no base-ref evidence. */
+export function arbitraryReviewFindingWithoutBaseRefEvidence(): fc.Arbitrary<JsonValue> {
+  return arbitraryFiledReviewFinding().map((finding) =>
+    withoutNestedField(JSON.parse(JSON.stringify(finding)) as JsonValue, ["finding", "baseRefEvidence"])
+  );
 }
 
 /**

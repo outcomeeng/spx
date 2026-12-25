@@ -15,8 +15,7 @@ import {
   type AuditProducerProvenance,
   type AuditScopeUnit,
   buildAppendEvent,
-  ISSUES_ENTRY_FIELD,
-  type IssuesEntryReference,
+  type FindingCarrierReference,
   VERIFY_APPEND_EVENT_TYPE,
   VERIFY_FINDING_DISPOSITION,
   VERIFY_SCOPE_SEPARATOR,
@@ -30,8 +29,11 @@ import { arbitrarySourceFilePath } from "@testing/generators/literal/literal";
 import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import {
   arbitraryBaseRefEvidence,
-  arbitraryIssuesEntryReference,
+  arbitraryFindingCarrierReference,
+  arbitrarySealedEntryEvidence,
   findingDispositionEvidenceFor,
+  REFUSED_CARRIER_CASES,
+  type RefusedCarrierCase,
   sampleVerifyTestValue,
   VERIFY_TEST_GENERATOR,
   withoutNestedField,
@@ -49,8 +51,8 @@ const AUDIT_UNCOVERED_COVERAGE_STATUSES = AUDIT_COVERAGE_STATUSES.filter((status
 const AUDIT_FINDING_SEVERITIES = Object.values(AUDIT_FINDING_SEVERITY);
 /** The severities the audit payload decision names as defects of the changeset, enumerated from the vocabulary members. */
 const DEFECT_AUDIT_FINDING_SEVERITIES = [AUDIT_FINDING_SEVERITY.BLOCKING, AUDIT_FINDING_SEVERITY.DEBT] as const;
-/** The severities the audit payload decision names as entry-referencing, enumerated from the vocabulary members. */
-const FILED_OR_STALE_AUDIT_FINDING_SEVERITIES = [AUDIT_FINDING_SEVERITY.FILED, AUDIT_FINDING_SEVERITY.STALE] as const;
+/** The one severity the audit payload decision places outside the changeset. */
+const FILED_AUDIT_FINDING_SEVERITIES = [AUDIT_FINDING_SEVERITY.FILED] as const;
 
 export interface FileAuditScopeScenario {
   readonly scopeIdentity: string;
@@ -73,10 +75,10 @@ export interface FileAuditScopeScenario {
   readonly requiredUncoveredEvents: readonly JournalEvent[];
   readonly requiredCoverageGapEvent: JournalEvent;
   readonly defectFindingEvents: readonly JournalEvent[];
-  readonly filedOrStaleFindingEvents: readonly JournalEvent[];
-  readonly filedOrStaleFindingPayloads: readonly JsonValue[];
+  readonly filedFindingEvents: readonly JournalEvent[];
+  readonly filedFindingPayloads: readonly JsonValue[];
   readonly rootAppendKey: string;
-  readonly filedOrStaleFindingAppends: readonly AuditFindingAppend[];
+  readonly filedFindingAppends: readonly AuditFindingAppend[];
 }
 
 /** One filed-or-stale finding payload paired with the caller idempotency key that appends it. */
@@ -203,11 +205,11 @@ function arbitraryChangesetClassAuditScopeUnit(): fc.Arbitrary<AuditScopeUnit> {
 export function auditFindingAtSeverity(
   finding: AuditFinding,
   severity: VerifyFindingDisposition,
-  issuesEntry: IssuesEntryReference,
+  carrier: FindingCarrierReference,
   baseRefEvidence: string,
 ): AuditFinding {
-  const { issuesEntry: _entry, baseRefEvidence: _baseRef, ...bare } = finding;
-  return { ...bare, severity, ...findingDispositionEvidenceFor(severity, issuesEntry, baseRefEvidence) };
+  const { carrier: _carrier, baseRefEvidence: _baseRef, ...bare } = finding;
+  return { ...bare, severity, ...findingDispositionEvidenceFor(severity, carrier, baseRefEvidence) };
 }
 
 function arbitraryAuditFindingWith(severities: readonly VerifyFindingDisposition[]): fc.Arbitrary<AuditFinding> {
@@ -226,11 +228,11 @@ function arbitraryAuditFindingWith(severities: readonly VerifyFindingDisposition
         }),
       }),
       fc.constantFrom(...severities),
-      arbitraryIssuesEntryReference(),
+      arbitraryFindingCarrierReference(),
       arbitraryBaseRefEvidence(),
     )
-    .map(([base, severity, issuesEntry, baseRefEvidence]) =>
-      auditFindingAtSeverity({ ...base, severity }, severity, issuesEntry, baseRefEvidence)
+    .map(([base, severity, carrier, baseRefEvidence]) =>
+      auditFindingAtSeverity({ ...base, severity }, severity, carrier, baseRefEvidence)
     );
 }
 
@@ -238,9 +240,9 @@ export function arbitraryAuditFinding(): fc.Arbitrary<AuditFinding> {
   return arbitraryAuditFindingWith(AUDIT_FINDING_SEVERITIES);
 }
 
-/** An audit finding whose severity is `filed` or `stale`, so it determines no terminal status. */
-export function arbitraryFiledOrStaleAuditFinding(): fc.Arbitrary<AuditFinding> {
-  return arbitraryAuditFindingWith(FILED_OR_STALE_AUDIT_FINDING_SEVERITIES);
+/** An audit finding whose severity is `filed`, so it determines no terminal status. */
+export function arbitraryFiledAuditFinding(): fc.Arbitrary<AuditFinding> {
+  return arbitraryAuditFindingWith(FILED_AUDIT_FINDING_SEVERITIES);
 }
 
 /** An audit finding whose severity records a defect the changeset introduces, so the run it enters rejects. */
@@ -365,7 +367,8 @@ export function arbitraryInvalidAuditFinding(): fc.Arbitrary<JsonValue> {
       ...finding,
       producerIdentity: { ...finding.producerIdentity, producerKind: EMPTY_STRING },
     })),
-    arbitraryAuditFindingMissingDispositionEvidence().map((scenario) => scenario.payload),
+    fc.constantFrom(...REFUSED_CARRIER_CASES).chain(arbitraryAuditFindingWithRefusedCarrier),
+    arbitraryAuditFindingWithoutBaseRefEvidence(),
   ) as fc.Arbitrary<JsonValue>;
 }
 
@@ -580,11 +583,11 @@ export function arbitraryFileAuditScopeScenario(
       arbitraryExecutedAuditScopeUnit(),
       arbitraryAuditFinding(),
       STATE_STORE_TEST_GENERATOR.scopeToken(),
-      arbitraryIssuesEntryReference(),
+      arbitraryFindingCarrierReference(),
       arbitraryBaseRefEvidence(),
       fc.uniqueArray(STATE_STORE_TEST_GENERATOR.scopeToken(), {
-        minLength: 1 + FILED_OR_STALE_AUDIT_FINDING_SEVERITIES.length,
-        maxLength: 1 + FILED_OR_STALE_AUDIT_FINDING_SEVERITIES.length,
+        minLength: 1 + FILED_AUDIT_FINDING_SEVERITIES.length,
+        maxLength: 1 + FILED_AUDIT_FINDING_SEVERITIES.length,
       }),
     )
     .filter(([scopeIdentity, relatedSubject, root, child, duplicateRoot, _finding, orphanParent]) =>
@@ -604,7 +607,7 @@ export function arbitraryFileAuditScopeScenario(
         duplicateCandidate,
         finding,
         orphan,
-        issuesEntry,
+        carrier,
         baseRefEvidence,
         appendKeys,
       ],
@@ -678,25 +681,25 @@ export function arbitraryFileAuditScopeScenario(
         requiredCoverageGapEvent: auditScopeEvent(requiredCoverageGap, JOURNAL_SEQ_BASE + 1),
         defectFindingEvents: DEFECT_AUDIT_FINDING_SEVERITIES.map((severity, index) =>
           auditFindingEvent(
-            auditFindingAtSeverity({ ...finding, unitId: root.unitId }, severity, issuesEntry, baseRefEvidence),
+            auditFindingAtSeverity({ ...finding, unitId: root.unitId }, severity, carrier, baseRefEvidence),
             JOURNAL_SEQ_BASE + 1 + index,
           )
         ),
-        filedOrStaleFindingEvents: FILED_OR_STALE_AUDIT_FINDING_SEVERITIES.map((severity, index) =>
+        filedFindingEvents: FILED_AUDIT_FINDING_SEVERITIES.map((severity, index) =>
           auditFindingEvent(
-            auditFindingAtSeverity({ ...finding, unitId: root.unitId }, severity, issuesEntry, baseRefEvidence),
+            auditFindingAtSeverity({ ...finding, unitId: root.unitId }, severity, carrier, baseRefEvidence),
             JOURNAL_SEQ_BASE + 1 + index,
           )
         ),
-        filedOrStaleFindingPayloads: FILED_OR_STALE_AUDIT_FINDING_SEVERITIES.map((severity) =>
+        filedFindingPayloads: FILED_AUDIT_FINDING_SEVERITIES.map((severity) =>
           structuredClone(
-            auditFindingAtSeverity({ ...finding, unitId: root.unitId }, severity, issuesEntry, baseRefEvidence),
+            auditFindingAtSeverity({ ...finding, unitId: root.unitId }, severity, carrier, baseRefEvidence),
           ) as unknown as JsonValue
         ),
         rootAppendKey: appendKeys[0] ?? scopeIdentity,
-        filedOrStaleFindingAppends: FILED_OR_STALE_AUDIT_FINDING_SEVERITIES.map((severity, index) => ({
+        filedFindingAppends: FILED_AUDIT_FINDING_SEVERITIES.map((severity, index) => ({
           payload: structuredClone(
-            auditFindingAtSeverity({ ...finding, unitId: root.unitId }, severity, issuesEntry, baseRefEvidence),
+            auditFindingAtSeverity({ ...finding, unitId: root.unitId }, severity, carrier, baseRefEvidence),
           ) as unknown as JsonValue,
           idempotencyKey: appendKeys[index + 1] ?? `${scopeIdentity}${String(index)}`,
         })),
@@ -787,30 +790,34 @@ export function arbitraryAuditFindingMissingRequiredField(): fc.Arbitrary<Missin
     }));
 }
 
-/**
- * The evidence field each entry-referencing severity demands, as the dotted payload path a
- * rejection names: the entry itself, its path or heading, or the base-ref evidence a `filed`
- * finding carries. The list is the declared relationship, not the validator's branch order.
- */
-function missingAuditDispositionEvidencePaths(severity: VerifyFindingDisposition): readonly (readonly string[])[] {
-  const entry = [AUDIT_PAYLOAD_FIELD.ISSUES_ENTRY];
-  const entryFields = [entry, [...entry, ISSUES_ENTRY_FIELD.PATH], [...entry, ISSUES_ENTRY_FIELD.HEADING]];
-  return severity === VERIFY_FINDING_DISPOSITION.FILED
-    ? [...entryFields, [AUDIT_PAYLOAD_FIELD.BASE_REF_EVIDENCE]]
-    : entryFields;
+/** The payload fields of a `filed` audit finding that names no carrier. */
+function arbitraryCarrierlessAuditFinding(): fc.Arbitrary<{ readonly [key: string]: JsonValue }> {
+  return arbitraryFiledAuditFinding().map((finding) =>
+    withoutNestedField(JSON.parse(JSON.stringify(finding)) as JsonValue, ["carrier"]) as {
+      readonly [key: string]: JsonValue;
+    }
+  );
 }
 
-/** Audit findings each missing one piece of the evidence their `filed` or `stale` severity demands. */
-export function arbitraryAuditFindingMissingDispositionEvidence(): fc.Arbitrary<MissingFieldScenario> {
+/** A `filed` audit finding whose carrier is the refused one of the case. */
+export function arbitraryAuditFindingWithRefusedCarrier(refused: RefusedCarrierCase): fc.Arbitrary<JsonValue> {
+  return arbitraryCarrierlessAuditFinding().map((finding) =>
+    refused.carrier === undefined ? finding : { ...finding, carrier: refused.carrier }
+  );
+}
+
+/** A `filed` audit finding that names its carrier and no base-ref evidence. */
+export function arbitraryAuditFindingWithoutBaseRefEvidence(): fc.Arbitrary<JsonValue> {
+  return arbitraryFiledAuditFinding().map((finding) =>
+    withoutNestedField(JSON.parse(JSON.stringify(finding)) as JsonValue, ["baseRefEvidence"])
+  );
+}
+
+/** A `filed` audit finding as a run sealed before the carrier reference holds it. */
+export function arbitrarySealedEntryAuditFinding(): fc.Arbitrary<JsonValue> {
   return fc
-    .tuple(arbitraryFiledOrStaleAuditFinding(), STATE_STORE_TEST_GENERATOR.scopeToken())
-    .chain(([finding, scopeIdentity]) =>
-      fc.constantFrom(...missingAuditDispositionEvidencePaths(finding.severity)).map((path) => ({
-        payload: withoutNestedField(JSON.parse(JSON.stringify(finding)) as JsonValue, path),
-        missingField: evidenceFieldPath(...path),
-        scopeIdentity,
-      }))
-    );
+    .tuple(arbitraryCarrierlessAuditFinding(), arbitrarySealedEntryEvidence())
+    .map(([finding, evidence]) => ({ ...finding, ...(evidence as { readonly [key: string]: JsonValue }) }));
 }
 
 /**

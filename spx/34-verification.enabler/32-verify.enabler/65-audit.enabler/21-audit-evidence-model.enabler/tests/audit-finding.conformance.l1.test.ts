@@ -7,10 +7,7 @@ import {
   VERIFY_SCOPE_TYPE,
   VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
-import {
-  arbitraryAuditFindingValidationScenario,
-  arbitraryFiledOrStaleAuditFinding,
-} from "@testing/generators/verify/audit";
+import { arbitraryAuditFindingValidationScenario, arbitraryFiledAuditFinding } from "@testing/generators/verify/audit";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 
 describe("audit finding payload conformance", () => {
@@ -37,11 +34,22 @@ describe("audit finding payload conformance", () => {
     );
   });
 
-  it("accepts filed and stale findings carrying their entry reference and base-ref evidence, read back unchanged", async () => {
+  it("accepts filed findings carrying their carrier reference and base-ref evidence, read back unchanged", async () => {
     assertProperty(
-      arbitraryFiledOrStaleAuditFinding(),
+      arbitraryFiledAuditFinding(),
       (finding) => {
         expect(validateAuditFinding(JSON.parse(JSON.stringify(finding)))).toEqual({ ok: true, value: finding });
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+
+  it("refuses the severity stale, naming the field", async () => {
+    assertProperty(
+      arbitraryFiledAuditFinding(),
+      (finding) => {
+        const result = validateAuditFinding({ ...JSON.parse(JSON.stringify(finding)), severity: "stale" });
+        expect(result.ok ? "" : result.reason).toContain("\"severity\"");
       },
       { level: PROPERTY_LEVEL.L1 },
     );

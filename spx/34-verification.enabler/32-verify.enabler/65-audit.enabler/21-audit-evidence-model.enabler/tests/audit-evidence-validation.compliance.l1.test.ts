@@ -1,29 +1,43 @@
 import { describe, expect, it } from "vitest";
 
+import { VERIFY_CLI_EXIT_CODE, verifyAppendFindingCommand, verifyAppendScopeCommand } from "@/commands/verify/cli";
 import { EVIDENCE_REQUIREMENT } from "@/domains/verify/evidence-rejection";
 import {
   AUDIT_PAYLOAD_FIELD,
   evidenceValidatorFor,
+  validateAuditFinding,
   VERIFY_EVIDENCE_KIND,
   VERIFY_SCOPE_TYPE,
   VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
 import { AUDIT_FIXTURE } from "@testing/fixtures/verify/audit";
+import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
-  arbitraryAuditFindingMissingDispositionEvidence,
   arbitraryAuditFindingMissingRequiredField,
   arbitraryAuditFindingValidationScenario,
+  arbitraryAuditFindingWithoutBaseRefEvidence,
+  arbitraryAuditFindingWithRefusedCarrier,
   arbitraryAuditScopeCoverageGapWithProvenance,
   arbitraryAuditScopeIncompatibleKind,
   arbitraryAuditScopeMissingRequiredField,
   arbitraryAuditScopeParentedToSelf,
+  arbitraryFileAuditScopeScenario,
   arbitraryInvalidAuditFindingScenario,
   arbitraryInvalidAuditScopeScenario,
   invalidCoveredCoverageGapAuditScopePayloads,
 } from "@testing/generators/verify/audit";
-import { sampleVerifyTestValue } from "@testing/generators/verify/verify";
+import { REFUSED_CARRIER_CASES, sampleVerifyTestValue } from "@testing/generators/verify/verify";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { withVerificationFixtureRun } from "@testing/harnesses/verify/audit-fixtures";
+import {
+  createVerifyAppendScenario,
+  createVerifyRunContextScenario,
+  readVerifyRunEvents,
+  startedRunToken,
+  verifyAppendOptions,
+  withFileScope,
+  withVerificationType,
+} from "@testing/harnesses/verify/harness";
 
 describe("audit evidence validation", () => {
   it("rejects whole invalid payload files without appending journal events and identifies the violation", async () => {
@@ -149,7 +163,6 @@ describe("audit evidence validation", () => {
     for (
       const scenarios of [
         arbitraryAuditFindingMissingRequiredField(),
-        arbitraryAuditFindingMissingDispositionEvidence(),
       ]
     ) {
       assertProperty(
@@ -166,6 +179,73 @@ describe("audit evidence validation", () => {
         { level: PROPERTY_LEVEL.L1 },
       );
     }
+  });
+
+  it.each(REFUSED_CARRIER_CASES.map((refused) => [refused.label, refused] as const))(
+    "refuses a filed audit finding with %s, naming the failing path",
+    (_label, refused) => {
+      assertProperty(
+        arbitraryAuditFindingWithRefusedCarrier(refused),
+        (payload) => {
+          const result = validateAuditFinding(payload);
+          expect(result.ok ? "" : result.reason).toContain(`"${refused.failingPath}"`);
+        },
+        { level: PROPERTY_LEVEL.L1 },
+      );
+    },
+  );
+
+  it("refuses a filed audit finding without base-ref evidence, naming the field", () => {
+    assertProperty(
+      arbitraryAuditFindingWithoutBaseRefEvidence(),
+      (payload) => {
+        const result = validateAuditFinding(payload);
+        expect(result.ok ? "" : result.reason).toContain("\"baseRefEvidence\"");
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+
+  it("appends no journal event for a filed audit finding without a valid carrier or base-ref evidence", async () => {
+    const file = sampleGeneratedValue(arbitraryFileAuditScopeScenario());
+    const { scenario, fs, deps } = createVerifyAppendScenario(
+      withFileScope(
+        withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.AUDIT),
+        file.scopeIdentity,
+      ),
+    );
+    const run = await startedRunToken(scenario, deps);
+    const root = await verifyAppendScopeCommand(
+      verifyAppendOptions(scenario, {
+        run,
+        payload: JSON.stringify(file.rootPayload),
+        idempotencyKey: file.rootAppendKey,
+      }),
+      deps,
+    );
+    expect(root.exitCode, root.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    const before = await readVerifyRunEvents(scenario, run, fs);
+    const { unitId } = file.rootPayload as { readonly unitId: string };
+
+    for (
+      const payload of [
+        ...REFUSED_CARRIER_CASES.map((refused) =>
+          sampleGeneratedValue(arbitraryAuditFindingWithRefusedCarrier(refused))
+        ),
+        sampleGeneratedValue(arbitraryAuditFindingWithoutBaseRefEvidence()),
+      ]
+    ) {
+      const result = await verifyAppendFindingCommand(
+        verifyAppendOptions(scenario, {
+          run,
+          payload: JSON.stringify({ ...(payload as object), unitId }),
+          idempotencyKey: file.filedFindingAppends[0].idempotencyKey,
+        }),
+        deps,
+      );
+      expect(result.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    }
+    expect(await readVerifyRunEvents(scenario, run, fs)).toEqual(before);
   });
 
   it("names the unmet structural requirement when a scope payload carries a covered coverage-gap status", () => {

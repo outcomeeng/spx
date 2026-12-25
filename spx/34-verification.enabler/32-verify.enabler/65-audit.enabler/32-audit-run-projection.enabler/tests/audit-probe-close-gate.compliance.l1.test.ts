@@ -533,14 +533,16 @@ describe("probe-existence-close-gate", () => {
     });
   });
 
-  it.each(["/15-choice.adr.md", "/15-choice.pdr.md", "/ISSUES.md", "/spx.status.json"])(
-    "classifies %s in a Node as a declaration or governance path",
-    async (file) => {
-      await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
-        expect(isDeclarationOrGovernancePath(`${posix.dirname(env.specPath)}${file}`)).toBe(true);
-      });
-    },
-  );
+  it.each([
+    ["/15-choice.adr.md", true],
+    ["/15-choice.pdr.md", true],
+    ["/spx.status.json", true],
+    ["/ISSUES.md", false],
+  ])("classifies %s in a Node as a declaration or governance path: %s", async (file, governs) => {
+    await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {
+      expect(isDeclarationOrGovernancePath(`${posix.dirname(env.specPath)}${file}`)).toBe(governs);
+    });
+  });
 
   it("skips Probe-existence enforcement and approves when probePublicKey is absent even if required Probes have no CI-signed runs or are unlinked", async () => {
     await withCloseAuditGateEnv({ linkedProbe: true }, async (env) => {

@@ -125,11 +125,23 @@ describe("review payload conformance", () => {
     );
   });
 
-  it("conforms FILED and STALE review findings carrying their entry reference and base-ref evidence, read back unchanged", () => {
+  it("conforms FILED review findings carrying their carrier reference and base-ref evidence, read back unchanged", () => {
     assertProperty(
-      VERIFY_TEST_GENERATOR.filedOrStaleReviewFinding(),
+      VERIFY_TEST_GENERATOR.filedReviewFinding(),
       (finding) => {
         expect(validateReviewFinding(finding as unknown as JsonValue)).toEqual({ ok: true, value: finding });
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+
+  it("refuses the disposition STALE, naming the field", () => {
+    assertProperty(
+      VERIFY_TEST_GENERATOR.filedReviewFinding(),
+      (finding) => {
+        const payload = { ...finding, finding: { ...finding.finding, disposition: "STALE" } };
+        const result = validateReviewFinding(payload as unknown as JsonValue);
+        expect(result.ok ? "" : result.reason).toContain("\"finding.disposition\"");
       },
       { level: PROPERTY_LEVEL.L1 },
     );

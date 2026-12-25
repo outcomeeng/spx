@@ -24,7 +24,7 @@ describe("review envelope projection", () => {
     await assertReviewTerminalMetadataStateMapsTerminalStatus();
   });
 
-  it("lets a run whose findings are all FILED or STALE take each envelope state's status", async () => {
+  it("lets a run whose findings are all FILED take each envelope state's status", async () => {
     // The spec's mapping: `approved` seals approved, `changes_requested` seals rejected, and
     // `commented` preserves the caller-supplied status.
     for (const state of Object.values(REVIEW_TERMINAL_STATE)) {
@@ -39,7 +39,7 @@ describe("review envelope projection", () => {
           scenario,
           deps,
           runToken,
-          sampleVerifyTestValue(VERIFY_TEST_GENERATOR.filedOrStaleReviewFindingBatch()),
+          sampleVerifyTestValue(VERIFY_TEST_GENERATOR.filedReviewFindingBatch()),
         );
         const finished = await finishWithEnvelope(
           scenario,
@@ -55,10 +55,7 @@ describe("review envelope projection", () => {
         expect(report.findingCounts.total).toBe(findings.length);
         expect(report.findingCounts[VERIFY_FINDING_DISPOSITION.BLOCKING]).toBe(0);
         expect(report.findingCounts[VERIFY_FINDING_DISPOSITION.DEBT]).toBe(0);
-        expect(
-          report.findingCounts[VERIFY_FINDING_DISPOSITION.FILED]
-            + report.findingCounts[VERIFY_FINDING_DISPOSITION.STALE],
-        ).toBe(findings.length);
+        expect(report.findingCounts[VERIFY_FINDING_DISPOSITION.FILED]).toBe(findings.length);
       }
     }
   });
@@ -70,7 +67,7 @@ describe("review envelope projection", () => {
       withDefectFindings.scenario,
       withDefectFindings.deps,
       withDefectFindings.runToken,
-      batches.filedOrStale,
+      batches.filed,
     );
     await appendFindingBatch(
       withDefectFindings.scenario,

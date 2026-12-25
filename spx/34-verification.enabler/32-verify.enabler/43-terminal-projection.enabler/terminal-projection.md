@@ -46,7 +46,7 @@ CAN close a scoped verification run with a terminal status and optional terminal
 - [render-unsealed](tests/verify-render.compliance.l1.test.ts): ALWAYS: `render` projects an unsealed run read-only — reporting `sealed: false` with no terminal status, appending no journal event, and sealing no run
 - [drive-mode-actions](tests/verify-drive-mode.compliance.l1.test.ts): ALWAYS: status and render next actions filter by the recorded drive mode, so an unsealed spx-driven run advertises no caller evidence-append action such as `scope add` or `finding add`
 
-### Test.Mapping: run-lookup
+### Test.Mapping: [run-lookup](tests/verify-run-lookup.mapping.l1.test.ts)
 
 A command's own branch key is the one `SPX_VERIFY_BRANCH` names, and without it the one of the branch or detached head the calling checkout stands on. For a verification type and a run token, `status` and `render` look for the run under every branch key of the run store the repository's checkouts share on one machine, whatever their own branch key is, append no journal event, and report the branch key that holds the run beside its projection. `finish`, `scope add` and `finding add` look under their own branch key alone.
 

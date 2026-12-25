@@ -17,9 +17,15 @@ import {
   VERIFY_SCOPE_TYPE,
   VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
+import { compareAsciiStrings } from "@/lib/state-store";
+import { sampleGeneratedValue } from "@testing/generators/sample";
 import { JOURNAL_REPORTER_TEST_GENERATOR } from "@testing/generators/testing/journal-reporter";
-import { arbitraryFileAuditScopeScenario } from "@testing/generators/verify/audit";
-import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import { arbitraryFileAuditScopeScenario, arbitrarySealedEntryAuditFinding } from "@testing/generators/verify/audit";
+import {
+  arbitrarySealedEntryReviewFinding,
+  sampleVerifyTestValue,
+  VERIFY_TEST_GENERATOR,
+} from "@testing/generators/verify/verify";
 import {
   appendFindingBatch,
   createRecordingGitDeps,
@@ -31,6 +37,7 @@ import {
   parseStatusReport,
   readRunReports,
   readVerifyRunEvents,
+  recordRawFinding,
   reviewAppendScenario,
   startedRunToken,
   testAppendScenario,
@@ -101,14 +108,14 @@ describe("verify status compliance", () => {
   });
 
   it("reports the finding count per disposition with the total across finish, status, and render for sealed review and audit runs", async () => {
-    // One sealed review run recording defect and filed-or-stale findings, and one sealed audit run
-    // recording filed-or-stale findings; each pairs its run with the dispositions it recorded, in
+    // One sealed review run recording defect and filed findings, and one sealed audit run
+    // recording filed findings; each pairs its run with the dispositions it recorded, in
     // the spec's lower-case spelling.
     const review = await reviewAppendScenario();
     const batches = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.mixedDispositionReviewFindingBatches());
     const reviewRecorded = [
       ...(await appendFindingBatch(review.scenario, review.deps, review.runToken, batches.defects)),
-      ...(await appendFindingBatch(review.scenario, review.deps, review.runToken, batches.filedOrStale)),
+      ...(await appendFindingBatch(review.scenario, review.deps, review.runToken, batches.filed)),
     ].map((entry) => entry.finding.finding.disposition.toLowerCase());
     const audit = createVerifyAppendScenario(
       withFileScope(
@@ -123,7 +130,7 @@ describe("verify status compliance", () => {
         idempotencyKey: sampleVerifyTestValue(arbitraryFileAuditScopeScenario()).rootAppendKey,
         command: verifyAppendScopeCommand,
       },
-      ...sampleVerifyTestValue(arbitraryFileAuditScopeScenario()).filedOrStaleFindingAppends.map((append) => ({
+      ...sampleVerifyTestValue(arbitraryFileAuditScopeScenario()).filedFindingAppends.map((append) => ({
         ...append,
         command: verifyAppendFindingCommand,
       })),
@@ -140,7 +147,7 @@ describe("verify status compliance", () => {
         )).exitCode,
       ).toBe(VERIFY_CLI_EXIT_CODE.OK);
     }
-    const auditRecorded = sampleVerifyTestValue(arbitraryFileAuditScopeScenario()).filedOrStaleFindingPayloads.map(
+    const auditRecorded = sampleVerifyTestValue(arbitraryFileAuditScopeScenario()).filedFindingPayloads.map(
       (payload) => (payload as { readonly severity: string }).severity,
     );
     for (
@@ -155,12 +162,40 @@ describe("verify status compliance", () => {
         expect(report.runToken).toBe(runToken);
         expect(report.findingCount).toBe(recorded.length);
         expect(report.findingCounts.total).toBe(recorded.length);
+        expect(Object.keys(report.findingCounts).sort(compareAsciiStrings)).toEqual([
+          "blocking",
+          "debt",
+          "filed",
+          "total",
+        ]);
         for (const disposition of Object.values(VERIFY_FINDING_DISPOSITION)) {
           expect(report.findingCounts[disposition]).toBe(recorded.filter((value) => value === disposition).length);
         }
       }
     }
   });
+
+  it.each([
+    [VERIFY_VERIFICATION_TYPE.REVIEW, arbitrarySealedEntryReviewFinding()],
+    [VERIFY_VERIFICATION_TYPE.AUDIT, arbitrarySealedEntryAuditFinding()],
+  ])(
+    "counts and renders as filed a %s finding recorded with the issues entry it named before",
+    async (type, findings) => {
+      const { scenario, deps } = createVerifyAppendScenario(
+        withVerificationType(createVerifyRunContextScenario(), type),
+      );
+      const runToken = await startedRunToken(scenario, deps);
+      const recorded = sampleGeneratedValue(findings);
+      await recordRawFinding(scenario, deps, runToken, recorded);
+
+      const reports = await readRunReports(scenario, deps, runToken);
+
+      expect(reports.render.findings.filed.map(({ payload }) => payload)).toEqual([recorded]);
+      for (const report of [reports.status, reports.render]) {
+        expect(report.findingCounts).toEqual({ blocking: 0, debt: 0, filed: 1, total: 1 });
+      }
+    },
+  );
 
   it("reports a sealed test run's failing cases in the total and under no disposition class", async () => {
     const { scenario, deps, runToken } = await testAppendScenario();

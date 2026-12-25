@@ -19,7 +19,7 @@ describe("Change runs listing conformance to status", () => {
         scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
         change: scenario.change,
       });
-      await repository.appendFindings(unsealedReview, [...batches.defects, ...batches.filedOrStale]);
+      await repository.appendFindings(unsealedReview, [...batches.defects, ...batches.filed]);
       const rejectedReview = await repository.startRun({
         verificationType: VERIFY_VERIFICATION_TYPE.REVIEW,
         scopeType: VERIFY_SCOPE_TYPE.CHANGESET,

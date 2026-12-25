@@ -33,19 +33,19 @@ describe("verify render scenario", () => {
     expect(await readVerifyRunEvents(scenario, runToken, fs)).toHaveLength(eventsBeforeRender.length);
   });
 
-  it("renders per-disposition counts and lists filed and stale findings in their own sections apart from blocking and debt", async () => {
+  it("renders per-disposition counts and lists filed findings in their own section apart from blocking and debt", async () => {
     const { scenario, fs, deps, runToken } = await reviewAppendScenario();
     const batches = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.mixedDispositionReviewFindingBatches());
     const defects = await appendFindingBatch(scenario, deps, runToken, batches.defects);
-    const filedOrStale = await appendFindingBatch(scenario, deps, runToken, batches.filedOrStale);
+    const filed = await appendFindingBatch(scenario, deps, runToken, batches.filed);
     await finishRun(scenario, deps, runToken, JOURNAL_RUN_STATE_STATUS.REJECTED);
     const eventsBeforeRender = await readVerifyRunEvents(scenario, runToken, fs);
     const report = parseRenderReport(
       (await verifyRenderCommand(verifyRenderOptions(scenario, runToken), deps)).output,
     );
-    expect(report.findingCounts.total).toBe(defects.length + filedOrStale.length);
+    expect(report.findingCounts.total).toBe(defects.length + filed.length);
     // The spec spells a review disposition in upper case and its section in lower case.
-    for (const entry of [...defects, ...filedOrStale]) {
+    for (const entry of [...defects, ...filed]) {
       const section = entry.finding.finding.disposition.toLowerCase() as VerifyFindingDisposition;
       expect(Object.values(VERIFY_FINDING_DISPOSITION)).toContain(section);
       expect(report.findings[section].map((finding) => finding.payload)).toContainEqual(

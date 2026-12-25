@@ -158,9 +158,9 @@ describe.each(Object.entries(AUDIT_FILE_SCOPE_GENERATORS))("audit terminal rollu
     );
   });
 
-  it("maps every filed or stale finding severity to no terminal status, so clean coverage still approves", () => {
+  it("maps the finding severity filed to no terminal status, so clean coverage still approves", () => {
     expect(
-      sampleVerifyTestValue(scenarioArbitrary()).filedOrStaleFindingEvents.map((event) =>
+      sampleVerifyTestValue(scenarioArbitrary()).filedFindingEvents.map((event) =>
         validateAuditTerminal({
           terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
           events: [sampleVerifyTestValue(scenarioArbitrary()).rootEvent, event],
@@ -171,13 +171,13 @@ describe.each(Object.entries(AUDIT_FILE_SCOPE_GENERATORS))("audit terminal rollu
         })
       ),
     ).toStrictEqual(
-      sampleVerifyTestValue(scenarioArbitrary()).filedOrStaleFindingEvents.map(() => ({
+      sampleVerifyTestValue(scenarioArbitrary()).filedFindingEvents.map(() => ({
         ok: true,
         value: undefined,
       })),
     );
     expect(
-      sampleVerifyTestValue(scenarioArbitrary()).filedOrStaleFindingEvents.map((event) =>
+      sampleVerifyTestValue(scenarioArbitrary()).filedFindingEvents.map((event) =>
         validateAuditTerminal({
           terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED,
           events: [sampleVerifyTestValue(scenarioArbitrary()).rootEvent, event],
@@ -188,7 +188,7 @@ describe.each(Object.entries(AUDIT_FILE_SCOPE_GENERATORS))("audit terminal rollu
         })
       ),
     ).toStrictEqual(
-      sampleVerifyTestValue(scenarioArbitrary()).filedOrStaleFindingEvents.map(() => ({
+      sampleVerifyTestValue(scenarioArbitrary()).filedFindingEvents.map(() => ({
         ok: false,
         error: TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
         reason: expect.stringContaining(TERMINAL_REQUIREMENT.STATUS_MATCHES_EVIDENCE),
@@ -196,9 +196,9 @@ describe.each(Object.entries(AUDIT_FILE_SCOPE_GENERATORS))("audit terminal rollu
     );
   });
 
-  it("maps a filed or stale finding beside a required coverage gap to rejected by the coverage alone", () => {
+  it("maps a filed finding beside a required coverage gap to rejected by the coverage alone", () => {
     expect(
-      sampleVerifyTestValue(scenarioArbitrary()).filedOrStaleFindingEvents.map((event) =>
+      sampleVerifyTestValue(scenarioArbitrary()).filedFindingEvents.map((event) =>
         validateAuditTerminal({
           terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED,
           events: [
@@ -213,7 +213,7 @@ describe.each(Object.entries(AUDIT_FILE_SCOPE_GENERATORS))("audit terminal rollu
         })
       ),
     ).toStrictEqual(
-      sampleVerifyTestValue(scenarioArbitrary()).filedOrStaleFindingEvents.map(() => ({
+      sampleVerifyTestValue(scenarioArbitrary()).filedFindingEvents.map(() => ({
         ok: true,
         value: undefined,
       })),

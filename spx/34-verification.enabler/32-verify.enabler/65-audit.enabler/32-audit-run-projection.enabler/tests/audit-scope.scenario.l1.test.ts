@@ -39,10 +39,10 @@ describe("audit scope projection", () => {
     });
   });
 
-  it("seals approved when every finding is filed or stale, retaining each under its own disposition", () => {
+  it("seals approved when every finding is filed, retaining each under that disposition", () => {
     const events = [
       sampleVerifyTestValue(arbitraryFileAuditScopeScenario()).rootEvent,
-      ...sampleVerifyTestValue(arbitraryFileAuditScopeScenario()).filedOrStaleFindingEvents,
+      ...sampleVerifyTestValue(arbitraryFileAuditScopeScenario()).filedFindingEvents,
     ];
     expect(validateAuditTerminal({
       terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
@@ -53,13 +53,10 @@ describe("audit scope projection", () => {
       },
     })).toStrictEqual({ ok: true, value: undefined });
     const projection = projectVerifyRun(events);
-    const retained = sampleVerifyTestValue(arbitraryFileAuditScopeScenario()).filedOrStaleFindingPayloads;
+    const retained = sampleVerifyTestValue(arbitraryFileAuditScopeScenario()).filedFindingPayloads;
     expect(projection.findingCount).toBe(retained.length);
     expect(projection.findingCounts.total).toBe(retained.length);
-    expect(
-      projection.findingCounts[VERIFY_FINDING_DISPOSITION.FILED]
-        + projection.findingCounts[VERIFY_FINDING_DISPOSITION.STALE],
-    ).toBe(retained.length);
+    expect(projection.findingCounts[VERIFY_FINDING_DISPOSITION.FILED]).toBe(retained.length);
     expect(projection.findingCounts[VERIFY_FINDING_DISPOSITION.BLOCKING]).toBe(0);
     expect(projection.findingCounts[VERIFY_FINDING_DISPOSITION.DEBT]).toBe(0);
     expect(projection.findings[VERIFY_FINDING_DISPOSITION.BLOCKING]).toStrictEqual([]);

@@ -40,7 +40,7 @@ import { arbitraryAuditFinding, auditFindingAtSeverity } from "@testing/generato
 import { PROBE_TEST_GENERATOR } from "@testing/generators/verify/probe";
 import {
   arbitraryBaseRefEvidence,
-  arbitraryIssuesEntryReference,
+  arbitraryFindingCarrierReference,
   sampleVerifyTestValue,
   VERIFY_TEST_GENERATOR,
 } from "@testing/generators/verify/verify";
@@ -100,10 +100,10 @@ function json(value: unknown): JsonValue {
 
 function auditFindingCases(): readonly JsonValue[] {
   const finding = sampleVerifyTestValue(arbitraryAuditFinding());
-  const issuesEntry = sampleVerifyTestValue(arbitraryIssuesEntryReference());
+  const carrier = sampleVerifyTestValue(arbitraryFindingCarrierReference());
   const baseRefEvidence = sampleVerifyTestValue(arbitraryBaseRefEvidence());
   return [VERIFY_FINDING_DISPOSITION.BLOCKING, VERIFY_FINDING_DISPOSITION.FILED].map((severity) =>
-    json(auditFindingAtSeverity(finding, severity, issuesEntry, baseRefEvidence))
+    json(auditFindingAtSeverity(finding, severity, carrier, baseRefEvidence))
   );
 }
 
@@ -121,12 +121,22 @@ function auditScopeCases(): readonly JsonValue[] {
 }
 
 function reviewFindingCases(): readonly JsonValue[] {
-  const anchoredFiled = VERIFY_TEST_GENERATOR.filedOrStaleReviewFinding().filter((finding) =>
+  const anchoredFiled = VERIFY_TEST_GENERATOR.filedReviewFinding().filter((finding) =>
     finding.side !== undefined && finding.finding.disposition === REVIEW_FINDING_DISPOSITION.FILED
   );
   return [
-    json(sampleVerifyTestValue(anchoredFiled.filter((finding) => finding.line !== undefined))),
-    json(sampleVerifyTestValue(anchoredFiled.filter((finding) => finding.position !== undefined))),
+    json(
+      sampleVerifyTestValue(
+        anchoredFiled.filter((finding) => finding.line !== undefined && finding.finding.carrier?.change !== undefined),
+      ),
+    ),
+    json(
+      sampleVerifyTestValue(
+        anchoredFiled.filter((finding) =>
+          finding.position !== undefined && finding.finding.carrier?.list !== undefined
+        ),
+      ),
+    ),
   ];
 }
 
