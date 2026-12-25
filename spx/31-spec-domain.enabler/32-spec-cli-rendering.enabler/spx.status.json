@@ -5,7 +5,7 @@
     "test": {
       "tests/context-rendering.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/32-spec-cli-rendering.enabler/spec-cli-rendering.md",
@@ -131,7 +131,7 @@
       },
       "tests/context-rendering.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/32-spec-cli-rendering.enabler/spec-cli-rendering.md",
@@ -259,7 +259,7 @@
       },
       "tests/context-rendering.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/32-spec-cli-rendering.enabler/spec-cli-rendering.md",
@@ -337,7 +337,7 @@
       },
       "tests/spec-cli-rendering.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/32-spec-cli-rendering.enabler/spec-cli-rendering.md",
@@ -457,7 +457,7 @@
       },
       "tests/spec-cli-rendering.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/32-spec-cli-rendering.enabler/spec-cli-rendering.md",

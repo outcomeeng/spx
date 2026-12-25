@@ -5,7 +5,7 @@
     "test": {
       "tests/session-start-cli.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "pnpm-lock.yaml",
           "spx/50-hooks.capability/21-session-start.capability/session-start.spec.md",
@@ -421,7 +421,7 @@
       },
       "tests/session-start-rejection.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "pnpm-lock.yaml",
           "spx/50-hooks.capability/21-session-start.capability/session-start.spec.md",
@@ -835,7 +835,7 @@
       },
       "tests/session-start.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "pnpm-lock.yaml",
           "spx/50-hooks.capability/21-session-start.capability/session-start.spec.md",

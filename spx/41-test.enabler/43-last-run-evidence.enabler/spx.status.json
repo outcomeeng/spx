@@ -5,7 +5,7 @@
     "test": {
       "tests/last-run-evidence.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -442,7 +442,7 @@
       },
       "tests/passing-scope.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -577,7 +577,7 @@
       },
       "tests/recorded-run-reuse.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -713,7 +713,7 @@
       },
       "tests/recorded-run-satisfaction.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -851,7 +851,7 @@
       },
       "tests/run-state.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/43-last-run-evidence.enabler/last-run-evidence.md",
@@ -965,7 +965,7 @@
       },
       "tests/run-state.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/43-last-run-evidence.enabler/last-run-evidence.md",
@@ -1078,7 +1078,7 @@
       },
       "tests/staleness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/43-last-run-evidence.enabler/last-run-evidence.md",

@@ -5,7 +5,7 @@
     "test": {
       "tests/python.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-language-detection.enabler/32-python.enabler/python.md",
@@ -99,7 +99,7 @@
       },
       "tests/python.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "605952bba645290fe241374267e30368f1427900",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-language-detection.enabler/32-python.enabler/python.md",
