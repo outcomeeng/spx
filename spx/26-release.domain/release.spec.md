@@ -1,5 +1,6 @@
 ---
 id: 01a2ad8a-7c6c-70d0-b43f-a81272dac53c
+malleability: spec
 ---
 
 # Release
