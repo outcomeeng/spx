@@ -279,5 +279,5 @@ The naming-schema version a methodology line selects maps each node-local note n
 - hand-authored-registry: NEVER: codegen, a build step, or runtime scanning produces the grammar registry; each such step fails.
 - no-outside-artifact: NEVER: recognition or classification reads the methodology-documentation product or any artifact outside the product tree; each such read fails.
 - shared-reporter: ALWAYS: grammar emission takes the output format as a parameter and renders through the shared multi-format reporter; a second rendering of one of those formats fails.
-- major-increment: ALWAYS: a change by which a version stops accepting a node suffix, a spec-file form, or a product-root form it accepted raises the major of its semantic version; such a change under an unchanged major fails.
+- major-increment: ALWAYS: a change to the node suffixes, the spec-file form, or the product-root form a version accepts raises the major of its semantic version; such a change under an unchanged major fails.
 - forms-in-one-spec: ALWAYS: the forms each naming-schema version accepts are declared in the Assertions of this spec; a Decision Record that lists the forms of a version fails.

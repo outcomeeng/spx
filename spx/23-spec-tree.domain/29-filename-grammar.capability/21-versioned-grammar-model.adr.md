@@ -30,4 +30,4 @@ Each naming-schema version maps to the methodology lines it serves.
 
 ### Audit: succession
 
-- breaking-is-major: ALWAYS: a change by which a version stops accepting a node suffix, a spec-file form, or a product-root form it accepted is a major increment
+- breaking-is-major: ALWAYS: a change to the node suffixes, the spec-file form, or the product-root form a version accepts is a major increment
