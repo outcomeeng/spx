@@ -1,8 +1,8 @@
 # TypeScript Test
 
-PROVIDES the TypeScript Vitest runner adapter for TypeScript test files in `spx/**/tests/` — a CLI-flag run and a journal-streaming run that hosts the reporter of `spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler`
-SO THAT `spx test` and `spx test passing`, and the spx-driven verification executor of `spx/34-verification.enabler/43-execute.enabler` that drives this product's TypeScript test runner through the testing registry,
-CAN execute this product's TypeScript tests with exclusion flags derived from `spx.config.{toml,json,yaml}` without modifying `vitest.config.ts`, `tsconfig.json`, or `package.json`, and drive per-module scope and per-failing-case evidence into an injected sink without naming Vitest or TypeScript
+PROVIDES the TypeScript Vitest runner adapter for TypeScript test files in `spx/**/tests/` — a CLI-flag run and a journal-streaming run that hosts the reporter of `spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler` — and the resolution of changed files to the tests that reach them
+SO THAT `spx test`, `spx test --changed` and `spx test passing`, the release product context, and the spx-driven verification executor of `spx/34-verification.enabler/43-execute.enabler` that drives this product's TypeScript test runner through the testing registry,
+CAN execute this product's TypeScript tests with exclusion flags derived from `spx.config.{toml,json,yaml}` without modifying `vitest.config.ts`, `tsconfig.json`, or `package.json`, find for each test the changed files it reaches, and drive per-module scope and per-failing-case evidence into an injected sink without naming Vitest or TypeScript
 
 ## Assertions
 
@@ -37,7 +37,7 @@ CAN execute this product's TypeScript tests with exclusion flags derived from `s
 
 ### Test.Compliance: related tests
 
-- changed-files-per-test: ALWAYS: one related-test request for several changed files reports, for each test it selects, the changed files that test reaches, so that the changed files of one test are the same whether they are asked for together or one at a time.
+- changed-files-per-test: ALWAYS: one related-test request for several changed files selects every candidate test that reaches one of them and reports, for each, the changed files it reaches; the result for a test depends neither on the other changed files nor on the other candidate tests of the request, modules that import each other included.
 - shared-module-reads: NEVER: one related-test request reads or traverses a module again because it carries several changed files.
 
 ### Test.Scenario: multi-project exclusion
