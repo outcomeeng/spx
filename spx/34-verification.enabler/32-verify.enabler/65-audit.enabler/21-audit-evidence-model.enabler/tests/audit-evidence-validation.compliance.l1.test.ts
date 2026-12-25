@@ -24,6 +24,7 @@ import {
   arbitraryFileAuditScopeScenario,
   arbitraryInvalidAuditFindingScenario,
   arbitraryInvalidAuditScopeScenario,
+  arbitrarySealedEntryAuditFinding,
   invalidCoveredCoverageGapAuditScopePayloads,
 } from "@testing/generators/verify/audit";
 import { REFUSED_CARRIER_CASES, sampleVerifyTestValue, WRITTEN_FINDING_FIELD } from "@testing/generators/verify/verify";
@@ -188,6 +189,17 @@ describe("audit evidence validation", () => {
       );
     },
   );
+
+  it("refuses a new filed audit finding that names an issues entry in the place of its carrier", () => {
+    assertProperty(
+      arbitrarySealedEntryAuditFinding(),
+      (payload) => {
+        const result = validateAuditFinding(payload);
+        expect(result.ok ? "" : result.reason).toContain(`"${WRITTEN_FINDING_FIELD.CARRIER}"`);
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
 
   it("refuses a filed audit finding without base-ref evidence, naming the field", () => {
     assertProperty(

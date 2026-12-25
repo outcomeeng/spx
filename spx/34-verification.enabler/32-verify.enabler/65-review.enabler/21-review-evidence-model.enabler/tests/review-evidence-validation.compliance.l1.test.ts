@@ -18,6 +18,7 @@ import {
   arbitraryReviewFindingWithPartialAnchor,
   arbitraryReviewFindingWithRefusedCarrier,
   arbitraryReviewScopeMissingRequiredField,
+  arbitrarySealedEntryReviewFinding,
   REFUSED_CARRIER_CASES,
   sampleVerifyTestValue,
   VERIFY_TEST_GENERATOR,
@@ -79,6 +80,19 @@ describe("review evidence validation", () => {
       );
     },
   );
+
+  it("refuses a new FILED review finding that names an issues entry in the place of its carrier", () => {
+    assertProperty(
+      arbitrarySealedEntryReviewFinding(),
+      (payload) => {
+        const result = validateReviewFinding(payload);
+        expect(result.ok ? "" : result.reason).toContain(
+          `"${writtenReviewFindingPath(WRITTEN_FINDING_FIELD.CARRIER)}"`,
+        );
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
 
   it("refuses a FILED review finding without base-ref evidence, naming the field", () => {
     assertProperty(

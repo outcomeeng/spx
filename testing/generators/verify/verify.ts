@@ -107,6 +107,7 @@ export const RETIRED_FINDING_LABEL = { AUDIT: "stale", REVIEW: "STALE" } as cons
  */
 export const WRITTEN_FINDING_FIELD = {
   BASE_REF_EVIDENCE: "baseRefEvidence",
+  CARRIER: "carrier",
   DISPOSITION: "disposition",
   SEVERITY: "severity",
 } as const;
