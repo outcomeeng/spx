@@ -5,7 +5,7 @@
     "test": {
       "tests/session-environment-probe.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.domain/43-session-environment.capability/session-environment.spec.md",
@@ -98,7 +98,7 @@
       },
       "tests/session-environment-snapshot.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.domain/43-session-environment.capability/session-environment.spec.md",

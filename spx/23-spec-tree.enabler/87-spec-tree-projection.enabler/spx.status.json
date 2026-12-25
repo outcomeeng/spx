@@ -5,7 +5,7 @@
     "test": {
       "tests/spec-tree-projection.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/87-spec-tree-projection.enabler/spec-tree-projection.md",
@@ -115,7 +115,7 @@
       },
       "tests/spec-tree-projection.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/87-spec-tree-projection.enabler/spec-tree-projection.md",
@@ -228,7 +228,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "spx/23-spec-tree.enabler/87-spec-tree-projection.enabler/spec-tree-projection.md",
           "spx/23-spec-tree.enabler/87-spec-tree-projection.enabler/tests/spec-tree-projection.conformance.l1.test.ts",
@@ -244,7 +244,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-13_21-40-43-232-0f9c4e19ef18"
+        "run": "2026-12-25_08-04-53-534-01a121106285"
       }
     }
   }

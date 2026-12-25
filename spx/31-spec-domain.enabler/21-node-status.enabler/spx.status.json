@@ -5,7 +5,7 @@
     "test": {
       "tests/assertion-audit-fold.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -235,7 +235,7 @@
       },
       "tests/assertion-audit-fold.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -465,7 +465,7 @@
       },
       "tests/claim-comparison.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -628,7 +628,7 @@
       },
       "tests/composite-probe-pin.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -856,7 +856,7 @@
       },
       "tests/lockfile-pin.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1086,7 +1086,7 @@
       },
       "tests/node-status.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1251,7 +1251,7 @@
       },
       "tests/node-status.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1414,7 +1414,7 @@
       },
       "tests/node-status.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1578,7 +1578,7 @@
       },
       "tests/node-status.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1741,7 +1741,7 @@
       },
       "tests/node-status.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -1912,7 +1912,7 @@
       },
       "tests/probe-proof.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -2140,7 +2140,7 @@
       },
       "tests/tracked-path-inclusion.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/21-node-status.enabler/node-status.md",
@@ -2246,7 +2246,7 @@
       },
       "tests/tracked-paths.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/21-node-status.enabler/node-status.md",

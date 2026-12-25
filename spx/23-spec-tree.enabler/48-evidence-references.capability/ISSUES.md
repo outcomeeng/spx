@@ -18,9 +18,9 @@
 
 **Settlement condition:** The reader admits the closing parenthesis only when it closes a parenthesis enclosing the tag, or the assertion states that any closing parenthesis is admitted; a tag-position case shows the unrelated-prose form.
 
-## Evidence-link target check reads whole files `src/lib/spec-tree/index.ts` `readNodeEvidenceReferences` `performance`
+## Evidence-link target check reads whole files `src/lib/spec-tree/index.ts` `readNodeEvidence` `performance`
 
-**Evidence:** `readNodeEvidenceReferences` passes the evidence-link target reader a closure that calls `readText` with the link target path, and the filesystem source's `readText` reads and decodes the whole file to learn whether the target exists. `readSpecTree` performs this read for every test, eval, and probe link of every assertion of every node, on every spec-tree read. `src/validation/lint-policy.ts` line 40 answers the same kind of question with `existsSync`.
+**Evidence:** `readNodeEvidence` passes the evidence-link target reader a closure that calls `readText` with the link target path, and the filesystem source's `readText` reads and decodes the whole file to learn whether the target exists. `readSpecTree` performs this read for every test, eval, and probe link of every assertion of every node, on every spec-tree read. `src/validation/lint-policy.ts` line 40 answers the same kind of question with `existsSync`.
 
 **Impact:** Every spec-tree read buffers and decodes the full content of every linked evidence file where a presence check answers the question.
 

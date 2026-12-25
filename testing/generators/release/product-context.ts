@@ -18,7 +18,6 @@ import {
   SPEC_TREE_GRAMMAR,
   SPEC_TREE_LINK_PARENT_SEGMENT,
   SPEC_TREE_METHODOLOGY_LINE,
-  type SpecTreeMethodologyLine,
 } from "@/lib/spec-tree";
 import { TYPESCRIPT_MARKER } from "@/validation/discovery/language-finder";
 import { arbitraryPathSegment } from "@testing/generators/git-name/git-name";
@@ -304,16 +303,18 @@ export function arbitraryReleaseEndpointSourceScenario(
 }
 
 /**
- * The methodology declaration an endpoint commits in its product configuration. The generated
- * trees use the 3.x naming grammar, so the declaration selects the 3.2 line.
+ * The methodology declaration an endpoint commits in its product configuration: the 3.2 line, whose
+ * naming grammar the generated trees use, unless the caller names a version and a migration source.
  */
-function releaseEndpointMethodologyDeclaration(
-  line: SpecTreeMethodologyLine = SPEC_TREE_METHODOLOGY_LINE.THREE_TWO,
+export function releaseEndpointMethodologyDeclaration(
+  version: string = SPEC_TREE_METHODOLOGY_LINE.THREE_TWO,
+  migratingFrom?: string,
 ): ReleaseEndpointFile {
   const serialized = serializeConfigFileSections(CONFIG_FILE_FORMAT.JSON, {
     [METHODOLOGY_SECTION]: {
       [METHODOLOGY_CONFIG_FIELDS.SOURCE]: DEFAULT_METHODOLOGY_SOURCE,
-      [METHODOLOGY_CONFIG_FIELDS.VERSION]: line,
+      [METHODOLOGY_CONFIG_FIELDS.VERSION]: version,
+      ...(migratingFrom === undefined ? {} : { [METHODOLOGY_CONFIG_FIELDS.MIGRATING_FROM]: migratingFrom }),
     },
   });
   return releaseEndpointFile(CONFIG_FILE_DEFINITIONS[CONFIG_FILE_FORMAT.JSON].filename, serialized.value);
@@ -434,7 +435,10 @@ export function arbitraryReleaseContextScenario(): fc.Arbitrary<ReleaseContextSc
       documents: [product, decision, specification],
       product,
       specification,
-      missingSpecificationPath: `${specification.path}.${productName}`,
+      missingSpecificationPath: posix.join(
+        posix.dirname(specification.path),
+        `${capability}${SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX}`,
+      ),
       methodologyDeclaration: releaseEndpointMethodologyDeclaration(),
       subject,
       body,

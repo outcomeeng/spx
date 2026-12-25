@@ -54,6 +54,7 @@ export const EVIDENCE_ASSERTION_FORM = {
   EVAL_LINK: "eval-link",
   PROBE_LINK: "probe-link",
   AUDIT_SLUG: "audit-slug",
+  AUDIT_LINK: "audit-link",
   AUDIT_PATHLESS: "audit-pathless",
   AUDIT_LEGACY: "audit-legacy",
   UNTAGGED: "untagged",
@@ -276,6 +277,17 @@ function assertionOfForm(
         slug,
         text,
       };
+    case EVIDENCE_ASSERTION_FORM.AUDIT_LINK:
+      return {
+        line: assertionLine(text, linkedAuditTag(slug)),
+        reference: {
+          verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
+          key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.SLUG, slug },
+        },
+        linkPath: undefined,
+        slug,
+        text,
+      };
     case EVIDENCE_ASSERTION_FORM.AUDIT_PATHLESS:
       return unkeyedAuditAssertion(text, SPEC_TREE_AUDIT_TAG_TEXT.CURRENT);
     case EVIDENCE_ASSERTION_FORM.AUDIT_LEGACY:
@@ -289,6 +301,11 @@ function assertionOfForm(
         text,
       };
   }
+}
+
+/** An audit link to the file its rule slug names, written out so that it does not follow the reader's constant. */
+function linkedAuditTag(slug: string): string {
+  return `[audit](audits/${slug}.md)`;
 }
 
 function unkeyedAuditAssertion(text: string, tagText: string, tail: string = TAG_CLOSE): GeneratedAssertion {
@@ -971,5 +988,294 @@ function arbitraryPathlessTailScenario(
         })
       );
       return shuffled(assertions).map((ordered) => scenarioOfAssertions(parts, ordered));
+    });
+}
+
+/** Places where a tag declares nothing, each rendered around one line that carries the tag. */
+const TAGLESS_PLACES: readonly ((line: string) => readonly string[])[] = [
+  (line) => [CODE_FENCE, line, CODE_FENCE],
+  (line) => [line.slice(SPEC_TREE_ASSERTION_BULLET_PREFIX.length)],
+  (line) => [`* ${line.slice(SPEC_TREE_ASSERTION_BULLET_PREFIX.length)}`],
+];
+
+/**
+ * A spec that holds one assertion of each tag form on a nested list item, among tags of each form
+ * inside a fenced code block, in a paragraph, and on an item that opens with an asterisk, and in a
+ * section after the assertions. The nested items alone declare references and linked tests.
+ */
+export function arbitraryTagPlaceScenario(): fc.Arbitrary<LinkedTestScenario> {
+  const perForm = 1 + TAGLESS_PLACES.length + 1;
+  const count = EVIDENCE_TAG_FORMS.length * perForm;
+  return fc
+    .tuple(
+      arbitraryNodeParts(),
+      fc.array(arbitraryAssertionWords(), { minLength: count, maxLength: count }),
+      fc.uniqueArray(arbitraryLinkPath(), { minLength: count, maxLength: count }),
+      fc.uniqueArray(arbitraryRuleSlug(), { minLength: count, maxLength: count }),
+    )
+    .map(([parts, texts, paths, slugs]) => {
+      const drawn = EVIDENCE_TAG_FORMS.map((form, formIndex) =>
+        Array.from({ length: perForm }, (_, index) => {
+          const position = formIndex * perForm + index;
+          return assertionOfForm(form, texts[position], paths[position], slugs[position]);
+        })
+      );
+      const real = drawn.map(([assertion]) => assertion);
+      const plain = (line: string): GeneratedAssertion => ({
+        line,
+        reference: undefined,
+        linkPath: undefined,
+        slug: undefined,
+        text: line,
+      });
+      const assertions = [
+        ...drawn.flatMap(([nested, ...rest]) => [
+          plain(`${SPEC_TREE_ASSERTION_BULLET_PREFIX}${nested.text}`),
+          { ...nested, line: `  ${nested.line}` },
+          ...TAGLESS_PLACES.flatMap((place, index) => place(rest[index].line).map(plain)),
+          plain(""),
+        ]),
+        plain("## Further reading"),
+        ...drawn.map((forms) => plain(forms[perForm - 1].line)),
+      ];
+      const spec = specFrom(parts, assertions, everyTargetPresent);
+      return {
+        ...spec,
+        files: [
+          ...spec.files,
+          ...paths.map((path) => ({ path: posix.join(posix.dirname(spec.specPath), path), contents: texts[0] })),
+        ],
+        expected: real.flatMap(({ reference }) => reference === undefined ? [] : [reference]),
+        linkedTests: real.flatMap(({ reference, linkPath }) =>
+          reference?.verificationType === SPEC_TREE_VERIFICATION_TYPE.TEST && linkPath !== undefined ? [linkPath] : []
+        ),
+      };
+    });
+}
+
+/** One written link target, and the path of the linked test it yields, if it yields one. */
+export type LinkedTestTargetCase = {
+  readonly label: string;
+  readonly target: string;
+  readonly path?: string;
+};
+
+const LINKED_TEST_FILE = "tests/capture.scenario.l1.test.ts";
+
+/** Link targets of each kind, with the path each one yields; no target file exists. */
+export const LINKED_TEST_TARGET_CASES: readonly LinkedTestTargetCase[] = [
+  { label: "a plain path", target: LINKED_TEST_FILE, path: LINKED_TEST_FILE },
+  { label: "a path with a fragment", target: `${LINKED_TEST_FILE}#case`, path: LINKED_TEST_FILE },
+  { label: "a path with a query", target: `${LINKED_TEST_FILE}?raw`, path: LINKED_TEST_FILE },
+  { label: "an escaped path", target: "tests/a%20b.test.ts", path: "tests/a b.test.ts" },
+  { label: "a path whose escapes do not decode", target: "tests/a%zz.test.ts", path: "tests/a%zz.test.ts" },
+  { label: "a tree-absolute path", target: `spx/21-capture.capability/${LINKED_TEST_FILE}` },
+  { label: "a climbing path", target: `../21-capture.capability/${LINKED_TEST_FILE}` },
+  { label: "a path into a descendant node", target: `21-capture.capability/${LINKED_TEST_FILE}` },
+  { label: "a URL", target: "https://example.com/capture.test.ts" },
+  { label: "an empty target", target: "" },
+];
+
+/** A spec that links the case's target once by a test tag and once by the slug of a test row. */
+export function arbitraryLinkedTestTargetScenario(targetCase: LinkedTestTargetCase): fc.Arbitrary<EvidenceSpec> {
+  return fc
+    .tuple(arbitraryNodeParts(), arbitraryAssertionWords(), arbitraryRuleSlug())
+    .map(([parts, text, slug]) => {
+      const lines = [
+        LINKED_TEST_HEADINGS.ROWS,
+        "",
+        assertionLine(text, `[${SPEC_TREE_EVIDENCE_LINK_TEXT.TEST}](${targetCase.target})`),
+        `${SPEC_TREE_ASSERTION_BULLET_PREFIX}[${slug}](${targetCase.target}): ${text}`,
+      ];
+      return specFrom(
+        parts,
+        lines.map((line) => ({ line, reference: undefined, linkPath: undefined, slug: undefined, text })),
+        everyTargetPresent,
+      );
+    });
+}
+
+/** One grammar selection a linked-test spec is read under: whether it reads 3.x tags and 4.0 slug links. */
+export type LinkedTestGrammarCase = {
+  readonly label: string;
+  readonly declaration: EvidenceDeclaration;
+  readonly readsTags: boolean;
+  readonly readsRows: boolean;
+};
+
+export const LINKED_TEST_GRAMMAR_CASES: readonly LinkedTestGrammarCase[] = [
+  {
+    label: "3.x",
+    declaration: { version: SPEC_TREE_METHODOLOGY_LINE.THREE_TWO },
+    readsTags: true,
+    readsRows: false,
+  },
+  {
+    label: "4.0",
+    declaration: { version: SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO },
+    readsTags: false,
+    readsRows: true,
+  },
+  {
+    label: "4.0 migrating from 3.x",
+    declaration: {
+      version: SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO,
+      migratingFrom: SPEC_TREE_METHODOLOGY_LINE.THREE_TWO,
+    },
+    readsTags: true,
+    readsRows: true,
+  },
+];
+
+/** A spec that links tests in both grammars' forms, with what a read under one grammar case yields. */
+export type LinkedTestScenario = EvidenceReferenceScenario & {
+  readonly linkedTests: readonly string[];
+};
+
+/** One line of a linked-test spec: the links it carries as tags and as the target of its slug. */
+type LinkedTestLine = {
+  readonly text: string;
+  readonly tagPaths: readonly string[];
+  readonly rowPath?: string;
+  /** The reference the line's slug declares when it links no test. */
+  readonly rowReference?: SpecTreeEvidenceReference;
+};
+
+const LINKED_TEST_HEADINGS = {
+  ROWS: "### Test.Compliance",
+  MAPPING: "### Test.Mapping",
+  EVALUATE: "### Evaluate",
+  AUDIT: "### Audit",
+} as const;
+
+const LINKED_TEST_PATH_COUNT = 10;
+const LINKED_TEST_TEXT_COUNT = 9;
+const LINKED_TEST_SLUG_COUNT = 8;
+const CODE_FENCE = "```";
+
+function resolvedPathReference(
+  verificationType: SpecTreeVerificationType,
+  path: string,
+): SpecTreeEvidenceReference {
+  return {
+    verificationType,
+    key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.PATH, path },
+    target: SPEC_TREE_EVIDENCE_TARGET.RESOLVED,
+  };
+}
+
+/** The reference a line declares under a grammar case: its first tag's, or else its slug's. */
+function linkedTestLineReference(
+  line: LinkedTestLine,
+  grammar: LinkedTestGrammarCase,
+): readonly SpecTreeEvidenceReference[] {
+  const firstTag = line.tagPaths.at(0);
+  if (grammar.readsTags && firstTag !== undefined) {
+    return [resolvedPathReference(SPEC_TREE_VERIFICATION_TYPE.TEST, firstTag)];
+  }
+  if (!grammar.readsRows) return [];
+  if (line.rowPath !== undefined) return [resolvedPathReference(SPEC_TREE_VERIFICATION_TYPE.TEST, line.rowPath)];
+  return line.rowReference === undefined ? [] : [line.rowReference];
+}
+
+/**
+ * A spec whose rows link tests by a slug, by one tag, by two tags on one line, by both forms on one
+ * line, and by a path another row links already, beside a test link in a code span, a row that
+ * links a test inside a fenced code block, one that links a test under an Audit heading, a Mapping
+ * heading that links a test, an Evaluate heading that links an eval, and an Audit row. The linked
+ * tests and the evidence references follow from the lines drawn and the grammar case.
+ */
+export function arbitraryLinkedTestScenario(grammar: LinkedTestGrammarCase): fc.Arbitrary<LinkedTestScenario> {
+  return fc
+    .tuple(
+      arbitraryNodeParts(),
+      fc.uniqueArray(arbitraryLinkPath(), {
+        minLength: LINKED_TEST_PATH_COUNT,
+        maxLength: LINKED_TEST_PATH_COUNT,
+      }),
+      fc.array(arbitraryAssertionWords(), { minLength: LINKED_TEST_TEXT_COUNT, maxLength: LINKED_TEST_TEXT_COUNT }),
+      fc.uniqueArray(arbitraryRuleSlug(), { minLength: LINKED_TEST_SLUG_COUNT, maxLength: LINKED_TEST_SLUG_COUNT }),
+    )
+    .chain(([parts, paths, texts, slugs]) => {
+      const [rowPath, tagPath, firstPath, secondPath, bothRowPath, bothTagPath, mappingPath, evalPath, ...unlinked] =
+        paths;
+      const [fencedPath, auditedPath] = unlinked;
+      const [rowText, tagText, twoTagText, bothText, repeatText, decoyText, auditText, fencedText, auditedText] = texts;
+      const [rowSlug, bothSlug, repeatSlug, mappingSlug, evalSlug, auditSlug, fencedSlug, auditedSlug] = slugs;
+      const testTag = (path: string) => `([${SPEC_TREE_EVIDENCE_LINK_TEXT.TEST}](${path}))`;
+      const row = (slug: string, path: string, text: string) =>
+        `${SPEC_TREE_ASSERTION_BULLET_PREFIX}[${slug}](${path}): ${text}`;
+      const rows: readonly LinkedTestLine[] = [
+        { text: row(rowSlug, rowPath, rowText), tagPaths: [], rowPath },
+        { text: `${SPEC_TREE_ASSERTION_BULLET_PREFIX}${tagText} ${testTag(tagPath)}`, tagPaths: [tagPath] },
+        {
+          text: `${SPEC_TREE_ASSERTION_BULLET_PREFIX}${twoTagText} ${testTag(firstPath)} ${testTag(secondPath)}`,
+          tagPaths: [firstPath, secondPath],
+        },
+        {
+          text: `${row(bothSlug, bothRowPath, bothText)} ${testTag(bothTagPath)}`,
+          tagPaths: [bothTagPath],
+          rowPath: bothRowPath,
+        },
+        {
+          text: `${row(repeatSlug, rowPath, repeatText)} ${testTag(tagPath)}`,
+          tagPaths: [tagPath],
+          rowPath,
+        },
+        {
+          text: `${SPEC_TREE_ASSERTION_BULLET_PREFIX}${decoyText} ${CODE_SPAN_DELIMITER}${
+            testTag(evalPath)
+          }${CODE_SPAN_DELIMITER}`,
+          tagPaths: [],
+        },
+      ];
+      return shuffled(rows).map((ordered): LinkedTestScenario => {
+        const heading = (text: string): LinkedTestLine => ({ text, tagPaths: [] });
+        const lines: readonly LinkedTestLine[] = [
+          heading(LINKED_TEST_HEADINGS.ROWS),
+          ...ordered,
+          heading(CODE_FENCE),
+          { text: row(fencedSlug, fencedPath, fencedText), tagPaths: [] },
+          heading(CODE_FENCE),
+          {
+            text: `${LINKED_TEST_HEADINGS.MAPPING}: [${mappingSlug}](${mappingPath})`,
+            tagPaths: [],
+            rowPath: mappingPath,
+          },
+          {
+            text: `${LINKED_TEST_HEADINGS.EVALUATE}: [${evalSlug}](${evalPath})`,
+            tagPaths: [],
+            rowReference: resolvedPathReference(SPEC_TREE_VERIFICATION_TYPE.EVAL, evalPath),
+          },
+          heading(LINKED_TEST_HEADINGS.AUDIT),
+          { text: row(auditedSlug, auditedPath, auditedText), tagPaths: [] },
+          {
+            text: `${SPEC_TREE_ASSERTION_BULLET_PREFIX}${auditSlug}: ${auditText}`,
+            tagPaths: [],
+            rowReference: {
+              verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
+              key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.SLUG, slug: auditSlug },
+            },
+          },
+        ];
+        const spec = specFrom(
+          parts,
+          lines.map(({ text }) => ({ line: text, reference: undefined, linkPath: undefined, slug: undefined, text })),
+          everyTargetPresent,
+        );
+        const linked = lines.flatMap((line) => [
+          ...(grammar.readsRows && line.rowPath !== undefined ? [line.rowPath] : []),
+          ...(grammar.readsTags ? line.tagPaths : []),
+        ]);
+        return {
+          ...spec,
+          files: [
+            ...spec.files,
+            ...paths.map((path) => ({ path: posix.join(posix.dirname(spec.specPath), path), contents: rowText })),
+          ],
+          linkedTests: [...new Set(linked)],
+          expected: lines.flatMap((line) => linkedTestLineReference(line, grammar)),
+        };
+      });
     });
 }

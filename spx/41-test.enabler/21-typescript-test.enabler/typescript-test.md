@@ -1,8 +1,8 @@
 # TypeScript Test
 
-PROVIDES the TypeScript Vitest runner adapter for TypeScript test files in `spx/**/tests/` — a CLI-flag run and a journal-streaming run that hosts the reporter of `spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler`
-SO THAT `spx test` and `spx test passing`, and the spx-driven verification executor of `spx/34-verification.enabler/43-execute.enabler` that drives this product's TypeScript test runner through the testing registry,
-CAN execute this product's TypeScript tests with exclusion flags derived from `spx.config.{toml,json,yaml}` without modifying `vitest.config.ts`, `tsconfig.json`, or `package.json`, and drive per-module scope and per-failing-case evidence into an injected sink without naming Vitest or TypeScript
+PROVIDES the TypeScript Vitest runner adapter for TypeScript test files in `spx/**/tests/` — a CLI-flag run and a journal-streaming run that hosts the reporter of `spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler` — and the resolution of changed files to the tests that reach them
+SO THAT `spx test`, `spx test --changed` and `spx test passing`, the release product context, and the spx-driven verification executor of `spx/34-verification.enabler/43-execute.enabler` that drives this product's TypeScript test runner through the testing registry,
+CAN execute this product's TypeScript tests with exclusion flags derived from `spx.config.{toml,json,yaml}` without modifying `vitest.config.ts`, `tsconfig.json`, or `package.json`, find for each test the changed files it reaches, and drive per-module scope and per-failing-case evidence into an injected sink without naming Vitest or TypeScript
 
 ## Assertions
 
@@ -34,6 +34,16 @@ CAN execute this product's TypeScript tests with exclusion flags derived from `s
 - NEVER: this adapter's own package declares Vitest a runtime dependency to satisfy the journal-streaming run — the runner belongs to the product under test ([test](tests/vitest-resolution.compliance.l1.test.ts))
 - ALWAYS: TypeScript runner command construction, explicit test-file arguments, exclusion arguments, and tool invocation stay inside the selected TypeScript adapter per [`spx/41-test.enabler/11-test-runner-environments.pdr.md`](spx/41-test.enabler/11-test-runner-environments.pdr.md) ([audit])
 - NEVER: write vitest configuration into `vitest.config.ts`, `tsconfig.json`, or `package.json` — exclusion flags pass at invocation time ([audit])
+
+### Test.Compliance: related tests
+
+- [changed-files-per-test](tests/typescript-test.compliance.l1.test.ts): ALWAYS: one related-test request for several changed files selects every candidate test that reaches one of them and reports, for each, the changed files it reaches; the result for a test depends neither on the other changed files nor on the other candidate tests of the request, modules that import each other included.
+- [shared-module-reads](tests/typescript-test.compliance.l1.test.ts): NEVER: one related-test request reads a module again because it carries several changed files.
+- [related-test-result](tests/typescript-test.compliance.l1.test.ts): ALWAYS: a related-test request reports the selected tests in the order of its candidates and, for the whole request, each changed file that a selected test reaches once; a candidate that is missing or is no TypeScript test file is left out, a product without TypeScript yields an empty result, and a module read that fails for another reason than a missing file fails the request.
+
+### Audit: related tests
+
+- one-walk-per-test: ALWAYS: one related-test request walks the imports a candidate test reaches once for all its changed files together; a walk for each changed file fails.
 
 ### Test.Scenario: multi-project exclusion
 

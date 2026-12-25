@@ -396,110 +396,74 @@ function isTraversableModulePath(path: string): boolean {
     || path.startsWith(SPEC_TREE_SOURCE_ROOT_PREFIX);
 }
 
-type ModuleTextCache = Map<string, Promise<string | null>>;
-type ReachabilityCache = Map<string, Promise<readonly string[]>>;
-
-async function changedSourcesReachableFromText(
-  importerPath: string,
-  importerText: string,
-  sourcePaths: ReadonlySet<string>,
-  deps: Pick<RelatedTestDependencies, "readFile">,
-  moduleTextCache: ModuleTextCache,
-  reachabilityCache: ReachabilityCache,
-  visiting: ReadonlySet<string>,
-  mappings: readonly TypeScriptPathMapping[],
-): Promise<readonly string[]> {
-  const matched = new Set<string>();
-
-  for (const specifier of importSpecifiers(importerText, importerPath)) {
-    const candidates = candidateImportPaths(importerPath, specifier, mappings).filter(isProductRelativePath);
-    const directMatches = candidates.filter((candidate) => sourcePaths.has(candidate));
-    for (const candidate of directMatches) matched.add(candidate);
-    for (const candidate of candidates) {
-      if (!isConcreteSourcePath(candidate) || !isTraversableModulePath(candidate)) continue;
-      for (
-        const sourcePath of await changedSourcesReachableFromPath(
-          candidate,
-          sourcePaths,
-          deps,
-          moduleTextCache,
-          reachabilityCache,
-          visiting,
-          mappings,
-        )
-      ) {
-        matched.add(sourcePath);
-      }
-    }
-  }
-
-  return [...matched];
+/** What one module's imports name: the requested source files, and the modules a traversal continues into. */
+interface ModuleImports {
+  readonly sourcePaths: readonly string[];
+  readonly modulePaths: readonly string[];
 }
 
-async function changedSourcesReachableFromPath(
+function moduleImports(
   path: string,
+  text: string,
   sourcePaths: ReadonlySet<string>,
-  deps: Pick<RelatedTestDependencies, "readFile">,
-  moduleTextCache: ModuleTextCache,
-  reachabilityCache: ReachabilityCache,
-  visiting: ReadonlySet<string>,
   mappings: readonly TypeScriptPathMapping[],
-): Promise<readonly string[]> {
-  if (visiting.has(path)) return [];
-  const cached = reachabilityCache.get(path);
-  if (cached !== undefined) return cached;
-
-  const reachable = readCandidateModule(path, deps, moduleTextCache).then((sourceText) => {
-    if (sourceText === null) return [];
-    return changedSourcesReachableFromText(
-      path,
-      sourceText,
-      sourcePaths,
-      deps,
-      moduleTextCache,
-      reachabilityCache,
-      new Set([
-        ...visiting,
-        path,
-      ]),
-      mappings,
-    );
-  });
-  reachabilityCache.set(path, reachable);
-  return reachable;
+): ModuleImports {
+  const candidates = new Set(
+    importSpecifiers(text, path)
+      .flatMap((specifier) => candidateImportPaths(path, specifier, mappings))
+      .filter(isProductRelativePath),
+  );
+  return {
+    sourcePaths: [...candidates].filter((candidate) => sourcePaths.has(candidate)),
+    modulePaths: [...candidates].filter((candidate) =>
+      isConcreteSourcePath(candidate) && isTraversableModulePath(candidate)
+    ),
+  };
 }
 
-async function readCandidateModule(
-  path: string,
-  deps: Pick<RelatedTestDependencies, "readFile">,
-  moduleTextCache: ModuleTextCache,
-): Promise<string | null> {
-  const cached = moduleTextCache.get(path);
-  if (cached !== undefined) return cached;
-  const loaded = deps.readFile(path).catch((error: unknown) => {
+async function readModule(path: string, deps: Pick<RelatedTestDependencies, "readFile">): Promise<string | null> {
+  try {
+    return await deps.readFile(path);
+  } catch (error) {
     if (hasErrorCode(error, NOT_FOUND_ERROR_CODE)) return null;
     throw error;
-  });
-  moduleTextCache.set(path, loaded);
-  return loaded;
+  }
 }
 
-async function readCandidateTest(
-  path: string,
+/**
+ * The imports of every module that exists and that a test file reaches, the test files included.
+ * Each module is read and parsed once, and its text is dropped once its imports are known.
+ */
+async function readImportGraph(
+  testPaths: readonly string[],
+  sourcePaths: ReadonlySet<string>,
+  mappings: readonly TypeScriptPathMapping[],
   deps: Pick<RelatedTestDependencies, "readFile">,
-  moduleTextCache: ModuleTextCache,
-): Promise<string | null> {
-  const cached = moduleTextCache.get(path);
-  if (cached !== undefined) {
-    const text = await cached;
-    if (text !== null) return text;
+): Promise<ReadonlyMap<string, ModuleImports>> {
+  const graph = new Map<string, ModuleImports>();
+  // A set iterates the members added during its iteration, so it holds the modules read and to read.
+  const modulePaths = new Set(testPaths);
+  for (const path of modulePaths) {
+    const text = await readModule(path, deps);
+    if (text === null) continue;
+    const imports = moduleImports(path, text, sourcePaths, mappings);
+    graph.set(path, imports);
+    for (const modulePath of imports.modulePaths) modulePaths.add(modulePath);
   }
-  const loaded = deps.readFile(path).catch((error: unknown) => {
-    if (hasErrorCode(error, NOT_FOUND_ERROR_CODE)) return null;
-    throw error;
-  });
-  moduleTextCache.set(path, loaded);
-  return loaded;
+  return graph;
+}
+
+/** The requested source files a test reaches through its own imports, modules that import each other included. */
+function sourcePathsReachedFrom(testPath: string, graph: ReadonlyMap<string, ModuleImports>): readonly string[] {
+  const reached = new Set<string>();
+  const modulePaths = new Set([testPath]);
+  for (const path of modulePaths) {
+    const imports = graph.get(path);
+    if (imports === undefined) continue;
+    for (const sourcePath of imports.sourcePaths) reached.add(sourcePath);
+    for (const modulePath of imports.modulePaths) modulePaths.add(modulePath);
+  }
+  return [...reached];
 }
 
 async function relatedTestPaths(
@@ -507,33 +471,18 @@ async function relatedTestPaths(
   deps: RelatedTestDependencies,
 ): Promise<RelatedTestResolution> {
   if (!detect(request.productDir, deps)) {
-    return { testPaths: [], resolvedSourcePaths: [] };
+    return { relatedTests: [], resolvedSourcePaths: [] };
   }
-  const sourcePaths = new Set(request.sourcePaths);
-  const testPaths: string[] = [];
-  const resolvedSourcePaths = new Set<string>();
-  const moduleTextCache = new Map<string, Promise<string | null>>();
-  const reachabilityCache = new Map<string, Promise<readonly string[]>>();
+  const testPaths = request.candidateTestPaths.filter(matchesTestFile);
   const mappings = await typescriptPathMappings(deps);
-  for (const testPath of request.candidateTestPaths.filter(matchesTestFile)) {
-    const sourceText = await readCandidateTest(testPath, deps, moduleTextCache);
-    if (sourceText === null) continue;
-    const matchedSources = await changedSourcesReachableFromText(
-      testPath,
-      sourceText,
-      sourcePaths,
-      deps,
-      moduleTextCache,
-      reachabilityCache,
-      new Set([testPath]),
-      mappings,
-    );
-    if (matchedSources.length > 0) {
-      testPaths.push(testPath);
-      for (const sourcePath of matchedSources) resolvedSourcePaths.add(sourcePath);
-    }
-  }
-  return { testPaths, resolvedSourcePaths: [...resolvedSourcePaths] };
+  const graph = await readImportGraph(testPaths, new Set(request.sourcePaths), mappings, deps);
+  const relatedTests = testPaths
+    .map((testPath) => ({ testPath, sourcePaths: sourcePathsReachedFrom(testPath, graph) }))
+    .filter(({ sourcePaths }) => sourcePaths.length > 0);
+  return {
+    relatedTests,
+    resolvedSourcePaths: [...new Set(relatedTests.flatMap(({ sourcePaths }) => sourcePaths))],
+  };
 }
 
 /**

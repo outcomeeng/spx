@@ -5,7 +5,7 @@
     "test": {
       "tests/evidence-references.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
@@ -104,13 +104,16 @@
           "src/validation/discovery/language-finder.ts",
           "src/validation/literal/config.ts",
           "testing/generators/config/config.ts",
+          "testing/generators/git-name/git-name.ts",
           "testing/generators/sample.ts",
+          "testing/generators/spec-tree/audit-rules.ts",
           "testing/generators/spec-tree/evidence-file-name.ts",
           "testing/generators/spec-tree/evidence-references.ts",
           "testing/generators/spec-tree/grammar-selection.ts",
           "testing/generators/spec-tree/kind-grammar.ts",
           "testing/generators/spec-tree/naming-schema-version.ts",
           "testing/generators/spec-tree/spec-tree.ts",
+          "testing/harnesses/property/property.ts",
           "testing/harnesses/spec-tree/evidence-references.ts",
           "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
           "testing/harnesses/spec-tree/spec-tree-env.ts",
@@ -119,7 +122,7 @@
       },
       "tests/evidence-references.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
@@ -237,7 +240,7 @@
       },
       "tests/evidence-references.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
@@ -353,7 +356,7 @@
       },
       "tests/evidence-references.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
@@ -469,7 +472,7 @@
     "audit": {
       "link-grammar-vocabulary": {
         "verdict": "passed",
-        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "commit": "d14848382e076c1ae8a5181b6d82da64b92702fb",
         "read": [
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
           "src/lib/spec-tree/evidence-references.ts",
@@ -478,19 +481,21 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-11-30_01-42-48-179-65e5b95a9f33"
+        "run": "2026-12-25_06-53-19-568-8f5ddad5fc17"
       },
       "slug-grammar-owner": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.compliance.l1.test.ts",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.mapping.l1.test.ts",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.property.l1.test.ts",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.scenario.l1.test.ts",
+          "src/commands/release/product-context.ts",
+          "src/domains/release/product-context.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/spec-tree/config.ts",
           "src/lib/spec-tree/evidence-references.ts",
@@ -504,19 +509,20 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-13_21-40-32-850-b0e7856d6d3a"
+        "run": "2026-12-25_08-04-56-902-200361e04880"
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "commit": "4ab968f27c493c30c1146d93e0d60544ea822172",
         "read": [
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.compliance.l1.test.ts",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.mapping.l1.test.ts",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.property.l1.test.ts",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.scenario.l1.test.ts",
+          "testing/generators/spec-tree/audit-rules.ts",
           "testing/generators/spec-tree/evidence-references.ts",
           "testing/generators/spec-tree/leading-slug.ts",
           "testing/harnesses/spec-tree/evidence-references.ts",
@@ -524,9 +530,9 @@
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor"
+          "id": "spx-advisor-1"
         },
-        "run": "2026-12-10_05-08-04-453-77beb5391056"
+        "run": "2026-12-25_08-04-50-335-e4fc53063ac4"
       }
     }
   }

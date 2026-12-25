@@ -1,19 +1,41 @@
 import { describe, expect, it } from "vitest";
 
-import { SPEC_TREE_EVIDENCE_KEY_KIND, SPEC_TREE_VERIFICATION_TYPE } from "@/lib/spec-tree";
+import {
+  readSpecAuditTagSlugs,
+  readSpecTreeAuditRules,
+  selectSpecTreeGrammar,
+  SPEC_TREE_EVIDENCE_KEY_KIND,
+  SPEC_TREE_VERIFICATION_TYPE,
+} from "@/lib/spec-tree";
 import { sampleGeneratedValue } from "@testing/generators/sample";
+import {
+  arbitraryAuditRuleScenario,
+  AUDIT_RULE_EXTENT_CASES,
+  AUDIT_RULE_FORM_CASES,
+  AUDIT_RULE_GRAMMARS,
+  AUDIT_RULE_TEXT_CASES,
+} from "@testing/generators/spec-tree/audit-rules";
 import {
   arbitraryAdmittedTagTailScenario,
   arbitraryBracketedProseScenario,
   arbitraryCodeSpanScenario,
   arbitraryDuplicateAuditSlugScenario,
+  arbitraryLinkedTestScenario,
+  arbitraryLinkedTestTargetScenario,
   arbitraryRepeatedSlugAcrossSpecsScenario,
+  arbitraryTagPlaceScenario,
   arbitraryTagPositionScenario,
   arbitraryTwoTagLineScenario,
   arbitraryUnadmittedTagTailScenario,
   arbitraryUnkeyedAuditScenario,
+  LINKED_TEST_GRAMMAR_CASES,
+  LINKED_TEST_TARGET_CASES,
 } from "@testing/generators/spec-tree/evidence-references";
-import { readEvidenceSpecsFromFilesystem } from "@testing/harnesses/spec-tree/evidence-references";
+import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
+import {
+  readEvidenceSpecsFromFilesystem,
+  readEvidenceSpecsFromMemory,
+} from "@testing/harnesses/spec-tree/evidence-references";
 
 describe("unkeyed audit references", () => {
   it("reads a pathless audit tag and a legacy review tag as unkeyed audit references", async () => {
@@ -130,3 +152,104 @@ describe("audit rule slug uniqueness", () => {
     ).toEqual(scenario.specs.map(() => 1));
   });
 });
+
+describe("tests a node spec links", () => {
+  it.each(LINKED_TEST_GRAMMAR_CASES.map((grammar) => [grammar.label, grammar] as const))(
+    "carries every linked test in order of appearance and once, under a declaration that selects %s",
+    async (_label, grammar) => {
+      await assertProperty(
+        arbitraryLinkedTestScenario(grammar),
+        async (scenario) => {
+          const snapshot = await readEvidenceSpecsFromMemory([scenario], grammar.declaration);
+
+          expect(snapshot.allNodes.map(({ linkedTests }) => linkedTests)).toEqual([scenario.linkedTests]);
+        },
+        { level: PROPERTY_LEVEL.L1 },
+      );
+    },
+  );
+
+  it.each(LINKED_TEST_GRAMMAR_CASES.map((grammar) => [grammar.label, grammar] as const))(
+    "leaves the evidence references at one for each line, under a declaration that selects %s",
+    async (_label, grammar) => {
+      await assertProperty(
+        arbitraryLinkedTestScenario(grammar),
+        async (scenario) => {
+          const snapshot = await readEvidenceSpecsFromMemory([scenario], grammar.declaration);
+
+          expect(snapshot.allNodes.map(({ evidenceReferences }) => evidenceReferences)).toEqual([scenario.expected]);
+        },
+        { level: PROPERTY_LEVEL.L1 },
+      );
+    },
+  );
+});
+
+describe("place of a real tag", () => {
+  it("reads a tag on a nested list item, and none in a fenced code block, a paragraph, an asterisk item, or another section", async () => {
+    await assertProperty(
+      arbitraryTagPlaceScenario(),
+      async (scenario) => {
+        const snapshot = await readEvidenceSpecsFromFilesystem([scenario]);
+
+        expect(snapshot.allNodes.map(({ evidenceReferences }) => evidenceReferences)).toEqual([scenario.expected]);
+        expect(snapshot.allNodes.map(({ linkedTests }) => linkedTests)).toEqual([scenario.linkedTests]);
+        expect(
+          scenario.files.filter(({ path }) => path === scenario.specPath).map(({ contents }) =>
+            readSpecAuditTagSlugs(contents)
+          ),
+        ).toEqual([
+          scenario.expected.flatMap(({ key }) => key.kind === SPEC_TREE_EVIDENCE_KEY_KIND.SLUG ? [key.slug] : []),
+        ]);
+      },
+      { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
+    );
+  });
+});
+
+describe("path of a linked test", () => {
+  it.each(LINKED_TEST_TARGET_CASES.map((targetCase) => [targetCase.label, targetCase] as const))(
+    "reads the target of a tag and of a slug by one rule, with no file there: %s",
+    async (_label, targetCase) => {
+      const scenario = sampleGeneratedValue(arbitraryLinkedTestTargetScenario(targetCase));
+
+      const snapshot = await readEvidenceSpecsFromFilesystem([scenario]);
+
+      expect(snapshot.allNodes.map(({ linkedTests }) => linkedTests)).toEqual([
+        targetCase.path === undefined ? [] : [targetCase.path],
+      ]);
+    },
+  );
+});
+
+describe.each(AUDIT_RULE_GRAMMARS.map((grammar) => [grammar.label, grammar] as const))(
+  "audit rules under a declaration that selects %s",
+  (_grammarLabel, grammar) => {
+    it.each(AUDIT_RULE_EXTENT_CASES.map((ruleCase) => [ruleCase.label, ruleCase] as const))(
+      "takes the extent of a rule: %s",
+      (_label, ruleCase) => {
+        const { text, expected } = sampleGeneratedValue(arbitraryAuditRuleScenario(ruleCase, grammar));
+
+        expect(readSpecTreeAuditRules(text, selectSpecTreeGrammar(grammar.declaration))).toEqual(expected);
+      },
+    );
+
+    it.each(AUDIT_RULE_FORM_CASES.map((ruleCase) => [ruleCase.label, ruleCase] as const))(
+      "takes a rule by its form: %s",
+      (_label, ruleCase) => {
+        const { text, expected } = sampleGeneratedValue(arbitraryAuditRuleScenario(ruleCase, grammar));
+
+        expect(readSpecTreeAuditRules(text, selectSpecTreeGrammar(grammar.declaration))).toEqual(expected);
+      },
+    );
+
+    it.each(AUDIT_RULE_TEXT_CASES.map((ruleCase) => [ruleCase.label, ruleCase] as const))(
+      "returns the text of the rules: %s",
+      (_label, ruleCase) => {
+        const { text, expected } = sampleGeneratedValue(arbitraryAuditRuleScenario(ruleCase, grammar));
+
+        expect(readSpecTreeAuditRules(text, selectSpecTreeGrammar(grammar.declaration))).toEqual(expected);
+      },
+    );
+  },
+);
