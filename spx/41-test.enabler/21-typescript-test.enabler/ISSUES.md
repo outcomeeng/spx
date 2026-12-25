@@ -50,10 +50,10 @@ The mapping "Config-driven exclusion flag generation: an excluded node path `{se
 
 ## Changed-scope selection aborts on an import of a JSON module
 
-`relatedTestPaths` in `src/test/languages/typescript.ts` expands every import specifier that carries no TypeScript source extension into the specifier itself, the specifier with each TypeScript source extension appended, and its index candidates (`expandedImportCandidates`). An import of `./child.json` therefore yields candidates such as `child.json/index.ts`. `readCandidateModule` and `readCandidateTest` treat only `ENOENT` as a missing candidate (`NOT_FOUND_ERROR_CODE`). Reading a path below a regular file fails with `ENOTDIR`, which they rethrow.
+`relatedTestPaths` in `src/test/languages/typescript.ts` expands every import specifier that carries no TypeScript source extension into the specifier itself, the specifier with each TypeScript source extension appended, and its index candidates (`expandedImportCandidates`). An import of `./child.json` therefore yields candidates such as `child.json/index.ts`. `readModule` treats only `ENOENT` as a missing candidate (`NOT_FOUND_ERROR_CODE`). Reading a path below a regular file fails with `ENOTDIR`, which it rethrows.
 
 **Impact:** `spx test --changed` aborts before any test runs whenever a test in the changed scope imports a JSON module, for example `ENOTDIR: not a directory, open '.../testing/fixtures/verify/audit/child.json/index.ts'`. A Changeset can then verify its changed scope only by removing the JSON import.
 
-**Scope:** the two candidate readers in `src/test/languages/typescript.ts`. Full runs, which select no related tests, are unaffected.
+**Scope:** the module reader `readModule` in `src/test/languages/typescript.ts`. Full runs, which select no related tests, are unaffected.
 
 **Settlement condition:** a candidate path that cannot name a file, because a component of it is a regular file, reads as a missing candidate, and a changed-scope run over a test that imports a JSON module selects that test. This node's tests cover the case, and its test-evidence audit passes.
