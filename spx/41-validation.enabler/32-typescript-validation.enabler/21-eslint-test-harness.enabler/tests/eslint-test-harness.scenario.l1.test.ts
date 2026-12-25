@@ -7,6 +7,8 @@ import {
   astBareStringUnionRun,
   astDeepRelativeImportRun,
   astRestrictedSyntaxRuns,
+  runWithWrongCase,
+  UNEXPECTED_REPORT_MESSAGE,
 } from "@testing/generators/validation/ast-enforcement";
 import {
   createValidationRuleTester,
@@ -40,6 +42,20 @@ describe("eslint rule-tester harness — runners", () => {
     const runs = astRestrictedSyntaxRuns();
     expect(runs.length).toBeGreaterThan(0);
     for (const run of runs) expect(() => runValidationBuiltinRuleTester(run)).not.toThrow();
+  });
+
+  it("throws from the fresh, the explicit and the parser-free tester when one case is wrong", () => {
+    const parsed = runWithWrongCase({ ...astBareStringUnionRun(), rule: noBareStringUnions });
+    const parserFree = runWithWrongCase({ ...astDeepRelativeImportRun(), rule: noDeepRelativeImports });
+    expect(() => runValidationRuleTester(parsed)).toThrow(UNEXPECTED_REPORT_MESSAGE);
+    expect(() => runValidationRuleTesterWith(createValidationRuleTester(), parsed)).toThrow(UNEXPECTED_REPORT_MESSAGE);
+    expect(() => runValidationRuleTesterWithoutParser(parserFree)).toThrow(UNEXPECTED_REPORT_MESSAGE);
+  });
+
+  it("throws from the builtin tester when one case of a run is wrong", () => {
+    for (const run of astRestrictedSyntaxRuns()) {
+      expect(() => runValidationBuiltinRuleTester(runWithWrongCase(run))).toThrow(UNEXPECTED_REPORT_MESSAGE);
+    }
   });
 });
 

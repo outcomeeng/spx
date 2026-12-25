@@ -79,6 +79,67 @@ const FOURTH_RULE_INDEX = 3;
 const FIFTH_RULE_INDEX = 4;
 const ERROR_SEVERITY = 2;
 const WARNING_SEVERITY = 1;
+
+/** Every ending an internal import source may not carry. */
+const BANNED_IMPORT_ENDINGS = [
+  ".js",
+  ".mjs",
+  ".cjs",
+  ".cts",
+  ".mts",
+  ".ts",
+  ".tsx",
+  ".d.ts",
+  ".d.cts",
+  ".d.mts",
+] as const;
+
+/** What may follow the ending of an import source. */
+const IMPORT_SOURCE_SUFFIXES = ["?raw", "#section"] as const;
+
+/** The forms of a statement that names a module, each over the source it names. */
+const MODULE_SOURCE_FORMS = {
+  import: (source: string) => `import { scan } from '${source}';`,
+  export: (source: string) => `export { scan } from '${source}';`,
+  "export all": (source: string) => `export * from '${source}';`,
+  "dynamic import": (source: string) => `const scanned = import('${source}');`,
+} as const;
+
+/** The form only a TypeScript parser reads. */
+function importTypeForm(source: string): string {
+  return `type Scan = import('${source}').Scan;`;
+}
+
+/** The calls whose first argument is a title. */
+const TITLED_CALLS = [
+  "describe",
+  "it",
+  "test",
+  "describe.each([1])",
+  "it.each([1])",
+  "test.each([1])",
+] as const;
+
+function titleCases(title: string): RuleTester.ValidTestCase[] {
+  return TITLED_CALLS.map((call) => ({
+    name: `GIVEN ${title} as the title of ${call} WHEN linting THEN no error`,
+    code: `${call}("${title}", () => undefined);`,
+    filename: VALIDATION_ESLINT_FILES.genericTest,
+  }));
+}
+
+/** An import source with an ending maps to the same source without it, whatever follows the ending. */
+function extensionCase(
+  form: (source: string) => string,
+  ending: string,
+  suffix = "",
+): RuleTester.InvalidTestCase {
+  return {
+    code: form(`./scan${ending}${suffix}`),
+    output: form(`./scan${suffix}`),
+    errors: [{ messageId: IMPORT_SOURCE_EXTENSION_MESSAGE_ID }],
+  };
+}
 export interface ValidationGeneratedRuleTesterCases {
   readonly valid: RuleTester.ValidTestCase[] | string[];
   readonly invalid: RuleTester.InvalidTestCase[];
@@ -546,6 +607,7 @@ export function noHardcodedSpecTreeNodeStatesCases(): ValidationGeneratedRuleTes
         code: VALIDATION_ESLINT_SNIPPETS.stateTitle,
         filename: VALIDATION_ESLINT_FILES.genericTest,
       },
+      ...titleCases(declared),
       {
         name: "GIVEN partial match declared.md WHEN linting THEN no error",
         code: VALIDATION_ESLINT_SNIPPETS.declaredPathAssertion,
@@ -674,6 +736,7 @@ export function noHardcodedSpecTreeNodeKindsCases(): ValidationGeneratedRuleTest
         code: VALIDATION_ESLINT_SNIPPETS.kindTitle,
         filename: VALIDATION_ESLINT_FILES.genericTest,
       },
+      ...titleCases(enabler),
     ],
     invalid: [
       ...[enabler, outcome].map((kind) => ({
@@ -765,12 +828,12 @@ export function noHardcodedSessionFrontmatterKeysCases(): ValidationGeneratedRul
       },
     ],
     invalid: [
-      {
-        name: "GIVEN session source hardcodes frontmatter key WHEN linting THEN error",
-        code: `const key = "${priority}";`,
+      ...Object.values(SESSION_FRONT_MATTER).map((key) => ({
+        name: `GIVEN session source hardcodes frontmatter key ${key} WHEN linting THEN error`,
+        code: `const key = "${key}";`,
         filename: VALIDATION_ESLINT_FILES.sessionCommandExample,
         errors: [{ messageId: USE_SESSION_FRONTMATTER_MESSAGE_ID }],
-      },
+      })),
       {
         name: "GIVEN multiple session frontmatter keys are hardcoded WHEN linting THEN multiple errors",
         code: `const priorityKey = "${priority}"; const gitRefKey = "${gitRef}";`,
@@ -973,6 +1036,12 @@ export function astImportSourceExtensionRun(): ValidationGeneratedRuleTesterRun 
           output: "const mod = import('@testing/harnesses/constants');",
           errors: [{ messageId: IMPORT_SOURCE_EXTENSION_MESSAGE_ID }],
         },
+        ...BANNED_IMPORT_ENDINGS.flatMap((ending) =>
+          [...Object.values(MODULE_SOURCE_FORMS), importTypeForm].map((form) => extensionCase(form, ending))
+        ),
+        ...IMPORT_SOURCE_SUFFIXES.flatMap((suffix) =>
+          BANNED_IMPORT_ENDINGS.map((ending) => extensionCase(MODULE_SOURCE_FORMS.import, ending, suffix))
+        ),
       ],
     },
   };
@@ -998,8 +1067,40 @@ export function astDeepRelativeImportRun(): ValidationGeneratedRuleTesterRun {
           code: "export { parse } from '../../../scanner/patterns';",
           errors: [{ messageId: DEEP_RELATIVE_IMPORT_MESSAGE_ID }],
         },
+        ...Object.values(MODULE_SOURCE_FORMS).map((form) => ({
+          code: form("../../scan"),
+          errors: [{ messageId: DEEP_RELATIVE_IMPORT_MESSAGE_ID }],
+        })),
       ],
     },
+  };
+}
+
+/** The import-type form of a deep relative source, which only a TypeScript parser reads. */
+export function astDeepRelativeImportTypeRun(): ValidationGeneratedRuleTesterRun {
+  return {
+    title: "deep relative import types map to import hygiene errors",
+    ruleName: NO_DEEP_RELATIVE_IMPORTS_RULE_NAME,
+    cases: {
+      valid: [importTypeForm("../scan")],
+      invalid: ["../../scan", "../../../scan"].map((source) => ({
+        code: importTypeForm(source),
+        errors: [{ messageId: DEEP_RELATIVE_IMPORT_MESSAGE_ID }],
+      })),
+    },
+  };
+}
+
+/** What a rule tester says when a rule reports on a case that is listed as valid. */
+export const UNEXPECTED_REPORT_MESSAGE = "Should have no errors";
+
+/** The run with one wrong case: code the rule reports, listed as valid. A runner that runs its cases throws on it. */
+export function runWithWrongCase<Run extends Pick<ValidationGeneratedRuleTesterRun, "cases">>(run: Run): Run {
+  const reported = run.cases.invalid.at(0);
+  if (reported === undefined) throw new Error("the run holds no invalid case");
+  return {
+    ...run,
+    cases: { valid: [{ code: reported.code, options: reported.options ?? [] }], invalid: [] },
   };
 }
 

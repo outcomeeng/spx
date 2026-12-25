@@ -9,6 +9,7 @@ import {
   astBareStringUnionRun,
   astBddTryCatchRuns,
   astDeepRelativeImportRun,
+  astDeepRelativeImportTypeRun,
   astImportSourceExtensionRun,
   astNoSpecReferencesRuns,
   astRestrictedSyntaxRuns,
@@ -51,6 +52,15 @@ describe("import hygiene rule modules", () => {
     expect(() =>
       runValidationRuleTester({
         ...astDeepRelativeImportRun(),
+        rule: noDeepRelativeImports,
+      })
+    ).not.toThrow();
+  });
+
+  it(astDeepRelativeImportTypeRun().title, () => {
+    expect(() =>
+      runValidationRuleTester({
+        ...astDeepRelativeImportTypeRun(),
         rule: noDeepRelativeImports,
       })
     ).not.toThrow();
