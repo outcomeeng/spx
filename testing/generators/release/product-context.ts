@@ -435,7 +435,10 @@ export function arbitraryReleaseContextScenario(): fc.Arbitrary<ReleaseContextSc
       documents: [product, decision, specification],
       product,
       specification,
-      missingSpecificationPath: `${specification.path}.${productName}`,
+      missingSpecificationPath: posix.join(
+        posix.dirname(specification.path),
+        `${capability}${SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX}`,
+      ),
       methodologyDeclaration: releaseEndpointMethodologyDeclaration(),
       subject,
       body,
