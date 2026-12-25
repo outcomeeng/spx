@@ -3,23 +3,28 @@ set -euo pipefail
 
 # Deterministic verification gate shared by local `just check` and CI.
 # Stages: all, validate, circular, build, test, test-shard, status-sharded,
-# is-markdown-only, validate-published, circular-published, package.
+# is-light-run, validate-published, circular-published, package.
 
 ZERO_SHA="0000000000000000000000000000000000000000"
 
 stage="${1:-all}"
 shift || true
 case "$stage" in
-  all|validate|circular|build|test|test-shard|status-sharded|is-markdown-only|validate-published|circular-published|package)
+  all|validate|circular|build|test|test-shard|status-sharded|is-light-run|validate-published|circular-published|package)
     ;;
   *)
     echo "Unknown check stage: $stage" >&2
-    echo "Valid stages: all, validate, circular, build, test, test-shard, status-sharded, is-markdown-only, validate-published, circular-published, package" >&2
+    echo "Valid stages: all, validate, circular, build, test, test-shard, status-sharded, is-light-run, validate-published, circular-published, package" >&2
     exit 2
     ;;
 esac
 
-markdown_only() {
+LIGHT_CHANGE="no test and no build reads the changed files"
+
+# Succeeds when every changed path is Markdown outside the gated folders or one of four settings
+# files at the root. The list is fixed: status claims miss what a child process reads, so a list
+# built from them would skip tests that are needed.
+light_run() {
   # Release tags always run the full gate.
   if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
     return 1
@@ -73,6 +78,8 @@ markdown_only() {
       spx/*|src/*|testing/*|methodology/*|migration/*|tests/*|*/tests/*|evals/*|*/evals/*|SKILL.md|*/SKILL.md|references/*|*/references/*)
         return 1
         ;;
+      .claude/settings.json|.pi/claude-plugins.json|.editorconfig|renovate.json)
+        ;;
       *.md)
         ;;
       *)
@@ -93,8 +100,8 @@ run_validate() {
 }
 
 run_circular() {
-  if markdown_only; then
-    echo "Skipping circular: Markdown-only change outside gated paths."
+  if light_run; then
+    echo "Skipping circular: $LIGHT_CHANGE."
     return 0
   fi
   pnpm run circular
@@ -105,8 +112,8 @@ run_build() {
 }
 
 run_test() {
-  if markdown_only; then
-    echo "Skipping test: Markdown-only change outside gated paths."
+  if light_run; then
+    echo "Skipping test: $LIGHT_CHANGE."
     return 0
   fi
   pnpm exec tsx src/cli.ts verification test run
@@ -118,8 +125,8 @@ run_test_shard() {
     echo "Usage: scripts/check.sh test-shard <index>/<total> <export-dir>" >&2
     exit 2
   fi
-  if markdown_only; then
-    echo "Skipping test-shard: Markdown-only change outside gated paths."
+  if light_run; then
+    echo "Skipping test-shard: $LIGHT_CHANGE."
     return 0
   fi
   pnpm exec tsx src/cli.ts verification test run --shard "$1" --export-dir "$2"
@@ -134,8 +141,8 @@ run_status_sharded() {
   pnpm exec tsx src/cli.ts spec status --update --check
 }
 
-run_is_markdown_only() {
-  if markdown_only; then
+run_is_light_run() {
+  if light_run; then
     echo "true"
   else
     echo "false"
@@ -143,31 +150,31 @@ run_is_markdown_only() {
 }
 
 run_validate_published() {
-  if markdown_only; then
-    echo "Skipping validate-published: Markdown-only change outside gated paths."
+  if light_run; then
+    echo "Skipping validate-published: $LIGHT_CHANGE."
     return 0
   fi
   pnpm run validate:published
 }
 
 run_circular_published() {
-  if markdown_only; then
-    echo "Skipping circular-published: Markdown-only change outside gated paths."
+  if light_run; then
+    echo "Skipping circular-published: $LIGHT_CHANGE."
     return 0
   fi
   pnpm run circular:published
 }
 
 run_package() {
-  if markdown_only; then
-    echo "Skipping package: Markdown-only change outside gated paths."
+  if light_run; then
+    echo "Skipping package: $LIGHT_CHANGE."
     return 0
   fi
   pnpm pack --dry-run
 }
 
 if [ "$stage" = "all" ] && [ -z "${CI:-}" ] && [ "${SPX_CHECK_LOCKED:-0}" != "1" ]; then
-  if ! markdown_only; then
+  if ! light_run; then
     export SPX_CHECK_LOCKED=1
     exec spx orchestration lock -- "$0" all
   fi
@@ -192,8 +199,8 @@ case "$stage" in
   status-sharded)
     run_status_sharded "$@"
     ;;
-  is-markdown-only)
-    run_is_markdown_only
+  is-light-run)
+    run_is_light_run
     ;;
   validate-published)
     run_validate_published
@@ -206,8 +213,8 @@ case "$stage" in
     ;;
   all)
     run_validate
-    if markdown_only; then
-      echo "Skipping circular, build, test, validate-published, circular-published, and package: Markdown-only change outside gated paths."
+    if light_run; then
+      echo "Skipping circular, build, test, validate-published, circular-published, and package: $LIGHT_CHANGE."
       exit 0
     fi
     run_circular
