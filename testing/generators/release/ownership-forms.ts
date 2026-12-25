@@ -144,6 +144,38 @@ const AUDIT_RULE_FORMS: readonly WrittenForm[] = [
   },
 ];
 
+/** A rule text that claims no path: it names another path, or names the path outside inline code. */
+const NON_CLAIMING_SUBJECTS: readonly { readonly label: string; readonly subject: (path: string) => string }[] = [
+  { label: "the folder of the file", subject: (path) => `\`${posix.dirname(path)}\`` },
+  { label: "a longer path that starts with the file's", subject: (path) => `\`${path}x\`` },
+  { label: "the exact path as plain text", subject: (path) => path },
+];
+
+const NON_CLAIMING_RULE_FORMS: readonly WrittenForm[] = [
+  ...NON_CLAIMING_SUBJECTS.flatMap(({ label, subject }): readonly WrittenForm[] => [
+    {
+      label: `a tagged rule naming ${label}`,
+      fourZero: false,
+      lines: (_slug, path) => ["### Compliance", "", `- ALWAYS: ${subject(path)} stays small ([audit])`],
+    },
+    {
+      label: `an Audit row naming ${label}`,
+      fourZero: true,
+      lines: (slug, path) => ["### Audit", "", `- ${slug}: ALWAYS: ${subject(path)} stays small.`],
+    },
+  ]),
+  {
+    label: "a tagged rule inside a fenced code block",
+    fourZero: false,
+    lines: (_slug, path) => ["### Compliance", "", "```", `- ALWAYS: \`${path}\` stays small ([audit])`, "```"],
+  },
+  {
+    label: "an Audit row inside a fenced code block",
+    fourZero: true,
+    lines: (slug, path) => ["### Audit", "", "```", `- ${slug}: ALWAYS: \`${path}\` stays small.`, "```"],
+  },
+];
+
 /** Where an audit rule stands, which decides the subtree it governs. */
 const AUDIT_RULE_PLACEMENT = {
   NODE_SPECIFICATION: "the node specification",
@@ -184,6 +216,14 @@ export const AUDIT_RULE_FORM_CASES: readonly OwnershipFormCase[] = formCases(
   AUDIT_RULE_FORMS,
   Object.values(AUDIT_RULE_PLACEMENT),
 );
+
+/** Rules in a form the endpoint's grammar admits whose text claims no changed file, so no owner exists. */
+export const NON_CLAIMING_RULE_CASES: readonly OwnershipFormCase[] = formCases(
+  NON_CLAIMING_RULE_FORMS,
+  [AUDIT_RULE_PLACEMENT.NODE_SPECIFICATION],
+)
+  .filter(({ admitted }) => admitted)
+  .map((formCase) => ({ ...formCase, admitted: false }));
 
 /** An endpoint whose one changed source file has at most one owner, written in the case's form. */
 export interface OwnershipFormScenario {
@@ -313,6 +353,87 @@ export function arbitraryAuditRuleFormScenario(formCase: OwnershipFormCase): fc.
       formCase.placement === AUDIT_RULE_PLACEMENT.ROOT_DECISION ? [] : [layout.specificationPath],
     );
   });
+}
+
+/** A release range of which one endpoint gains the given files. */
+function withEndpointFiles(
+  scenario: OwnershipFormScenario,
+  files: readonly ReleaseEndpointFile[],
+): readonly ReleaseEndpointSource[] {
+  return scenario.endpoints.map((endpoint) => ({ ...endpoint, files: [...endpoint.files, ...files] }));
+}
+
+/** A range with two changed files, of which a linked test reaches one and an unlinked test the other. */
+export interface PartlyOwnedScenario {
+  readonly endpoints: readonly ReleaseEndpointSource[];
+  readonly releaseData: ReleaseData;
+  readonly ownedSourcePath: string;
+  readonly unownedSourcePath: string;
+}
+
+export function arbitraryPartlyOwnedScenario(): fc.Arbitrary<PartlyOwnedScenario> {
+  return fc
+    .tuple(
+      fc.constantFrom(...TEST_LINK_FORM_CASES.filter(({ admitted }) => admitted)).chain(arbitraryTestLinkFormScenario),
+      arbitraryPathSegment(),
+      arbitraryPathSegment(),
+    )
+    .filter(([scenario, source]) => sourceFilePath(source) !== scenario.changedSourcePath)
+    .map(([scenario, source, test]) => {
+      const unownedSourcePath = sourceFilePath(source);
+      const unlinkedTestPath = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(test));
+      return {
+        endpoints: withEndpointFiles(scenario, [
+          { path: unownedSourcePath, content: releaseOwnershipSourceContent(1) },
+          { path: unlinkedTestPath, content: releaseOwnershipSourceImport(unlinkedTestPath, unownedSourcePath) },
+        ]),
+        releaseData: { ...scenario.releaseData, changedPaths: [scenario.changedSourcePath, unownedSourcePath] },
+        ownedSourcePath: scenario.changedSourcePath,
+        unownedSourcePath,
+      };
+    });
+}
+
+/** A range whose one changed file the rules of two nodes name. */
+export interface SharedRuleScenario {
+  readonly endpoints: readonly ReleaseEndpointSource[];
+  readonly releaseData: ReleaseData;
+  readonly ownerSpecificationPaths: readonly string[];
+}
+
+/**
+ * Two nodes whose specifications each hold an audit rule naming the one changed file. Both stand at
+ * one index, so neither enters the context as a lower-index sibling of the other.
+ */
+export function arbitrarySharedRuleScenario(): fc.Arbitrary<SharedRuleScenario> {
+  const cases = AUDIT_RULE_FORM_CASES.filter(({ admitted, placement }) =>
+    admitted && placement === AUDIT_RULE_PLACEMENT.NODE_SPECIFICATION
+  );
+  return fc
+    .constantFrom(...cases)
+    .chain((formCase) =>
+      fc.record({
+        scenario: arbitraryAuditRuleFormScenario(formCase),
+        node: arbitraryPathSegment(),
+        ruleSlug: arbitraryRuleSlug(),
+        rootId: SPEC_TREE_TEST_GENERATOR.sourceId(),
+      }).map(({ scenario, node, ruleSlug, rootId }) => ({
+        scenario,
+        specification: {
+          path: endpointLayout(formCase.grammar, { product: node, node, rootId }, NODE_INDEX).specificationPath,
+          content: specificationText(
+            node,
+            formCase.form.lines(ruleSlug, scenario.changedSourcePath, scenario.changedSourcePath),
+          ),
+        },
+      }))
+    )
+    .filter(({ scenario, specification }) => !(scenario.expectedSpecificationPaths ?? []).includes(specification.path))
+    .map(({ scenario, specification }) => ({
+      endpoints: withEndpointFiles(scenario, [specification]),
+      releaseData: scenario.releaseData,
+      ownerSpecificationPaths: [...(scenario.expectedSpecificationPaths ?? []), specification.path],
+    }));
 }
 
 function sourceFilePath(slug: string): string {

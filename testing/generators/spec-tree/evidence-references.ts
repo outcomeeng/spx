@@ -1027,9 +1027,10 @@ const LINKED_TEST_HEADINGS = {
   AUDIT: "### Audit",
 } as const;
 
-const LINKED_TEST_PATH_COUNT = 8;
-const LINKED_TEST_TEXT_COUNT = 7;
-const LINKED_TEST_SLUG_COUNT = 6;
+const LINKED_TEST_PATH_COUNT = 9;
+const LINKED_TEST_TEXT_COUNT = 8;
+const LINKED_TEST_SLUG_COUNT = 7;
+const CODE_FENCE = "```";
 
 function resolvedPathReference(
   verificationType: SpecTreeVerificationType,
@@ -1058,7 +1059,8 @@ function linkedTestLineReference(
 
 /**
  * A spec whose rows link tests by a slug, by one tag, by two tags on one line, by both forms on one
- * line, and by a path another row links already, beside a test link in a code span, a Mapping
+ * line, and by a path another row links already, beside a test link in a code span, a row that
+ * links a test inside a fenced code block, a Mapping
  * heading that links a test, an Evaluate heading that links an eval, and an Audit row. The linked
  * tests and the evidence references follow from the lines drawn and the grammar case.
  */
@@ -1074,9 +1076,10 @@ export function arbitraryLinkedTestScenario(grammar: LinkedTestGrammarCase): fc.
       fc.uniqueArray(arbitraryRuleSlug(), { minLength: LINKED_TEST_SLUG_COUNT, maxLength: LINKED_TEST_SLUG_COUNT }),
     )
     .chain(([parts, paths, texts, slugs]) => {
-      const [rowPath, tagPath, firstPath, secondPath, bothRowPath, bothTagPath, mappingPath, evalPath] = paths;
-      const [rowText, tagText, twoTagText, bothText, repeatText, decoyText, auditText] = texts;
-      const [rowSlug, bothSlug, repeatSlug, mappingSlug, evalSlug, auditSlug] = slugs;
+      const [rowPath, tagPath, firstPath, secondPath, bothRowPath, bothTagPath, mappingPath, evalPath, fencedPath] =
+        paths;
+      const [rowText, tagText, twoTagText, bothText, repeatText, decoyText, auditText, fencedText] = texts;
+      const [rowSlug, bothSlug, repeatSlug, mappingSlug, evalSlug, auditSlug, fencedSlug] = slugs;
       const testTag = (path: string) => `([${SPEC_TREE_EVIDENCE_LINK_TEXT.TEST}](${path}))`;
       const row = (slug: string, path: string, text: string) =>
         `${SPEC_TREE_ASSERTION_BULLET_PREFIX}[${slug}](${path}): ${text}`;
@@ -1109,6 +1112,9 @@ export function arbitraryLinkedTestScenario(grammar: LinkedTestGrammarCase): fc.
         const lines: readonly LinkedTestLine[] = [
           heading(LINKED_TEST_HEADINGS.ROWS),
           ...ordered,
+          heading(CODE_FENCE),
+          { text: row(fencedSlug, fencedPath, fencedText), tagPaths: [] },
+          heading(CODE_FENCE),
           {
             text: `${LINKED_TEST_HEADINGS.MAPPING}: [${mappingSlug}](${mappingPath})`,
             tagPaths: [],
