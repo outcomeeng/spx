@@ -19,7 +19,7 @@ CAN close a scoped verification run with a terminal status and optional terminal
 - [render-sealed-review](tests/verify-render.scenario.l1.test.ts):
   - Given a sealed review run with terminal completion
   - When render is requested
-  - Then it renders the journal projection including the authoritative finding count and the per-disposition counts — `blocking`, `debt`, `filed`, `stale` — from the event history, listing `filed` and `stale` findings in their own labeled sections apart from `blocking` and `debt`, without appending journal events
+  - Then it renders the journal projection including the authoritative finding count and the per-disposition counts — `blocking`, `debt`, `filed` — from the event history, listing `filed` findings in their own labeled section apart from `blocking` and `debt`, without appending journal events
 
 ### Test.Compliance: finish
 
@@ -42,7 +42,7 @@ CAN close a scoped verification run with a terminal status and optional terminal
 
 - [status-render-selector](tests/verify-status.compliance.l1.test.ts): ALWAYS: `status` or `render` rejects a selector that conflicts with a present recorded-input sidecar before it projects a terminal run from journal history
 - [status-report](tests/verify-status.compliance.l1.test.ts): ALWAYS: `status` reports the run token, verification type, scope type, sealed state, last journal sequence, terminal status when present, and next legal lifecycle actions
-- [finding-counts](tests/verify-status.compliance.l1.test.ts): ALWAYS: `finish`, `status`, and `render` report the run token and, from the journal projection of every sealed run, audit and review alike, the finding count per disposition — `blocking`, `debt`, `filed`, `stale` — with the authoritative total beside them
+- [finding-counts](tests/verify-status.compliance.l1.test.ts): ALWAYS: `finish`, `status`, and `render` report the run token and, from the journal projection of every sealed run, audit and review alike, the finding count per disposition — `blocking`, `debt`, `filed` — with the authoritative total beside them
 - [render-unsealed](tests/verify-render.compliance.l1.test.ts): ALWAYS: `render` projects an unsealed run read-only — reporting `sealed: false` with no terminal status, appending no journal event, and sealing no run
 - [drive-mode-actions](tests/verify-drive-mode.compliance.l1.test.ts): ALWAYS: status and render next actions filter by the recorded drive mode, so an unsealed spx-driven run advertises no caller evidence-append action such as `scope add` or `finding add`
 
