@@ -19,6 +19,7 @@ import {
   renderSpecTreeRootFrontMatter,
   SPEC_TREE_CONFIG,
   SPEC_TREE_GRAMMAR,
+  SPEC_TREE_KIND_CATEGORY,
   SPEC_TREE_METHODOLOGY_LINE,
 } from "@/lib/spec-tree";
 import { arbitraryPathSegment } from "@testing/generators/git-name/git-name";
@@ -124,12 +125,16 @@ function directoryName(index: number, slug: string, kind: Kind): string {
   return `${index}${SPEC_TREE_GRAMMAR.ORDER.SEPARATOR}${slug}${KIND_REGISTRY[kind].suffix}`;
 }
 
+/** The specification a node directory of the kind holds: `<slug>.spec.md` for a 4.0 kind, `<slug>.md` for a 3.x kind. */
+function specificationName(slug: string, kind: Kind): string {
+  const { CANONICAL_SUFFIX, PRIOR_SUFFIX } = SPEC_TREE_GRAMMAR.SPEC_FILE;
+  return `${slug}${KIND_REGISTRY[kind].category === SPEC_TREE_KIND_CATEGORY.OUTPUT ? CANONICAL_SUFFIX : PRIOR_SUFFIX}`;
+}
+
 export function arbitraryEndpointContainmentScenario(
   containmentCase: EndpointContainmentCase,
 ): fc.Arbitrary<EndpointContainmentScenario> {
   const { version, migratingFrom, parentKind, childKind } = containmentCase;
-  const { CANONICAL_SUFFIX, PRIOR_SUFFIX } = SPEC_TREE_GRAMMAR.SPEC_FILE;
-  const specSuffix = version === FOUR_ZERO ? CANONICAL_SUFFIX : PRIOR_SUFFIX;
   return fc
     .record({
       slugs: fc.uniqueArray(arbitraryPathSegment(), { minLength: 3, maxLength: 3 }),
@@ -140,11 +145,11 @@ export function arbitraryEndpointContainmentScenario(
       const parentDirectory = directoryName(PARENT_INDEX, parent, parentKind);
       const childDirectory = directoryName(CHILD_INDEX, child, childKind);
       const root = SPEC_TREE_CONFIG.ROOT_DIRECTORY;
-      const parentPath = posix.join(root, parentDirectory, `${parent}${specSuffix}`);
-      const childPath = posix.join(root, parentDirectory, childDirectory, `${child}${specSuffix}`);
+      const parentPath = posix.join(root, parentDirectory, specificationName(parent, parentKind));
+      const childPath = posix.join(root, parentDirectory, childDirectory, specificationName(child, childKind));
       const productFile = version === FOUR_ZERO
         ? {
-          path: posix.join(root, `${product}${CANONICAL_SUFFIX}`),
+          path: posix.join(root, `${product}${SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX}`),
           content: `${renderSpecTreeRootFrontMatter({ id: rootId })}\n# ${product}\n`,
         }
         : { path: posix.join(root, `${product}${SPEC_TREE_CONFIG.PRODUCT.SUFFIX}`), content: `# ${product}\n` };
