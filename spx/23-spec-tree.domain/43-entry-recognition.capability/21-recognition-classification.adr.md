@@ -8,14 +8,14 @@ SO THAT one entry stream partitions into the valid tree, the superseded list, an
 
 ### Test.Compliance: classified entries
 
-- attempts-classified: ALWAYS: every product file, evidence file, decision file, and ordered `{NN}-{slug}{suffix}` directory maps to a classified source entry — valid (product, node, decision, or evidence), superseded (a product or node carrying the newest version it matched), or invalid (a node)
+- attempts-classified: ALWAYS: every ordered `{NN}-{slug}{suffix}` directory, and every product file, evidence file, and decision file in a form a selected version accepts, maps to a classified source entry — valid (product, node, decision, or evidence), superseded (a product or node carrying the newest version it matched), or invalid (a node)
 - no-attempt-dropped: NEVER: an ordered `{NN}-{slug}{suffix}` directory is dropped; a suffix matching neither a selected nor an earlier version is retained as an invalid entry
-- unbacked-suffix: ALWAYS: a suffix a selected version accepts with no backing registered kind classifies invalid
+- unbacked-suffix: ALWAYS: a suffix a selected version accepts with no backing registered kind classifies invalid, apart from the suffixes of the era before 3.0, which the first version reads as nodes
 - content-yields-no-entry: NEVER: a record attempting no recognized spec-tree form, such as a node's own spec file, a coordination note, or an unrelated file, is forced into the residual; it yields no entry
-- valid-descent: ALWAYS: directory descent follows only valid node entries; superseded and invalid ordered directories are not traversed
+- valid-descent: ALWAYS: directory descent follows valid node entries and directories that yield no entry, such as `tests/`; superseded and invalid ordered directories are not traversed
 - one-part-each: ALWAYS: the valid tree, the superseded list, and the invalid residual partition the classified ordered directories, each of which appears in exactly one
 - separate-fields: ALWAYS: the snapshot carries the superseded entries and the invalid residual as fields distinct from the assembled valid tree
-- no-hardcoded-form: NEVER: classification branches on a hardcoded suffix or naming form outside the injected versions
+- no-hardcoded-form: NEVER: classification branches on a suffix or naming form that neither the injected versions nor the shared grammar vocabulary declares
 
 ### Audit: one entry stream
 

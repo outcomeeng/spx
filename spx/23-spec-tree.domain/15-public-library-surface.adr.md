@@ -30,9 +30,9 @@ SO THAT consumers depend on stable tree contracts while the library decomposes r
 ### Audit: library boundary
 
 - consumers-import-surface: ALWAYS: consumers that read, project, or select from a spec tree import through `src/lib/spec-tree/index.ts`; scanner, assembly, recognition, traversal, ownership reduction, and reporting modules remain internal
-- exported-contracts: ALWAYS: every public tree operation consumes or returns the exported source, snapshot, node, or projection contracts
+- exported-contracts: ALWAYS: every public operation that reads, projects, or selects from a spec tree consumes or returns the exported source, snapshot, node, or projection contracts
 - extraction-keeps-results: ALWAYS: internal module extraction preserves the public surface and produces the same snapshot and projection for the same source, registry, and evidence inputs
-- explicit-dependencies: ALWAYS: public tree operations receive source, registry, and evidence dependencies through explicit inputs rather than reading them from ambient process or filesystem state
+- explicit-dependencies: ALWAYS: public tree operations receive source, registry, and evidence dependencies through explicit inputs rather than reading them from ambient process or filesystem state; the filesystem source factory reads the product directory it is given
 - commands-parse-nothing: NEVER: command modules parse spec-tree records, node suffixes, decision suffixes, or hierarchy independently of the public library surface
 - callers-own-claims: ALWAYS: callers own the discovery of ownership claims and supply identities derived from evidence reachability, exact audit-declaration path references, or another backend-neutral source
 - one-library: ALWAYS: the kind registry and the spec-tree configuration descriptor stay inside the library at `src/lib/spec-tree/config.ts` under [spx/23-spec-tree.domain/21-kind-registry.adr.md](spx/23-spec-tree.domain/21-kind-registry.adr.md), and no parallel `src/spec` library surface exists
@@ -40,5 +40,5 @@ SO THAT consumers depend on stable tree contracts while the library decomposes r
 ### Audit: grammar and tests
 
 - source-carries-selection: ALWAYS: a read receives the grammar selection of its product's methodology declaration through its source and takes no methodology input
-- no-consumer-selection: NEVER: a consumer resolves a product's methodology declaration to choose the grammar for a read
+- no-consumer-selection: NEVER: a consumer resolves a product's methodology declaration to choose the grammar for a read of that product's working tree; a consumer that supplies a source of its own, such as a committed state, resolves the declaration that state holds and carries the selection on that source
 - no-module-interception: NEVER: tests replace spec-tree dependencies through module interception; explicit source, registry, and evidence inputs preserve the real library boundary

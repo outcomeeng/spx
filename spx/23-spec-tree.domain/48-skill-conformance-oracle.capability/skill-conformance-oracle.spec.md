@@ -12,7 +12,7 @@ CAN determine which paths are skill-produced without owning grammar vocabulary o
 
 ### Test.Mapping: path-forms
 
-Each path beneath `spx/` maps to its verdict by the recognized Spec-Tree form it matches.
+Each path beneath `spx/` maps to its verdict by the recognized Spec-Tree form it matches, where the oracle reads every known naming-schema version.
 
 | Case                | Path                                     | Verdict |
 | ------------------- | ---------------------------------------- | ------- |
@@ -30,7 +30,7 @@ Each path beneath `spx/` maps to its verdict by the recognized Spec-Tree form it
 
 ### Test.Mapping: spec-files
 
-Each spec file or Product Vision file directly within a node directory maps to its verdict by its suffix, its stem, and the kind of that directory, where the oracle reads the 4.0 naming-schema version for a file with the product suffix.
+Each spec file or Product Vision file directly within a node directory maps to its verdict by its suffix, its stem, and the kind of that directory, where the oracle reads the 4.0 naming-schema version.
 
 | Case                 | File directly within a node directory                                                       | Verdict |
 | -------------------- | ------------------------------------------------------------------------------------------- | ------- |
@@ -66,7 +66,7 @@ Each `knowledge/` and `probes/` directory maps to its verdict by the directory t
 
 ### Audit: classifier
 
-- forms-from-grammar: ALWAYS: the oracle's recognized-form set derives entirely from the grammar vocabulary the Node `spx/23-spec-tree.domain/29-filename-grammar.capability` exposes; a form hard-coded in the oracle, or a form the grammar declares and the oracle leaves out, fails
+- forms-from-grammar: ALWAYS: the oracle's recognized-form set derives entirely from the grammar vocabulary the Node `spx/23-spec-tree.domain/29-filename-grammar.capability` exposes; a form hard-coded in the oracle, or one the grammar does not declare, fails
 - version-set-parameter: ALWAYS: the classifier takes the naming-schema version set as a parameter that defaults to the library's owned versions; a classifier that reads a fixed version set fails
 - composed-recognizer: ALWAYS: the oracle calls the entry recognizer for product, node, decision, and evidence forms; a second derivation of one of these forms in the oracle fails
 - recognition-unchanged: NEVER: the oracle changes a source entry, a classification of entry recognition, or the assembled snapshot; each write to one of them fails

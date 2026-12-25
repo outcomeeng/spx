@@ -28,20 +28,20 @@ Each product-root name directly under `spx/` that a naming-schema version the me
 | ---------------- | --------------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------- |
 | four-zero-root   | 4.0                                                                   | `{name}.product.md` declaring `kind: product`                   | product titled `{name}` |
 | four-zero-compat | 4.0                                                                   | migration-compatible `{name}.spec.md` declaring `kind: product` | product titled `{name}` |
-| three-x-root     | 3.x, as the target or as the source `methodology.migratingFrom` names | `{name}.product.md` without `kind: product`                     | product titled `{name}` |
+| three-x-root     | 3.x, as the target or as the source `methodology.migratingFrom` names | `{name}.product.md`, whether or not it declares a kind          | product titled `{name}` |
 
 ### Test.Property: classification
 
-- evidence-names: Every filename under a `tests/` directory whose form matches a declaration-selected naming-schema version's evidence-naming form maps to an evidence entry
+- evidence-names: Every filename under a node's `tests/` directory whose form matches a declaration-selected naming-schema version's evidence-naming form maps to an evidence entry
 - valid-names: Every name valid under the declaration-selected naming-schema versions maps to a valid entry of its kind
-- superseded-names: Every name matching a naming-schema version ordered before the declared target's, but not valid under the declaration-selected versions, maps to a superseded entry that names the newest such version it matched
-- invalid-names: Every name of an ordered directory neither valid under the declaration-selected versions nor matching a version ordered before the declared target's maps to an invalid entry
+- superseded-names: Every directory name whose node suffix no declaration-selected naming-schema version accepts, and that a version ordered before the declared target's accepts, maps to a superseded entry that names the newest such version it matched
+- invalid-names: Every name of an ordered directory that is neither valid nor superseded maps to an invalid entry
 
 ### Test.Compliance: versions
 
 - migration-names-valid: ALWAYS: while `methodology.migratingFrom` is declared, a node directory named in either the target or the migration-source naming-schema version classifies valid and is traversed
 - grammar-derived: ALWAYS: recognition derives categories, suffixes, labels, and accepted naming forms from the versioned grammar the Node `spx/23-spec-tree.domain/29-filename-grammar.capability` exposes
-- no-hardcoded-form: NEVER: recognition hardcodes a suffix or evidence-naming form, or branches on a prior naming form outside the ordered naming-schema versions; prior-version recognition derives from the grammar's schema set
+- no-hardcoded-form: NEVER: recognition branches on a suffix or evidence-naming form that neither the ordered naming-schema versions nor the shared grammar vocabulary declares; prior-version recognition derives from the grammar's schema set
 
 ### Audit: recognizer
 

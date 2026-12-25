@@ -20,13 +20,14 @@ Each naming-schema version maps to the methodology lines it serves.
 
 - ordered-versions: ALWAYS: naming-schema versions form an ordered set keyed by semantic version, and a declaration's valid versions are those serving `methodology.version`, plus those serving `methodology.migratingFrom` while it is declared
 - independent-versions: ALWAYS: each naming-schema version is a composition that references token sets of the shared vocabulary, and a name's classification against a version is a function of that version's accepted token sets alone, independent of the other versions, process environment, and file contents
+- superseded-suffixes: ALWAYS: under a methodology declaration, the superseded suffix set equals the union of the accepted suffix sets of the versions ordered before the declared target's, less the union of the valid versions' accepted suffix sets
 
 ### Test.Compliance: vocabulary
 
 - registry-suffixes: ALWAYS: each version's registered-kind node suffixes and decision suffixes project from the kind registry rather than re-declaring suffix literals
-- unregistered-suffixes: NEVER: a suffix no registered kind uses is added to the kind registry to make a version self-contained; such suffixes live in the shared vocabulary, which holds exactly the versions' accepted node suffixes less the registered kinds' suffixes
+- unregistered-suffixes: NEVER: a suffix no registered kind uses is added to the kind registry to make a version self-contained; such suffixes live in the shared vocabulary, which holds exactly the versions' accepted node suffixes less the registered kinds' suffixes and the product suffix
 - newest-computed: ALWAYS: the newest naming-schema version exposed through the library surface is computed as the maximum of the version set under semantic-version ordering, never declared apart from that set
 
 ### Audit: succession
 
-- breaking-is-major: ALWAYS: a change to the node suffixes, the spec-file form, or the product-root form a version accepts is a major increment
+- breaking-is-major: ALWAYS: a change by which a version stops accepting a node suffix, a spec-file form, or a product-root form it accepted is a major increment

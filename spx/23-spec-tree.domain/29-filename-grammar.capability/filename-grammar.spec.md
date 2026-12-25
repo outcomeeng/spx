@@ -257,7 +257,7 @@ The naming-schema version a methodology line selects maps each node-local note n
 - index-form-four-zero: For every string, the 4.0 naming-schema version accepts it as an index exactly when it is a two-digit integer from `10` to `99` followed by zero or more two-digit fractional segments, each joined by `.`
 - index-form-three-x: For every string, the 3.x naming-schema version accepts it as an index exactly when it is a dot-separated run of digits
 - test-file-form: For every file name under a node's `tests/` directory, both the 4.0 and the 3.x naming-schema version accept it exactly when it is `{core}.test.{ext}`, `test_{core}.{ext}`, or `{core}_test.{ext}`, where `{core}` is `{subject}.{evidence}.{level}` with an optional trailing `.{runner}`, `{subject}` and `{runner}` are any slug, `{evidence}` is `scenario`, `mapping`, `conformance`, `property`, or `compliance`, `{level}` is `l1`, `l2`, or `l3`, and `{ext}` is any word, a word being a lowercase letter followed by lowercase letters and digits and a slug one or more words joined by `-`
-- naming-schema-versions: For every methodology declaration on a line SPX reads, the naming-schema versions are totally ordered and each carries a self-contained set of accepted filename forms; the declaration selects its valid versions, and a name no valid version accepts is superseded when a version ordered before the declared target's accepts it
+- naming-schema-versions: For every methodology declaration on a line SPX reads, the naming-schema versions are totally ordered and each carries a self-contained set of accepted filename forms; the declaration selects its valid versions, and a directory name whose node suffix no valid version accepts is superseded when a version ordered before the declared target's accepts it
 
 ### Test.Compliance: naming version
 
@@ -279,5 +279,5 @@ The naming-schema version a methodology line selects maps each node-local note n
 - hand-authored-registry: NEVER: codegen, a build step, or runtime scanning produces the grammar registry; each such step fails.
 - no-outside-artifact: NEVER: recognition or classification reads the methodology-documentation product or any artifact outside the product tree; each such read fails.
 - shared-reporter: ALWAYS: grammar emission takes the output format as a parameter and renders through the shared multi-format reporter; a second rendering of one of those formats fails.
-- major-increment: ALWAYS: a change to the node suffixes, the spec-file form, or the product-root form a version accepts raises the major of its semantic version; such a change under an unchanged major fails.
-- forms-in-one-spec: ALWAYS: the forms each naming-schema version accepts stand in the Assertions of this spec alone; a Decision Record or another spec that lists the accepted forms of a version fails.
+- major-increment: ALWAYS: a change by which a version stops accepting a node suffix, a spec-file form, or a product-root form it accepted raises the major of its semantic version; such a change under an unchanged major fails.
+- forms-in-one-spec: ALWAYS: the forms each naming-schema version accepts are declared in the Assertions of this spec; a Decision Record that lists the forms of a version fails.

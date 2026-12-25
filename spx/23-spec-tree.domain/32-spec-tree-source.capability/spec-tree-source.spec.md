@@ -12,7 +12,7 @@ CAN consume product, node, decision, and evidence records, plus a complete accou
 
 ### Test.Mapping: source-records
 
-Each kind of file or directory under `spx/` maps to one source entry whose id, ref, and parent id are relative to the supplied product root.
+Each kind of file or directory under `spx/` maps to one source entry whose id and parent id are relative to `spx/` and whose ref is relative to the supplied product root.
 
 | Case               | Record under `spx/`                         | Source entry                                      |
 | ------------------ | ------------------------------------------- | ------------------------------------------------- |
@@ -29,6 +29,7 @@ Under a methodology declaration, each node suffix that no selected version accep
 | --------------- | --------------------------------------------------------------- | -------------------------------------------------------- |
 | one-earlier     | one version ordered before the declared target's accepts it     | a superseded entry carrying that version                 |
 | several-earlier | several versions ordered before the declared target's accept it | a superseded entry carrying the newest of those versions |
+| later-only      | only a version ordered after the declared target's accepts it   | an invalid entry                                         |
 
 ### Test.Property: source entries
 
