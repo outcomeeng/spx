@@ -120,7 +120,7 @@ const AUDIT_RULE_FORMS: readonly WrittenForm[] = [
   {
     label: "a linked audit tag",
     fourZero: false,
-    lines: (slug, path) => ["### Compliance", "", `- ALWAYS: \`${path}\` stays small ([audit](21-${slug}.adr.md))`],
+    lines: (slug, path) => ["### Compliance", "", `- ALWAYS: \`${path}\` stays small ([audit](audits/${slug}.md))`],
   },
   {
     label: "a legacy review tag",
