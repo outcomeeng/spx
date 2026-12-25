@@ -21,7 +21,10 @@ import vitestConfig, {
 } from "@root/vitest.config";
 import { CONFIG_TEST_GENERATOR } from "@testing/generators/config/descriptors";
 import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
-import { arbitraryImportGraphScenario } from "@testing/generators/testing/import-graph";
+import {
+  arbitraryImportGraphScenario,
+  arbitraryMixedCandidateScenario,
+} from "@testing/generators/testing/import-graph";
 import {
   expectedFindingsForScenario,
   expectedScopeForScenario,
@@ -380,6 +383,49 @@ describe("related tests of several changed files", () => {
         }
       },
       { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+});
+
+describe("result of a related-test request", () => {
+  it("keeps the order of the candidates, leaves out a missing one and one that is no test, and names each reached file once", async () => {
+    await assertProperty(
+      arbitraryMixedCandidateScenario(),
+      async (scenario) => {
+        const { resolution } = await observeRelatedTests(scenario);
+
+        expect(resolution.relatedTests.map(({ testPath }) => testPath)).toEqual(
+          scenario.expected.map(({ testPath }) => testPath),
+        );
+        expect([...resolution.resolvedSourcePaths].sort(compareAsciiStrings)).toEqual(
+          [...new Set(scenario.expected.flatMap(({ sourcePaths }) => sourcePaths))].sort(compareAsciiStrings),
+        );
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+
+  it("is empty for a product without TypeScript", async () => {
+    await assertProperty(
+      arbitraryImportGraphScenario(),
+      async (scenario) => {
+        const { resolution } = await observeRelatedTests({ ...scenario, typescriptPresent: false });
+
+        expect(resolution).toEqual({ relatedTests: [], resolvedSourcePaths: [] });
+      },
+      { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
+    );
+  });
+
+  it("fails when a module read is denied", async () => {
+    await assertProperty(
+      arbitraryMixedCandidateScenario(),
+      async (scenario) => {
+        await expect(observeRelatedTests({ ...scenario, deniedPath: scenario.importedModulePath })).rejects.toThrow(
+          scenario.importedModulePath,
+        );
+      },
+      { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
     );
   });
 });

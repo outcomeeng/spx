@@ -118,3 +118,25 @@ export function arbitraryImportGraphScenario(): fc.Arbitrary<ImportGraphScenario
       };
     });
 }
+
+/** An import graph whose candidates also name a test file that does not exist and a module that is no test. */
+export interface MixedCandidateScenario extends ImportGraphScenario {
+  /** A module some candidate test imports. */
+  readonly importedModulePath: string;
+}
+
+export function arbitraryMixedCandidateScenario(): fc.Arbitrary<MixedCandidateScenario> {
+  return arbitraryImportGraphScenario().chain((scenario) => {
+    const importedModulePath = scenario.changedPaths[0];
+    const missingTestPath = `${posix.dirname(scenario.testPaths[0])}/missing-${posix.basename(scenario.testPaths[0])}`;
+    const candidates = [...scenario.testPaths, missingTestPath, importedModulePath];
+    return fc
+      .shuffledSubarray(candidates, { minLength: candidates.length, maxLength: candidates.length })
+      .map((testPaths) => ({
+        ...scenario,
+        testPaths,
+        expected: testPaths.flatMap((testPath) => scenario.expected.filter((related) => related.testPath === testPath)),
+        importedModulePath,
+      }));
+  });
+}

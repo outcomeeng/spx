@@ -18,6 +18,7 @@ import {
   SPEC_TREE_AUDIT_TAG_TEXT,
   SPEC_TREE_EVIDENCE_LINK_TEXT,
   SPEC_TREE_LINK_KIND,
+  SPEC_TREE_LINKED_AUDIT_FILE,
   SPEC_TREE_SECTION_HEADING_PREFIX,
   type SpecTreeEvidenceLinkText,
   type SpecTreeLinkGrammar,
@@ -79,6 +80,7 @@ const LINK_TAG_GROUP = {
   HREF: "href",
   AUDIT_TEXT: "auditText",
   SLUG: "slug",
+  LINKED_SLUG: "linkedSlug",
 } as const;
 
 function escapeRegExp(value: string): string {
@@ -90,16 +92,20 @@ function alternation(values: readonly string[]): string {
 }
 
 /**
- * An evidence tag inside an assertion line: a link whose text names an evidence type, or an audit
- * tag with an optional rule slug that no link target follows. Code-span content is excluded
- * before matching.
+ * An evidence tag inside an assertion line: a link whose text names an evidence type, an audit tag
+ * with an optional rule slug that no link target follows, or an audit link to the file named by its
+ * rule slug. Code-span content is excluded before matching.
  */
 const EVIDENCE_TAG_PATTERN = new RegExp(
   String.raw`\[(?<${LINK_TAG_GROUP.TEXT}>${
     alternation(Object.values(SPEC_TREE_EVIDENCE_LINK_TEXT))
   })\]\((?<${LINK_TAG_GROUP.HREF}>[^)]*)\)`
     + String.raw`|\[(?<${LINK_TAG_GROUP.AUDIT_TEXT}>${alternation(Object.values(SPEC_TREE_AUDIT_TAG_TEXT))})`
-    + String.raw`(?:${escapeRegExp(SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR)}(?<${LINK_TAG_GROUP.SLUG}>[^\]\s]+))?\](?!\()`,
+    + String.raw`(?:${escapeRegExp(SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR)}(?<${LINK_TAG_GROUP.SLUG}>[^\]\s]+))?\](?!\()`
+    + String.raw`|\[${escapeRegExp(SPEC_TREE_AUDIT_TAG_TEXT.CURRENT)}\]\(${
+      escapeRegExp(SPEC_TREE_LINKED_AUDIT_FILE.PREFIX)
+    }`
+    + String.raw`(?<${LINK_TAG_GROUP.LINKED_SLUG}>[^)/\s]+)${escapeRegExp(SPEC_TREE_LINKED_AUDIT_FILE.SUFFIX)}\)`,
   "gu",
 );
 
@@ -158,8 +164,10 @@ function specLines(specText: string): readonly SpecLine[] {
   });
 }
 
+/** Whether a line can hold real tags: a list item under the assertions heading, outside a fenced code block. */
 function isTagEligible(specLine: SpecLine): boolean {
-  return specLine.inAssertions && specLine.text.trimStart().startsWith(SPEC_TREE_ASSERTION_BULLET_PREFIX);
+  return specLine.inAssertions && !specLine.fenced
+    && specLine.text.trimStart().startsWith(SPEC_TREE_ASSERTION_BULLET_PREFIX);
 }
 
 /**
@@ -207,6 +215,11 @@ async function targetOf(
   };
 }
 
+/** The rule slug an audit tag carries, after its text or as the name of the file it links. */
+function auditTagSlug(groups: TagGroups): string | undefined {
+  return groups[LINK_TAG_GROUP.SLUG] ?? groups[LINK_TAG_GROUP.LINKED_SLUG];
+}
+
 async function tagReference(
   specPath: string,
   groups: TagGroups,
@@ -223,7 +236,7 @@ async function tagReference(
       target,
     };
   }
-  const slug = groups[LINK_TAG_GROUP.SLUG];
+  const slug = auditTagSlug(groups);
   return {
     verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
     key: slug === undefined
@@ -401,7 +414,8 @@ export function readSpecAuditTagSlugs(specText: string): readonly string[] {
   const slugs = new Set<string>();
   for (const specLine of specLines(specText)) {
     if (!isTagEligible(specLine)) continue;
-    const slug = evidenceTagGroups(specLine.text).at(0)?.[LINK_TAG_GROUP.SLUG];
+    const groups = evidenceTagGroups(specLine.text).at(0);
+    const slug = groups === undefined ? undefined : auditTagSlug(groups);
     if (slug !== undefined) slugs.add(slug);
   }
   return [...slugs];

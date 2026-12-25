@@ -11,11 +11,16 @@ import { typescriptTestingLanguage } from "@/test/languages/typescript";
 const PRODUCT_DIRECTORY = "/related-tests-product";
 const BASE_REF = "HEAD";
 const NOT_FOUND_ERROR_CODE = "ENOENT";
+const DENIED_ERROR_CODE = "EACCES";
 
 export interface RelatedTestInput {
   readonly files: ReadonlyMap<string, string>;
   readonly testPaths: readonly string[];
   readonly changedPaths: readonly string[];
+  /** Whether the product holds TypeScript; it does unless the input says otherwise. */
+  readonly typescriptPresent?: boolean;
+  /** A path whose read fails with a denied permission. */
+  readonly deniedPath?: string;
 }
 
 export interface RelatedTestObservation {
@@ -37,10 +42,11 @@ export async function observeRelatedTests(input: RelatedTestInput): Promise<Rela
       baseRef: BASE_REF,
     },
     {
-      isLanguagePresent: () => true,
+      isLanguagePresent: () => input.typescriptPresent ?? true,
       runCommand: () => Promise.reject(new Error("A related-test request runs no command")),
       readFile: async (path) => {
         reads.push(path);
+        if (path === input.deniedPath) throw Object.assign(new Error(`denied ${path}`), { code: DENIED_ERROR_CODE });
         const text = input.files.get(path);
         if (text === undefined) throw Object.assign(new Error(`no file ${path}`), { code: NOT_FOUND_ERROR_CODE });
         return text;

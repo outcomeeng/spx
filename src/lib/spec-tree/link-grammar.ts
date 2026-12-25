@@ -117,6 +117,9 @@ export const SPEC_TREE_AUDIT_TAG_TEXT = {
 /** Separates an audit tag's text from its rule slug. */
 export const SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR = ":";
 
+/** The node-local file an audit link names; its rule slug stands between the prefix and the suffix. */
+export const SPEC_TREE_LINKED_AUDIT_FILE = { PREFIX: "audits/", SUFFIX: ".md" } as const;
+
 /** The heading that opens a spec's assertions section. */
 export const SPEC_TREE_ASSERTIONS_HEADING = "## Assertions";
 
