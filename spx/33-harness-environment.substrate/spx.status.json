@@ -464,7 +464,7 @@
       },
       "tests/harness-environment.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "0723fccc9f71419925e62d3cb7f52c019c286b0f",
         "read": [
           "pnpm-lock.yaml",
           "spx/33-harness-environment.substrate/harness-environment.spec.md",
@@ -846,6 +846,7 @@
           "src/lib/worktree-occupancy-file-system.ts",
           "src/lib/worktree-path-info.ts",
           "src/lib/worktree-process-table.ts",
+          "src/methodology-fetch.ts",
           "src/outcomeeng/spec-tree/graph/source/gc/candidates.ts",
           "src/outcomeeng/spec-tree/graph/source/index.ts",
           "src/outcomeeng/spec-tree/graph/source/kernel/classification.ts",

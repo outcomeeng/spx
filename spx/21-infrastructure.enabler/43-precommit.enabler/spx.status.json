@@ -132,7 +132,7 @@
       },
       "tests/precommit.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "0723fccc9f71419925e62d3cb7f52c019c286b0f",
         "read": [
           "lefthook.yml",
           "package.json",

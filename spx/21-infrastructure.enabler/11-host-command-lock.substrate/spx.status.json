@@ -436,7 +436,7 @@
       },
       "pinned-binding-flock-lifecycle": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "0723fccc9f71419925e62d3cb7f52c019c286b0f",
         "read": [
           "package.json",
           "spx/21-infrastructure.enabler/11-host-command-lock.substrate/host-command-lock.spec.md",
@@ -447,7 +447,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-24_23-18-21-782-d5aa5b32728e"
+        "run": "2026-12-25_06-09-52-449-d23d4f1360bb"
       },
       "ticket-file-modes": {
         "verdict": "passed",

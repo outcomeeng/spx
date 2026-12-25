@@ -5,7 +5,7 @@
     "test": {
       "tests/markdown-validation-command.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "bf775f78c67dc954d6f823f4b98a52b1d0453ae9",
+        "commit": "0723fccc9f71419925e62d3cb7f52c019c286b0f",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -1707,7 +1707,7 @@
     "audit": {
       "always-available": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "0723fccc9f71419925e62d3cb7f52c019c286b0f",
         "read": [
           "package.json",
           "spx/41-validation.enabler/65-markdown-validation.enabler/markdown-validation.md",
@@ -1724,7 +1724,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-13_21-40-35-872-3275ac5c2e28"
+        "run": "2026-12-25_06-09-53-101-cadfca5a44bd"
       }
     }
   }

@@ -5,7 +5,7 @@
     "test": {
       "tests/eslint-test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "0723fccc9f71419925e62d3cb7f52c019c286b0f",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -176,7 +176,7 @@
       },
       "tests/eslint-test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "0723fccc9f71419925e62d3cb7f52c019c286b0f",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
@@ -348,7 +348,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "8da695b7d3a8831b121a134acc4e3828124e9d92",
+        "commit": "0723fccc9f71419925e62d3cb7f52c019c286b0f",
         "read": [
           "spx/41-validation.enabler/32-typescript-validation.enabler/21-eslint-test-harness.enabler/eslint-test-harness.md",
           "spx/41-validation.enabler/32-typescript-validation.enabler/21-eslint-test-harness.enabler/tests/eslint-test-harness.property.l1.test.ts",
@@ -362,7 +362,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-12_03-57-21-508-4adc01f5244e"
+        "run": "2026-12-25_06-35-16-639-3881e7fb29b6"
       }
     }
   }

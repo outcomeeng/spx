@@ -1,7 +1,40 @@
 {
-  "state": "declared",
+  "state": "specified",
   "malleability": "implementation",
   "verification": {
+    "test": {
+      "tests/root-scripts-folder.compliance.l2.test.ts": {
+        "verdict": "passed",
+        "commit": "0723fccc9f71419925e62d3cb7f52c019c286b0f",
+        "read": [
+          "pnpm-lock.yaml",
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md",
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/tests/root-scripts-folder.compliance.l2.test.ts",
+          "src/lib/config/cwd.ts",
+          "src/lib/git/changed-paths.ts",
+          "src/lib/git/environment.ts",
+          "src/lib/git/name-status.ts",
+          "src/lib/git/root.ts",
+          "src/lib/git/tracked-paths.ts",
+          "src/lib/sanitize-cli-argument.ts",
+          "src/lib/state-store/index.ts",
+          "src/lib/terminal-text/terminal-text.ts",
+          "src/lib/verification-env.ts",
+          "src/test/languages/read-recorder-install.ts",
+          "src/test/languages/read-recorder-setup.ts",
+          "src/test/languages/read-recorder.ts",
+          "testing/generators/root-scripts-folder.ts",
+          "testing/harnesses/constants.ts",
+          "testing/harnesses/git-test-constants.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
+          "testing/harnesses/git-worktree/git-worktree.ts",
+          "testing/harnesses/git-worktree/process-git-env.ts",
+          "testing/harnesses/root-scripts-folder.ts",
+          "testing/harnesses/temp-root.ts",
+          "testing/harnesses/with-temp-dir.ts"
+        ]
+      }
+    },
     "audit": {
       "github-journal-boundary": {
         "verdict": "not-run"
@@ -10,54 +43,23 @@
         "verdict": "not-run"
       },
       "just-check-parity": {
-        "verdict": "passed",
-        "commit": "bf775f78c67dc954d6f823f4b98a52b1d0453ae9",
-        "read": [
-          ".github/workflows/deterministic-verification.yml",
-          "justfile",
-          "scripts/check.sh",
-          "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-25_05-16-20-715-db245c6dce18"
+        "verdict": "not-run"
       },
       "light-run": {
-        "verdict": "passed",
-        "commit": "bf775f78c67dc954d6f823f4b98a52b1d0453ae9",
-        "read": [
-          ".github/workflows/deterministic-verification.yml",
-          "justfile",
-          "scripts/check.sh",
-          "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-25_05-16-22-596-5a00f9a967f1"
+        "verdict": "not-run"
       },
       "non-verification-build-labels": {
         "verdict": "not-run"
       },
       "sharded-test-and-projection-integrity": {
-        "verdict": "passed",
-        "commit": "bf775f78c67dc954d6f823f4b98a52b1d0453ae9",
-        "read": [
-          ".github/workflows/deterministic-verification.yml",
-          "justfile",
-          "scripts/check.sh",
-          "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md"
-        ],
-        "actor": {
-          "kind": "agent",
-          "id": "spx-advisor-1"
-        },
-        "run": "2026-12-25_05-16-21-749-d3ce16bd3240"
+        "verdict": "not-run"
       },
       "verdict-mode-workflow-names": {
+        "verdict": "not-run"
+      }
+    },
+    "evidence": {
+      "test": {
         "verdict": "not-run"
       }
     }
