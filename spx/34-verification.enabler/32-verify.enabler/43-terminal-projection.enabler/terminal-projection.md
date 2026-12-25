@@ -48,20 +48,21 @@ CAN close a scoped verification run with a terminal status and optional terminal
 
 ### Test.Mapping: run-lookup
 
-For a verification type and a run token, `status` and `render` look for the run under every branch key of the run store the repository's checkouts share on one machine, whichever branch or detached head the calling checkout stands on, and append no journal event. `finish`, `scope add` and `finding add` look under the branch key of the calling checkout alone.
+A command's own branch key is the one `SPX_VERIFY_BRANCH` names, and without it the one of the branch or detached head the calling checkout stands on. For a verification type and a run token, `status` and `render` look for the run under every branch key of the run store the repository's checkouts share on one machine, whatever their own branch key is, append no journal event, and report the branch key that holds the run beside its projection. `finish`, `scope add` and `finding add` look under their own branch key alone.
 
-| Case             | Command                              | Branch keys that hold the token                   | Outcome                                                                    |
-| ---------------- | ------------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------- |
-| own-key          | `status`, `render`                   | the calling checkout's alone                      | the run's projection                                                       |
-| other-key-sealed | `status`, `render`                   | one other, whose run is sealed                    | the run's projection                                                       |
-| other-key-open   | `status`, `render`                   | one other, whose run is unsealed                  | the run's projection                                                       |
-| no-key           | `status`, `render`                   | none                                              | refused, with a message that no checkout of the repository holds the token |
-| two-keys         | `status`, `render`                   | two, whether or not one is the calling checkout's | refused, with a message that names both branch keys                        |
-| write-from-other | `finish`, `scope add`, `finding add` | one other                                         | refused as not found, and the run's journal stays as it was                |
+| Case             | Command                              | Branch keys that hold the token                              | Outcome                                                                                |
+| ---------------- | ------------------------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| own-key          | `status`, `render`                   | the command's own alone                                      | the run's projection and that key                                                      |
+| other-key-sealed | `status`, `render`                   | one other, whose run is sealed                               | the run's projection and that key                                                      |
+| other-key-open   | `status`, `render`                   | one other, whose run is unsealed                             | the run's projection and that key, with the next actions the run admits under that key |
+| no-key           | `status`, `render`                   | none                                                         | refused, with a message that no checkout of the repository holds the token             |
+| two-keys         | `status`, `render`                   | two, whether or not one is the command's own                 | refused, with a message that names both branch keys                                    |
+| write-named-key  | `finish`, `scope add`, `finding add` | the one `SPX_VERIFY_BRANCH` names, other than the checkout's | carried out on the run                                                                 |
+| write-from-other | `finish`, `scope add`, `finding add` | one other than the command's own                             | refused as not found, and the run's journal stays as it was                            |
 
 ### Test.Compliance: payload directory
 
-- [payload-removed-at-seal](tests/verify-payload-removal.compliance.l1.test.ts): ALWAYS: `finish` that seals a run removes the run's payload directory, from whichever worktree it runs, a `finish` that records no terminal completion removes nothing, and `render` and `input` for that run succeed
+- [payload-removed-at-seal](tests/verify-payload-removal.compliance.l1.test.ts): ALWAYS: `finish` that seals a run removes the run's payload directory, from whichever worktree it runs under the run's branch key, a `finish` that records no terminal completion removes nothing, and `render` and `input` for that run succeed
 - [payload-removal-failure](tests/verify-payload-removal.compliance.l1.test.ts): ALWAYS: when removing the payload directory of a sealed run fails, `finish` leaves the run sealed, reports the terminal projection as it would without the failure, and returns a removal failure naming the directory in its result, and a later `start` removes the directory
 - [run-relative-terminal-metadata](tests/verify-payload-removal.compliance.l1.test.ts): ALWAYS: `finish` whose terminal metadata a run-relative name selects reads the file of that name in the run's payload directory, and rejects a name whose path, resolved through symbolic links, lies outside that directory before recording terminal completion
 
