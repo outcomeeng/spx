@@ -5,7 +5,7 @@
     "test": {
       "tests/batch-sealing.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -432,7 +432,7 @@
       },
       "tests/change-identity.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -846,7 +846,7 @@
       },
       "tests/content-identity-input-check.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -1263,7 +1263,7 @@
       },
       "tests/content-identity-start.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -1680,7 +1680,7 @@
       },
       "tests/file-scope.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -2095,7 +2095,7 @@
       },
       "tests/record-run.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -2523,7 +2523,7 @@
       },
       "tests/record-run.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -2949,7 +2949,7 @@
       },
       "tests/record-run.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -3380,7 +3380,7 @@
       },
       "tests/verifier.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",
@@ -3795,7 +3795,7 @@
       },
       "tests/verifier.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/record-run.md",

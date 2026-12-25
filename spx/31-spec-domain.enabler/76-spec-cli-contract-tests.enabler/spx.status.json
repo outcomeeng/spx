@@ -5,7 +5,7 @@
     "test": {
       "tests/context-failure.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/spec-cli-contract-tests.md",
@@ -192,7 +192,7 @@
       },
       "tests/context-success.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/spec-cli-contract-tests.md",
@@ -379,7 +379,7 @@
       },
       "tests/spec-cli-contract.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/76-spec-cli-contract-tests.enabler/spec-cli-contract-tests.md",
@@ -568,7 +568,7 @@
       },
       "tests/spec-cli-contract.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "package.json",
           "pnpm-lock.yaml",

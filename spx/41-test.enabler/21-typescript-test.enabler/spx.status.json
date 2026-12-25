@@ -5,7 +5,7 @@
     "test": {
       "tests/typescript-test.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -136,7 +136,9 @@
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
           "testing/generators/state-store/state-store.ts",
+          "testing/generators/testing/changed-set-planning.ts",
           "testing/generators/testing/dispatch.ts",
+          "testing/generators/testing/import-graph.ts",
           "testing/generators/testing/journal-reporter.ts",
           "testing/generators/testing/runner-paths.ts",
           "testing/generators/testing/typescript-runner.ts",
@@ -146,6 +148,7 @@
           "testing/harnesses/testing/command-support.ts",
           "testing/harnesses/testing/in-memory-product.ts",
           "testing/harnesses/testing/journal-reporter-memory.ts",
+          "testing/harnesses/testing/related-tests.ts",
           "testing/harnesses/testing/simulated-report.ts",
           "testing/harnesses/testing/typescript-recording-runner.ts",
           "testing/vitest-policy.ts",
@@ -154,7 +157,7 @@
       },
       "tests/typescript-test.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -288,7 +291,7 @@
       },
       "tests/typescript-test.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -423,7 +426,7 @@
       },
       "tests/typescript-test.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.scenario.l2.test.ts",
@@ -566,7 +569,7 @@
       },
       "tests/vitest-resolution.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -697,20 +700,22 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.compliance.l1.test.ts",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.mapping.l1.test.ts",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.scenario.l1.test.ts",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/typescript-test.scenario.l2.test.ts",
           "spx/41-test.enabler/21-typescript-test.enabler/tests/vitest-resolution.compliance.l1.test.ts",
-          "spx/41-test.enabler/21-typescript-test.enabler/typescript-test.md"
+          "spx/41-test.enabler/21-typescript-test.enabler/typescript-test.md",
+          "testing/generators/testing/import-graph.ts",
+          "testing/harnesses/testing/related-tests.ts"
         ],
         "actor": {
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-24_23-18-13-954-55b347ecc805"
+        "run": "2026-12-25_03-32-46-438-ff1436b143c6"
       }
     }
   }

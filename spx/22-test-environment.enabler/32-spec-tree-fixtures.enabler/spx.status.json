@@ -5,7 +5,7 @@
     "test": {
       "tests/spec-tree-env-lifecycle.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -116,7 +116,7 @@
       },
       "tests/spec-tree-env-safety.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -230,7 +230,7 @@
       },
       "tests/spec-tree-fixtures.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -345,7 +345,7 @@
       },
       "tests/spec-tree-fixtures.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",
@@ -660,6 +660,7 @@
           "spx/26-release.enabler/43-publish-dispatch.enabler/tests/publish-dispatch.scenario.l2.test.ts",
           "spx/26-release.enabler/tests/decision-citation.compliance.l1.test.ts",
           "spx/26-release.enabler/tests/endpoint-grammar.compliance.l1.test.ts",
+          "spx/26-release.enabler/tests/ownership-forms.compliance.l1.test.ts",
           "spx/26-release.enabler/tests/release-cli.compliance.l1.test.ts",
           "spx/26-release.enabler/tests/release-context.scenario.l2.test.ts",
           "spx/26-release.enabler/tests/spec-less-node.compliance.l1.test.ts",
@@ -1271,7 +1272,7 @@
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
         "read": [
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/tests/spec-tree-env-lifecycle.scenario.l1.test.ts",
@@ -1298,7 +1299,7 @@
           "kind": "agent",
           "id": "spx-advisor-1"
         },
-        "run": "2026-12-13_21-40-41-433-bfe0ff097673"
+        "run": "2026-12-25_03-32-47-631-4003a7533360"
       }
     }
   }
