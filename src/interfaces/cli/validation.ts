@@ -37,7 +37,12 @@ import {
   validationCommonCliOptions,
   type ValidationSubcommandDefinition,
 } from "@/interfaces/cli/validation-contract";
-import { canonicalTargetPath, isPathContained, nearestExistingCanonicalPath } from "@/lib/file-system/pathContainment";
+import {
+  canonicalTargetPath,
+  isPathContained,
+  nearestExistingCanonicalPath,
+  type PathCanonicalizer,
+} from "@/lib/file-system/pathContainment";
 import { sanitizeCliArgument } from "@/lib/sanitize-cli-argument";
 import type { ValidationStage } from "@/validation/languages/types";
 import { allowlistExisting } from "@/validation/literal/allowlist-existing";
@@ -141,6 +146,7 @@ export interface ValidationDomainOptions {
   readonly validationStages?: readonly ValidationStage[];
   readonly commandHandlers?: Partial<ValidationCommandHandlers>;
   readonly allowlistExisting?: typeof allowlistExisting;
+  readonly resolveCanonicalPath?: PathCanonicalizer;
 }
 
 interface ValidationCliResult {
@@ -213,14 +219,24 @@ function addCommonOptions(cmd: Command, definition: ValidationSubcommandDefiniti
   return configured;
 }
 
+const defaultCanonicalPathResolver: PathCanonicalizer = (candidate) =>
+  existsSync(candidate) ? realpathSync.native(candidate) : undefined;
+
 async function normalizeProductPathOperand(
   productDir: string,
   effectiveInvocationDir: string,
   operand: string,
+  resolveCanonicalPath: PathCanonicalizer = defaultCanonicalPathResolver,
 ): Promise<string | undefined> {
-  const resolvedProductDir = await canonicalPathThroughExistingAncestor(resolve(productDir));
-  const resolvedInvocationDir = await canonicalPathThroughExistingAncestor(resolve(effectiveInvocationDir));
-  const absoluteOperand = await canonicalPathThroughExistingAncestor(resolve(resolvedInvocationDir, operand));
+  const resolvedProductDir = await canonicalPathThroughExistingAncestor(resolve(productDir), resolveCanonicalPath);
+  const resolvedInvocationDir = await canonicalPathThroughExistingAncestor(
+    resolve(effectiveInvocationDir),
+    resolveCanonicalPath,
+  );
+  const absoluteOperand = await canonicalPathThroughExistingAncestor(
+    resolve(resolvedInvocationDir, operand),
+    resolveCanonicalPath,
+  );
   if (!isPathContained(resolvedProductDir, absoluteOperand)) {
     return undefined;
   }
@@ -228,11 +244,11 @@ async function normalizeProductPathOperand(
   return relativeOperand.length > 0 ? relativeOperand.replaceAll("\\", "/") : ".";
 }
 
-async function canonicalPathThroughExistingAncestor(path: string): Promise<string> {
-  const nearest = await nearestExistingCanonicalPath(
-    path,
-    (candidate) => existsSync(candidate) ? realpathSync.native(candidate) : undefined,
-  );
+async function canonicalPathThroughExistingAncestor(
+  path: string,
+  resolveCanonicalPath: PathCanonicalizer,
+): Promise<string> {
+  const nearest = await nearestExistingCanonicalPath(path, resolveCanonicalPath);
   return nearest === undefined ? path : canonicalTargetPath(nearest, path);
 }
 
@@ -240,28 +256,43 @@ async function normalizePathOperands(
   productDir: string,
   effectiveInvocationDir: string,
   pathOperands: readonly string[],
+  resolveCanonicalPath: PathCanonicalizer,
 ): Promise<string[] | undefined> {
   if (pathOperands.length === 0) return undefined;
   const normalized: string[] = [];
   for (const operand of pathOperands) {
-    const path = await normalizeProductPathOperand(productDir, effectiveInvocationDir, operand);
+    const path = await normalizeProductPathOperand(productDir, effectiveInvocationDir, operand, resolveCanonicalPath);
     if (path === undefined) return undefined;
     normalized.push(path);
   }
   return normalized;
 }
 
-async function resolveValidationPaths(invocation: CliInvocation, pathOperands: readonly string[]): Promise<{
+async function resolveValidationPaths(
+  invocation: CliInvocation,
+  pathOperands: readonly string[],
+  resolveCanonicalPath: PathCanonicalizer,
+): Promise<{
   readonly productDir: string;
   readonly files: string[] | undefined;
 }> {
   const context = invocation.resolveProductContext();
-  const files = await normalizePathOperands(context.productDir, context.effectiveInvocationDir, pathOperands);
+  const files = await normalizePathOperands(
+    context.productDir,
+    context.effectiveInvocationDir,
+    pathOperands,
+    resolveCanonicalPath,
+  );
   if (pathOperands.length > 0 && files === undefined) {
     const { invalidPathOperand } = validationCliDefinition.diagnostics;
     let invalidOperand: string | undefined;
     for (const operand of pathOperands) {
-      const path = await normalizeProductPathOperand(context.productDir, context.effectiveInvocationDir, operand);
+      const path = await normalizeProductPathOperand(
+        context.productDir,
+        context.effectiveInvocationDir,
+        operand,
+        resolveCanonicalPath,
+      );
       if (path === undefined) {
         invalidOperand = operand;
         break;
@@ -317,6 +348,7 @@ function registerValidationCommands(
     ...options.commandHandlers,
   };
   const runAllowlistExisting = options.allowlistExisting ?? allowlistExisting;
+  const resolveCanonicalPath = options.resolveCanonicalPath ?? defaultCanonicalPathResolver;
   const validationStages = options.validationStages ?? validationPipelineStages;
   const allOverrideCliOptions = deriveValidationAllOverrideCliOptions(
     validationStages,
@@ -325,7 +357,7 @@ function registerValidationCommands(
   // typescript command
   const tsCmd = addValidationSubcommand(validationCmd, subcommands.typescript)
     .action(async (pathOperands: string[], options: CommonOptions) => {
-      const paths = await resolveValidationPaths(invocation, pathOperands);
+      const paths = await resolveValidationPaths(invocation, pathOperands, resolveCanonicalPath);
       const result = await commandHandlers.typescript({
         cwd: paths.productDir,
         scope: options.scope,
@@ -340,7 +372,7 @@ function registerValidationCommands(
   const lintCmd = addValidationSubcommand(validationCmd, subcommands.lint)
     .option("--fix", "Auto-fix issues")
     .action(async (pathOperands: string[], options: LintOptions) => {
-      const paths = await resolveValidationPaths(invocation, pathOperands);
+      const paths = await resolveValidationPaths(invocation, pathOperands, resolveCanonicalPath);
       const result = await commandHandlers.lint({
         cwd: paths.productDir,
         scope: options.scope,
@@ -355,7 +387,7 @@ function registerValidationCommands(
   // circular command
   const circularCmd = addValidationSubcommand(validationCmd, subcommands.circular)
     .action(async (pathOperands: string[], options: CommonOptions) => {
-      const paths = await resolveValidationPaths(invocation, pathOperands);
+      const paths = await resolveValidationPaths(invocation, pathOperands, resolveCanonicalPath);
       const result = await commandHandlers.circular({
         cwd: paths.productDir,
         scope: options.scope,
@@ -369,7 +401,7 @@ function registerValidationCommands(
   // knip command
   const knipCmd = addValidationSubcommand(validationCmd, subcommands.knip)
     .action(async (pathOperands: string[], options: CommonOptions) => {
-      const paths = await resolveValidationPaths(invocation, pathOperands);
+      const paths = await resolveValidationPaths(invocation, pathOperands, resolveCanonicalPath);
       const result = await commandHandlers.knip({
         cwd: paths.productDir,
         scope: options.scope,
@@ -399,7 +431,7 @@ function registerValidationCommands(
         + "in spx.config.* to skip during migration.",
     )
     .action(async (pathOperands: string[], options: LiteralOptions) => {
-      const paths = await resolveValidationPaths(invocation, pathOperands);
+      const paths = await resolveValidationPaths(invocation, pathOperands, resolveCanonicalPath);
       if (options.allowlistExisting) {
         const result = await runAllowlistExisting({ productDir: paths.productDir });
         emitValidationResult(result, invocation.io);
@@ -439,7 +471,7 @@ function registerValidationCommands(
         + "child-node markdown remains in scope.",
     )
     .action(async (pathOperands: string[], options: CommonOptions) => {
-      const paths = await resolveValidationPaths(invocation, pathOperands);
+      const paths = await resolveValidationPaths(invocation, pathOperands, resolveCanonicalPath);
       const result = await commandHandlers.markdown({
         cwd: paths.productDir,
         files: paths.files,
@@ -452,7 +484,7 @@ function registerValidationCommands(
   // format command
   const formatCmd = addValidationSubcommand(validationCmd, subcommands.format)
     .action(async (pathOperands: string[], options: CommonOptions) => {
-      const paths = await resolveValidationPaths(invocation, pathOperands);
+      const paths = await resolveValidationPaths(invocation, pathOperands, resolveCanonicalPath);
       const result = await commandHandlers.format({
         cwd: paths.productDir,
         files: paths.files,
@@ -469,7 +501,7 @@ function registerValidationCommands(
     allCmd = allCmd.option(option.flag, option.description);
   }
   allCmd = allCmd.action(async (pathOperands: string[], options: AllOptions) => {
-    const paths = await resolveValidationPaths(invocation, pathOperands);
+    const paths = await resolveValidationPaths(invocation, pathOperands, resolveCanonicalPath);
     const result = await commandHandlers.all({
       cwd: paths.productDir,
       scope: options.scope,

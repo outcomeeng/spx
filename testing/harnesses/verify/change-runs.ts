@@ -1,5 +1,12 @@
-import { mkdir, realpath, rm, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+/**
+ * The change-runs repository: the production verify lifecycle, listing, and run comparison bound to
+ * one repository over an injected git runner and file system, so the same operations run against an
+ * in-memory repository at level 1 and a real repository at level 2.
+ *
+ * @module harnesses/verify/change-runs
+ */
+
+import { join } from "node:path";
 
 import {
   verifyChangeRunsCommand,
@@ -25,6 +32,7 @@ import {
   VERIFY_SCOPE_SEPARATOR,
   VERIFY_SCOPE_TYPE,
   VERIFY_VERB,
+  VERIFY_VERIFICATION_TYPE,
   type VerifyDriveMode,
   verifyInputRecordPath,
   type VerifyScopeType,
@@ -32,23 +40,26 @@ import {
 } from "@/domains/verify/verify";
 import type { JsonValue } from "@/lib/agent-run-journal";
 import { detectGitCommonDirProductRoot, getHeadSha, type GitDependencies } from "@/lib/git/root";
-import { defaultStateStoreFileSystem, resolveVerificationBranchSlug } from "@/lib/state-store";
-import type { ChangeRunsScenario, RunComparisonFile } from "@testing/generators/verify/change-runs";
+import { resolveVerificationBranchSlug, type StateStoreFileSystem } from "@/lib/state-store";
+import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
+import type {
+  ChangeRunsScenario,
+  RunComparisonFile,
+  RunComparisonScenario,
+} from "@testing/generators/verify/change-runs";
 import { type FindingWithKey, sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
-import {
-  GIT_TEST_FLAGS,
-  GIT_TEST_REF,
-  GIT_TEST_SUBCOMMANDS,
-  readGit,
-  runGit,
-} from "@testing/harnesses/git-test-constants";
+import { createInMemoryStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
 import { createRecordingStreamSink } from "@testing/harnesses/verify/harness";
-import { initializeVerifyRepository, realVerifyGitDependencies } from "@testing/harnesses/verify/repository";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
+import { IN_MEMORY_DEFAULT_BRANCH, inMemoryRealpath } from "@testing/harnesses/verify/in-memory-repository";
+import { createScriptedRepository } from "@testing/harnesses/verify/scripted-repository";
 
-const CHANGE_RUNS_TEMP_PREFIX = "verify-change-runs-";
-const MAIN_CHECKOUT_DIRECTORY = "product";
-const COMMIT_FILES_MESSAGE = "Commit files a run comparison judges";
+/** The directory of the main checkout under the root that holds it and every linked worktree. */
+export const CHANGE_RUNS_MAIN_CHECKOUT_DIRECTORY = "product";
+/** The message of the commit that adds the scenario's file; the file holds it as its content. */
+export const CHANGE_RUNS_HEAD_COMMIT_MESSAGE = "Add the verified file";
+/** The message of each commit that commits the files a run comparison judges. */
+export const CHANGE_RUNS_COMMIT_FILES_MESSAGE = "Commit files a run comparison judges";
+const BASE_COMMIT_MESSAGE = "Initialize verify repository fixture";
 
 /**
  * A run a test started: the selectors `start` received, the drive mode it was opened with, the run
@@ -80,9 +91,30 @@ export interface ChangeRunRequest {
 }
 
 /**
- * A real Git repository with a base commit and a head commit that adds the scenario's file, plus
- * the lifecycle operations a listing or run-comparison test drives. Every operation runs the production verify
- * commands against real Git and the real filesystem and returns their results or handles.
+ * A repository with a base commit and a head commit that adds the scenario's file, whose main checkout
+ * has a branch checked out at the head commit: its git runner and file system, and the operations that
+ * change it.
+ */
+export interface ChangeRunsWorld {
+  readonly productDir: string;
+  readonly git: GitDependencies;
+  readonly fs: StateStoreFileSystem;
+  readonly realpath?: (path: string) => Promise<string>;
+  readonly baseCommit: string;
+  readonly headCommit: string;
+  checkoutNewBranch(branch: string): Promise<void>;
+  detachHead(): Promise<void>;
+  renameBranch(from: string, to: string): Promise<void>;
+  /** Add a linked worktree at `directory` beside the main checkout, on a new `branch` at the head commit; returns its root. */
+  addWorktree(directory: string, branch: string): Promise<string>;
+  /** Write each file into the main checkout, commit them on its checked-out branch, and return the new commit. */
+  commitFiles(files: readonly RunComparisonFile[]): Promise<string>;
+}
+
+/**
+ * A repository with a base commit and a head commit that adds the scenario's file, plus the lifecycle
+ * operations a listing or run-comparison test drives. Every operation runs the production verify
+ * commands and returns their results or handles.
  */
 export interface ChangeRunsRepository {
   readonly productDir: string;
@@ -108,32 +140,6 @@ export interface ChangeRunsRepository {
   compareRuns(change: string, first: StartedChangeRun, second: StartedChangeRun): Promise<CliCommandResult>;
 }
 
-/**
- * The branch slug `start` files a run under when started from `cwd` with no branch override: the
- * slug of the checked-out branch, or of the detached head's commit.
- */
-async function branchSlugAt(cwd: string, git: GitDependencies): Promise<string> {
-  if ((await getHeadSha(cwd, git)) === null) throw new Error(`change-runs harness: no HEAD commit at ${cwd}`);
-  return resolveVerificationBranchSlug({ cwd, isGitRepo: true, git });
-}
-
-function lifecycleDeps(cwd: string, inputContent: string, driveMode: VerifyDriveMode): VerifyCliDeps {
-  return {
-    cwd,
-    driveMode,
-    git: realVerifyGitDependencies(),
-    processEnv: {},
-    fs: defaultStateStoreFileSystem,
-    readInputSource: async () => new TextEncoder().encode(inputContent),
-    readPayloadSource: (source: string) => Promise.resolve(source),
-    journalBinding: { localSink: createRecordingStreamSink().sink },
-  };
-}
-
-function listingDeps(cwd: string): VerifyChangeRunsDeps {
-  return { cwd, git: realVerifyGitDependencies(), fs: defaultStateStoreFileSystem };
-}
-
 function requireOk(result: CliCommandResult, operation: string): CliCommandResult {
   if (result.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
     throw new Error(`change-runs harness: ${operation} failed: ${result.output}`);
@@ -141,153 +147,268 @@ function requireOk(result: CliCommandResult, operation: string): CliCommandResul
   return result;
 }
 
+/** The change-runs repository over `world`, whose head commit adds `scenario.filePath`. */
+export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: ChangeRunsScenario): ChangeRunsRepository {
+  const { productDir, baseCommit, headCommit, git, fs } = world;
+  const inputContent = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload()));
+  const idempotencyKey = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey());
+  const lifecycleDeps = (cwd: string, driveMode: VerifyDriveMode): VerifyCliDeps => ({
+    cwd,
+    driveMode,
+    git,
+    processEnv: {},
+    fs,
+    ...(world.realpath === undefined ? {} : { realpath: world.realpath }),
+    readInputSource: async () => new TextEncoder().encode(inputContent),
+    readPayloadSource: (source: string) => Promise.resolve(source),
+    journalBinding: { localSink: createRecordingStreamSink().sink },
+  });
+  const listingDeps = (cwd: string): VerifyChangeRunsDeps => ({ cwd, git, fs });
+  const lifecycleSelectors = (run: StartedChangeRun) => ({
+    verificationType: run.verificationType,
+    scopeType: run.scopeType,
+    scope: run.scope,
+    run: run.runToken,
+  });
+  const scopeFor = (scopeType: VerifyScopeType, changesetHead: string): string =>
+    scopeType === VERIFY_SCOPE_TYPE.CHANGESET
+      ? `${baseCommit}${VERIFY_SCOPE_SEPARATOR}${changesetHead}`
+      : scenario.filePath;
+  /**
+   * The branch slug `start` files a run under when started from `cwd` with no branch override: the
+   * slug of the checked-out branch, or of the detached head's commit.
+   */
+  const branchSlugAt = async (cwd: string): Promise<string> => {
+    if ((await getHeadSha(cwd, git)) === null) throw new Error(`change-runs harness: no HEAD commit at ${cwd}`);
+    return resolveVerificationBranchSlug({ cwd, isGitRepo: true, git });
+  };
+
+  return {
+    productDir,
+    baseCommit,
+    headCommit,
+    filePath: scenario.filePath,
+    checkoutNewBranch: (branch) => world.checkoutNewBranch(branch),
+    detachHead: () => world.detachHead(),
+    renameBranch: (from, to) => world.renameBranch(from, to),
+    addWorktree: (directory, branch) => world.addWorktree(directory, branch),
+    commitFiles: (files) => world.commitFiles(files),
+    startRun: async (request) => {
+      const cwd = request.cwd ?? productDir;
+      const driveMode = request.driveMode ?? VERIFY_DRIVE_MODE.CALLER;
+      const scope = scopeFor(request.scopeType, request.changesetHead ?? headCommit);
+      const branchSlug = await branchSlugAt(cwd);
+      const started = requireOk(
+        await verifyStartCommand(
+          {
+            verificationType: request.verificationType,
+            scopeType: request.scopeType,
+            scope,
+            input: VERIFY_INPUT_SOURCE.STDIN,
+            ...(request.change === undefined ? {} : { change: request.change }),
+          },
+          lifecycleDeps(cwd, driveMode),
+        ),
+        VERIFY_VERB.START,
+      );
+      return {
+        runToken: (JSON.parse(started.output) as VerifyStartReport).runToken,
+        verificationType: request.verificationType,
+        driveMode,
+        scopeType: request.scopeType,
+        scope,
+        cwd,
+        branchSlug,
+      };
+    },
+    appendScope: async (run, payload) => {
+      requireOk(
+        await verifyAppendScopeCommand(
+          { ...lifecycleSelectors(run), payload: JSON.stringify(payload), idempotencyKey },
+          lifecycleDeps(run.cwd, run.driveMode),
+        ),
+        VERIFY_VERB.APPEND_SCOPE,
+      );
+    },
+    appendFindings: async (run, findings) => {
+      for (const entry of findings) {
+        requireOk(
+          await verifyAppendFindingCommand(
+            {
+              ...lifecycleSelectors(run),
+              payload: JSON.stringify(entry.finding),
+              idempotencyKey: entry.idempotencyKey,
+            },
+            lifecycleDeps(run.cwd, run.driveMode),
+          ),
+          VERIFY_VERB.APPEND_FINDING,
+        );
+      }
+    },
+    finish: async (run, terminalStatus) => {
+      requireOk(
+        await verifyFinishCommand(
+          { ...lifecycleSelectors(run), terminalStatus },
+          lifecycleDeps(run.cwd, run.driveMode),
+        ),
+        VERIFY_VERB.FINISH,
+      );
+    },
+    status: async (run) => {
+      const status = requireOk(
+        await verifyStatusCommand(lifecycleSelectors(run), lifecycleDeps(run.cwd, run.driveMode)),
+        VERIFY_VERB.STATUS,
+      );
+      return JSON.parse(status.output) as VerifyStatusReport;
+    },
+    removeRecordedInput: async (run) => {
+      const product = await detectGitCommonDirProductRoot(run.cwd, git);
+      const inputPath = verifyInputRecordPath({
+        productDir: product.productDir,
+        branchSlug: run.branchSlug,
+        type: run.verificationType,
+        runToken: run.runToken,
+      });
+      if (!inputPath.ok) throw new Error(`change-runs harness: input record path failed: ${inputPath.error}`);
+      await fs.rm(inputPath.value);
+    },
+    listChangeRuns: (change, cwd) => verifyChangeRunsCommand({ change }, listingDeps(cwd ?? productDir)),
+    compareRuns: (change, first, second) =>
+      verifyRunComparisonCommand(
+        { change, firstRun: first.runToken, secondRun: second.runToken },
+        listingDeps(productDir),
+      ),
+  };
+}
+
 /**
- * Create a real Git repository in a temporary directory — a base commit and a head commit adding
- * the scenario's file — and hand the callback the operations that start, extend, finish, inspect,
- * and list verification runs in it. The directory and every run recorded under its `.spx/` store
- * are removed when the callback settles.
+ * The change-runs world over an in-memory repository: a drawn root holding the main checkout, whose
+ * default branch carries an empty base commit and a head commit adding `scenario.filePath`.
  */
-export async function withChangeRunsRepository<T>(
+export function createInMemoryChangeRunsWorld(scenario: ChangeRunsScenario): ChangeRunsWorld {
+  const root = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
+  const productDir = join(root, CHANGE_RUNS_MAIN_CHECKOUT_DIRECTORY);
+  const repository = createScriptedRepository(productDir, {
+    branch: IN_MEMORY_DEFAULT_BRANCH,
+    files: {},
+    message: BASE_COMMIT_MESSAGE,
+  });
+  const baseCommit = repository.headCommit();
+  const headCommit = repository.commit(
+    { [scenario.filePath]: CHANGE_RUNS_HEAD_COMMIT_MESSAGE },
+    CHANGE_RUNS_HEAD_COMMIT_MESSAGE,
+  );
+  return {
+    productDir,
+    git: repository.git,
+    fs: createInMemoryStateStoreFileSystem(),
+    realpath: inMemoryRealpath,
+    baseCommit,
+    headCommit,
+    checkoutNewBranch: async (branch) => repository.checkoutNewBranch(branch),
+    detachHead: async () => repository.detachHead(),
+    renameBranch: async (from, to) => repository.renameBranch(from, to),
+    addWorktree: async (directory, branch) => {
+      const worktreeDir = join(root, directory);
+      repository.addWorktree(worktreeDir, { branch, at: headCommit });
+      return worktreeDir;
+    },
+    commitFiles: async (files) =>
+      repository.commit(
+        Object.fromEntries(files.map((file) => [file.path, file.content])),
+        CHANGE_RUNS_COMMIT_FILES_MESSAGE,
+      ),
+  };
+}
+
+/** Build the change-runs repository in memory and hand it to the callback. */
+export async function withInMemoryChangeRunsRepository<T>(
   scenario: ChangeRunsScenario,
   callback: (repository: ChangeRunsRepository) => Promise<T>,
 ): Promise<T> {
-  return withTempDir(CHANGE_RUNS_TEMP_PREFIX, async (tempDir) => {
-    const root = await realpath(tempDir);
-    const productDir = join(root, MAIN_CHECKOUT_DIRECTORY);
-    await mkdir(productDir);
-    const { baseCommit, headCommit } = await initializeVerifyRepository(productDir, scenario.filePath);
-    const inputContent = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload()));
-    const idempotencyKey = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey());
-    const lifecycleSelectors = (run: StartedChangeRun) => ({
-      verificationType: run.verificationType,
-      scopeType: run.scopeType,
-      scope: run.scope,
-      run: run.runToken,
-    });
-    const scopeFor = (scopeType: VerifyScopeType, changesetHead: string): string =>
-      scopeType === VERIFY_SCOPE_TYPE.CHANGESET
-        ? `${baseCommit}${VERIFY_SCOPE_SEPARATOR}${changesetHead}`
-        : scenario.filePath;
+  return callback(createChangeRunsRepository(createInMemoryChangeRunsWorld(scenario), scenario));
+}
 
-    const repository: ChangeRunsRepository = {
-      productDir,
-      baseCommit,
-      headCommit,
-      filePath: scenario.filePath,
-      checkoutNewBranch: (branch) =>
-        runGit(productDir, [GIT_TEST_SUBCOMMANDS.CHECKOUT, GIT_TEST_FLAGS.NEW_BRANCH, branch]),
-      detachHead: () => runGit(productDir, [GIT_TEST_SUBCOMMANDS.CHECKOUT, GIT_TEST_FLAGS.DETACH]),
-      renameBranch: (from, to) => runGit(productDir, [GIT_TEST_SUBCOMMANDS.BRANCH, GIT_TEST_FLAGS.MOVE, from, to]),
-      addWorktree: async (directory, branch) => {
-        const worktreeDir = join(root, directory);
-        await runGit(productDir, [
-          GIT_TEST_SUBCOMMANDS.WORKTREE,
-          GIT_TEST_SUBCOMMANDS.ADD,
-          GIT_TEST_FLAGS.NEW_BRANCH,
-          branch,
-          worktreeDir,
-          headCommit,
-        ]);
-        return realpath(worktreeDir);
-      },
-      commitFiles: async (files) => {
-        for (const file of files) {
-          const absoluteFile = join(productDir, file.path);
-          await mkdir(dirname(absoluteFile), { recursive: true });
-          await writeFile(absoluteFile, file.content);
-          await runGit(productDir, [GIT_TEST_SUBCOMMANDS.ADD, file.path]);
-        }
-        await runGit(productDir, [GIT_TEST_SUBCOMMANDS.COMMIT, GIT_TEST_FLAGS.COMMIT_MESSAGE, COMMIT_FILES_MESSAGE]);
-        return readGit(productDir, [GIT_TEST_SUBCOMMANDS.REV_PARSE, GIT_TEST_REF.HEAD_NAME]);
-      },
-      startRun: async (request) => {
-        const cwd = request.cwd ?? productDir;
-        const driveMode = request.driveMode ?? VERIFY_DRIVE_MODE.CALLER;
-        const scope = scopeFor(request.scopeType, request.changesetHead ?? headCommit);
-        const branchSlug = await branchSlugAt(cwd, realVerifyGitDependencies());
-        const started = requireOk(
-          await verifyStartCommand(
-            {
-              verificationType: request.verificationType,
-              scopeType: request.scopeType,
-              scope,
-              input: VERIFY_INPUT_SOURCE.STDIN,
-              ...(request.change === undefined ? {} : { change: request.change }),
-            },
-            lifecycleDeps(cwd, inputContent, driveMode),
-          ),
-          VERIFY_VERB.START,
-        );
-        return {
-          runToken: (JSON.parse(started.output) as VerifyStartReport).runToken,
-          verificationType: request.verificationType,
-          driveMode,
-          scopeType: request.scopeType,
-          scope,
-          cwd,
-          branchSlug,
-        };
-      },
-      appendScope: async (run, payload) => {
-        requireOk(
-          await verifyAppendScopeCommand(
-            { ...lifecycleSelectors(run), payload: JSON.stringify(payload), idempotencyKey },
-            lifecycleDeps(run.cwd, inputContent, run.driveMode),
-          ),
-          VERIFY_VERB.APPEND_SCOPE,
-        );
-      },
-      appendFindings: async (run, findings) => {
-        for (const entry of findings) {
-          requireOk(
-            await verifyAppendFindingCommand(
-              {
-                ...lifecycleSelectors(run),
-                payload: JSON.stringify(entry.finding),
-                idempotencyKey: entry.idempotencyKey,
-              },
-              lifecycleDeps(run.cwd, inputContent, run.driveMode),
-            ),
-            VERIFY_VERB.APPEND_FINDING,
-          );
-        }
-      },
-      finish: async (run, terminalStatus) => {
-        requireOk(
-          await verifyFinishCommand(
-            { ...lifecycleSelectors(run), terminalStatus },
-            lifecycleDeps(run.cwd, inputContent, run.driveMode),
-          ),
-          VERIFY_VERB.FINISH,
-        );
-      },
-      status: async (run) => {
-        const status = requireOk(
-          await verifyStatusCommand(lifecycleSelectors(run), lifecycleDeps(run.cwd, inputContent, run.driveMode)),
-          VERIFY_VERB.STATUS,
-        );
-        return JSON.parse(status.output) as VerifyStatusReport;
-      },
-      removeRecordedInput: async (run) => {
-        const product = await detectGitCommonDirProductRoot(run.cwd, realVerifyGitDependencies());
-        const inputPath = verifyInputRecordPath({
-          productDir: product.productDir,
-          branchSlug: run.branchSlug,
-          type: run.verificationType,
-          runToken: run.runToken,
-        });
-        if (!inputPath.ok) throw new Error(`change-runs harness: input record path failed: ${inputPath.error}`);
-        await rm(inputPath.value);
-      },
-      listChangeRuns: (change, cwd) => verifyChangeRunsCommand({ change }, listingDeps(cwd ?? productDir)),
-      compareRuns: (change, first, second) =>
-        verifyRunComparisonCommand(
-          { change, firstRun: first.runToken, secondRun: second.runToken },
-          listingDeps(productDir),
-        ),
-    };
-    return callback(repository);
+/** What listing one Change's runs and comparing two of them reported, each run token and commit named by placeholder. */
+export interface ChangeRunsReading {
+  readonly listing: CliCommandResult;
+  readonly comparison: CliCommandResult;
+}
+
+const RUN_PLACEHOLDER_PREFIX = "<run-";
+const COMMIT_PLACEHOLDER_PREFIX = "<commit-";
+const PLACEHOLDER_SUFFIX = ">";
+
+function withPlaceholders(result: CliCommandResult, values: readonly (readonly [string, string])[]): CliCommandResult {
+  let output = result.output;
+  for (const [value, placeholder] of values) output = output.split(value).join(placeholder);
+  return { ...result, output };
+}
+
+/**
+ * Commit `comparison`'s files and then its revision on the default branch, start a `verificationType`
+ * run of `scenario.change` on a first branch ending at the first commit and one on a second branch ending
+ * at the revision, each judging its paths, start a run of the other Change, detach the head and start a
+ * file-scoped `test` run of the Change there; then list the Change's runs and compare its two changeset
+ * runs. Each run token and commit is replaced by a placeholder in recording order.
+ */
+export async function readChangeRunsAcrossBranches(
+  repository: ChangeRunsRepository,
+  scenario: ChangeRunsScenario,
+  comparison: RunComparisonScenario,
+  verificationType: VerifyVerificationType,
+): Promise<ChangeRunsReading> {
+  const firstHead = await repository.commitFiles(comparison.files);
+  const secondHead = await repository.commitFiles([comparison.revision]);
+  await repository.checkoutNewBranch(scenario.firstBranch);
+  const firstRun = await repository.startRun({
+    verificationType,
+    scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
+    change: scenario.change,
+    changesetHead: firstHead,
   });
+  await repository.appendScope(
+    firstRun,
+    sampleVerifyTestValue(
+      VERIFY_TEST_GENERATOR.judgedScopeUnit(verificationType, firstRun.scope, comparison.firstJudgedPaths),
+    ),
+  );
+  await repository.checkoutNewBranch(scenario.secondBranch);
+  const secondRun = await repository.startRun({
+    verificationType,
+    scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
+    change: scenario.change,
+    changesetHead: secondHead,
+  });
+  await repository.appendScope(
+    secondRun,
+    sampleVerifyTestValue(
+      VERIFY_TEST_GENERATOR.judgedScopeUnit(verificationType, secondRun.scope, comparison.secondJudgedPaths),
+    ),
+  );
+  const otherRun = await repository.startRun({
+    verificationType,
+    scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
+    change: scenario.otherChange,
+  });
+  await repository.detachHead();
+  const detachedRun = await repository.startRun({
+    verificationType: VERIFY_VERIFICATION_TYPE.TEST,
+    scopeType: VERIFY_SCOPE_TYPE.FILE,
+    change: scenario.change,
+  });
+  const placeholders = [
+    ...[firstRun, secondRun, otherRun, detachedRun].map((run, index) =>
+      [run.runToken, `${RUN_PLACEHOLDER_PREFIX}${index.toString()}${PLACEHOLDER_SUFFIX}`] as const
+    ),
+    ...[repository.baseCommit, repository.headCommit, firstHead, secondHead].map((commit, index) =>
+      [commit, `${COMMIT_PLACEHOLDER_PREFIX}${index.toString()}${PLACEHOLDER_SUFFIX}`] as const
+    ),
+  ];
+  return {
+    listing: withPlaceholders(await repository.listChangeRuns(scenario.change), placeholders),
+    comparison: withPlaceholders(await repository.compareRuns(scenario.change, firstRun, secondRun), placeholders),
+  };
 }
 
 /** Parse a successful listing's JSON report. */

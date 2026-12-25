@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/spec-tree-projection.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "5ef6921514ef676b12896cecaf71471305614598",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/87-spec-tree-projection.enabler/spec-tree-projection.md",
@@ -23,6 +23,8 @@
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
           "src/domains/release/config.ts",
+          "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -41,6 +43,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -69,11 +72,13 @@
           "src/lib/node-status/fold.ts",
           "src/lib/node-status/index.ts",
           "src/lib/node-status/link-format.ts",
+          "src/lib/node-status/lockfile.ts",
           "src/lib/node-status/provider.ts",
           "src/lib/node-status/read.ts",
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
@@ -84,6 +89,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -109,7 +115,7 @@
       },
       "tests/spec-tree-projection.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "5ef6921514ef676b12896cecaf71471305614598",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/87-spec-tree-projection.enabler/spec-tree-projection.md",
@@ -127,6 +133,8 @@
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
           "src/domains/release/config.ts",
+          "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -145,6 +153,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -173,11 +182,13 @@
           "src/lib/node-status/fold.ts",
           "src/lib/node-status/index.ts",
           "src/lib/node-status/link-format.ts",
+          "src/lib/node-status/lockfile.ts",
           "src/lib/node-status/provider.ts",
           "src/lib/node-status/read.ts",
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
@@ -188,6 +199,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -215,7 +227,24 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "read": [
+          "spx/23-spec-tree.enabler/87-spec-tree-projection.enabler/spec-tree-projection.md",
+          "spx/23-spec-tree.enabler/87-spec-tree-projection.enabler/tests/spec-tree-projection.conformance.l1.test.ts",
+          "spx/23-spec-tree.enabler/87-spec-tree-projection.enabler/tests/spec-tree-projection.property.l1.test.ts",
+          "src/lib/spec-tree/index.ts",
+          "src/lib/state-store/index.ts",
+          "testing/generators/sample.ts",
+          "testing/generators/spec-tree/projection-contract.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/spec-tree/projection-contract.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-13_21-40-43-232-0f9c4e19ef18"
       }
     }
   }

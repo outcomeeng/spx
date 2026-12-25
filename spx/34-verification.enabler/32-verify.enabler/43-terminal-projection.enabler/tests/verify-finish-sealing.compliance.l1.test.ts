@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import { VERIFY_CLI_EXIT_CODE, type VerifyFinishReport } from "@/commands/verify/cli";
-import { VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { CHANGE_RUNS_TEST_GENERATOR } from "@testing/generators/verify/change-runs";
-import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
-import { withVerifyFinishRepository } from "@testing/harnesses/verify/repository";
+import {
+  sampleVerifyTestValue,
+  VERIFY_CHANGESET_EVIDENCE_TYPES,
+  VERIFY_TEST_GENERATOR,
+} from "@testing/generators/verify/verify";
+import { withInMemoryVerifyFinishRepository } from "@testing/harnesses/verify/in-memory-repository";
 
 describe("verify finish sealing of a bound run that reconciles", () => {
-  it.each(Object.values(VERIFY_VERIFICATION_TYPE))(
+  it.each(VERIFY_CHANGESET_EVIDENCE_TYPES)(
     "seals a bound %s run whose changeset inventory is empty exactly as an unbound run with the same evidence",
     async (verificationType) => {
-      await withVerifyFinishRepository(async (repository) => {
+      await withInMemoryVerifyFinishRepository(async (repository) => {
         const terminalStatus = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.evidenceFreeTerminalStatuses())[
           verificationType
         ];
@@ -33,10 +36,10 @@ describe("verify finish sealing of a bound run that reconciles", () => {
     },
   );
 
-  it.each(Object.values(VERIFY_VERIFICATION_TYPE))(
+  it.each(VERIFY_CHANGESET_EVIDENCE_TYPES)(
     "seals a bound %s run whose accounted evidence its verification type rejects as rejected rather than refusing it",
     async (verificationType) => {
-      await withVerifyFinishRepository(async (repository) => {
+      await withInMemoryVerifyFinishRepository(async (repository) => {
         const unbound = await repository.startChangesetRun(verificationType, false);
         const bound = await repository.startChangesetRun(verificationType, true);
         const evidence = sampleVerifyTestValue(

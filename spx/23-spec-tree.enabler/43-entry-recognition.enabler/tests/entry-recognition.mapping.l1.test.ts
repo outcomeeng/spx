@@ -2,17 +2,20 @@ import { describe, expect, it } from "vitest";
 
 import {
   recognizeSpecTreeFilesystemEntry,
+  selectSpecTreeGrammar,
   SPEC_TREE_ENTRY_TYPE,
   SPEC_TREE_FILESYSTEM_RECORD_TYPE,
   SPEC_TREE_GRAMMAR,
+  SPEC_TREE_METHODOLOGY_LINE,
 } from "@/lib/spec-tree";
+import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
   decisionFileRecognitionCases,
   nodeDirectoryRecognitionCases,
   productRootRecognitionCases,
   segmentOrderRecognitionCases,
 } from "@testing/generators/spec-tree/filename-grammar";
-import { SPEC_TREE_CASE_TITLE } from "@testing/generators/spec-tree/spec-tree";
+import { SPEC_TREE_CASE_TITLE, SPEC_TREE_TEST_GENERATOR } from "@testing/generators/spec-tree/spec-tree";
 import { recognitionOptionsForLine } from "@testing/harnesses/spec-tree/filename-grammar";
 
 /** Orders two segment lists numerically segment by segment; a list that extends another follows it. */
@@ -41,6 +44,7 @@ describe("spec-tree entry recognition", () => {
       kind: testCase.kind,
       orderSegments: testCase.orderSegments,
       slug: testCase.slug,
+      ref: { path: testCase.expectedRefPath },
     });
   });
 
@@ -74,6 +78,23 @@ describe("spec-tree entry recognition", () => {
     );
 
     expect(entry).toMatchObject({ type: SPEC_TREE_ENTRY_TYPE.PRODUCT, title: testCase.slug });
+  });
+
+  it("maps a 3.x product-root filename without kind: product to the product entry while migrating from 3.x", () => {
+    const slug = sampleGeneratedValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
+    const selection = selectSpecTreeGrammar({
+      version: SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO,
+      migratingFrom: SPEC_TREE_METHODOLOGY_LINE.THREE_TWO,
+    });
+    const entry = recognizeSpecTreeFilesystemEntry(
+      {
+        type: SPEC_TREE_FILESYSTEM_RECORD_TYPE.FILE,
+        relativePath: `${slug}${SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX}`,
+      },
+      { schemaVersions: selection.known, selectedVersions: selection.selected },
+    );
+
+    expect(entry).toMatchObject({ type: SPEC_TREE_ENTRY_TYPE.PRODUCT, title: slug });
   });
 });
 

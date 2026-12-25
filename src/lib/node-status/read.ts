@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { type FileTree, nodeFileTree } from "@/lib/file-system/file-tree";
 import { SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
 
 import { NODE_STATUS_CLAIM_FIELD, NODE_STATUS_CLAIM_SHAPE, type NodeStatusClaim, parseNodeStatusClaim } from "./claim";
@@ -51,12 +51,12 @@ export type NodeStatusRead =
   | { readonly shape: typeof NODE_STATUS_CLAIM_SHAPE.VERSION_1; readonly claim: NodeStatusFile }
   | { readonly shape: typeof NODE_STATUS_CLAIM_SHAPE.CURRENT; readonly claim: NodeStatusClaim };
 
-export function readNodeStatus(nodeDir: string): NodeStatusRead | undefined {
+export function readNodeStatus(nodeDir: string, files: FileTree = nodeFileTree): NodeStatusRead | undefined {
   const filePath = join(nodeDir, NODE_STATUS_FILENAME);
 
   let content: string;
   try {
-    content = readFileSync(filePath, "utf8");
+    content = files.readTextSync(filePath);
   } catch (error) {
     if (isNodeError(error) && error.code === "ENOENT") {
       return undefined;

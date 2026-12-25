@@ -5,12 +5,7 @@ import { NODE_STATUS_EVIDENCE_OUTCOME } from "@/lib/node-status";
 import { testingRegistry } from "@/test/registry";
 import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
 import { EVIDENCE_CONTRACT_GENERATOR } from "@testing/generators/testing/evidence-contract";
-import {
-  assertProperty,
-  PROPERTY_CLASSIFICATION,
-  PROPERTY_LEVEL,
-  propertyTestEnvelopeTimeoutMs,
-} from "@testing/harnesses/property/property";
+import { assertProperty, PROPERTY_CLASSIFICATION, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { withRecordedTestRuns } from "@testing/harnesses/testing/status-consumers";
 import { commonRecordedVerdict, everyRecordedVerdictPassed } from "@testing/harnesses/testing/status-oracle";
 
@@ -90,6 +85,5 @@ describe("language-neutral evidence contract", () => {
         );
       });
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 });

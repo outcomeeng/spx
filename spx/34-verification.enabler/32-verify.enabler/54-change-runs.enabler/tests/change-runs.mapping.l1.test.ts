@@ -9,17 +9,18 @@ import {
 } from "@/domains/verify/verify";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { CHANGE_RUNS_TEST_GENERATOR } from "@testing/generators/verify/change-runs";
+import { VERIFY_EVIDENCE_FREE_SEALING_TYPES } from "@testing/generators/verify/verify";
 import {
   parseChangeRunsReport,
   type StartedChangeRun,
-  withChangeRunsRepository,
+  withInMemoryChangeRunsRepository,
 } from "@testing/harnesses/verify/change-runs";
 
 describe("Change runs listing mapping", () => {
   it("maps every verification type, scope type, and drive mode a run starts with, open or finished, to a listed run carrying its selectors, drive mode, sealed state, terminal status, and per-disposition finding counts", async () => {
     const scenario = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.scenario());
     const terminalStatuses = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.evidenceFreeTerminalStatuses());
-    await withChangeRunsRepository(scenario, async (repository) => {
+    await withInMemoryChangeRunsRepository(scenario, async (repository) => {
       await repository.checkoutNewBranch(scenario.firstBranch);
       const started: { readonly run: StartedChangeRun; readonly terminalStatus?: string }[] = [];
       for (const verificationType of Object.values(VERIFY_VERIFICATION_TYPE)) {
@@ -27,9 +28,11 @@ describe("Change runs listing mapping", () => {
           for (const driveMode of Object.values(VERIFY_DRIVE_MODE)) {
             const request = { verificationType, scopeType, driveMode, change: scenario.change };
             started.push({ run: await repository.startRun(request) });
+            const sealing = VERIFY_EVIDENCE_FREE_SEALING_TYPES.find((candidate) => candidate === verificationType);
+            if (sealing === undefined) continue;
             const finished = await repository.startRun(request);
-            await repository.finish(finished, terminalStatuses[verificationType]);
-            started.push({ run: finished, terminalStatus: terminalStatuses[verificationType] });
+            await repository.finish(finished, terminalStatuses[sealing]);
+            started.push({ run: finished, terminalStatus: terminalStatuses[sealing] });
           }
         }
       }

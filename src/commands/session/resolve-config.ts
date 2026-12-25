@@ -85,8 +85,9 @@ export async function resolveSessionConfigSurfacingWarning(
   sessionsDir: string | undefined,
   onWarning?: SessionWarningHandler,
   cwd?: string,
+  deps?: GitDependencies,
 ): Promise<SessionDirectoryConfig> {
-  const { config, warning } = await resolveSessionConfig({ sessionsDir, cwd });
+  const { config, warning } = await resolveSessionConfig({ sessionsDir, cwd, deps });
   if (warning !== undefined) {
     onWarning?.(warning);
   }

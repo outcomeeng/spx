@@ -192,6 +192,14 @@ function nodeSelection(
 ): readonly SpecContextSelection[] {
   const path = node.ref?.path;
   if (path === undefined || !existingPaths.has(path)) return [];
+  if (node.kind === SPEC_TREE_CONFIG.PRODUCT.KIND) {
+    return [{
+      path,
+      mode: SPEC_CONTEXT_MODE.FULL,
+      reasons,
+      scanCitations: true,
+    }];
+  }
   return [{
     path,
     mode,

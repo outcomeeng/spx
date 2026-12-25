@@ -22,7 +22,7 @@ describe("ALWAYS: validation.paths.exclude suppresses files by path prefix", () 
       const result = await validateLiteralReuse({
         productDir: env.productDir,
         pathConfig: { exclude: ["excluded-a", "excluded-b"] },
-      });
+      }, env.validateLiteralReuseDeps);
 
       const indexedValues = new Set<string>();
       for (const occurrences of result.indexedOccurrencesByFile.values()) {
@@ -50,7 +50,7 @@ describe("ALWAYS: unmatched validation include intersections produce no literal 
           { include: [sourcePrefix], literal: { include: [toolIncludePrefix] } },
           VALIDATION_PATH_TOOL_SUBSECTIONS.LITERAL,
         ),
-      });
+      }, env.validateLiteralReuseDeps);
 
       expect(result.filteredByValidationPathNoMatches).toBe(true);
       expect(result.indexedOccurrencesByFile.size).toBe(0);
@@ -75,7 +75,7 @@ describe("ALWAYS: explicit files bypass validation.paths", () => {
         productDir: env.productDir,
         explicitFiles: ["excluded/file.ts", "active/file.ts"],
         pathConfig: { exclude: ["excluded"] },
-      });
+      }, env.validateLiteralReuseDeps);
 
       const indexedValues = new Set<string>();
       for (const occurrences of result.indexedOccurrencesByFile.values()) {
@@ -100,7 +100,7 @@ describe("ALWAYS: explicit files bypass validation.paths", () => {
         files: [sourceFile, testFile],
         pathConfig: { exclude: ["excluded"] },
         json: true,
-      });
+      }, env.literalCommandDeps);
       const findings = JSON.parse(result.output) as { srcReuse: readonly { value: string }[] };
 
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.FINDINGS);
@@ -118,7 +118,7 @@ describe("ALWAYS: gitignored entries are excluded from the literal walker", () =
       await env.writeSourceFile("ignored.ts", ignoredLiteral);
       await env.writeSourceFile("active.ts", activeLiteral);
 
-      const result = await validateLiteralReuse({ productDir: env.productDir });
+      const result = await validateLiteralReuse({ productDir: env.productDir }, env.validateLiteralReuseDeps);
 
       const indexedValues = new Set<string>();
       for (const occurrences of result.indexedOccurrencesByFile.values()) {

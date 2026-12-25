@@ -134,9 +134,15 @@ function resolveStatusFormat(options: { json?: boolean; format?: string }): Outp
   );
 }
 
-function registerSpecCommands(specCmd: Command, invocation: CliInvocation): void {
+/** Collaborators injectable into the spec CLI descriptor; production defaults apply when omitted. */
+export interface SpecDomainDependencies {
+  readonly env?: Readonly<Record<string, string | undefined>>;
+}
+
+function registerSpecCommands(specCmd: Command, invocation: CliInvocation, deps: SpecDomainDependencies): void {
   const productDir = (): string => invocation.resolveProductContext().productDir;
   const onWarning = (warning: string | undefined): void => writeInvocationWarning(invocation.io, warning);
+  const { stateFiles, files, gitDependencies } = invocation.statusCollaborators ?? {};
 
   const contextCmd = specCmd
     .command(SPEC_DOMAIN_CLI.CONTEXT_COMMAND)
@@ -150,6 +156,7 @@ function registerSpecCommands(specCmd: Command, invocation: CliInvocation): void
     .action(async (targets: string[], options: { json?: boolean }) => {
       try {
         const result = await resolveContextManifest({
+          ...invocation.contextCollaborators,
           targets,
           cwd: invocation.resolveEffectiveInvocationDir(),
           onWarning,
@@ -181,10 +188,11 @@ function registerSpecCommands(specCmd: Command, invocation: CliInvocation): void
       ) => {
         try {
           const result = await resolveContextShow({
+            ...invocation.contextCollaborators,
             targets,
             cwd: invocation.resolveEffectiveInvocationDir(),
             methodology: options.methodology === true,
-            codingAgent: options.codingAgent ?? inferInvokingCodingAgent(process.env),
+            codingAgent: options.codingAgent ?? inferInvokingCodingAgent(deps.env ?? process.env),
             methodologyTreeRoot: invocation.methodologyTreeRoot,
             onWarning,
           });
@@ -220,19 +228,26 @@ function registerSpecCommands(specCmd: Command, invocation: CliInvocation): void
         ): NodeStatusResolvers => (statusResolvers ??= createNodeStatusResolvers({
           productDir,
           registry: testingRegistry,
+          files,
+          git: gitDependencies,
+          fs: stateFiles,
+          journalFs: stateFiles,
         }));
         const output = options.update === true
           ? await statusCommand({
             cwd: productDir(),
             format,
+            files,
+            gitDependencies,
             onWarning,
             update: true,
             ...(options.check === true ? { check: true as const } : {}),
             resolveOutcomeFor: (productDir) => statusResolversFor(productDir).resolveOutcome,
             resolveReadPathsFor: (productDir) => statusResolversFor(productDir).resolveReadPaths,
             resolveAttributedResultsFor: (productDir) => statusResolversFor(productDir).resolveAttributedResults,
+            resolveProbeResultsFor: (productDir) => statusResolversFor(productDir).resolveProbeResults,
           })
-          : await statusCommand({ cwd: productDir(), format, onWarning });
+          : await statusCommand({ cwd: productDir(), format, files, gitDependencies, onWarning });
         writeOutput(invocation.io, output);
       } catch (error) {
         handleCommandError(invocation.io, error);
@@ -244,7 +259,7 @@ function registerSpecCommands(specCmd: Command, invocation: CliInvocation): void
     .description("Find next spec-tree node to work on")
     .action(async () => {
       try {
-        const output = await nextCommand({ cwd: productDir(), onWarning });
+        const output = await nextCommand({ cwd: productDir(), files, gitDependencies, onWarning });
         writeOutput(invocation.io, output);
       } catch (error) {
         handleCommandError(invocation.io, error);
@@ -252,14 +267,18 @@ function registerSpecCommands(specCmd: Command, invocation: CliInvocation): void
     });
 }
 
-export const specDomain: Domain = {
-  name: "spec",
-  description: "Manage spec workflow",
-  register: (program: Command, invocation: CliInvocation) => {
-    const specCmd = program
-      .command(SPEC_DOMAIN_CLI.COMMAND)
-      .description("Manage spec workflow");
+export function createSpecDomain(deps: SpecDomainDependencies = {}): Domain {
+  return {
+    name: "spec",
+    description: "Manage spec workflow",
+    register: (program: Command, invocation: CliInvocation) => {
+      const specCmd = program
+        .command(SPEC_DOMAIN_CLI.COMMAND)
+        .description("Manage spec workflow");
 
-    registerSpecCommands(specCmd, invocation);
-  },
-};
+      registerSpecCommands(specCmd, invocation, deps);
+    },
+  };
+}
+
+export const specDomain: Domain = createSpecDomain();

@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { createRequire, syncBuiltinESMExports } from "node:module";
 
-import { compareAsciiStrings } from "@/lib/state-store";
+import type { ConfigEffectSentinelObservation } from "@testing/harnesses/config/effect-boundary";
 
 const CANARY_PATH = "/config-handler-effect-sentinel-canary";
 const CHILD_PROCESS_METHODS = ["exec", "execFile", "fork", "spawn", "execSync", "execFileSync", "spawnSync"] as const;
@@ -94,70 +94,15 @@ async function observeCaughtAttempts(): Promise<readonly string[]> {
   return observed;
 }
 
-function changedEnvironmentKeys(
-  before: Readonly<Record<string, string | undefined>>,
-  after: Readonly<Record<string, string | undefined>>,
-): readonly string[] {
-  return [...new Set([...Object.keys(before), ...Object.keys(after)])]
-    .filter((key) => before[key] !== after[key])
-    .sort(compareAsciiStrings);
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-const { defaultsCommand } = await import("@/commands/config/defaults");
-const { showCommand } = await import("@/commands/config/show");
-const { validateCommand } = await import("@/commands/config/validate");
-const { configCliDefaults, configCliDeps, generatedResolutionError } = await import("@testing/harnesses/config/cli");
-
-type ConfigEffectSentinelObservation = {
-  readonly changedEnvironmentKeys: readonly string[];
-  readonly cwdAfter: string;
-  readonly cwdBefore: string;
-  readonly handlerAttemptedEffects: readonly string[];
-  readonly handlerErrors: readonly string[];
-  readonly probeAttemptedEffects: readonly string[];
-};
+const { observeHandlerEnvironment } = await import("@testing/harnesses/config/cli");
 
 async function observeConfigHandlerEffects(): Promise<ConfigEffectSentinelObservation> {
   installEffectTraps();
   try {
     const probeAttemptedEffects = await observeCaughtAttempts();
-
-    const cwdBefore = process.cwd();
-    const environmentBefore = { ...process.env };
-    const successfulDeps = configCliDeps({ ok: true, value: configCliDefaults() });
-    const rejectedDeps = configCliDeps({
-      ok: false,
-      error: generatedResolutionError(),
-    });
-
-    const handlerErrors: string[] = [];
-    for (
-      const operation of [
-        () => showCommand({}, successfulDeps),
-        () => showCommand({ json: true }, successfulDeps),
-        () => showCommand({}, rejectedDeps),
-        () => validateCommand({}, successfulDeps),
-        () => validateCommand({}, rejectedDeps),
-        () => defaultsCommand({}, successfulDeps),
-        () => defaultsCommand({ json: true }, successfulDeps),
-      ]
-    ) {
-      try {
-        await operation();
-      } catch (error) {
-        handlerErrors.push(errorMessage(error));
-      }
-    }
-
-    const environmentAfter = { ...process.env };
+    const { changedEnvironmentKeys, handlerErrors } = await observeHandlerEnvironment();
     return {
-      changedEnvironmentKeys: changedEnvironmentKeys(environmentBefore, environmentAfter),
-      cwdAfter: process.cwd(),
-      cwdBefore,
+      changedEnvironmentKeys,
       handlerAttemptedEffects: [...attemptedEffects],
       handlerErrors,
       probeAttemptedEffects,

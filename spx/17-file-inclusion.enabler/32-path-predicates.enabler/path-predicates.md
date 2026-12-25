@@ -28,4 +28,7 @@ CAN evaluate each layer's membership through a uniform predicate shape without c
 - NEVER: hardcode a path pattern, an ignore-resolution rule, or the git-tracking-source filename in this enabler's modules ([review])
 - NEVER: define an artifact-directory predicate, a hidden-prefix predicate, or any other default-exclusion predicate beyond the git-tracking predicate — [spx/17-file-inclusion.enabler/11-ignore-defaults.pdr.md](spx/17-file-inclusion.enabler/11-ignore-defaults.pdr.md) declares git-tracking as the single default scope source ([review])
 - NEVER: expose a predicate that returns more than `LayerDecision` — cross-layer composition is the scope-resolver's concern, not a predicate's ([review])
-- NEVER: use `vi.mock()`, `jest.mock()`, `memfs`, or any filesystem-mocking mechanism — tests exercise predicates against in-memory `LayerState` values and, where the git-tracking reader is required, against real git worktrees constructed via [`spx/22-test-environment.enabler`](spx/22-test-environment.enabler/test-environment.md) ([review])
+
+### Audit: test fixtures
+
+- no-module-substitution: NEVER: use `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — tests exercise predicates against in-memory `LayerState` values and, where the git-tracking reader is required, against a reader over the recording git runner, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)

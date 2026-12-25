@@ -1,12 +1,11 @@
-import { execa } from "execa";
-import { readdir, readFile, stat, utimes } from "node:fs/promises";
-import { dirname, join, posix, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, join, posix } from "node:path";
 
 import { createNodeOutcomeResolver } from "@/commands/spec/node-outcome-resolver";
 import { type RecordedTestRun, runNodeCommand } from "@/commands/test";
 import { DEFAULT_METHODOLOGY_SOURCE, METHODOLOGY_SECTION } from "@/config/methodology";
 import type { Config } from "@/config/types";
+import { PROBE_DRIVE_MODE } from "@/domains/verify/probe-manifest";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import { GIT_NULL_DELIMITED_FLAG, GIT_NULL_RECORD_SEPARATOR } from "@/lib/git/name-status";
 import { GIT_ROOT_COMMAND, GIT_STATUS_PORCELAIN_ARGS, type GitDependencies } from "@/lib/git/root";
 import {
@@ -28,6 +27,7 @@ import {
   type NodeAttributedRequest,
   type NodeAttributedResultResolver,
   type NodeOutcomeResolver,
+  type NodeProbeResultResolver,
   type NodeReadPathResolver,
   type NodeStatusClaim,
   type NodeStatusClaimEntry,
@@ -43,7 +43,6 @@ import {
   updateNodeStatus,
 } from "@/lib/node-status";
 import {
-  createFilesystemSpecTreeSource,
   KIND_REGISTRY,
   readSpecTree,
   SPEC_CONTEXT_SELECTED_METADATA_KEY,
@@ -54,8 +53,19 @@ import {
   SPEC_TREE_NODE_STATE,
   type SpecTreeNodeState,
 } from "@/lib/spec-tree";
-import { compareAsciiStrings } from "@/lib/state-store";
+import { compareAsciiStrings, type StateStoreFileSystem } from "@/lib/state-store";
 import { testingRegistry } from "@/test/registry";
+import {
+  ALL_EVIDENCE_SPEC,
+  AUDIT_ROWS_LEVEL_TWO_SPEC,
+  AUDIT_ROWS_SPEC,
+  CLASSIFICATION_SPEC,
+  CLASSIFICATION_TEST,
+  EVAL_LINKED_SPEC,
+  LINKED_SPEC,
+  SPEC_MALLEABLE_SPEC,
+  VERIFICATION_MALLEABLE_SPEC,
+} from "@testing/fixtures/node-status/payloads";
 import { MINIMAL_SPEC_TREE_CONFIG } from "@testing/generators/config/config";
 import { arbitraryFixtureAuthoredLine } from "@testing/generators/methodology/tree";
 import {
@@ -77,33 +87,23 @@ import {
   type VariantParentFixture,
 } from "@testing/generators/node-status/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
+import { arbitraryProbeCompositePin } from "@testing/generators/verify/probe";
+import { listFilePaths } from "@testing/harnesses/file-tree-walk";
 import {
-  buildGitTestEnvironment,
-  GIT_TEST_CONFIG,
-  GIT_TEST_FLAGS,
-  GIT_TEST_SUBCOMMANDS,
-} from "@testing/harnesses/git-test-constants";
-import { type SpecTreeEnv, withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
-import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-runner";
+  type ProductFiles,
+  type StatusProductProvider,
+  type StatusTarget,
+  statusTargetOf,
+  withInMemoryStatusProduct,
+} from "@testing/harnesses/node-status/status-product";
+import type { SpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree-env";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 const ROOT = SPEC_TREE_CONFIG.ROOT_DIRECTORY;
 const PATH_SEPARATOR = SPEC_TREE_GRAMMAR.PATH_SEPARATOR;
 const EVIDENCE_DIRECTORY = SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME;
 const SPEC_FILE_SUFFIX = SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX;
 const EXCLUDE_ENTRY_SEPARATOR = NODE_STATUS_EXCLUDE_LINE_GRAMMAR.ENTRY_SEPARATOR;
-const NODE_STATUS_FIXTURE_DIRECTORY = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "..",
-  "fixtures",
-  "node-status",
-);
-/** The inert whole-payload fixtures a classification tree materializes, by absolute path. */
-export const CLASSIFICATION_FIXTURE_PATHS = {
-  spec: join(NODE_STATUS_FIXTURE_DIRECTORY, "classification-spec.md.fixture"),
-  test: join(NODE_STATUS_FIXTURE_DIRECTORY, "classification-test.ts.fixture"),
-} as const;
-const NODE_STATUS_FIXTURE_COMMIT_MESSAGE = "node-status fixture";
 /**
  * Porcelain v1 `-z` output: each record is a two-character status code, one space,
  * and the path, terminated by NUL; a rename or copy record is followed by one more
@@ -122,6 +122,7 @@ export type ClassificationTreeNodeExpectation = {
 
 export type ClassificationTreeEnv = {
   readonly env: SpecTreeEnv;
+  readonly target: StatusTarget;
   readonly expectations: readonly ClassificationTreeNodeExpectation[];
   readonly fixturePayloads: {
     readonly spec: string;
@@ -150,22 +151,21 @@ export type ClassificationTreeEnv = {
   }>;
 };
 
-// Materialize a generated classification tree into a temp product directory:
-// each node becomes a directory with a spec file, optional co-located tests, and
-// optional spx/EXCLUDE membership, exactly as the classification facts dictate.
-// The product directory is then a git repository whose index holds the whole
-// materialized spec tree, so every node spec and linked evidence file is tracked
-// before the callback runs. The temp directory is provisioned from the minimal
-// spec-tree config, so the harness never reads the real repository's configuration.
+// Materialize a generated classification tree into a product: each node becomes a
+// directory with a spec file, optional co-located tests, and optional spx/EXCLUDE
+// membership, exactly as the classification facts dictate. The product is then a
+// git repository whose index holds the whole materialized spec tree, so every node
+// spec and linked evidence file is tracked before the callback runs. The product
+// declares the minimal spec-tree config, so the harness never reads the real
+// repository's configuration.
 export async function withClassificationTree(
   fixture: ClassificationTreeFixture,
   callback: (tree: ClassificationTreeEnv) => Promise<void>,
+  withProduct: StatusProductProvider = withInMemoryStatusProduct,
 ): Promise<void> {
-  await withTestEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
-    const [specContent, testContent] = await Promise.all([
-      readFixture(CLASSIFICATION_FIXTURE_PATHS.spec),
-      readFixture(CLASSIFICATION_FIXTURE_PATHS.test),
-    ]);
+  await withProduct(MINIMAL_SPEC_TREE_CONFIG, async (product) => {
+    const { env, git, stateFiles } = product;
+    const target = statusTargetOf(product);
     const materialized = await materializeNodes(
       env,
       fixture.nodes.map((node) => ({
@@ -174,9 +174,8 @@ export async function withClassificationTree(
         isExcluded: node.facts.isExcluded,
         evidenceReferences: node.evidenceReference === undefined ? [] : [node.evidenceReference],
       })),
-      { spec: specContent, test: testContent },
     );
-    await trackSpecTree(env.productDir);
+    await product.track([ROOT]);
     const expectations: ClassificationTreeNodeExpectation[] = fixture.nodes.map((node, index) => ({
       nodeId: node.dirName,
       slug: node.slug,
@@ -184,6 +183,13 @@ export async function withClassificationTree(
       evidencePaths: materialized[index]?.evidencePaths ?? [],
       statusPath: nodeTreePath(node.dirName, NODE_STATUS_FILENAME),
     }));
+    const outcomeResolver = (): NodeOutcomeResolver =>
+      createNodeOutcomeResolver({
+        productDir: env.productDir,
+        registry: testingRegistry,
+        fs: stateFiles,
+        files: env.files,
+      });
 
     const recordOutcomeEvidence: ClassificationTreeEnv["recordOutcomeEvidence"] = async () => {
       const runs: Array<{
@@ -206,6 +212,9 @@ export async function withClassificationTree(
           {
             registry: testingRegistry,
             runnerDepsFor: () => runner,
+            git,
+            fs: stateFiles,
+            files: env.files,
           },
         );
         runs.push({
@@ -215,28 +224,25 @@ export async function withClassificationTree(
           runnerCalls: runner.calls,
         });
       }
-      return {
-        resolveOutcome: createNodeOutcomeResolver({ productDir: env.productDir, registry: testingRegistry }),
-        runs,
-      };
+      return { resolveOutcome: outcomeResolver(), runs };
     };
 
     await callback({
       env,
+      target,
       expectations,
-      fixturePayloads: { spec: specContent, test: testContent },
-      recordedOutcomeResolver: () =>
-        createNodeOutcomeResolver({ productDir: env.productDir, registry: testingRegistry }),
+      fixturePayloads: { spec: CLASSIFICATION_SPEC, test: CLASSIFICATION_TEST },
+      recordedOutcomeResolver: outcomeResolver,
       recordOutcomeEvidence,
       commitProjection: async () => {
         const { resolveOutcome } = await recordOutcomeEvidence();
-        await updateNodeStatus({ productDir: env.productDir, resolveOutcome });
-        await commitSpecTree(env.productDir);
+        await updateNodeStatus({ ...target, resolveOutcome });
+        await product.commit([ROOT]);
         return resolveOutcome;
       },
       commitContradiction: async (node, outcome) => {
         await env.writeRaw(node.statusPath, serializeNodeStatus(createClaimedTestStatus(node.evidencePaths, outcome)));
-        await commitSpecTree(env.productDir);
+        await product.commit([ROOT]);
       },
     });
   });
@@ -257,14 +263,13 @@ type MaterializedNodeSpec = {
 async function materializeNodes(
   env: SpecTreeEnv,
   nodes: readonly MaterializedNodeSpec[],
-  payloads: { readonly spec: string; readonly test: string },
 ): Promise<readonly { readonly evidencePaths: readonly string[] }[]> {
   const materialized: { readonly evidencePaths: readonly string[] }[] = [];
   for (const node of nodes) {
-    await env.writeNode(nodeTreePath(node.dirName, `${node.slug}${SPEC_FILE_SUFFIX}`), payloads.spec);
+    await env.writeNode(nodeTreePath(node.dirName, `${node.slug}${SPEC_FILE_SUFFIX}`), CLASSIFICATION_SPEC);
     const evidencePaths = node.evidenceReferences.map((reference) => nodeTreePath(node.dirName, reference));
     for (const evidencePath of evidencePaths) {
-      await env.writeNode(evidencePath, payloads.test);
+      await env.writeNode(evidencePath, CLASSIFICATION_TEST);
     }
     materialized.push({ evidencePaths });
   }
@@ -287,6 +292,7 @@ export type StatusWriterTreeNodeExpectation = {
 
 export type StatusWriterTreeEnv = {
   readonly env: SpecTreeEnv;
+  readonly target: StatusTarget;
   readonly expectations: readonly StatusWriterTreeNodeExpectation[];
   /**
    * A controlled node-outcome resolver answering each consulted evidence path with
@@ -299,7 +305,7 @@ export type StatusWriterTreeEnv = {
 };
 
 /**
- * Materialize a generated status-writer tree into a temporary product directory —
+ * Materialize a generated status-writer tree into a product directory —
  * spec files, linked evidence, `spx/EXCLUDE` membership, and each node's committed
  * status claims. The directory is left outside any git repository, so a status update
  * over it applies no tracked-path scoping and every generated case varies only the
@@ -310,11 +316,8 @@ export async function withStatusWriterTree(
   callback: (tree: StatusWriterTreeEnv) => Promise<void>,
   config: Config = MINIMAL_SPEC_TREE_CONFIG,
 ): Promise<void> {
-  await withTestEnv(config, async (env) => {
-    const [specContent, testContent] = await Promise.all([
-      readFixture(CLASSIFICATION_FIXTURE_PATHS.spec),
-      readFixture(CLASSIFICATION_FIXTURE_PATHS.test),
-    ]);
+  await withInMemoryStatusProduct(config, async (product) => {
+    const { env } = product;
     const materialized = await materializeNodes(
       env,
       fixture.nodes.map((node) => ({
@@ -323,7 +326,6 @@ export async function withStatusWriterTree(
         isExcluded: node.isExcluded,
         evidenceReferences: node.references.map((reference) => reference.reference),
       })),
-      { spec: specContent, test: testContent },
     );
     const resolverAnswers = new Map<string, NodeStatusEvidenceOutcome>();
     const expectations: StatusWriterTreeNodeExpectation[] = [];
@@ -341,6 +343,7 @@ export async function withStatusWriterTree(
 
     await callback({
       env,
+      target: statusTargetOf(product),
       expectations,
       resolveOutcome: (_nodeId, evidencePaths) =>
         Promise.resolve(
@@ -388,19 +391,12 @@ async function writeCommittedClaims(
 
 /** Write a `.product` spec at the spec-tree root under `name`, from the inert spec payload. */
 export async function writeProductSpec(env: SpecTreeEnv, name: string): Promise<void> {
-  await env.writeNode(
-    nodeTreePath(`${name}${SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX}`),
-    await readFixture(CLASSIFICATION_FIXTURE_PATHS.spec),
-  );
+  await env.writeNode(nodeTreePath(`${name}${SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX}`), CLASSIFICATION_SPEC);
 }
 
 /** A spec-tree path under the root directory, composed with the spec-tree path grammar. */
 function nodeTreePath(...segments: readonly string[]): string {
   return [ROOT, ...segments].join(PATH_SEPARATOR);
-}
-
-function readFixture(fixturePath: string): Promise<string> {
-  return readFile(fixturePath, "utf8");
 }
 
 /** One call the status update made to its injected node-outcome resolver. */
@@ -448,84 +444,18 @@ export function createAttributedRequestRecorder(resolver: NodeAttributedResultRe
 }
 
 /**
- * A git runner conforming to the production `GitDependencies` interface whose every
- * run uses the isolated git test environment: inherited Git context stripped, the
- * developer's global git config neutralized, and the GitHub Actions reporter trigger
- * removed, with no ambient environment extended. A run that exits non-zero, or that
- * reports no exit code, rejects.
- */
-export const isolatedFixtureGitDependencies: GitDependencies = {
-  execa: async (command, args, options) => {
-    const result = await execa(command, args, {
-      ...options,
-      env: buildGitTestEnvironment(),
-      extendEnv: false,
-    });
-    if (result.exitCode === undefined) {
-      throw new Error(`${command} ${args.join(" ")} reported no exit code`);
-    }
-    return {
-      exitCode: result.exitCode,
-      stdout: typeof result.stdout === "string" ? result.stdout : String(result.stdout),
-      stderr: typeof result.stderr === "string" ? result.stderr : String(result.stderr),
-    };
-  },
-};
-
-/**
- * Run git in `productDir` through the isolated fixture git runner, taking the
- * executable from its production owner; a non-zero exit rejects.
- */
-export async function runFixtureGit(
-  productDir: string,
-  args: readonly string[],
-  options: { readonly stripFinalNewline?: boolean } = {},
-): Promise<string> {
-  const result = await isolatedFixtureGitDependencies.execa(GIT_ROOT_COMMAND.EXECUTABLE, [...args], {
-    cwd: productDir,
-    ...options,
-  });
-  return result.stdout;
-}
-
-/** Initialize a git repository in `productDir` and stage the spec tree, leaving it tracked but uncommitted. */
-export async function trackSpecTree(productDir: string): Promise<void> {
-  await runFixtureGit(productDir, [GIT_TEST_SUBCOMMANDS.INIT]);
-  await runFixtureGit(productDir, [GIT_TEST_SUBCOMMANDS.ADD, ROOT]);
-}
-
-/** Stage and commit the spec tree in an initialized repository under a fixed test identity. */
-export async function commitSpecTree(productDir: string): Promise<void> {
-  await commitPaths(productDir, [ROOT]);
-}
-
-/** Stage and commit `paths` in an initialized repository under a fixed test identity. */
-export async function commitPaths(productDir: string, paths: readonly string[]): Promise<void> {
-  await runFixtureGit(productDir, [GIT_TEST_SUBCOMMANDS.ADD, ...paths]);
-  await runFixtureGit(productDir, [
-    GIT_TEST_FLAGS.CONFIG_OVERRIDE,
-    `${GIT_TEST_CONFIG.USER_NAME_KEY}=${GIT_TEST_CONFIG.USER_NAME}`,
-    GIT_TEST_FLAGS.CONFIG_OVERRIDE,
-    `${GIT_TEST_CONFIG.EMAIL_KEY}=${GIT_TEST_CONFIG.EMAIL}`,
-    GIT_TEST_SUBCOMMANDS.COMMIT,
-    GIT_ROOT_COMMAND.QUIET,
-    GIT_TEST_FLAGS.COMMIT_MESSAGE,
-    NODE_STATUS_FIXTURE_COMMIT_MESSAGE,
-  ]);
-}
-
-/**
  * Every spec-tree path git reports as changed against the last commit — staged,
  * unstaged, or untracked, under any status code, and both paths of a rename or copy —
- * read untrimmed through the isolated fixture git runner and the production working-tree status command in
+ * read untrimmed through the product's git runner and the production working-tree status command in
  * git's NUL-terminated form.
  */
-export async function readSpecTreeWorkingChanges(productDir: string): Promise<readonly string[]> {
-  const records = (
-    await runFixtureGit(productDir, [...GIT_STATUS_PORCELAIN_ARGS, GIT_NULL_DELIMITED_FLAG], {
-      stripFinalNewline: false,
-    })
-  ).split(GIT_NULL_RECORD_SEPARATOR).values();
+export async function readSpecTreeWorkingChanges(target: StatusTarget): Promise<readonly string[]> {
+  const result = await target.gitDependencies.execa(
+    GIT_ROOT_COMMAND.EXECUTABLE,
+    [...GIT_STATUS_PORCELAIN_ARGS, GIT_NULL_DELIMITED_FLAG],
+    { cwd: target.productDir, stripFinalNewline: false },
+  );
+  const records = result.stdout.split(GIT_NULL_RECORD_SEPARATOR).values();
   const changedPaths: string[] = [];
   for (const record of records) {
     if (record.length === 0) continue;
@@ -539,46 +469,27 @@ export async function readSpecTreeWorkingChanges(productDir: string): Promise<re
   return changedPaths.filter((path) => path.startsWith(specTreePrefix));
 }
 
-/** Every `spx.status.json` under the spec tree of `productDir`, as product-relative paths. */
-export async function listNodeStatusFiles(productDir: string): Promise<readonly string[]> {
-  const entries = await readdir(join(productDir, ROOT), { recursive: true, withFileTypes: true });
-  return entries
-    .filter((entry) => entry.isFile() && entry.name === NODE_STATUS_FILENAME)
-    .map((entry) => relative(productDir, join(entry.parentPath, entry.name)));
+/** Every `spx.status.json` under the spec tree of the product, as product-relative paths. */
+export async function listNodeStatusFiles({ productDir, files }: ProductFiles): Promise<readonly string[]> {
+  const paths = await listFilePaths(files, join(productDir, ROOT));
+  return paths
+    .filter((path) => posix.basename(path) === NODE_STATUS_FILENAME)
+    .map((path) => posix.relative(productDir, path));
 }
 
-/** The raw bytes of every `spx.status.json` under the spec tree of `productDir`, keyed by product-relative path. */
-export async function readNodeStatusFileBytes(productDir: string): Promise<Readonly<Record<string, Buffer>>> {
-  const paths = await listNodeStatusFiles(productDir);
+/** The text of every `spx.status.json` under the spec tree of the product, keyed by product-relative path. */
+export async function readNodeStatusFiles(product: ProductFiles): Promise<Readonly<Record<string, string>>> {
+  const paths = await listNodeStatusFiles(product);
   return Object.fromEntries(
-    await Promise.all(paths.map(async (path) => [path, await readFile(join(productDir, path))] as const)),
-  );
-}
-
-/** How far before the present `backdateNodeStatusFiles` moves each file's modification time. */
-const NODE_STATUS_BACKDATE_MILLISECONDS = 60 * 60 * 1000;
-
-/** Move the modification time of every `spx.status.json` under the spec tree of `productDir` to an earlier instant. */
-export async function backdateNodeStatusFiles(productDir: string): Promise<void> {
-  const earlier = new Date(Date.now() - NODE_STATUS_BACKDATE_MILLISECONDS);
-  for (const path of await listNodeStatusFiles(productDir)) {
-    await utimes(join(productDir, path), earlier, earlier);
-  }
-}
-
-/** The modification time in milliseconds of every `spx.status.json` under the spec tree of `productDir`, keyed by product-relative path. */
-export async function readNodeStatusFileModificationTimes(
-  productDir: string,
-): Promise<Readonly<Record<string, number>>> {
-  const paths = await listNodeStatusFiles(productDir);
-  return Object.fromEntries(
-    await Promise.all(paths.map(async (path) => [path, (await stat(join(productDir, path))).mtimeMs] as const)),
+    await Promise.all(
+      paths.map(async (path) => [path, await product.files.readText(join(product.productDir, path))] as const),
+    ),
   );
 }
 
 /** The version-1 claim co-located in `nodeDir`, or nothing when the node has no status file; a claim of another shape rejects. */
-export function readVersion1NodeStatus(nodeDir: string): NodeStatusFile | undefined {
-  const read = readNodeStatus(nodeDir);
+export function readVersion1NodeStatus(nodeDir: string, files: FileTree): NodeStatusFile | undefined {
+  const read = readNodeStatus(nodeDir, files);
   if (read === undefined) return undefined;
   if (read.shape !== NODE_STATUS_CLAIM_SHAPE.VERSION_1) {
     throw new Error(`Expected a ${NODE_STATUS_CLAIM_SHAPE.VERSION_1} claim in ${nodeDir}, read ${read.shape}`);
@@ -619,20 +530,43 @@ export function nodeStatusAttribution(actorId: string, run: string) {
   };
 }
 
-/** The inert linked-spec payloads a pinned node repository materializes; each names what its spec declares and links. */
+const TAGGED_AUDIT_SLUGS = ["rule-one", "rule-two"] as const;
+const AUDIT_ROW_SLUGS = ["no-implicit-removal", "real-storage-in-tests"] as const;
+
+/** A spec a pinned node holds. */
+export interface PinnedSpecFixture {
+  /** What sets the spec apart, for a test's messages. */
+  readonly name: string;
+  readonly text: string;
+  /** The slugs of the audit rules the spec declares, in document order: its audit tags' slugs and its Audit rows' slugs. */
+  readonly auditSlugs: readonly string[];
+}
+
+/** The inert linked specs a pinned node repository materializes; each names what its spec declares and links. */
 export const PINNED_SPEC_FIXTURE = {
   /** No malleability front matter, two linked tests, and two audit rules. */
-  DEFAULT: join(NODE_STATUS_FIXTURE_DIRECTORY, "linked-spec.md.fixture"),
+  DEFAULT: { name: "default", text: LINKED_SPEC, auditSlugs: TAGGED_AUDIT_SLUGS },
   /** The default spec's links, declaring the `spec` malleability. */
-  SPEC_MALLEABLE: join(NODE_STATUS_FIXTURE_DIRECTORY, "linked-spec-spec-malleability.md.fixture"),
+  SPEC_MALLEABLE: { name: "spec-malleable", text: SPEC_MALLEABLE_SPEC, auditSlugs: TAGGED_AUDIT_SLUGS },
   /** The default spec's links, declaring the `verification` malleability. */
-  VERIFICATION_MALLEABLE: join(NODE_STATUS_FIXTURE_DIRECTORY, "linked-spec-verification-malleability.md.fixture"),
+  VERIFICATION_MALLEABLE: {
+    name: "verification-malleable",
+    text: VERIFICATION_MALLEABLE_SPEC,
+    auditSlugs: TAGGED_AUDIT_SLUGS,
+  },
   /** The default spec's links plus a linked eval. */
-  EVAL_LINKED: join(NODE_STATUS_FIXTURE_DIRECTORY, "linked-spec-eval.md.fixture"),
-} as const;
+  EVAL_LINKED: { name: "eval-linked", text: EVAL_LINKED_SPEC, auditSlugs: TAGGED_AUDIT_SLUGS },
+  /** One linked test, eval, and probe, and one audit rule. */
+  ALL_EVIDENCE: { name: "all-evidence", text: ALL_EVIDENCE_SPEC, auditSlugs: [TAGGED_AUDIT_SLUGS[0]] },
+  /** One linked test and two 4.0 Audit rows under an `### Audit` heading. */
+  AUDIT_ROWS: { name: "audit-rows", text: AUDIT_ROWS_SPEC, auditSlugs: AUDIT_ROW_SLUGS },
+  /** The 4.0 Audit-row spec with its Audit group heading at level 2. */
+  AUDIT_ROWS_LEVEL_TWO: { name: "audit-rows-level-two", text: AUDIT_ROWS_LEVEL_TWO_SPEC, auditSlugs: AUDIT_ROW_SLUGS },
+} as const satisfies Readonly<Record<string, PinnedSpecFixture>>;
 
 const SPEC_LINK_PATTERN = new RegExp(
-  String.raw`\[(${SPEC_TREE_EVIDENCE_LINK_TEXT.TEST}|${SPEC_TREE_EVIDENCE_LINK_TEXT.EVAL})\]\(([^)\s]+)\)`,
+  String
+    .raw`\[(${SPEC_TREE_EVIDENCE_LINK_TEXT.TEST}|${SPEC_TREE_EVIDENCE_LINK_TEXT.EVAL}|${SPEC_TREE_EVIDENCE_LINK_TEXT.PROBE})\]\(([^)\s]+)\)`,
   "g",
 );
 const SPEC_LINK_TEXT_GROUP = 1;
@@ -643,13 +577,14 @@ const SUBJECT_APPENDIX = "\n// edited\n";
 const SPEC_APPENDIX = "\nAn added sentence.\n";
 const REPOSITORY_ROOT_PATHS = ["."] as const;
 const UNRELATED_FILE_PATH = "unrelated.txt";
-const AUDIT_RULE_TAG_PATTERN = /\[audit:([a-z0-9-]+)\]/g;
-const AUDIT_RULE_TAG_GROUP = 1;
 const VARIANT_SUBJECT_DIRECTORY = "src";
 
 /** A committed single-node repository whose results can be pinned to its spec, tests, and source subjects. */
 export type PinnedNodeRepository = {
   readonly env: SpecTreeEnv;
+  readonly target: StatusTarget;
+  /** The store the repository's runs record in. */
+  readonly stateFiles: StateStoreFileSystem;
   readonly nodeId: string;
   readonly nodePath: string;
   readonly specPath: string;
@@ -657,7 +592,9 @@ export type PinnedNodeRepository = {
   readonly testPaths: readonly string[];
   /** Product-relative paths of the evals the spec links. */
   readonly evalPaths: readonly string[];
-  /** The kinds of evidence the spec links, by link text, in ascending order. */
+  /** Product-relative paths of the probes the spec links. */
+  readonly probePaths: readonly string[];
+  /** The kinds of audited evidence the spec links, by link text, in ascending order; a probe is attested, never audited. */
   readonly evidenceKinds: readonly string[];
   /** The malleability the spec's front matter declares; the implementation layer when it declares none. */
   readonly declaredMalleability: NodeStatusMalleability;
@@ -671,7 +608,7 @@ export type PinnedNodeRepository = {
   /** The commit every pin of this repository names. */
   readonly commit: string;
   readonly git: GitDependencies;
-  /** The audit rule slugs the spec tags, read from the spec fixture. */
+  /** The audit rule slugs the spec fixture declares through its tags and its 4.0 Audit rows, as literal fixture data. */
   readonly auditRuleSlugs: readonly string[];
   /** A pin-change reader that has compared no commit with the checkout yet. */
   readonly pinChanges: PinChangeReader;
@@ -683,6 +620,8 @@ export type PinnedNodeRepository = {
   readonly passingOutcomes: NodeOutcomeResolver;
   /** A resolver answering every requested audit rule slug and evidence kind as passed, each reading `read`. */
   passedAttributedResults(read: readonly string[]): NodeAttributedResultResolver;
+  /** A resolver answering every requested probe path as passed with a verified `driveMode: spx` composite pin. */
+  passedProbeResults(read: readonly string[]): NodeProbeResultResolver;
   /** A resolver answering each audit rule slug of `audit` with its verdict, reading `read`, and no other result. */
   attributedResultsFor(
     audit: Readonly<Record<string, NodeStatusEvidenceOutcome>>,
@@ -724,19 +663,20 @@ export type PinnedNodeRepository = {
 
 /**
  * Materialize and commit a node with a spec linking two tests and tagging two audit rules, the tests, and the
- * source subjects of `fixture`, in a temporary product directory under the methodology `config` declares.
+ * source subjects of `fixture`, in a product under the methodology `config` declares.
  */
 export async function withPinnedNodeRepository(
   fixture: PinnedNodeFixture,
   config: Config,
   callback: (repository: PinnedNodeRepository) => Promise<void>,
-  specFixturePath: string = PINNED_SPEC_FIXTURE.DEFAULT,
+  specFixture: PinnedSpecFixture = PINNED_SPEC_FIXTURE.DEFAULT,
+  withProduct: StatusProductProvider = withInMemoryStatusProduct,
 ): Promise<void> {
-  await withTestEnv(config, async (env) => {
-    const [specContent, testContent] = await Promise.all([
-      readFixture(specFixturePath),
-      readFixture(CLASSIFICATION_FIXTURE_PATHS.test),
-    ]);
+  await withProduct(config, async (product) => {
+    const { env, git } = product;
+    const target = statusTargetOf(product);
+    const specContent = specFixture.text;
+    const testContent = CLASSIFICATION_TEST;
     const ancestorSegments = fixture.ancestor === undefined ? [] : [fixture.ancestor.dirName];
     const nodePath = nodeTreePath(...ancestorSegments, fixture.dirName);
     const specPath = `${nodePath}${PATH_SEPARATOR}${fixture.slug}${SPEC_FILE_SUFFIX}`;
@@ -750,6 +690,7 @@ export async function withPinnedNodeRepository(
     const pathsLinkedAs = (text: string) => links.filter((link) => link.text === text).map((link) => link.path);
     const testPaths = pathsLinkedAs(SPEC_TREE_EVIDENCE_LINK_TEXT.TEST);
     const evalPaths = pathsLinkedAs(SPEC_TREE_EVIDENCE_LINK_TEXT.EVAL);
+    const probePaths = pathsLinkedAs(SPEC_TREE_EVIDENCE_LINK_TEXT.PROBE);
     const declaredMalleability = (SPEC_MALLEABILITY_PATTERN.exec(specContent)?.at(SPEC_MALLEABILITY_GROUP)
       ?? NODE_STATUS_DEFAULT_MALLEABILITY) as NodeStatusMalleability;
     if (fixture.ancestor !== undefined) {
@@ -759,14 +700,12 @@ export async function withPinnedNodeRepository(
       );
     }
     await env.writeNode(specPath, specContent);
-    for (const linkedPath of [...testPaths, ...evalPaths]) await env.writeNode(linkedPath, testContent);
+    for (const linkedPath of [...testPaths, ...evalPaths, ...probePaths]) await env.writeNode(linkedPath, testContent);
     for (const subjectPath of fixture.subjectPaths) await env.writeRaw(subjectPath, testContent);
     const nodeOrder = Number(fixture.dirName.split(SPEC_TREE_GRAMMAR.ORDER.SEPARATOR).at(0));
     const decisionPaths = decisionPathsAround(fixture, nodeOrder);
     for (const decisionPath of Object.values(decisionPaths)) await env.writeNode(decisionPath, specContent);
-    await runFixtureGit(env.productDir, [GIT_TEST_SUBCOMMANDS.INIT]);
-    await commitPaths(env.productDir, REPOSITORY_ROOT_PATHS);
-    const commit = await runFixtureGit(env.productDir, [GIT_ROOT_COMMAND.REV_PARSE, GIT_ROOT_COMMAND.HEAD]);
+    const commit = await product.commit(REPOSITORY_ROOT_PATHS);
 
     const nodeId = [...ancestorSegments, fixture.dirName].join(PATH_SEPARATOR);
     const attribution = nodeStatusAttribution(fixture.slug, fixture.dirName);
@@ -791,10 +730,7 @@ export async function withPinnedNodeRepository(
       );
     const passedFor = (keys: readonly string[]) =>
       Object.fromEntries(keys.map((key) => [key, NODE_STATUS_EVIDENCE_OUTCOME.PASSED] as const));
-    const commitAll = async (): Promise<string> => {
-      await commitPaths(env.productDir, REPOSITORY_ROOT_PATHS);
-      return runFixtureGit(env.productDir, [GIT_ROOT_COMMAND.REV_PARSE, GIT_ROOT_COMMAND.HEAD]);
-    };
+    const commitAll = (): Promise<string> => product.commit(REPOSITORY_ROOT_PATHS);
     const editSubject = async (index: number): Promise<void> => {
       const path = fixture.subjectPaths.at(index);
       if (path === undefined) throw new Error(`No subject at index ${index}`);
@@ -807,8 +743,8 @@ export async function withPinnedNodeRepository(
     });
     const readState = async (): Promise<string | undefined> => {
       const snapshot = await readSpecTree({
-        source: createFilesystemSpecTreeSource({ productDir: env.productDir }),
-        evidence: await createNodeStatusProvider(env.productDir, { gitDependencies: isolatedFixtureGitDependencies }),
+        source: env.treeSource(),
+        evidence: await createNodeStatusProvider(env.productDir, target),
       });
       return snapshot.allNodes.find((node) => node.id === nodeId)?.state;
     };
@@ -821,25 +757,28 @@ export async function withPinnedNodeRepository(
 
     await callback({
       env,
+      target,
+      stateFiles: product.stateFiles,
       nodeId,
       nodePath,
       specPath,
       testPaths,
       evalPaths,
-      evidenceKinds: [...new Set(links.map((link) => link.text))].sort(compareAsciiStrings),
+      probePaths,
+      evidenceKinds: [
+        ...new Set(links.map((link) => link.text).filter((text) => text !== SPEC_TREE_EVIDENCE_LINK_TEXT.PROBE)),
+      ]
+        .sort(compareAsciiStrings),
       declaredMalleability,
       testKeys,
       testKey: (path) => posix.relative(nodePath, path),
       attribution,
       subjectPaths: fixture.subjectPaths,
       commit,
-      git: isolatedFixtureGitDependencies,
-      auditRuleSlugs: [...specContent.matchAll(AUDIT_RULE_TAG_PATTERN)].flatMap((match) => {
-        const slug = match.at(AUDIT_RULE_TAG_GROUP);
-        return slug === undefined ? [] : [slug];
-      }),
+      git,
+      auditRuleSlugs: specFixture.auditSlugs,
       get pinChanges() {
-        return createPinChangeReader({ productDir: env.productDir, git: isolatedFixtureGitDependencies });
+        return createPinChangeReader({ productDir: env.productDir, git, files: env.files });
       },
       passedEntry,
       passedTestClaim,
@@ -849,6 +788,24 @@ export async function withPinnedNodeRepository(
           audit: answeredBy(passedFor(request.auditRuleSlugs), read),
           evidence: answeredBy(passedFor(request.evidenceKinds), read),
         }),
+      passedProbeResults: (read) => (_nodeId, paths) => {
+        const compositePin = sampleGeneratedValue(arbitraryProbeCompositePin({ commitSha: commit }));
+        return Promise.resolve(
+          Object.fromEntries(
+            paths.map((path) => [
+              path,
+              {
+                verdict: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
+                driveMode: PROBE_DRIVE_MODE.SPX,
+                manifestVerified: true,
+                compositePin,
+                read,
+                ...attribution,
+              },
+            ]),
+          ),
+        );
+      },
       attributedResultsFor: (audit, read) => () => Promise.resolve({ audit: answeredBy(audit, read) }),
       resolversOfRecordedRuns: (runs) => ({
         resolveOutcome: (_nodeId, evidencePaths) =>
@@ -907,23 +864,30 @@ export async function withPinnedNodeRepository(
 export async function withPinCurrencyCheckout(
   checkout: PinCurrencyCheckout,
   callback: (repository: PinnedNodeRepository) => Promise<void>,
+  withProduct?: StatusProductProvider,
 ): Promise<void> {
   const { node, edit } = checkout;
-  await withPinnedNodeRepository(node, currentMethodologyConfig(), async (repository) => {
-    await repository.writeClaim({
-      [NODE_STATUS_CLAIM_SECTION.TEST]: {
-        [repository.testKeys[0] ?? ""]: repository.passedEntry([
-          repository.specPath,
-          repository.testPaths[0] ?? "",
-          repository.subjectPaths[node.editedSubject] ?? "",
-        ]),
-      },
-    });
-    await repository.commitAll();
-    if (edit === PIN_CHECKOUT_EDIT.READ_SUBJECT) await repository.editSubject(node.editedSubject);
-    if (edit === PIN_CHECKOUT_EDIT.SPEC) await repository.editSpecText();
-    await callback(repository);
-  });
+  await withPinnedNodeRepository(
+    node,
+    currentMethodologyConfig(),
+    async (repository) => {
+      await repository.writeClaim({
+        [NODE_STATUS_CLAIM_SECTION.TEST]: {
+          [repository.testKeys[0] ?? ""]: repository.passedEntry([
+            repository.specPath,
+            repository.testPaths[0] ?? "",
+            repository.subjectPaths[node.editedSubject] ?? "",
+          ]),
+        },
+      });
+      await repository.commitAll();
+      if (edit === PIN_CHECKOUT_EDIT.READ_SUBJECT) await repository.editSubject(node.editedSubject);
+      if (edit === PIN_CHECKOUT_EDIT.SPEC) await repository.editSpecText();
+      await callback(repository);
+    },
+    undefined,
+    withProduct,
+  );
 }
 
 /**
@@ -1016,7 +980,7 @@ export type VariantTreeEnv = {
   readonly env: SpecTreeEnv;
   readonly parentId: string;
   readonly variants: readonly { readonly nodeId: string; readonly passes: boolean }[];
-  readonly git: GitDependencies;
+  readonly target: StatusTarget;
   /**
    * Write the parent's claim through `updateNodeStatus`, then commit-pin to each variant's directory a claim whose
    * test and evidence results are passed when the variant passes and failed otherwise, each reading the variant's
@@ -1037,13 +1001,11 @@ export async function withVariantTree(
   config: Config,
   callback: (tree: VariantTreeEnv) => Promise<void>,
 ): Promise<void> {
-  await withTestEnv(config, async (env) => {
-    const [specContent, testContent] = await Promise.all([
-      readFixture(CLASSIFICATION_FIXTURE_PATHS.spec),
-      readFixture(CLASSIFICATION_FIXTURE_PATHS.test),
-    ]);
+  await withInMemoryStatusProduct(config, async (product) => {
+    const { env } = product;
+    const target = statusTargetOf(product);
     const parentPath = nodeTreePath(fixture.parentDirName);
-    await env.writeNode(`${parentPath}${PATH_SEPARATOR}${fixture.parentSlug}${SPEC_FILE_SUFFIX}`, specContent);
+    await env.writeNode(`${parentPath}${PATH_SEPARATOR}${fixture.parentSlug}${SPEC_FILE_SUFFIX}`, CLASSIFICATION_SPEC);
     const variants = fixture.variants.map((variant) => {
       const nodePath = `${parentPath}${PATH_SEPARATOR}${variant.dirName}`;
       const testKey = [
@@ -1065,24 +1027,18 @@ export async function withVariantTree(
       };
     });
     for (const variant of variants) {
-      await env.writeNode(variant.specPath, specContent);
-      await env.writeNode(variant.testPath, testContent);
-      await env.writeRaw(variant.subjectPath, testContent);
+      await env.writeNode(variant.specPath, CLASSIFICATION_SPEC);
+      await env.writeNode(variant.testPath, CLASSIFICATION_TEST);
+      await env.writeRaw(variant.subjectPath, CLASSIFICATION_TEST);
     }
-    await runFixtureGit(env.productDir, [GIT_TEST_SUBCOMMANDS.INIT]);
-    await commitPaths(env.productDir, REPOSITORY_ROOT_PATHS);
-    const commit = await runFixtureGit(env.productDir, [GIT_ROOT_COMMAND.REV_PARSE, GIT_ROOT_COMMAND.HEAD]);
+    const commit = await product.commit(REPOSITORY_ROOT_PATHS);
     await callback({
       env,
       parentId: fixture.parentDirName,
       variants: variants.map((variant) => ({ nodeId: variant.nodeId, passes: variant.passes })),
-      git: isolatedFixtureGitDependencies,
+      target,
       recordClaims: async () => {
-        await updateNodeStatus({
-          productDir: env.productDir,
-          gitDependencies: isolatedFixtureGitDependencies,
-          resolveOutcome: () => Promise.resolve({}),
-        });
+        await updateNodeStatus({ ...target, resolveOutcome: () => Promise.resolve({}) });
         for (const variant of variants) {
           const entry: NodeStatusClaimEntry = {
             [NODE_STATUS_CLAIM_FIELD.VERDICT]: variant.passes

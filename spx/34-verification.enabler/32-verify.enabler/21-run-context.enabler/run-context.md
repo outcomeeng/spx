@@ -4,7 +4,7 @@ id: 01a115e6-be87-7cd9-b001-39f73f7bdd6d
 
 # Run Context
 
-PROVIDES start-time verification context creation, run-token selection, run-locator and resolved-scope reporting, changeset and file scope resolution, recorded-input content digests and the content-identity expectation and check against them, recorded-input replay, and recording of the run's head commit when the product is a Git repository whose HEAD names a commit, of the Change a run serves, and of the Verifier that judges the run for typed verification runs, the change inventory of every changeset-scoped run, and the expectations a changeset-scoped run is bound to
+PROVIDES start-time verification context creation, the run's payload directory created after its journal and the sweep of sealed runs' payload directories, run-token selection, run-locator and resolved-scope reporting, changeset and file scope resolution, recorded-input content digests and the content-identity expectation and check against them, recorded-input replay, and recording of the run's head commit when the product is a Git repository whose HEAD names a commit, of the Change a run serves, and of the Verifier that judges the run for typed verification runs, the change inventory of every changeset-scoped run, and the expectations a changeset-scoped run is bound to
 SO THAT evidence append, scope reconciliation, and terminal projection lifecycle operations
 CAN operate on one scoped verification run with a stable subject, recorded input and its content identity, unambiguous run identity, the head commit the run judges whenever the product is a Git repository whose HEAD names a commit, the Change identity the run was started for, the Verifier the run was started with, the change inventory the run started over, and the expectations the run is bound to
 
@@ -31,8 +31,18 @@ CAN operate on one scoped verification run with a stable subject, recorded input
 
 - Recorded-input replay given a file to check reads that file's bytes from its path resolved against the effective invocation directory and maps their digest, under the named content normalization, `none` when none is named, against the digest recorded at start to a result whose `result` is `equal` or `different` and which carries `expected`, `observed`, `normalization`, `normalizationVersion` for `utf8-universal-newlines`, and the recorded `source`, whatever the checked file's name ([test](tests/verify-input-check.mapping.l1.test.ts))
 - Supported scope types map to reconstructable verification-context subjects and `resolvedScope` reports: `changeset` maps a `<base>..<head>` selector to base/head reconstruction fields plus changed product paths, while `file` maps one normalized product-relative path to a file subject plus that path ([test](tests/verify-scope.mapping.l1.test.ts))
-- ALWAYS: when the product is a Git repository whose HEAD names a commit, `start` records the run's head commit for every scope type, the `file` scope included; where the product has no commit to name — outside a Git repository, or in a Git repository whose HEAD is unborn — a `file`-scope `start` records no head commit and still opens the run ([test](tests/verify-head-commit.mapping.l1.test.ts))
+- ALWAYS: when the product is a Git repository whose HEAD names a commit, `start` records the run's head commit for every scope type, the `file` scope included; where the product has no commit to name — outside a Git repository, or in a Git repository whose HEAD is unborn — a `file`-scope `start` records no head commit and still opens the run ([test](tests/verify-head-commit.mapping.l1.test.ts), [test](tests/run-context.scenario.l2.test.ts))
 - ALWAYS: `start` of a changeset-scoped run records on its run-context event the run's change inventory — one entry carrying `path` and `changeKind` for every path its changeset changes between base and head, where an added path is `added`, a modified path and a type change are `modified`, a deleted path is `deleted`, a rename contributes its base-side path as `deleted` and its head-side path as `added`, and a copy contributes its head-side path as `added` and its base-side path, which the head still holds, as `copy-source` — so later lifecycle operations read the inventory the run started over ([test](tests/verify-change-inventory.mapping.l1.test.ts))
+
+### Test.Mapping: [name-status-inventory](tests/verify-name-status-inventory.mapping.l1.test.ts)
+
+`start` of a changeset-scoped run maps each set of records in its changeset's null-delimited `--name-status` diff, read with rename and copy detection, to the inventory entries it contributes, and gives no `copy-source` entry to a base-side path it holds as `deleted`.
+
+| Case               | Name-status records                                                           | Inventory entries                                                                                     |
+| ------------------ | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| copied             | a `C` record from a base-side path to a head-side path                        | the head-side path as `added` and the base-side path as `copy-source`                                 |
+| renamed            | an `R` record from a base-side path to a head-side path                       | the base-side path as `deleted` and the head-side path as `added`                                     |
+| renamed-and-copied | an `R` record and a `C` record from one base-side path to two head-side paths | each head-side path as `added` and the base-side path once, as `deleted`, with no `copy-source` entry |
 
 ### Compliance
 
@@ -47,3 +57,21 @@ CAN operate on one scoped verification run with a stable subject, recorded input
 - ALWAYS: recorded-input replay requires a run token and rejects ambiguous type/scope-only selection ([test](tests/verify-input.compliance.l1.test.ts))
 - ALWAYS: when `input` cannot locate a run, the diagnostic names the requested run token, verification type, scope type, scope identity, backend identity, storage namespace, searched target, and selector inputs needed to address it ([test](tests/verify-input.compliance.l1.test.ts))
 - NEVER: recorded-input replay reads a fresh input value instead of replaying the input recorded at start ([test](tests/verify-input.compliance.l1.test.ts))
+
+### Test.Compliance: payload directory
+
+- [payload-directory-created](tests/verify-payload-directory.compliance.l1.test.ts): ALWAYS: `start` of a run, whichever party drives it, creates the run's payload directory `.spx/branch/<branch-slug>/<verification-type>/payloads/run-<run-token>/` under the branch key its journal opened in after that journal exists, and reports it as `payloadDirectory`
+- [payload-sweep-at-start](tests/verify-payload-directory.compliance.l1.test.ts): ALWAYS: before `start` creates its run's payload directory, it removes the payload directory of every run whose journal carries a terminal-completion event or a seal, and keeps every other payload directory
+- [payload-sweep-no-git](tests/verify-payload-sweep.compliance.l1.test.ts): NEVER: the sweep at `start` runs a git command, so `start` runs the same git commands whatever payload directories and branch scopes the repository-shared store holds
+
+### Audit: payload directory
+
+- payload-directory-addressing: ALWAYS: `start` obtains the run's payload directory from the state module's branch scope addressing under the run's opening namespace, keyed by the verification type and the run token, and creates it after the run's journal exists for every run whichever party drives it; a `start` that composes the payload directory's path itself, or creates the directory before the journal, fails.
+- payload-directory-sweep: ALWAYS: `start` sweeps before its own run's directory exists: it lists the payload directories under every verification type's payload root, finds each run token's journal across every branch scope of the repository-shared store, and removes through the injected filesystem only the directories whose journal carries a terminal-completion event or a seal; a sweep that removes through any other filesystem access, or removes the directory of a run whose journal carries neither, fails.
+
+### Test.Scenario: real boundary
+
+- [agrees-with-real-repository](tests/run-context.scenario.l2.test.ts):
+  - Given a changeset that adds, renames, and deletes a file, and the payload directory of one sealed run, once in memory with scripted git answers and once in a temporary git repository
+  - When a run of that changeset starts in each
+  - Then both record the same change inventory, create the new run's payload directory, and remove the sealed run's

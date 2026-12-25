@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/evidence-references.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "5ef6921514ef676b12896cecaf71471305614598",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
@@ -23,7 +23,8 @@
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
           "src/domains/release/config.ts",
-          "src/domains/spec/fixture-writer-methods.ts",
+          "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -42,6 +43,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -70,11 +72,13 @@
           "src/lib/node-status/fold.ts",
           "src/lib/node-status/index.ts",
           "src/lib/node-status/link-format.ts",
+          "src/lib/node-status/lockfile.ts",
           "src/lib/node-status/provider.ts",
           "src/lib/node-status/read.ts",
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
@@ -85,6 +89,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -107,13 +112,14 @@
           "testing/generators/spec-tree/naming-schema-version.ts",
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/harnesses/spec-tree/evidence-references.ts",
-          "testing/harnesses/spec-tree/spec-tree.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
+          "testing/harnesses/spec-tree/spec-tree-env.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts"
         ]
       },
       "tests/evidence-references.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "5ef6921514ef676b12896cecaf71471305614598",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
@@ -131,7 +137,8 @@
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
           "src/domains/release/config.ts",
-          "src/domains/spec/fixture-writer-methods.ts",
+          "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -150,6 +157,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -178,11 +186,13 @@
           "src/lib/node-status/fold.ts",
           "src/lib/node-status/index.ts",
           "src/lib/node-status/link-format.ts",
+          "src/lib/node-status/lockfile.ts",
           "src/lib/node-status/provider.ts",
           "src/lib/node-status/read.ts",
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
@@ -193,6 +203,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -206,22 +217,27 @@
           "src/validation/config/descriptor.ts",
           "src/validation/discovery/language-finder.ts",
           "src/validation/literal/config.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
+          "src/validation/steps/markdown-node-spec-rule.ts",
           "testing/generators/config/config.ts",
           "testing/generators/sample.ts",
           "testing/generators/spec-tree/evidence-file-name.ts",
           "testing/generators/spec-tree/evidence-references.ts",
           "testing/generators/spec-tree/grammar-selection.ts",
           "testing/generators/spec-tree/kind-grammar.ts",
+          "testing/generators/spec-tree/leading-slug.ts",
           "testing/generators/spec-tree/naming-schema-version.ts",
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/harnesses/spec-tree/evidence-references.ts",
-          "testing/harnesses/spec-tree/spec-tree.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
+          "testing/harnesses/spec-tree/leading-slug.ts",
+          "testing/harnesses/spec-tree/spec-tree-env.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts"
         ]
       },
       "tests/evidence-references.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "5ef6921514ef676b12896cecaf71471305614598",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
@@ -239,7 +255,8 @@
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
           "src/domains/release/config.ts",
-          "src/domains/spec/fixture-writer-methods.ts",
+          "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -258,6 +275,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -286,11 +304,13 @@
           "src/lib/node-status/fold.ts",
           "src/lib/node-status/index.ts",
           "src/lib/node-status/link-format.ts",
+          "src/lib/node-status/lockfile.ts",
           "src/lib/node-status/provider.ts",
           "src/lib/node-status/read.ts",
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
@@ -301,6 +321,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -320,17 +341,19 @@
           "testing/generators/spec-tree/evidence-references.ts",
           "testing/generators/spec-tree/grammar-selection.ts",
           "testing/generators/spec-tree/kind-grammar.ts",
+          "testing/generators/spec-tree/leading-slug.ts",
           "testing/generators/spec-tree/naming-schema-version.ts",
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/harnesses/property/property.ts",
           "testing/harnesses/spec-tree/evidence-references.ts",
-          "testing/harnesses/spec-tree/spec-tree.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
+          "testing/harnesses/spec-tree/spec-tree-env.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts"
         ]
       },
       "tests/evidence-references.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "5ef6921514ef676b12896cecaf71471305614598",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
@@ -348,7 +371,8 @@
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
           "src/domains/release/config.ts",
-          "src/domains/spec/fixture-writer-methods.ts",
+          "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -367,6 +391,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/changed-paths.ts",
           "src/lib/git/environment.ts",
@@ -395,11 +420,13 @@
           "src/lib/node-status/fold.ts",
           "src/lib/node-status/index.ts",
           "src/lib/node-status/link-format.ts",
+          "src/lib/node-status/lockfile.ts",
           "src/lib/node-status/provider.ts",
           "src/lib/node-status/read.ts",
           "src/lib/node-status/report.ts",
           "src/lib/node-status/spec-declaration.ts",
           "src/lib/node-status/status-files.ts",
+          "src/lib/node-status/tree-source.ts",
           "src/lib/node-status/update.ts",
           "src/lib/sanitize-cli-argument.ts",
           "src/lib/spec-tree/config.ts",
@@ -410,6 +437,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -432,14 +460,73 @@
           "testing/generators/spec-tree/naming-schema-version.ts",
           "testing/generators/spec-tree/spec-tree.ts",
           "testing/harnesses/spec-tree/evidence-references.ts",
-          "testing/harnesses/spec-tree/spec-tree.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
+          "testing/harnesses/spec-tree/spec-tree-env.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts"
         ]
+      }
+    },
+    "audit": {
+      "link-grammar-vocabulary": {
+        "verdict": "passed",
+        "commit": "a494cf92a778df6c2b3178c951f4901af16cb4a7",
+        "read": [
+          "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
+          "src/lib/spec-tree/evidence-references.ts",
+          "src/lib/spec-tree/leading-slug.ts",
+          "src/lib/spec-tree/link-grammar.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-11-30_01-42-48-179-65e5b95a9f33"
+      },
+      "slug-grammar-owner": {
+        "verdict": "passed",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "read": [
+          "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
+          "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.compliance.l1.test.ts",
+          "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.mapping.l1.test.ts",
+          "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.property.l1.test.ts",
+          "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.scenario.l1.test.ts",
+          "src/lib/node-status/spec-declaration.ts",
+          "src/lib/spec-tree/config.ts",
+          "src/lib/spec-tree/evidence-references.ts",
+          "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
+          "src/lib/spec-tree/link-grammar.ts",
+          "src/validation/steps/markdown-leading-slug-rule.ts",
+          "src/validation/steps/markdown.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-13_21-40-32-850-b0e7856d6d3a"
       }
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "f1c5c53808509c7f75e39d7d55dbb13c26036a32",
+        "read": [
+          "spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md",
+          "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.compliance.l1.test.ts",
+          "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.mapping.l1.test.ts",
+          "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.property.l1.test.ts",
+          "spx/23-spec-tree.enabler/48-evidence-references.capability/tests/evidence-references.scenario.l1.test.ts",
+          "testing/generators/spec-tree/evidence-references.ts",
+          "testing/generators/spec-tree/leading-slug.ts",
+          "testing/harnesses/spec-tree/evidence-references.ts",
+          "testing/harnesses/spec-tree/leading-slug.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-10_05-08-04-453-77beb5391056"
       }
     }
   }

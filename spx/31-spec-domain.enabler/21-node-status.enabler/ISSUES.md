@@ -10,15 +10,15 @@
 
 **Settlement condition:** the fold's input type carries one verdict per listed path, or every fold over it treats a listed path with no verdict as `not-run`, shown by evidence that fails when a fold over such an outcome returns `passed`.
 
-## The node-status modules strip the order prefix with a single-dot copy of the index grammar
+## No evidence shows a node at a multi-dot index resolving its spec path and governing decisions
 
-`src/lib/node-status/link-format.ts` (`ORDERED_DIRECTORY_NAME`), `src/lib/node-status/provider.ts` and `src/lib/node-status/spec-declaration.ts` (`SLUG_OF_DIRECTORY`), and `src/lib/node-status/claim-state.ts` (`ORDER_PREFIX`) each declare their own pattern for a node directory's order prefix, and each admits at most one dot segment. `src/lib/spec-tree/config.ts` declares the index forms the naming-schema versions accept — `DIGIT_RUNS` and `TWO_DIGIT` under `ORDER_FORMS`, both admitting any number of dot segments — and `parseOrderedSlug` in `src/lib/spec-tree/index.ts` strips the prefix through the selected version's `order.PATTERN`.
+`src/lib/node-status/provider.ts`, `spec-declaration.ts`, `link-format.ts` and `claim-state.ts` take a node directory's slug and index from `parseSpecTreeNodeDirectoryName` and `parseSpecTreeOrderedName` in `src/lib/spec-tree/index.ts`, which read the order forms of every known naming-schema version, so each accepts any number of dot segments.
 
-**Evidence:** for a directory named `20.1.5-foo.enabler`, none of the four patterns matches. `provider.ts` and `spec-declaration.ts` fall back to the whole directory name, so the spec path they build does not exist and the node's declared malleability and audit rule slugs are lost; `link-format.ts` reports the node's prior-form spec as no spec, so the link-format currency exemption does not apply; `claim-state.ts` gives the decision file and the toward-target segment an order of negative infinity, so the governing-decision paths at that depth are empty. No node in the tree carries a multi-dot index. Raised as a DEBT finding by the CI review of PR 679.
+**Evidence:** no test of `spx/31-spec-domain.enabler/21-node-status.enabler` builds a node at an index such as `20.1.5`. No node in the tree carries a multi-dot index.
 
-**Impact:** a node at a multi-dot index reads with the wrong spec path, the wrong governing decisions, and no link-format exemption, with no diagnostic.
+**Impact:** a regression that stops a multi-dot index from resolving passes every node-status test.
 
-**Settlement condition:** the four sites take the slug and order index from the spec-tree library's per-version order grammar, or from one node-status helper covering the same grammar, and evidence shows a node at a multi-dot index resolves its spec path and governing decisions.
+**Settlement condition:** evidence shows a node at a multi-dot index resolves its spec path, its governing decisions, and its link-format exemption.
 
 ## The status report reader carries no evidence of its own
 
@@ -40,22 +40,32 @@
 
 **Settlement condition:** one shared function resolves a node's spec path, `foldTrackedNodeClaims` and `classifyClaim` both consume it, and evidence shows an untracked node with an on-disk canonical spec reads the same state on both paths.
 
-## The node-status modules hand-code the order-prefix and slug pattern outside the versioned grammar assertion:ordinal-25:spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md:constraint-unmet
+## The node-status spec awaits its 4.0 directory and filename migration
 
-`src/lib/node-status/provider.ts` (lines 36 and 135), `src/lib/node-status/spec-declaration.ts` (line 15), `src/lib/node-status/link-format.ts` (line 10), and `src/lib/node-status/claim-state.ts` (line 59) each declare the order-prefix and slug pattern of a node directory name, for example `/^\d+(?:\.\d+)?-(.+)\.[a-z]+$/`, and apply it in state derivation. The versioned filename grammar in `spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md` owns that pattern, and the node-status modules do not read it from the grammar's exports.
+`node-status.md` now carries 4.0 YAML front matter and typed slugged sections, while its directory stays `21-node-status.enabler` and its filename stays `node-status.md` until `31-spec-domain.enabler` migrates to 4.0 kinds.
 
-**Evidence:** the assertion audit run 2026-10-27_18-42-54-635-6e4d085c4e67 of `spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md` reported rule `constraint-unmet`, severity `debt`, for the assertion at ordinal 25 at the five locations above.
+**Evidence:** `spx/31-spec-domain.enabler/21-node-status.enabler/node-status.md` after outcomeeng/changes#1757 (which upgraded `15-status-file-contract.pdr.md` and `node-status.md` body sections to 4.0 form).
 
-**Impact:** each hand-coded pattern changes independently of the versioned grammar, so a grammar change reaches state derivation only where a module is edited to match, and the four sites can disagree with each other and with the grammar.
+**Impact:** the directory suffix and spec filename remain in migrating 3.x form while inbound links from `31-spec-domain.enabler` still target `21-node-status.enabler`.
 
-**Settlement condition:** the node-status modules read the order pattern from the filename-grammar exports of `spx/23-spec-tree.enabler/29-filename-grammar.enabler`, and no module under `src/` declares it again.
+**Settlement condition:** `21-node-status.enabler` migrates to a 4.0 kind directory with `node-status.spec.md` and updated inbound links.
 
-## The node-status modules declare grammar token constants outside the registry surface assertion:ordinal-27:spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md:constraint-unmet
+## An `evidence` pin names only the spec and the tests, so an implementation edit leaves the Evidence result looking current
 
-`src/lib/node-status/provider.ts` declares `export const VARIANT_DIRECTORY_SUFFIX = ".variant"` at line 33 and uses it at line 89. The constant duplicates `KIND_REGISTRY.variant.suffix`. The four order-pattern regexes at `src/lib/node-status/provider.ts` (lines 36 and 135), `src/lib/node-status/spec-declaration.ts` (line 15), `src/lib/node-status/link-format.ts` (line 10), and `src/lib/node-status/claim-state.ts` (line 59) are further module-local grammar tokens.
+`spec status --update` (`src/lib/node-status/update.ts`) writes each `evidence` entry's pin from the Node's spec and its `tests/` directory alone. The methodology's projection chapter pins the `evidence` entry to the spec, the `tests/` directory and the implementation files the Node's linked verification reaches, so an edit to such a file invalidates the result.
 
-**Evidence:** the assertion audit run 2026-10-27_18-42-54-635-6e4d085c4e67 of `spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md` reported rule `constraint-unmet`, severity `debt`, for the assertion at ordinal 27 at these locations.
+**Evidence:** the Changeset of outcomeeng/changes#1207 changes `src/lib/spec-tree/index.ts` and `src/lib/spec-tree/evidence-references.ts`, which the committed test pins of 118 Implementation-Malleable Nodes read. After the change, `tsx src/cli.ts spec status --update --check` reports no `evidence` entry as differing from its projection.
 
-**Impact:** grammar tokens declared outside the registry surface can drift from the registry's values, so the variant suffix and the order pattern have more than one source of truth.
+**Impact:** an implementation edit leaves every Evidence result its tests reach looking current, so neither the claim nor CI's drift check shows which Nodes need a new Evidence audit.
 
-**Settlement condition:** the node-status modules read the order pattern and the variant suffix from the filename-grammar exports of `spx/23-spec-tree.enabler/29-filename-grammar.enabler`, and no module under `src/` declares them again.
+**Settlement condition:** the `evidence` pin names the implementation files the Node's linked verification reaches, and an edit to one of them makes `spec status --update --check` report that Node's `evidence` entry as stale.
+
+## The sealed-run reader takes its scope from the ambient environment
+
+`readSealedRuns` in `src/commands/spec/node-status-resolvers.ts` resolves the branch scope of the sealed runs it folds with `branchOverride: (deps.processEnv ?? process.env)[SPX_VERIFY_ENV.BRANCH]`. A caller that injects no `processEnv` reads the `SPX_VERIFY_BRANCH` of the process that runs it. This Node's tests inject one. None of these does: `tests/evidence-attribution.mapping.l1.test.ts` and `tests/status-journal-evidence.scenario.l1.test.ts` of `spx/31-spec-domain.enabler/54-spec-cli-commands.enabler`; and `tests/test.compliance.l1.test.ts` of `spx/41-test.enabler`.
+
+**Evidence:** full run 2026-12-09_02-18-00-607-f7b9df11a4d6 at 38b89b422, made with `SPX_VERIFY_BRANCH` set, failed 37 tests in the lockfile-pin, assertion-audit-fold, evidence-attribution, status-journal-evidence and test compliance files, because their fixtures record runs in the scope of the checkout's own branch or head and the reader looked in the scope the variable named. The same commit's full run without the variable passed every one of them.
+
+**Impact:** a level-1 test's result depends on the environment of the process that runs it, and setting the variable to place a run's journal in another scope fails tests that do not concern scope.
+
+**Settlement condition:** each of those tests passes with `SPX_VERIFY_BRANCH` set to any value, because the test supplies the environment the reader resolves its scope from, and the reader's own tests cover the override through an injected environment.

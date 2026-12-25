@@ -1,4 +1,5 @@
 import { applyPathFilter, type PathFilterConfig } from "@/config/primitives/path-filter";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import { resolveTargetedTestFiles, type TargetSelection } from "@/lib/test-targeting";
 
 import { discoverTestFiles } from "./discovery";
@@ -9,6 +10,8 @@ export interface TestSelectionOptions {
   readonly passingScope?: PathFilterConfig;
   /** When present with operands, only the operand-selected files are selected; passing scope still applies. */
   readonly targets?: TargetSelection;
+  /** The files of the product; the real file system when absent. */
+  readonly files?: FileTree;
 }
 
 export interface TestSelection {
@@ -26,7 +29,7 @@ const NO_UNRESOLVED_TARGETS: readonly string[] = [];
  * consume this one function, so a lookup and a dispatch address one file set.
  */
 export async function selectTestFiles(options: TestSelectionOptions): Promise<TestSelection> {
-  const discovered = await discoverTestFiles(options.productDir);
+  const discovered = await discoverTestFiles(options.productDir, options.files);
   // Explicit operands narrow the discovered set before passing-scope; with no
   // operands the full discovered set carries through unchanged.
   const targeted = options.targets === undefined

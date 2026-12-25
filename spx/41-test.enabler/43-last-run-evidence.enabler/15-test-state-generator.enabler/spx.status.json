@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/test-state-generator.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "5ef6921514ef676b12896cecaf71471305614598",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/43-last-run-evidence.enabler/15-test-state-generator.enabler/test-state-generator.md",
@@ -22,12 +22,14 @@
           "src/config/primitives/path-filter.ts",
           "src/config/product-file.ts",
           "src/config/registry.ts",
+          "src/config/source-roots.ts",
           "src/domains/agent-environment/config.ts",
           "src/domains/diagnose/config.ts",
           "src/domains/diagnose/facts.ts",
           "src/domains/release/config.ts",
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
           "src/lib/error-message.ts",
@@ -45,6 +47,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",
@@ -68,16 +71,24 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
           "src/lib/state-store/index.ts",
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
+          "src/outcomeeng/spec-tree/graph/source/order.ts",
           "src/test/config.ts",
+          "src/test/languages/journal-reporter.ts",
+          "src/test/languages/python-pytest-contract.ts",
+          "src/test/languages/python.ts",
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
+          "src/test/languages/types.ts",
+          "src/test/languages/typescript.ts",
+          "src/test/registry.ts",
           "src/test/run-state.ts",
           "src/validation/config/descriptor.ts",
           "src/validation/config/path-filter.ts",
@@ -97,16 +108,35 @@
           "testing/generators/literal/snippets.ts",
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/testing/run-state.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/testing/harness.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/test-environment/in-memory-file-tree.ts",
+          "testing/harnesses/testing/command-support.ts",
+          "testing/harnesses/testing/in-memory-product.ts"
         ]
       }
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "read": [
+          "spx/41-test.enabler/43-last-run-evidence.enabler/15-test-state-generator.enabler/test-state-generator.md",
+          "spx/41-test.enabler/43-last-run-evidence.enabler/15-test-state-generator.enabler/tests/test-state-generator.property.l1.test.ts",
+          "src/lib/state-store/index.ts",
+          "src/test/run-state.ts",
+          "testing/generators/testing/run-state.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/testing/harness.ts",
+          "testing/harnesses/testing/in-memory-product.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_14-01-11-127-235eaec55dc4"
       }
     }
   }

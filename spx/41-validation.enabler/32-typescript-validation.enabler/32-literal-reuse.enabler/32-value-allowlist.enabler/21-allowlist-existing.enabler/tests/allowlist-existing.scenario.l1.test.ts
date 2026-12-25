@@ -1,6 +1,3 @@
-import { unlink } from "node:fs/promises";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import { LITERAL_EXIT_CODES } from "@/commands/validation/literal";
@@ -49,7 +46,7 @@ describe("allowlist-existing scenario", () => {
     await withLiteralFixtureEnv(buildBaselineConfig(), async (env) => {
       await env.writeSourceReuseFixture(fixture);
 
-      const result = await allowlistExisting({ productDir: env.productDir });
+      const result = await allowlistExisting(env.allowlistOptions);
 
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.OK);
 
@@ -57,7 +54,7 @@ describe("allowlist-existing scenario", () => {
       const allowlist = readLiteralAllowlist(parsed);
       expect(allowlist.include).toContain(fixture.literal);
 
-      const resolved = await resolveConfig(env.productDir, [validationConfigDescriptor]);
+      const resolved = await resolveConfig(env.productDir, [validationConfigDescriptor], env.files);
       expect(resolved.ok).toBe(true);
       if (!resolved.ok) return;
       const updatedValidation = resolved.value[validationConfigDescriptor.section] as ValidationConfig;
@@ -69,7 +66,7 @@ describe("allowlist-existing scenario", () => {
           updatedValidation.paths,
           VALIDATION_PATH_TOOL_SUBSECTIONS.LITERAL,
         ),
-      });
+      }, env.validateLiteralReuseDeps);
       expect(second.findings.srcReuse.length + second.findings.testDupe.length).toBe(
         LITERAL_TEST_GENERATOR_COUNTS.none,
       );
@@ -80,16 +77,16 @@ describe("allowlist-existing scenario", () => {
     const fixture = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.sourceReuseFixtureInputs());
     await withLiteralFixtureEnv(buildBaselineConfig(), async (env) => {
       await env.writeSourceReuseFixture(fixture);
-      await unlink(join(env.productDir, DEFAULT_CONFIG_FILENAME));
+      await env.removeFile(DEFAULT_CONFIG_FILENAME);
 
-      const result = await allowlistExisting({ productDir: env.productDir });
+      const result = await allowlistExisting(env.allowlistOptions);
 
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.OK);
 
       const allowlist = readLiteralAllowlist(await readProductConfigSections(env));
       expect(allowlist.include).toContain(fixture.literal);
 
-      const configRead = await readProductConfigFile(env.productDir);
+      const configRead = await readProductConfigFile(env.productDir, env.files);
       expect(configRead.ok).toBe(true);
       if (!configRead.ok || configRead.value.kind !== CONFIG_FILE_READ_KIND.OK) return;
       expect(configRead.value.file.filename).toBe(DEFAULT_CONFIG_FILENAME);
@@ -101,7 +98,7 @@ describe("allowlist-existing scenario", () => {
     await withLiteralFixtureEnv(literalEmptyConfig(), async (env) => {
       await env.writeSourceReuseFixture(fixture);
 
-      const result = await allowlistExisting({ productDir: env.productDir });
+      const result = await allowlistExisting(env.allowlistOptions);
 
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.OK);
 
@@ -116,7 +113,7 @@ describe("allowlist-existing scenario", () => {
     await withLiteralFixtureEnv(buildBaselineConfig(), async (env) => {
       await env.writeSourceReuseFixtures(fixtures);
 
-      const result = await allowlistExisting({ productDir: env.productDir });
+      const result = await allowlistExisting(env.allowlistOptions);
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.OK);
 
       const allowlist = readLiteralAllowlist(await readProductConfigSections(env));
@@ -139,7 +136,7 @@ describe("allowlist-existing scenario", () => {
     await withLiteralFixtureEnv(config, async (env) => {
       await env.writePathScopedSourceReuseFixture(fixture);
 
-      const result = await allowlistExisting({ productDir: env.productDir });
+      const result = await allowlistExisting(env.allowlistOptions);
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.OK);
 
       const allowlist = readLiteralAllowlist(await readProductConfigSections(env));
@@ -160,7 +157,7 @@ describe("allowlist-existing scenario", () => {
     await withLiteralFixtureEnv(config, async (env) => {
       await env.writePathScopedSourceReuseFixture(fixture);
 
-      const result = await allowlistExisting({ productDir: env.productDir });
+      const result = await allowlistExisting(env.allowlistOptions);
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.OK);
 
       const allowlist = readLiteralAllowlist(await readProductConfigSections(env));
@@ -176,7 +173,7 @@ describe("allowlist-existing scenario", () => {
       const jsonBefore = serializeEmptyJsonConfig();
       await env.writeRaw(CONFIG_FILENAMES.json, jsonBefore);
 
-      const result = await allowlistExisting({ productDir: env.productDir });
+      const result = await allowlistExisting(env.allowlistOptions);
 
       expect(result.exitCode).not.toBe(LITERAL_EXIT_CODES.OK);
       expect(result.output).toContain(DEFAULT_CONFIG_FILENAME);

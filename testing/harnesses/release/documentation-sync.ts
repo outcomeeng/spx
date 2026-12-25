@@ -1,10 +1,6 @@
-import { constants } from "node:fs";
-import { link, lstat, mkdir, open, readFile, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, join, posix } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
 
 import { Command } from "commander";
-import { execa } from "execa";
 
 import {
   type AgentAuditor,
@@ -21,19 +17,28 @@ import {
 import {
   DEFAULT_DOCUMENTATION_SYNC_COMMAND_DEPENDENCIES,
   documentationSyncCommand,
+  type DocumentationSyncCommandDependencies,
+  resolveDocumentationConfig,
 } from "@/commands/release/documentation-sync";
 import {
   createDocumentationAtomicWriter,
   createDocumentationSyncFilesystem,
-  DOCUMENTATION_TEXT_ENCODING,
   type DocumentationAtomicWriter,
   type DocumentationCanonicalPathResolver,
   type DocumentationFileOpener,
   type DocumentationReplacementGuard,
   type DocumentationSyncFilesystem,
+  type DocumentationSyncFilesystemDependencies,
   resolveCanonicalDocumentationTarget,
 } from "@/commands/release/documentation-sync-filesystem";
-import { CONFIG_FILE_FORMAT, DEFAULT_CONFIG_FILENAME, serializeConfigFileSections } from "@/config/index";
+import {
+  CONFIG_FILE_FORMAT,
+  DEFAULT_CONFIG_FILENAME,
+  type resolveConfig,
+  resolveConfigFromReadResult,
+  serializeConfigFileSections,
+} from "@/config/index";
+import { detectProductConfigFile } from "@/config/product-file";
 import { DIAGNOSE_SECTION } from "@/domains/diagnose/config";
 import { RELEASE_CONFIG_FIELDS, RELEASE_SECTION } from "@/domains/release/config";
 import {
@@ -59,6 +64,7 @@ import { createReleaseDomain, RELEASE_CLI } from "@/interfaces/cli/release";
 import type { AtomicWriteFileSystem } from "@/lib/atomic-file-write";
 import { isPathContained } from "@/lib/file-system/pathContainment";
 import { RELEASE_TAG_PREFIX } from "@/lib/git/release";
+import { ERROR_CODE_NOT_FOUND, hasErrorCode } from "@/lib/state-store";
 import {
   DOCUMENTATION_AUDIT_CASE,
   DOCUMENTATION_FAILURE_CASE,
@@ -92,14 +98,11 @@ import {
   type ReleaseContextTransportObservation,
   releaseSourceFromPrompt,
 } from "@testing/harnesses/release/agent-runner";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
+import { releaseFiles } from "@testing/harnesses/release/in-memory-files";
 
 const PRODUCT_DIRECTORY_PREFIX = "spx-documentation-sync-";
 const EXTERNAL_DIRECTORY_PREFIX = "spx-documentation-sync-external-";
-const DOCUMENTATION_FIFO_COMMAND = "mkfifo";
-const DOCUMENTATION_FIFO_BLOCK_DETECTION_MS = 100;
 const DOCUMENTATION_FIFO_STAGE_OUTCOME = {
-  BLOCKED: "blocked",
   REJECTED: "rejected",
   RESOLVED: "resolved",
 } as const;
@@ -119,13 +122,22 @@ class DocumentationWritingAgent implements AgentRunner {
   }
 }
 
+/** The staged documents a documentation agent reads and writes. */
+interface DocumentationTexts {
+  readonly readText: (path: string) => Promise<string>;
+  readonly writeText: (path: string, text: string) => Promise<void>;
+}
+
 class ReleaseDataDrivenDocumentationAgent implements AgentRunner {
   readonly requests: AgentRunRequest[] = [];
+
+  constructor(private readonly texts: DocumentationTexts = releaseFiles) {}
 
   async run(request: AgentRunRequest): Promise<void> {
     this.requests.push(request);
     const input = parseDocumentationSyncPromptInput(request.prompt);
     await writeReleaseDataDrivenDocumentation(
+      this.texts,
       input.releaseData,
       input.documents,
     );
@@ -210,10 +222,10 @@ class StagedSymlinkReplacingAgent implements AgentRunner {
         `No generated staged documentation for ${this.sourcePath}`,
       );
     }
-    await mkdir(dirname(this.externalPath), { recursive: true });
-    await writeFile(this.externalPath, externalContent);
-    await rm(stagedDocument.stagedPath);
-    await symlink(this.externalPath, stagedDocument.stagedPath, "file");
+    await releaseFiles.makeDirectories(dirname(this.externalPath));
+    await releaseFiles.writeText(this.externalPath, externalContent);
+    await releaseFiles.remove(stagedDocument.stagedPath);
+    await releaseFiles.symlink(this.externalPath, stagedDocument.stagedPath);
   }
 }
 
@@ -278,7 +290,7 @@ class InterveningDuringPromotionAtomicWriter {
   readonly write: DocumentationAtomicWriter = async (path, content, guard) => {
     if (!this.hasInjectedEdit) {
       this.hasInjectedEdit = true;
-      await writeFile(this.interveningPath, this.interveningContent);
+      await releaseFiles.writeText(this.interveningPath, this.interveningContent);
     }
     return await writeDocumentationAfterGuard(path, content, guard);
   };
@@ -294,7 +306,7 @@ class RetargetingDocumentationFileOpener {
   ) {}
 
   readonly open: DocumentationFileOpener = async (path) => {
-    const handle = await open(path, constants.O_RDONLY);
+    const handle = await releaseFiles.openForReading(path);
     return {
       stat: async () => await handle.stat(),
       readText: async () => {
@@ -306,7 +318,7 @@ class RetargetingDocumentationFileOpener {
             this.replacementContent,
           );
         }
-        return (await handle.readFile()).toString();
+        return await handle.readText();
       },
       close: async () => await handle.close(),
     };
@@ -331,7 +343,7 @@ class RetargetingDocumentationCanonicalPathResolver {
         this.replacementContent,
       );
     }
-    return await realpath(path);
+    return await releaseFiles.realpath(path);
   };
 }
 
@@ -339,12 +351,12 @@ class TrackingDocumentationFileOpener {
   openHandleCount = 0;
 
   readonly open: DocumentationFileOpener = async (path) => {
-    const handle = await open(path, constants.O_RDONLY);
+    const handle = await releaseFiles.openForReading(path);
     this.openHandleCount += 1;
     let isClosed = false;
     return {
       stat: async () => await handle.stat(),
-      readText: async () => (await handle.readFile()).toString(),
+      readText: async () => await handle.readText(),
       close: async () => {
         if (isClosed) return;
         await handle.close();
@@ -394,7 +406,7 @@ class PostPromotionEditFailingAtomicWriter {
   readonly write: DocumentationAtomicWriter = async (path, content, guard) => {
     if (this.successfulWrites === 1 && this.failures === 0) {
       await guard();
-      await writeFile(this.promotedPath, this.interveningContent);
+      await releaseFiles.writeText(this.promotedPath, this.interveningContent);
       this.failures += 1;
       throw new Error(
         "Documentation promotion failed after an intervening edit",
@@ -420,7 +432,7 @@ class PostRenameIdentityReplacingAtomicFileSystem implements AtomicWriteFileSyst
   ) {}
 
   readonly writeFile = async (path: string, content: string): Promise<void> => {
-    await writeFile(path, content);
+    await releaseFiles.writeText(path, content);
   };
 
   readonly rename = async (from: string, to: string): Promise<void> => {
@@ -430,7 +442,7 @@ class PostRenameIdentityReplacingAtomicFileSystem implements AtomicWriteFileSyst
         "Documentation promotion failed after an identity replacement",
       );
     }
-    await rename(from, to);
+    await releaseFiles.rename(from, to);
     await replaceDocumentationPathIdentity(
       to,
       this.replacementPath,
@@ -439,11 +451,8 @@ class PostRenameIdentityReplacingAtomicFileSystem implements AtomicWriteFileSyst
     this.successfulRenames += 1;
   };
 
-  readonly rm = async (
-    path: string,
-    options: { readonly force: true },
-  ): Promise<void> => {
-    await rm(path, options);
+  readonly rm = async (path: string): Promise<void> => {
+    await releaseFiles.remove(path);
   };
 }
 
@@ -453,8 +462,8 @@ async function writeDocumentationAfterGuard(
   guard: DocumentationReplacementGuard,
 ): Promise<DocumentationFileIdentity> {
   await guard();
-  await writeFile(path, content);
-  const stats = await lstat(path);
+  await releaseFiles.writeText(path, content);
+  const stats = await releaseFiles.lstat(path);
   return { device: stats.dev, inode: stats.ino };
 }
 
@@ -467,7 +476,7 @@ class InterveningDocumentationEditPromoter {
   ) {}
 
   readonly promote: DocumentationPromoter = async (documents) => {
-    await writeFile(join(this.productDir, this.sourcePath), this.content);
+    await releaseFiles.writeText(join(this.productDir, this.sourcePath), this.content);
     await this.delegate(documents);
   };
 }
@@ -519,24 +528,24 @@ async function withDocumentationScenario(
     agent: ReleaseDataDrivenDocumentationAgent,
   ) => Promise<void>,
 ): Promise<void> {
-  await withTempDir(PRODUCT_DIRECTORY_PREFIX, async (productDir) => {
+  await releaseFiles.withDirectory(PRODUCT_DIRECTORY_PREFIX, async (productDir) => {
     for (const [path, content] of Object.entries(scenario.original)) {
       if (content === undefined) {
         throw new Error(`No original documentation for ${path}`);
       }
       const absolutePath = join(productDir, path);
-      await mkdir(dirname(absolutePath), { recursive: true });
-      await writeFile(absolutePath, content);
+      await releaseFiles.makeDirectories(dirname(absolutePath));
+      await releaseFiles.writeText(absolutePath, content);
     }
     for (const { path, content } of scenario.ambientState) {
       const absolutePath = join(productDir, path);
-      await mkdir(dirname(absolutePath), { recursive: true });
-      await writeFile(absolutePath, content);
+      await releaseFiles.makeDirectories(dirname(absolutePath));
+      await releaseFiles.writeText(absolutePath, content);
     }
     await materializeDocumentationConfig(productDir, scenario.config);
     const agent = new ReleaseDataDrivenDocumentationAgent();
     const auditor = new RecordingDocumentationAuditor(respondToAudit);
-    const filesystem = createDocumentationSyncFilesystem();
+    const filesystem = inMemoryDocumentationFilesystem();
     await run(
       {
         releaseData: scenario.releaseData,
@@ -551,7 +560,7 @@ async function withDocumentationScenario(
           productDir,
         ),
       },
-      (path) => readFile(join(productDir, path), "utf8"),
+      (path) => releaseFiles.readText(join(productDir, path)),
       agent,
     );
   });
@@ -710,6 +719,26 @@ export async function observeDocumentationContextTransport(
   return observation;
 }
 
+/** The production documentation filesystem over the in-memory release files. */
+function inMemoryDocumentationFilesystem(
+  overrides: Partial<DocumentationSyncFilesystemDependencies> = {},
+): DocumentationSyncFilesystem {
+  return createDocumentationSyncFilesystem({ files: releaseFiles, ...overrides });
+}
+
+/** Reads the product configuration file the in-memory product holds. */
+const readInMemoryConfig: typeof resolveConfig = async (productDir, descriptors) => {
+  const detected = await detectProductConfigFile(productDir, async (filename) => {
+    try {
+      return await releaseFiles.readText(join(productDir, filename));
+    } catch (error) {
+      if (hasErrorCode(error, ERROR_CODE_NOT_FOUND)) return null;
+      throw error;
+    }
+  });
+  return detected.ok ? resolveConfigFromReadResult(detected.value, descriptors) : detected;
+};
+
 const failingDocumentationReader: StagedDocumentationReader = async () => {
   throw new Error("Documentation read-back failed");
 };
@@ -719,16 +748,18 @@ async function materializeDocumentationConfig(
   config: DocumentationSyncScenario["config"],
 ): Promise<void> {
   if (config.paths === undefined) return;
-  await writeFile(
-    join(productDir, DEFAULT_CONFIG_FILENAME),
-    serializeConfigFileSections(CONFIG_FILE_FORMAT.YAML, {
-      [RELEASE_SECTION]: {
-        [RELEASE_CONFIG_FIELDS.DOCUMENTATION]: {
-          [RELEASE_CONFIG_FIELDS.PATHS]: config.paths,
-        },
+  await releaseFiles.writeText(join(productDir, DEFAULT_CONFIG_FILENAME), serializeDocumentationConfig(config.paths));
+}
+
+/** The product configuration file that configures the documentation paths. */
+function serializeDocumentationConfig(paths: readonly string[]): string {
+  return serializeConfigFileSections(CONFIG_FILE_FORMAT.YAML, {
+    [RELEASE_SECTION]: {
+      [RELEASE_CONFIG_FIELDS.DOCUMENTATION]: {
+        [RELEASE_CONFIG_FIELDS.PATHS]: paths,
       },
-    }).value,
-  );
+    },
+  }).value;
 }
 
 function parseDocumentationSyncPromptInput(prompt: string): {
@@ -792,11 +823,12 @@ async function writeGeneratedDocumentation(
         `No generated documentation update for ${path.sourcePath}`,
       );
     }
-    await writeFile(path.stagedPath, content);
+    await releaseFiles.writeText(path.stagedPath, content);
   }
 }
 
 async function writeReleaseDataDrivenDocumentation(
+  texts: DocumentationTexts,
   releaseData: ReleaseData,
   documents: readonly { readonly stagedPath: string }[],
 ): Promise<void> {
@@ -815,7 +847,7 @@ async function writeReleaseDataDrivenDocumentation(
       "gu",
     );
   for (const document of documents) {
-    const content = await readFile(document.stagedPath, "utf8");
+    const content = await texts.readText(document.stagedPath);
     let replacementCount = 0;
     const rewritten = previousReferencePattern === undefined
       ? content
@@ -826,7 +858,7 @@ async function writeReleaseDataDrivenDocumentation(
     const updated = replacementCount === 0
       ? `${content.trimEnd()}\n${releaseData.version}\n`
       : rewritten;
-    await writeFile(document.stagedPath, updated);
+    await texts.writeText(document.stagedPath, updated);
   }
 }
 
@@ -844,8 +876,8 @@ async function writeFirstReleasedVersionReference(
   }
   const previousVersion = releaseVersionFromTag(releaseData.previousTag);
   for (const path of documents) {
-    const content = await readFile(path.stagedPath, "utf8");
-    await writeFile(
+    const content = await releaseFiles.readText(path.stagedPath);
+    await releaseFiles.writeText(
       path.stagedPath,
       content.replace(previousVersion, releaseData.version),
     );
@@ -857,9 +889,9 @@ async function replaceDocumentationPathIdentity(
   replacementPath: string,
   replacementContent: string,
 ): Promise<void> {
-  await mkdir(dirname(replacementPath), { recursive: true });
-  await writeFile(replacementPath, replacementContent);
-  await rename(replacementPath, targetPath);
+  await releaseFiles.makeDirectories(dirname(replacementPath));
+  await releaseFiles.writeText(replacementPath, replacementContent);
+  await releaseFiles.rename(replacementPath, targetPath);
 }
 
 function composeWithDocumentationFilesystem(
@@ -1068,11 +1100,7 @@ interface DocumentationPathAliasObservation {
 
 interface DocumentationConfigObservation {
   readonly scenario: DocumentationSyncScenario;
-  readonly actual: Awaited<
-    ReturnType<
-      typeof DEFAULT_DOCUMENTATION_SYNC_COMMAND_DEPENDENCIES.resolveDocumentationConfig
-    >
-  >;
+  readonly actual: Awaited<ReturnType<typeof resolveDocumentationConfig>>;
 }
 
 async function observeDocumentationPathMappings(
@@ -1128,11 +1156,11 @@ async function observeDocumentationPathAliases(
 ): Promise<readonly DocumentationPathAliasObservation[]> {
   const observations: DocumentationPathAliasObservation[] = [];
   for (const aliasCase of aliasCases) {
-    await withTempDir(PRODUCT_DIRECTORY_PREFIX, async (productDir) => {
+    await releaseFiles.withDirectory(PRODUCT_DIRECTORY_PREFIX, async (productDir) => {
       const canonicalPath = join(productDir, aliasCase.canonicalPath);
-      await mkdir(dirname(canonicalPath), { recursive: true });
-      await writeFile(canonicalPath, aliasCase.content);
-      const filesystem = createDocumentationSyncFilesystem();
+      await releaseFiles.makeDirectories(dirname(canonicalPath));
+      await releaseFiles.writeText(canonicalPath, aliasCase.content);
+      const filesystem = inMemoryDocumentationFilesystem();
       const stage = await filesystem.stageDocumentation(productDir, [
         aliasCase.configuredPath,
       ]);
@@ -1143,7 +1171,7 @@ async function observeDocumentationPathAliases(
         }
         observations.push({
           aliasCase,
-          canonicalTargetPath: await realpath(canonicalPath),
+          canonicalTargetPath: await releaseFiles.realpath(canonicalPath),
           stageWorkingDirectory: stage.workingDirectory,
           actualDocumentCount: stage.documents.length,
           actualSourcePath: document.sourcePath,
@@ -1166,8 +1194,8 @@ async function observeIndependentDocumentationConfigResolution(
   input: DocumentationConfigIndependenceScenario,
 ): Promise<DocumentationConfigObservation> {
   const { scenario } = input;
-  return await withTempDir(PRODUCT_DIRECTORY_PREFIX, async (productDir) => {
-    await writeFile(
+  return await releaseFiles.withDirectory(PRODUCT_DIRECTORY_PREFIX, async (productDir) => {
+    await releaseFiles.writeText(
       join(productDir, DEFAULT_CONFIG_FILENAME),
       serializeConfigFileSections(CONFIG_FILE_FORMAT.YAML, {
         [RELEASE_SECTION]: {
@@ -1180,9 +1208,7 @@ async function observeIndependentDocumentationConfigResolution(
     );
     return {
       scenario,
-      actual: await DEFAULT_DOCUMENTATION_SYNC_COMMAND_DEPENDENCIES.resolveDocumentationConfig(
-        productDir,
-      ),
+      actual: await resolveDocumentationConfig(productDir, readInMemoryConfig),
     };
   });
 }
@@ -1458,10 +1484,10 @@ async function observeDocumentationPathFailures(
   return await Promise.all(
     failureCases.map(
       async (failureCase) =>
-        await withTempDir(
+        await releaseFiles.withDirectory(
           PRODUCT_DIRECTORY_PREFIX,
           async (productDir) =>
-            await withTempDir(
+            await releaseFiles.withDirectory(
               EXTERNAL_DIRECTORY_PREFIX,
               async (externalDir) => {
                 await materializeDocumentationPathFailure(
@@ -1469,7 +1495,7 @@ async function observeDocumentationPathFailures(
                   productDir,
                   externalDir,
                 );
-                const filesystem = createDocumentationSyncFilesystem();
+                const filesystem = inMemoryDocumentationFilesystem();
                 const agent = new PassiveDocumentationAgent();
                 const auditor = new RecordingDocumentationAuditor(
                   respondToAudit,
@@ -1499,9 +1525,8 @@ async function observeDocumentationPathFailures(
                     === DOCUMENTATION_PATH_FAILURE_KIND.CANONICAL_ESCAPE
                 ) {
                   backingFileContents.push(
-                    await readFile(
+                    await releaseFiles.readText(
                       join(externalDir, failureCase.backingPath),
-                      DOCUMENTATION_TEXT_ENCODING,
                     ),
                   );
                 }
@@ -1510,9 +1535,8 @@ async function observeDocumentationPathFailures(
                     === DOCUMENTATION_PATH_FAILURE_KIND.FINAL_SYMLINK
                 ) {
                   backingFileContents.push(
-                    await readFile(
+                    await releaseFiles.readText(
                       join(productDir, failureCase.backingPath),
-                      DOCUMENTATION_TEXT_ENCODING,
                     ),
                   );
                 }
@@ -1632,7 +1656,7 @@ async function observeDocumentationIdentityRejection(
   respondToAudit: AgentAuditor["audit"],
 ): Promise<DocumentationRejectionObservation> {
   const { kind: identityCase, scenario } = input;
-  return await withTempDir(EXTERNAL_DIRECTORY_PREFIX, async (externalDir) => {
+  return await releaseFiles.withDirectory(EXTERNAL_DIRECTORY_PREFIX, async (externalDir) => {
     let observation: DocumentationRejectionObservation | undefined;
     await withDocumentationScenario(
       scenario,
@@ -1667,7 +1691,7 @@ async function observeDocumentationIdentityRejection(
             const target = identityCase === DOCUMENTATION_IDENTITY_CASE.PRODUCT_READ
               ? DOCUMENTATION_READ_RACE_TARGET.PRODUCT
               : DOCUMENTATION_READ_RACE_TARGET.STAGED;
-            const canonicalProductDir = await realpath(options.productDir);
+            const canonicalProductDir = await releaseFiles.realpath(options.productDir);
             const opener = new RetargetingDocumentationFileOpener(
               target === DOCUMENTATION_READ_RACE_TARGET.PRODUCT
                 ? (path) => path === join(canonicalProductDir, primary.path)
@@ -1678,7 +1702,7 @@ async function observeDocumentationIdentityRejection(
                 : primary.updatedContent,
             );
             const writer = new RecordingDocumentationAtomicWriter();
-            const filesystem = createDocumentationSyncFilesystem({
+            const filesystem = inMemoryDocumentationFilesystem({
               openDocumentationFile: opener.open,
               writeDocumentAtomic: writer.write,
             });
@@ -1689,14 +1713,14 @@ async function observeDocumentationIdentityRejection(
             break;
           }
           case DOCUMENTATION_IDENTITY_CASE.CANONICAL_RESOLUTION: {
-            const canonicalProductDir = await realpath(options.productDir);
+            const canonicalProductDir = await releaseFiles.realpath(options.productDir);
             const resolver = new RetargetingDocumentationCanonicalPathResolver(
               join(canonicalProductDir, primary.path),
               join(externalDir, primary.path),
               primary.originalContent,
             );
             const writer = new RecordingDocumentationAtomicWriter();
-            const filesystem = createDocumentationSyncFilesystem({
+            const filesystem = inMemoryDocumentationFilesystem({
               resolveCanonicalDocumentationPath: resolver.resolve,
               writeDocumentAtomic: writer.write,
             });
@@ -1713,8 +1737,8 @@ async function observeDocumentationIdentityRejection(
                 "Generated documentation identity case requires two paths",
               );
             }
-            await rm(join(options.productDir, aliasPath));
-            await link(
+            await releaseFiles.remove(join(options.productDir, aliasPath));
+            await releaseFiles.link(
               join(options.productDir, primary.path),
               join(options.productDir, aliasPath),
             );
@@ -1729,7 +1753,7 @@ async function observeDocumentationIdentityRejection(
           }
           case DOCUMENTATION_IDENTITY_CASE.STAGED_REPLACEMENT: {
             const writer = new RecordingDocumentationAtomicWriter();
-            const filesystem = createDocumentationSyncFilesystem({
+            const filesystem = inMemoryDocumentationFilesystem({
               writeDocumentAtomic: writer.write,
             });
             const identityPromoter = new InterveningDocumentationIdentityPromoter(
@@ -1749,13 +1773,13 @@ async function observeDocumentationIdentityRejection(
             break;
           }
           case DOCUMENTATION_IDENTITY_CASE.PROMOTION_REPLACEMENT: {
-            const canonicalProductDir = await realpath(options.productDir);
+            const canonicalProductDir = await releaseFiles.realpath(options.productDir);
             const writer = new IdentityReplacingDocumentationAtomicWriter(
               join(canonicalProductDir, primary.path),
               join(externalDir, primary.path),
               primary.originalContent,
             );
-            const filesystem = createDocumentationSyncFilesystem({
+            const filesystem = inMemoryDocumentationFilesystem({
               writeDocumentAtomic: writer.write,
             });
             error = await captureError(
@@ -1794,29 +1818,17 @@ async function observeDocumentationFifoRejection(
     respondToAudit,
     async (options, _readProductDocument, agent) => {
       const fifoPath = join(options.productDir, primary.path);
-      await rm(fifoPath);
-      await execa(DOCUMENTATION_FIFO_COMMAND, [fifoPath]);
+      await releaseFiles.remove(fifoPath);
+      await releaseFiles.makePipe(fifoPath);
       const sync = composeDocumentationSync({
         ...options,
         promoteDocumentation: promoter.promote,
       });
-      const outcome = await Promise.race([
-        sync.then(
+      observation = {
+        outcome: await sync.then(
           () => DOCUMENTATION_FIFO_STAGE_OUTCOME.RESOLVED,
           () => DOCUMENTATION_FIFO_STAGE_OUTCOME.REJECTED,
         ),
-        delay(DOCUMENTATION_FIFO_BLOCK_DETECTION_MS).then(
-          () => DOCUMENTATION_FIFO_STAGE_OUTCOME.BLOCKED,
-        ),
-      ]);
-      if (outcome === DOCUMENTATION_FIFO_STAGE_OUTCOME.BLOCKED) {
-        await Promise.allSettled([
-          sync,
-          writeFile(fifoPath, primary.originalContent),
-        ]);
-      }
-      observation = {
-        outcome,
         agentRequestCount: agent.requests.length,
         promotionCallCount: promoter.calls.length,
       };
@@ -1833,19 +1845,19 @@ async function observeAtomicDocumentationPromotion(
   respondToAudit: AgentAuditor["audit"],
 ): Promise<DocumentationAtomicPromotionObservation> {
   const opener = new TrackingDocumentationFileOpener();
-  const writer = createDocumentationAtomicWriter({
-    writeFile: async (path, content) => await writeFile(path, content),
+  const writer = createDocumentationAtomicWriter(releaseFiles, {
+    writeFile: async (path, content) => await releaseFiles.writeText(path, content),
     rename: async (from, to) => {
       if (opener.openHandleCount > 0) {
         throw new Error(
           "Atomic rename attempted with an open documentation handle",
         );
       }
-      await rename(from, to);
+      await releaseFiles.rename(from, to);
     },
-    rm: async (path, options) => await rm(path, options),
+    rm: async (path) => await releaseFiles.remove(path),
   });
-  const filesystem = createDocumentationSyncFilesystem({
+  const filesystem = inMemoryDocumentationFilesystem({
     openDocumentationFile: opener.open,
     writeDocumentAtomic: writer,
   });
@@ -1881,7 +1893,7 @@ async function observeDocumentationRollback(
 ): Promise<DocumentationRollbackObservation> {
   const { kind: rollbackCase, scenario } = input;
   const primary = primaryDocumentation(scenario);
-  return await withTempDir(EXTERNAL_DIRECTORY_PREFIX, async (externalDir) => {
+  return await releaseFiles.withDirectory(EXTERNAL_DIRECTORY_PREFIX, async (externalDir) => {
     let observation: DocumentationRollbackObservation | undefined;
     await withDocumentationScenario(
       scenario,
@@ -1894,7 +1906,7 @@ async function observeDocumentationRollback(
             join(options.productDir, primary.path),
             primary.interveningContent,
           );
-          const filesystem = createDocumentationSyncFilesystem({
+          const filesystem = inMemoryDocumentationFilesystem({
             writeDocumentAtomic: writer.write,
           });
           error = await captureError(
@@ -1906,8 +1918,8 @@ async function observeDocumentationRollback(
             join(externalDir, primary.path),
             primary.updatedContent,
           );
-          const filesystem = createDocumentationSyncFilesystem({
-            writeDocumentAtomic: createDocumentationAtomicWriter(fileSystem),
+          const filesystem = inMemoryDocumentationFilesystem({
+            writeDocumentAtomic: createDocumentationAtomicWriter(releaseFiles, fileSystem),
           });
           error = await captureError(
             async () => await composeWithDocumentationFilesystem(options, filesystem),
@@ -1949,7 +1961,7 @@ async function observeDocumentationPromotionFailure(
       let interveningPath: string | undefined;
       if (failureCase === DOCUMENTATION_PROMOTION_FAILURE_CASE.SECOND_WRITE) {
         const writer = new FailingSecondDocumentationAtomicWriter();
-        const filesystem = createDocumentationSyncFilesystem({
+        const filesystem = inMemoryDocumentationFilesystem({
           writeDocumentAtomic: writer.write,
         });
         error = await captureError(
@@ -1980,7 +1992,7 @@ async function observeDocumentationPromotionFailure(
           failureCase === DOCUMENTATION_PROMOTION_FAILURE_CASE.POST_STAGING_EDIT
         ) {
           const writer = new RecordingDocumentationAtomicWriter();
-          const filesystem = createDocumentationSyncFilesystem({
+          const filesystem = inMemoryDocumentationFilesystem({
             writeDocumentAtomic: writer.write,
           });
           const promoter = new InterveningDocumentationEditPromoter(
@@ -2002,7 +2014,7 @@ async function observeDocumentationPromotionFailure(
             join(options.productDir, interveningPath),
             interveningContent,
           );
-          const filesystem = createDocumentationSyncFilesystem({
+          const filesystem = inMemoryDocumentationFilesystem({
             writeDocumentAtomic: writer.write,
           });
           error = await captureError(
@@ -2151,27 +2163,24 @@ async function materializeDocumentationPathFailure(
 ): Promise<void> {
   switch (failureCase.kind) {
     case DOCUMENTATION_PATH_FAILURE_KIND.CANONICAL_ESCAPE:
-      await writeFile(
+      await releaseFiles.writeText(
         join(externalDir, failureCase.backingPath),
         failureCase.backingContent,
       );
-      await symlink(externalDir, join(productDir, failureCase.linkPath), "dir");
+      await releaseFiles.symlink(externalDir, join(productDir, failureCase.linkPath));
       return;
     case DOCUMENTATION_PATH_FAILURE_KIND.FINAL_SYMLINK:
-      await writeFile(
+      await releaseFiles.writeText(
         join(productDir, failureCase.backingPath),
         failureCase.backingContent,
       );
-      await symlink(
+      await releaseFiles.symlink(
         join(productDir, failureCase.backingPath),
         join(productDir, failureCase.linkPath),
-        "file",
       );
       return;
     case DOCUMENTATION_PATH_FAILURE_KIND.DIRECTORY_TARGET:
-      await mkdir(join(productDir, failureCase.configuredPath), {
-        recursive: true,
-      });
+      await releaseFiles.makeDirectories(join(productDir, failureCase.configuredPath));
       return;
     case DOCUMENTATION_PATH_FAILURE_KIND.TRAVERSAL:
     case DOCUMENTATION_PATH_FAILURE_KIND.MISSING_FILE:
@@ -2202,8 +2211,29 @@ function parseDocumentationPromptDataBlock(prompt: string): unknown {
   };
 }
 
-async function runDocumentationSyncCli(
-  options: ComposeDocumentationSyncOptions,
+/** Runs `spx release docs sync` with its file and configuration boundaries in memory. */
+async function runDocumentationSyncCli(options: ComposeDocumentationSyncOptions): Promise<void> {
+  await runDocumentationSyncCliWith(options, {
+    readProductContext: async () => [],
+    resolveDocumentationConfig: async (productDir) => await resolveDocumentationConfig(productDir, readInMemoryConfig),
+    stageDocumentation: options.stageDocumentation,
+    readDocument: options.readDocument,
+    promoteDocumentation: options.promoteDocumentation,
+  });
+}
+
+/** What one `spx release docs sync` run takes from outside the command. */
+interface DocumentationSyncCliOptions {
+  readonly productDir: ComposeDocumentationSyncOptions["productDir"];
+  readonly releaseData: ComposeDocumentationSyncOptions["releaseData"];
+  readonly agentRunner: ComposeDocumentationSyncOptions["agentRunner"];
+  readonly faithfulnessAuditor: ComposeDocumentationSyncOptions["faithfulnessAuditor"];
+}
+
+/** Runs `spx release docs sync` with the command's default dependencies but the given ones. */
+async function runDocumentationSyncCliWith(
+  options: DocumentationSyncCliOptions,
+  dependencies: Partial<DocumentationSyncCommandDependencies> = {},
 ): Promise<void> {
   const stderr: string[] = [];
   const program = new Command();
@@ -2230,6 +2260,7 @@ async function runDocumentationSyncCli(
     createDocumentationFaithfulnessAuditor: () => options.faithfulnessAuditor,
     documentationSyncCommandDependencies: {
       ...DEFAULT_DOCUMENTATION_SYNC_COMMAND_DEPENDENCIES,
+      ...dependencies,
       resolveReleaseData: () => Promise.resolve(options.releaseData),
     },
   }).register(program, invocation);
@@ -2240,7 +2271,9 @@ async function runDocumentationSyncCli(
 }
 
 export {
+  captureError,
   DOCUMENTATION_FIFO_STAGE_OUTCOME,
+  type DocumentationTexts,
   observeAtomicDocumentationPromotion,
   observeConfiguredDocumentationPathSet,
   observeConfiguredDocumentationSync,
@@ -2263,4 +2296,7 @@ export {
   observeIndependentDocumentationConfigResolution,
   observeProtectedVersionRewrite,
   observeVersionlessSubsequentReleaseDocumentationSync,
+  ReleaseDataDrivenDocumentationAgent,
+  runDocumentationSyncCliWith,
+  serializeDocumentationConfig,
 };

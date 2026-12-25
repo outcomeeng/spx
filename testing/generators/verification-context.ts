@@ -34,6 +34,14 @@ export interface VerificationContextChangesetScenario {
   readonly createdAt: Date;
 }
 
+/** The strings a changeset request names. */
+export interface VerificationContextChangesetRequestStrings {
+  readonly base: string;
+  readonly head: string;
+  readonly predicate: string;
+  readonly workflow: string;
+}
+
 export interface VerificationContextPathPropertyScenario {
   readonly productDir: string;
   readonly branchSlug: string;
@@ -61,7 +69,16 @@ export const VERIFICATION_CONTEXT_TEST_GENERATOR = {
   predicate: (): fc.Arbitrary<string> => STATE_STORE_TEST_GENERATOR.scopeToken(),
   workflow: (): fc.Arbitrary<string> => STATE_STORE_TEST_GENERATOR.scopeToken(),
   filePath: (): fc.Arbitrary<string> => arbitrarySourceFilePath(),
-  changesetRef: (): fc.Arbitrary<string> => STATE_STORE_TEST_GENERATOR.scopeToken(),
+  /** A changeset request's four strings, pairwise distinct, so a field recorded from another shows. */
+  changesetRequest: (): fc.Arbitrary<VerificationContextChangesetRequestStrings> =>
+    fc
+      .record({
+        base: STATE_STORE_TEST_GENERATOR.scopeToken(),
+        head: STATE_STORE_TEST_GENERATOR.scopeToken(),
+        predicate: VERIFICATION_CONTEXT_TEST_GENERATOR.predicate(),
+        workflow: VERIFICATION_CONTEXT_TEST_GENERATOR.workflow(),
+      })
+      .filter((request) => new Set(Object.values(request)).size === Object.keys(request).length),
   launchedAt: (): fc.Arbitrary<Date> =>
     fc.date({
       min: new Date("2026-01-01T00:00:00.000Z"),
@@ -161,10 +178,7 @@ export function createVerificationContextChangesetScenario(): VerificationContex
   return {
     request: {
       subject: VERIFICATION_CONTEXT_SUBJECT_KIND.CHANGESET,
-      base: sampleVerificationContextTestValue(VERIFICATION_CONTEXT_TEST_GENERATOR.changesetRef()),
-      head: sampleVerificationContextTestValue(VERIFICATION_CONTEXT_TEST_GENERATOR.changesetRef()),
-      predicate: sampleVerificationContextTestValue(VERIFICATION_CONTEXT_TEST_GENERATOR.predicate()),
-      workflow: sampleVerificationContextTestValue(VERIFICATION_CONTEXT_TEST_GENERATOR.workflow()),
+      ...sampleVerificationContextTestValue(VERIFICATION_CONTEXT_TEST_GENERATOR.changesetRequest()),
     },
     createdAt: sampleVerificationContextTestValue(VERIFICATION_CONTEXT_TEST_GENERATOR.launchedAt()),
   };

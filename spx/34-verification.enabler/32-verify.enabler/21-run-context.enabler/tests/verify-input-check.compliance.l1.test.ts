@@ -1,3 +1,4 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
@@ -14,19 +15,20 @@ import { parseInputReport } from "@testing/harnesses/verify/harness";
 describe("verify input check compliance", () => {
   it("reports content-identity-unavailable, never different, for a run whose start recorded no digest under the named normalization", async () => {
     await assertProperty(
-      VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.checkFileScenario(CHECK_FILE_RELATION.IDENTICAL),
-      async (scenario) => {
-        for (const contentNormalization of [undefined, ...Object.values(CONTENT_NORMALIZATION)]) {
-          const absent = await observeInputCheck({
-            recordedBytes: scenario.recorded.bytes,
-            checkedFile: { path: scenario.path, bytes: scenario.checked.bytes },
-            ...(contentNormalization === undefined ? {} : { contentNormalization }),
-            omitRecordedContentDigests: true,
-          });
-          expect(absent.command.exitCode).toBe(VERIFY_CLI_EXIT_CODE.CHECK_UNAVAILABLE);
-          expect(absent.command.output).toContain(VERIFY_INPUT_CHECK_FAILURE.CONTENT_IDENTITY_UNAVAILABLE);
-          expect(absent.command.output).not.toContain(VERIFY_INPUT_CHECK_RESULT.DIFFERENT);
-        }
+      fc.tuple(
+        VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.checkFileScenario(CHECK_FILE_RELATION.IDENTICAL),
+        fc.constantFrom(undefined, ...Object.values(CONTENT_NORMALIZATION)),
+      ),
+      async ([scenario, contentNormalization]) => {
+        const absent = await observeInputCheck({
+          recordedBytes: scenario.recorded.bytes,
+          checkedFile: { path: scenario.path, bytes: scenario.checked.bytes },
+          ...(contentNormalization === undefined ? {} : { contentNormalization }),
+          omitRecordedContentDigests: true,
+        });
+        expect(absent.command.exitCode).toBe(VERIFY_CLI_EXIT_CODE.CHECK_UNAVAILABLE);
+        expect(absent.command.output).toContain(VERIFY_INPUT_CHECK_FAILURE.CONTENT_IDENTITY_UNAVAILABLE);
+        expect(absent.command.output).not.toContain(VERIFY_INPUT_CHECK_RESULT.DIFFERENT);
       },
       { level: PROPERTY_LEVEL.L1 },
     );
@@ -34,13 +36,11 @@ describe("verify input check compliance", () => {
 
   it("reports content-identity-unavailable for universal-newline normalization when the recorded bytes were not valid UTF-8", async () => {
     await assertProperty(
-      VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.invalidUtf8Input().chain((recorded) =>
-        VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.checkFileScenario(CHECK_FILE_RELATION.IDENTICAL).map((file) => ({
-          recorded,
-          file,
-        }))
+      fc.tuple(
+        VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.invalidUtf8Input(),
+        VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.checkFileScenario(CHECK_FILE_RELATION.IDENTICAL),
       ),
-      async ({ recorded, file }) => {
+      async ([recorded, file]) => {
         const observation = await observeInputCheck({
           recordedBytes: recorded.bytes,
           checkedFile: { path: file.path, bytes: file.checked.bytes },
@@ -57,10 +57,11 @@ describe("verify input check compliance", () => {
 
   it("reports normalization-failed, naming the normalization and its version, for a checked file that is not valid UTF-8", async () => {
     await assertProperty(
-      VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.checkFileScenario(CHECK_FILE_RELATION.IDENTICAL).chain((file) =>
-        VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.invalidUtf8Input().map((invalid) => ({ file, invalid }))
+      fc.tuple(
+        VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.checkFileScenario(CHECK_FILE_RELATION.IDENTICAL),
+        VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.invalidUtf8Input(),
       ),
-      async ({ file, invalid }) => {
+      async ([file, invalid]) => {
         const observation = await observeInputCheck({
           recordedBytes: file.recorded.bytes,
           checkedFile: { path: file.path, bytes: invalid.bytes },
@@ -79,20 +80,21 @@ describe("verify input check compliance", () => {
 
   it("reports check-file-unreadable, naming the path, for a file it cannot read", async () => {
     await assertProperty(
-      VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.checkFileScenario(CHECK_FILE_RELATION.IDENTICAL),
-      async (file) => {
-        for (const contentNormalization of [undefined, ...Object.values(CONTENT_NORMALIZATION)]) {
-          const observation = await observeInputCheck({
-            recordedBytes: file.recorded.bytes,
-            checkedFile: { path: file.path, bytes: undefined },
-            ...(contentNormalization === undefined ? {} : { contentNormalization }),
-          });
+      fc.tuple(
+        VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.checkFileScenario(CHECK_FILE_RELATION.IDENTICAL),
+        fc.constantFrom(undefined, ...Object.values(CONTENT_NORMALIZATION)),
+      ),
+      async ([file, contentNormalization]) => {
+        const observation = await observeInputCheck({
+          recordedBytes: file.recorded.bytes,
+          checkedFile: { path: file.path, bytes: undefined },
+          ...(contentNormalization === undefined ? {} : { contentNormalization }),
+        });
 
-          expect(observation.command.exitCode).toBe(VERIFY_CLI_EXIT_CODE.CHECK_UNAVAILABLE);
-          expect(observation.command.output).toContain(VERIFY_INPUT_CHECK_FAILURE.CHECK_FILE_UNREADABLE);
-          expect(observation.command.output).toContain(file.path);
-          expect(observation.command.output).not.toContain(VERIFY_INPUT_CHECK_RESULT.DIFFERENT);
-        }
+        expect(observation.command.exitCode).toBe(VERIFY_CLI_EXIT_CODE.CHECK_UNAVAILABLE);
+        expect(observation.command.output).toContain(VERIFY_INPUT_CHECK_FAILURE.CHECK_FILE_UNREADABLE);
+        expect(observation.command.output).toContain(file.path);
+        expect(observation.command.output).not.toContain(VERIFY_INPUT_CHECK_RESULT.DIFFERENT);
       },
       { level: PROPERTY_LEVEL.L1 },
     );
@@ -100,15 +102,16 @@ describe("verify input check compliance", () => {
 
   it("rejects a content normalization named without a file to check, naming both options", async () => {
     await assertProperty(
-      VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.textInput(),
-      async (recorded) => {
-        for (const contentNormalization of Object.values(CONTENT_NORMALIZATION)) {
-          const observation = await observeInputCheck({ recordedBytes: recorded.bytes, contentNormalization });
+      fc.tuple(
+        VERIFY_CONTENT_IDENTITY_TEST_GENERATOR.textInput(),
+        fc.constantFrom(...Object.values(CONTENT_NORMALIZATION)),
+      ),
+      async ([recorded, contentNormalization]) => {
+        const observation = await observeInputCheck({ recordedBytes: recorded.bytes, contentNormalization });
 
-          expect(observation.command.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-          expect(observation.command.output).toContain(VERIFY_CONTENT_OPTION.CHECK_FILE);
-          expect(observation.command.output).toContain(VERIFY_CONTENT_OPTION.CONTENT_NORMALIZATION);
-        }
+        expect(observation.command.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+        expect(observation.command.output).toContain(VERIFY_CONTENT_OPTION.CHECK_FILE);
+        expect(observation.command.output).toContain(VERIFY_CONTENT_OPTION.CONTENT_NORMALIZATION);
       },
       { level: PROPERTY_LEVEL.L1 },
     );

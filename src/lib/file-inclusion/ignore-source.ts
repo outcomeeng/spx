@@ -4,6 +4,7 @@ import { isAbsolute, join } from "node:path";
 
 import { findExecutableOnPath } from "@/lib/executable-on-path";
 import { withoutGitEnvironment } from "@/lib/git/environment";
+import type { SyncGitDependencies } from "@/lib/git/root";
 
 import type { IgnoreSourceOverrides } from "./types";
 
@@ -24,11 +25,17 @@ const GIT_CONFIG_ARGS = {
   CORE_EXCLUDES_FILE: "core.excludesFile",
 } as const;
 export const CORE_EXCLUDES_FILE_CONFIG_KEY = GIT_CONFIG_ARGS.CORE_EXCLUDES_FILE;
-const GIT_REV_PARSE_ARGS = {
+export const GIT_REV_PARSE_ARGS = {
   REV_PARSE: "rev-parse",
   GIT_COMMON_DIR: "--git-common-dir",
 } as const;
-const INFO_EXCLUDE_RELATIVE_PATH = "info/exclude";
+export const GIT_CORE_EXCLUDES_CONFIG_ARGS = [
+  GIT_CONFIG_ARGS.CONFIG,
+  GIT_CONFIG_ARGS.TYPE_PATH,
+  GIT_CONFIG_ARGS.GET,
+  GIT_CONFIG_ARGS.CORE_EXCLUDES_FILE,
+] as const;
+export const INFO_EXCLUDE_RELATIVE_PATH = "info/exclude";
 export const GIT_GLOBAL_EXCLUDES_ENV_KEYS = {
   XDG_CONFIG_HOME: "XDG_CONFIG_HOME",
   HOME: "HOME",
@@ -60,6 +67,12 @@ export type IgnoreSourceReaderConfig = {
   readonly overrides?: Partial<IgnoreSourceOverrides>;
 };
 
+export type IgnoreSourceDependencies = {
+  readonly git?: SyncGitDependencies;
+  readonly pathExists?: (path: string) => boolean;
+  readonly env?: NodeJS.ProcessEnv;
+};
+
 export type IgnoreSourceReader = {
   isInIncludedSet(relativePath: string): boolean;
   hasIncludedDescendant(relativePath: string): boolean;
@@ -85,8 +98,12 @@ function normalizeOverrides(config: IgnoreSourceReaderConfig): IgnoreSourceOverr
   };
 }
 
-function gitEnvironment(): NodeJS.ProcessEnv {
-  return withoutGitEnvironment(process.env);
+function gitEnvironment(deps?: IgnoreSourceDependencies): NodeJS.ProcessEnv {
+  return withoutGitEnvironment(deps?.env ?? process.env);
+}
+
+function checkPathExists(path: string, deps?: IgnoreSourceDependencies): boolean {
+  return (deps?.pathExists ?? existsSync)(path);
 }
 
 function gitExecutable(productDir: string): string {
@@ -112,15 +129,35 @@ function isMissingGitWorkingTreeError(error: unknown): boolean {
   );
 }
 
-function readGit(productDir: string, args: readonly string[]): string {
-  if (!existsSync(productDir)) {
+function readGit(productDir: string, args: readonly string[], deps?: IgnoreSourceDependencies): string {
+  if (!checkPathExists(productDir, deps)) {
     throw new Error(`${GIT_SCOPE_FAILURE_MESSAGE} for ${productDir}: ${GIT_MISSING_CONTEXT_MESSAGE}`);
+  }
+  if (deps?.git !== undefined) {
+    try {
+      const result = deps.git.execaSync(GIT_EXECUTABLE, [...args], { cwd: productDir });
+      if (result.exitCode !== 0) {
+        const failure = Object.assign(new Error(result.stderr || GIT_SCOPE_FAILURE_MESSAGE), {
+          exitCode: result.exitCode,
+          stderr: result.stderr,
+        });
+        throw failure;
+      }
+      return result.stdout;
+    } catch (err) {
+      if (isMissingGitWorkingTreeError(err)) {
+        throw new Error(`${GIT_SCOPE_FAILURE_MESSAGE} for ${productDir}: ${GIT_MISSING_CONTEXT_MESSAGE}`, {
+          cause: err,
+        });
+      }
+      throw new Error(`${GIT_SCOPE_FAILURE_MESSAGE} for ${productDir}`, { cause: err });
+    }
   }
   try {
     return execFileSync(gitExecutable(productDir), [...args], {
       cwd: productDir,
       encoding: "utf8",
-      env: gitEnvironment(),
+      env: gitEnvironment(deps),
       maxBuffer: GIT_SCOPE_MAX_BUFFER_BYTES,
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -134,8 +171,8 @@ function readGit(productDir: string, args: readonly string[]): string {
   }
 }
 
-function readGitScalar(productDir: string, args: readonly string[]): string {
-  return stripTrailingLineTerminator(readGit(productDir, args));
+function readGitScalar(productDir: string, args: readonly string[], deps?: IgnoreSourceDependencies): string {
+  return stripTrailingLineTerminator(readGit(productDir, args, deps));
 }
 
 function stripTrailingLineTerminator(value: string): string {
@@ -144,9 +181,13 @@ function stripTrailingLineTerminator(value: string): string {
   return value;
 }
 
-function readOptionalGit(productDir: string, args: readonly string[]): string | undefined {
+function readOptionalGit(
+  productDir: string,
+  args: readonly string[],
+  deps?: IgnoreSourceDependencies,
+): string | undefined {
   try {
-    return readGitScalar(productDir, args);
+    return readGitScalar(productDir, args, deps);
   } catch {
     return undefined;
   }
@@ -156,19 +197,20 @@ function excludeFromArgs(path: string): readonly string[] {
   return [GIT_LS_FILES_ARGS.EXCLUDE_FROM, path];
 }
 
-function optionalExcludeFromArgs(path: string): readonly string[] {
-  return existsSync(path) ? excludeFromArgs(path) : [];
+function optionalExcludeFromArgs(path: string, deps?: IgnoreSourceDependencies): readonly string[] {
+  return checkPathExists(path, deps) ? excludeFromArgs(path) : [];
 }
 
 function resolveGitPath(productDir: string, path: string): string {
   return isAbsolute(path) ? path : join(productDir, path);
 }
 
-function readInfoExcludePath(productDir: string): string | undefined {
-  const commonDir = readOptionalGit(productDir, [
-    GIT_REV_PARSE_ARGS.REV_PARSE,
-    GIT_REV_PARSE_ARGS.GIT_COMMON_DIR,
-  ]);
+function readInfoExcludePath(productDir: string, deps?: IgnoreSourceDependencies): string | undefined {
+  const commonDir = readOptionalGit(
+    productDir,
+    [GIT_REV_PARSE_ARGS.REV_PARSE, GIT_REV_PARSE_ARGS.GIT_COMMON_DIR],
+    deps,
+  );
   if (commonDir === undefined || commonDir.length === 0) {
     return undefined;
   }
@@ -198,17 +240,12 @@ function defaultGlobalExcludesPath(env: NodeJS.ProcessEnv): string | undefined {
   );
 }
 
-function readGlobalExcludesPath(productDir: string): string | undefined {
-  const configuredPath = readOptionalGit(productDir, [
-    GIT_CONFIG_ARGS.CONFIG,
-    GIT_CONFIG_ARGS.TYPE_PATH,
-    GIT_CONFIG_ARGS.GET,
-    GIT_CONFIG_ARGS.CORE_EXCLUDES_FILE,
-  ]);
+function readGlobalExcludesPath(productDir: string, deps?: IgnoreSourceDependencies): string | undefined {
+  const configuredPath = readOptionalGit(productDir, GIT_CORE_EXCLUDES_CONFIG_ARGS, deps);
   if (configuredPath !== undefined) {
     return configuredPath.length > 0 ? resolveGitPath(productDir, configuredPath) : undefined;
   }
-  return defaultGlobalExcludesPath(gitEnvironment());
+  return defaultGlobalExcludesPath(gitEnvironment(deps));
 }
 
 function parentPrefixes(path: string): readonly string[] {
@@ -239,6 +276,7 @@ function includedDescendantParents(paths: ReadonlySet<string>): ReadonlySet<stri
 export function buildIgnoreSourceGitLsFilesArgs(
   productDir: string,
   overrides: Partial<IgnoreSourceOverrides> = DEFAULT_IGNORE_SOURCE_OVERRIDES,
+  deps?: IgnoreSourceDependencies,
 ): readonly string[] {
   const normalizedOverrides = normalizeOverrides({ overrides });
   const args: string[] = [
@@ -256,22 +294,26 @@ export function buildIgnoreSourceGitLsFilesArgs(
     args.push(...excludeFromArgs(resolveGitPath(productDir, normalizedOverrides.ignoreFile)));
   }
   if (!normalizedOverrides.noIgnore && normalizedOverrides.noIgnoreVcs) {
-    const infoExcludePath = readInfoExcludePath(productDir);
+    const infoExcludePath = readInfoExcludePath(productDir, deps);
     if (infoExcludePath !== undefined) {
-      args.push(...optionalExcludeFromArgs(infoExcludePath));
+      args.push(...optionalExcludeFromArgs(infoExcludePath, deps));
     }
-    const globalExcludesPath = readGlobalExcludesPath(productDir);
+    const globalExcludesPath = readGlobalExcludesPath(productDir, deps);
     if (globalExcludesPath !== undefined) {
-      args.push(...optionalExcludeFromArgs(globalExcludesPath));
+      args.push(...optionalExcludeFromArgs(globalExcludesPath, deps));
     }
   }
 
   return args;
 }
 
-export function createIgnoreSourceReader(productDir: string, config: IgnoreSourceReaderConfig): IgnoreSourceReader {
+export function createIgnoreSourceReader(
+  productDir: string,
+  config: IgnoreSourceReaderConfig,
+  deps?: IgnoreSourceDependencies,
+): IgnoreSourceReader {
   const overrides = normalizeOverrides(config);
-  const output = readGit(productDir, buildIgnoreSourceGitLsFilesArgs(productDir, overrides));
+  const output = readGit(productDir, buildIgnoreSourceGitLsFilesArgs(productDir, overrides, deps), deps);
   const includedSet = new Set(output.split("\0").filter((line) => line.length > 0));
   const descendantParents = includedDescendantParents(includedSet);
   return {

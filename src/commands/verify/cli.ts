@@ -11,15 +11,29 @@ import {
   type JournalStreamBinding,
   readJournalCliEnvironment,
 } from "@/commands/journal/cli";
-import { isJournalRunSealed, JOURNAL_RUNTIME_ERROR } from "@/commands/journal/runtime";
+import {
+  isJournalRunSealed,
+  JOURNAL_RUNTIME_ERROR,
+  listJournalRuns,
+  readJournalEvents,
+} from "@/commands/journal/runtime";
 import { verificationContextCreateCommand } from "@/commands/verification-context/cli";
 import type { CliCommandResult, Result } from "@/config/types";
 import { type JournalEdgeBackend, resolveJournalBackend } from "@/domains/journal/backend-selection";
+import { JOURNAL_RUN_SEALED_FILTER } from "@/domains/journal/run-scope";
+import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import {
   normalizeVerificationContextFileSubjectPath,
   VERIFICATION_CONTEXT_SUBJECT_KIND,
 } from "@/domains/verification-context/context";
 import { verificationContextDir } from "@/domains/verification-context/path";
+import {
+  evaluateCloseAuditRequiredProbes,
+  resolveMergedChangesetPaths,
+  resolveProbeTrustedPublicKey,
+  type SealedProbeRunEvents,
+} from "@/domains/verify/probe-close-gate";
+import { type ProbeCompositePin, sha256DigestOfBytes } from "@/domains/verify/probe-manifest";
 import {
   checkReconcilableRun,
   reconcileScope,
@@ -28,6 +42,7 @@ import {
 } from "@/domains/verify/reconciliation";
 import { renderVerifyRejection, VERIFY_REJECTION_TEXT } from "@/domains/verify/rejection-report";
 import {
+  type AuditRequiredProbeEvidence,
   type AuditScopeUnit,
   buildAppendEvent,
   buildRunContextEvent,
@@ -47,6 +62,8 @@ import {
   findTerminalEvent,
   headCommitOf,
   type InputDescriptor,
+  isCloseAuditRun,
+  isInsidePayloadDirectory,
   isVerifyChangeIdentity,
   isVerifyTerminalStatus,
   isVerifyVerificationType,
@@ -58,11 +75,15 @@ import {
   parseContentNormalization,
   parseStartContentExpectation,
   parseVerifyExpectations,
+  PROBE_UNIT_KIND,
+  probeScopeUnitsFromEvents,
   projectVerifyRun,
   type RecordedInput,
   runJudgedDeletionsOf,
   runJudgedPathsOf,
   type RunLocator,
+  runRelativePayloadPath,
+  runTokenOfPayloadDirectoryName,
   scopeJudgedDeletionsOf,
   scopeJudgedPathsOf,
   type StartContentExpectation,
@@ -71,16 +92,20 @@ import {
   validateJudgedDeletionsAgainstInventory,
   validateJudgedPathsAtHead,
   VERIFY_APPEND_EVENT_TYPE,
+  VERIFY_CHANGE_KIND,
   VERIFY_CONTENT_ERROR,
   VERIFY_DRIVE_MODE,
   VERIFY_EVIDENCE_KIND,
   VERIFY_EXPECTATIONS_ERROR,
   VERIFY_INPUT_CHECK_FAILURE,
   VERIFY_INPUT_CHECK_RESULT,
+  VERIFY_PAYLOAD_ERROR,
   VERIFY_SCOPE_ERROR,
+  VERIFY_SCOPE_PAYLOAD_FIELD,
   VERIFY_SCOPE_SEPARATOR,
   VERIFY_SCOPE_TYPE,
   VERIFY_VERB,
+  VERIFY_VERIFICATION_TYPE,
   type VerifyAppendEventType,
   type VerifyChangeInventoryEntry,
   type VerifyDriveMode,
@@ -90,6 +115,8 @@ import {
   type VerifyInputCheckFailureReport,
   type VerifyInputCheckOutcome,
   verifyInputRecordPath,
+  verifyPayloadDir,
+  verifyPayloadRootDir,
   type VerifyRunProjection,
   type VerifyRunScope,
   verifyRunsDir,
@@ -100,6 +127,7 @@ import {
 import { JOURNAL_SEQ_BASE, type JournalEvent, type JsonValue } from "@/lib/agent-run-journal";
 import { writeFileAtomic } from "@/lib/atomic-file-write";
 import { CONFIG_PROCESS_CWD } from "@/lib/config/cwd";
+import { type FileTree, nodeFileTree } from "@/lib/file-system/file-tree";
 import { changedPathsForCommittedRange, nameStatusForCommittedRange } from "@/lib/git/changed-paths";
 import { listCommitFiles } from "@/lib/git/commit-files";
 import {
@@ -112,7 +140,9 @@ import {
   resolveCommitSha,
   REVISION_COMMIT_OUTCOME,
 } from "@/lib/git/root";
+import { createPinChangeReader } from "@/lib/node-status";
 import {
+  branchScopesDir,
   defaultStateStoreFileSystem,
   defaultStateStoreRealpath,
   ERROR_CODE_NOT_FOUND,
@@ -148,7 +178,13 @@ export const VERIFY_CLI_ERROR = {
   CHANGE_INVENTORY_FAILED: "spx verification run could not derive the changeset change inventory",
   INPUT_PERSIST_FAILED: "spx verification run could not persist the recorded run input",
   INPUT_READ_FAILED: "spx verification run could not read the recorded run input",
-  PAYLOAD_REQUIRED: "spx verification run evidence-add commands require --payload <payload-source>",
+  PAYLOAD_REQUIRED:
+    "spx verification run evidence-add commands require exactly one of --payload <payload-source> and --run-payload <name>",
+  TERMINAL_METADATA_SOURCE_CONFLICT:
+    "spx verification run finish accepts at most one of --terminal-metadata <payload-source> and --run-payload <name>",
+  RUN_PAYLOAD_REJECTED: "spx verification run refused the run-relative payload",
+  PAYLOAD_DIRECTORY_FAILED: "spx verification run start could not create the run's payload directory",
+  PAYLOAD_SWEEP_FAILED: "spx verification run start could not remove the payload directory of a sealed run",
   IDEMPOTENCY_KEY_REQUIRED: "spx verification run evidence-add commands require --idempotency-key <key>",
   PAYLOAD_READ_FAILED: "spx verification run could not read the evidence payload",
   PAYLOAD_INVALID: "spx verification run evidence payload is not valid JSON",
@@ -200,6 +236,7 @@ const VERIFY_START_ROLLBACK_ARTIFACT = {
   CONTEXT_FILE: "verification context file",
   RUN_FILE: "journal run file",
   INPUT_RECORD: "recorded input file",
+  PAYLOAD_DIRECTORY: "payload directory",
 } as const;
 
 export interface VerifyCliDeps {
@@ -215,12 +252,18 @@ export interface VerifyCliDeps {
   readonly readInputSource: (source: string) => Promise<Uint8Array>;
   /** Reads a file a recorded-input replay checks, as the bytes it holds; absent means the file system. */
   readonly readCheckFile?: (path: string) => Promise<Uint8Array>;
-  /** Reads the append payload from its `--payload` source; the append verbs require it. */
+  /** Reads the append payload from its `--payload` source, or the file a `--run-payload` name resolves to; the append verbs require it. */
   readonly readPayloadSource?: (source: string) => Promise<string>;
   /** The journal streaming binding the descriptor injects; the append verbs and start stream through it. */
   readonly journalBinding?: JournalStreamBinding;
   /** The run's drive mode recorded at start; the caller path defaults to caller-driven, spx execution supplies spx-driven. */
   readonly driveMode?: VerifyDriveMode;
+  /** Configured trusted-runner Ed25519 public key (PEM) for verifying signed `driveMode: spx` probe manifests. */
+  readonly probeTrustedPublicKey?: string;
+  /** Product file tree read for config, probe artifacts, and close-audit spec checks; defaults to the real file system. */
+  readonly files?: FileTree;
+  /** Active composite probe tuple for close-audit probe currency verification. */
+  readonly activeCompositePin?: ProbeCompositePin;
 }
 
 export interface VerifyStartCliOptions {
@@ -257,6 +300,7 @@ export const VERIFY_START_REPORT_FIELD = {
   RESOLVED_SCOPE: "resolvedScope",
   INPUT: "input",
   LOCATOR: "locator",
+  PAYLOAD_DIRECTORY: "payloadDirectory",
 } as const;
 
 export interface VerifyStartReport {
@@ -265,12 +309,15 @@ export interface VerifyStartReport {
   readonly resolvedScope: readonly string[];
   readonly input: InputDescriptor;
   readonly locator: RunLocator;
+  /** The canonical path of the payload directory the run owns until it seals. */
+  readonly payloadDirectory: string;
 }
 
-/** The directories a verification run writes: its journal runs directory and its verification-context directory. */
+/** The directories a verification run writes: its journal runs directory, its verification-context directory, and its type's payload root. */
 export const VERIFY_WRITE_DIRECTORY_ROLE = {
   JOURNAL_RUNS: "journal-runs",
   VERIFICATION_CONTEXT: "verification-context",
+  PAYLOADS: "payloads",
 } as const;
 
 export type VerifyWriteDirectoryRole = (typeof VERIFY_WRITE_DIRECTORY_ROLE)[keyof typeof VERIFY_WRITE_DIRECTORY_ROLE];
@@ -323,7 +370,10 @@ export interface VerifyAppendCliOptions {
   readonly scopeType: string;
   readonly scope: string;
   readonly run: string;
-  readonly payload: string;
+  /** The evidence payload source, `stdin` or a file path from the effective invocation directory; exactly one of it and `runPayload`. */
+  readonly payload?: string;
+  /** The name of a file in the run's payload directory holding the evidence payload; exactly one of it and `payload`. */
+  readonly runPayload?: string;
   readonly idempotencyKey: string;
 }
 
@@ -339,6 +389,19 @@ export interface VerifyFinishCliOptions {
   readonly run: string;
   readonly terminalStatus: string;
   readonly terminalMetadata?: string;
+  /** The name of a file in the run's payload directory holding the terminal metadata; at most one of it and `terminalMetadata`. */
+  readonly runPayload?: string;
+}
+
+/** A sealed run's payload directory that `finish` could not remove, and why. */
+export interface VerifyPayloadRemovalFailure {
+  readonly directory: string;
+  readonly reason: string;
+}
+
+/** A `finish` result: the command result, and the payload-removal failure a seal left behind, when one did. */
+export interface VerifyFinishCommandResult extends CliCommandResult {
+  readonly payloadRemovalFailure?: VerifyPayloadRemovalFailure;
 }
 
 export interface VerifyStatusCliOptions {
@@ -445,8 +508,53 @@ function errorResult(error: string): CliCommandResult {
   return { exitCode: VERIFY_CLI_EXIT_CODE.ERROR, output: error };
 }
 
+/** The field of the reconcile and finish report that names, for each unaccounted path, the field that would account for it. */
+export const VERIFY_RECONCILE_REPORT_FIELD = {
+  ACCOUNTING_FIELDS: "accountingFields",
+} as const;
+
+/** The fields of one accounting entry: the unaccounted path and the scope-unit field that would account for it. */
+export const VERIFY_ACCOUNTING_ENTRY_FIELD = {
+  PATH: "path",
+  FIELD: "field",
+} as const;
+
+/** One unaccounted path with the scope-unit field that would account for it. */
+export interface VerifyAccountingEntry {
+  readonly [VERIFY_ACCOUNTING_ENTRY_FIELD.PATH]: string;
+  readonly [VERIFY_ACCOUNTING_ENTRY_FIELD.FIELD]:
+    (typeof VERIFY_SCOPE_PAYLOAD_FIELD)[keyof typeof VERIFY_SCOPE_PAYLOAD_FIELD];
+}
+
+/**
+ * The reconcile and finish report: the reconciliation result, and for each unaccounted path the
+ * scope-unit field that would account for it — `judgedDeletions` for a path the recorded inventory
+ * lists as deleted, `judgedPaths` for every other one.
+ */
+export type VerifyReconcileReport = VerifyScopeReconciliation & {
+  readonly [VERIFY_RECONCILE_REPORT_FIELD.ACCOUNTING_FIELDS]: readonly VerifyAccountingEntry[];
+};
+
+function reconcileReport(
+  reconciliation: VerifyScopeReconciliation,
+  recordedInventory: readonly VerifyChangeInventoryEntry[],
+): VerifyReconcileReport {
+  const deleted = new Set(
+    recordedInventory.filter((entry) => entry.changeKind === VERIFY_CHANGE_KIND.DELETED).map((entry) => entry.path),
+  );
+  return {
+    ...reconciliation,
+    [VERIFY_RECONCILE_REPORT_FIELD.ACCOUNTING_FIELDS]: reconciliation.unaccounted.map((path) => ({
+      [VERIFY_ACCOUNTING_ENTRY_FIELD.PATH]: path,
+      [VERIFY_ACCOUNTING_ENTRY_FIELD.FIELD]: deleted.has(path)
+        ? VERIFY_SCOPE_PAYLOAD_FIELD.JUDGED_DELETIONS
+        : VERIFY_SCOPE_PAYLOAD_FIELD.JUDGED_PATHS,
+    })),
+  };
+}
+
 /** A reconciliation that does not reconcile: the structured result on standard output with a non-zero exit. */
-function unreconciledResult(reconciliation: VerifyScopeReconciliation): CliCommandResult {
+function unreconciledResult(reconciliation: VerifyReconcileReport): CliCommandResult {
   return {
     exitCode: VERIFY_CLI_EXIT_CODE.ERROR,
     output: JSON.stringify(reconciliation),
@@ -771,10 +879,21 @@ async function removeStartedRunArtifact(
 }
 
 async function removeStartedRunArtifacts(
-  artifacts: { readonly contextPath?: string; readonly runFile?: string; readonly inputRecordPath?: string },
+  artifacts: StartedRunArtifacts,
   deps: VerifyCliDeps,
 ): Promise<Result<void>> {
   const rollbackErrors: string[] = [];
+  if (artifacts.payloadDirectory !== undefined) {
+    try {
+      await removePayloadDirectory(artifacts.payloadDirectory, deps);
+    } catch (error) {
+      rollbackErrors.push(
+        `${VERIFY_CLI_ERROR.INPUT_PERSIST_FAILED}: rollback failed for ${VERIFY_START_ROLLBACK_ARTIFACT.PAYLOAD_DIRECTORY}: ${
+          toMessage(error)
+        }`,
+      );
+    }
+  }
   if (artifacts.contextPath !== undefined) {
     const contextRollback = await removeStartedRunArtifact(
       artifacts.contextPath,
@@ -938,11 +1057,214 @@ async function recordRunContext(
   return { ok: true, value: undefined };
 }
 
-/** The started-run artifacts a failed start rolls back: the reused-or-created context file, the run file, and the recorded input sidecar. */
+/** The started-run artifacts a failed start rolls back: the reused-or-created context file, the run file, the recorded input sidecar, and the payload directory. */
 interface StartedRunArtifacts {
   readonly contextPath?: string;
   readonly runFile?: string;
   readonly inputRecordPath?: string;
+  readonly payloadDirectory?: string;
+}
+
+/** Remove a payload directory and everything it holds through the injected file system. */
+async function removePayloadDirectory(path: string, deps: VerifyCliDeps): Promise<void> {
+  const fs = deps.fs ?? defaultStateStoreFileSystem;
+  await fs.rm(path, { recursive: true, force: true });
+}
+
+/** The names of the entries of `path` that are not files; a directory that does not exist lists none. */
+async function listDirectoryNames(fs: StateStoreFileSystem, path: string): Promise<Result<readonly string[]>> {
+  try {
+    const entries = await fs.readdir(path, { withFileTypes: true });
+    return { ok: true, value: entries.filter((entry) => !entry.isFile()).map((entry) => entry.name) };
+  } catch (error) {
+    if (hasErrorCode(error, ERROR_CODE_NOT_FOUND) || hasErrorCode(error, ERROR_CODE_NOT_DIRECTORY)) {
+      return { ok: true, value: [] };
+    }
+    return { ok: false, error: toMessage(error) };
+  }
+}
+
+/**
+ * Whether the run a payload directory belongs to is closed: its journal carries a terminal-completion
+ * event or a seal. The journal is looked for under the directory's own branch scope first, where a run
+ * opens both, then under every other branch scope of the repository-shared store, and the first one found
+ * decides. A run whose journal is absent or unreadable is not closed, so its payload directory stays.
+ *
+ * The journal is read straight from `productDir`: a read through the journal commands would resolve the
+ * product root through git again for every branch scope.
+ */
+async function isPayloadRunClosed(
+  productDir: string,
+  branchSlugs: readonly string[],
+  candidate: PayloadDirectoryCandidate,
+  deps: VerifyCliDeps,
+): Promise<boolean> {
+  const { type, runToken } = candidate;
+  const options = { ...(deps.fs === undefined ? {} : { fs: deps.fs }) };
+  for (const branchSlug of new Set([candidate.branchSlug, ...branchSlugs])) {
+    const ref = { productDir, branchSlug, type, runToken };
+    const sealed = await isJournalRunSealed(ref, options);
+    if (!sealed.ok && sealed.error === JOURNAL_RUNTIME_ERROR.RUN_NOT_FOUND) continue;
+    if (sealed.ok && sealed.value) return true;
+    const events = await readJournalEvents(ref, JOURNAL_SEQ_BASE, options);
+    return events.ok && findTerminalEvent(events.value) !== undefined;
+  }
+  return false;
+}
+
+/**
+ * Remove the payload directory of every closed run, under every verification type's payload root of every
+ * branch scope, so no sealed run's payloads remain once a new run starts. A directory whose removal fails
+ * fails the sweep, naming the directory.
+ */
+async function sweepClosedRunPayloadDirectories(productDir: string, deps: VerifyCliDeps): Promise<Result<void>> {
+  const fs = deps.fs ?? defaultStateStoreFileSystem;
+  const sweepFailure = (detail: string): Result<void> => ({
+    ok: false,
+    error: `${VERIFY_CLI_ERROR.PAYLOAD_SWEEP_FAILED}: ${detail}`,
+  });
+  const branchSlugs = await listDirectoryNames(fs, branchScopesDir(productDir));
+  if (!branchSlugs.ok) return sweepFailure(branchSlugs.error);
+  const candidates = await listPayloadDirectories(productDir, branchSlugs.value, fs);
+  if (!candidates.ok) return sweepFailure(candidates.error);
+  for (const candidate of candidates.value) {
+    if (!(await isPayloadRunClosed(productDir, branchSlugs.value, candidate, deps))) continue;
+    try {
+      await removePayloadDirectory(candidate.directory, deps);
+    } catch (error) {
+      return sweepFailure(`${candidate.directory}: ${toMessage(error)}`);
+    }
+  }
+  return { ok: true, value: undefined };
+}
+
+/** A payload directory found in the store, with the branch scope, verification type and run token its location names. */
+interface PayloadDirectoryCandidate {
+  readonly directory: string;
+  readonly branchSlug: string;
+  readonly type: string;
+  readonly runToken: string;
+}
+
+/** Every payload directory under every verification type's payload root of the named branch scopes. */
+async function listPayloadDirectories(
+  productDir: string,
+  branchSlugs: readonly string[],
+  fs: StateStoreFileSystem,
+): Promise<Result<readonly PayloadDirectoryCandidate[]>> {
+  const candidates: PayloadDirectoryCandidate[] = [];
+  for (const branchSlug of branchSlugs) {
+    const types = await listDirectoryNames(fs, join(branchScopesDir(productDir), branchSlug));
+    if (!types.ok) return types;
+    for (const type of types.value) {
+      const found = await listTypePayloadDirectories({ productDir, branchSlug, type }, fs);
+      if (!found.ok) return found;
+      candidates.push(...found.value);
+    }
+  }
+  return { ok: true, value: candidates };
+}
+
+/** The payload directories in one verification type's payload root under one branch scope. */
+async function listTypePayloadDirectories(
+  scope: Omit<VerifyRunScope, "runToken">,
+  fs: StateStoreFileSystem,
+): Promise<Result<readonly PayloadDirectoryCandidate[]>> {
+  const root = verifyPayloadRootDir(scope);
+  if (!root.ok) return { ok: true, value: [] };
+  const names = await listDirectoryNames(fs, root.value);
+  if (!names.ok) return names;
+  return {
+    ok: true,
+    value: names.value.flatMap((name) => {
+      const runToken = runTokenOfPayloadDirectoryName(name);
+      if (runToken === undefined) return [];
+      return [{ directory: join(root.value, name), branchSlug: scope.branchSlug, type: scope.type, runToken }];
+    }),
+  };
+}
+
+/**
+ * Sweep the closed runs' payload directories, then create the payload directory the started run owns and
+ * report its canonical path.
+ */
+async function createRunPayloadDirectory(runScope: VerifyRunScope, deps: VerifyCliDeps): Promise<Result<string>> {
+  const directory = verifyPayloadDir(runScope);
+  if (!directory.ok) return directory;
+  const swept = await sweepClosedRunPayloadDirectories(runScope.productDir, deps);
+  if (!swept.ok) return swept;
+  const fs = deps.fs ?? defaultStateStoreFileSystem;
+  try {
+    await fs.mkdir(directory.value, { recursive: true });
+  } catch (error) {
+    return { ok: false, error: `${VERIFY_CLI_ERROR.PAYLOAD_DIRECTORY_FAILED}: ${toMessage(error)}` };
+  }
+  return { ok: true, value: await canonicalPathOrComposed(directory.value, deps) };
+}
+
+/**
+ * The canonical path of a directory the injected file system created, with its symbolic links resolved;
+ * the composed path when the path resolver cannot see it, as for a file system held in memory.
+ */
+async function canonicalPathOrComposed(path: string, deps: VerifyCliDeps): Promise<string> {
+  try {
+    return await (deps.realpath ?? defaultStateStoreRealpath)(path);
+  } catch {
+    return path;
+  }
+}
+
+/**
+ * Read the file a run-relative payload name selects in the run's payload directory. The name is refused,
+ * before any read, when it is blank or when its path — resolved through symbolic links — lies outside the
+ * payload directory.
+ */
+async function readRunRelativePayload(
+  runScope: VerifyRunScope,
+  name: string,
+  readPayload: (source: string) => Promise<string>,
+  deps: VerifyCliDeps,
+): Promise<Result<string>> {
+  const reject = (reason: string): Result<string> => ({
+    ok: false,
+    error: `${VERIFY_CLI_ERROR.RUN_PAYLOAD_REJECTED}: ${reason}`,
+  });
+  const directory = verifyPayloadDir(runScope);
+  if (!directory.ok) return reject(directory.error);
+  const lexical = runRelativePayloadPath(directory.value, name);
+  if (!lexical.ok) return reject(lexical.error);
+  const realpath = deps.realpath ?? defaultStateStoreRealpath;
+  let canonicalDirectory: string;
+  let canonicalPath: string;
+  try {
+    canonicalDirectory = await realpath(directory.value);
+    canonicalPath = await realpath(lexical.value);
+  } catch (error) {
+    return { ok: false, error: `${VERIFY_CLI_ERROR.PAYLOAD_READ_FAILED}: ${toMessage(error)}` };
+  }
+  if (!isInsidePayloadDirectory(canonicalDirectory, canonicalPath)) {
+    return reject(VERIFY_PAYLOAD_ERROR.OUTSIDE_PAYLOAD_DIRECTORY);
+  }
+  try {
+    return { ok: true, value: await readPayload(canonicalPath) };
+  } catch (error) {
+    return { ok: false, error: `${VERIFY_CLI_ERROR.PAYLOAD_READ_FAILED}: ${toMessage(error)}` };
+  }
+}
+
+/** Remove a sealed run's payload directory, returning the failure that leaves it for the next sweep. */
+async function removeSealedRunPayloadDirectory(
+  runScope: VerifyRunScope,
+  deps: VerifyCliDeps,
+): Promise<VerifyPayloadRemovalFailure | undefined> {
+  const directory = verifyPayloadDir(runScope);
+  if (!directory.ok) return { directory: runScope.runToken, reason: directory.error };
+  try {
+    await removePayloadDirectory(directory.value, deps);
+    return undefined;
+  } catch (error) {
+    return { directory: directory.value, reason: toMessage(error) };
+  }
 }
 
 function startedRunArtifacts(args: CompleteVerifyStartArgs, runFile?: string): StartedRunArtifacts {
@@ -1002,13 +1324,28 @@ async function completeVerifyStartCommand(args: CompleteVerifyStartArgs): Promis
     return rollbackStartAndError(startedRunArtifacts(args, runFile), persisted.error, deps);
   }
 
+  // The run's payload directory follows its journal: the sweep of closed runs' payload directories runs
+  // first, then the directory is created; on failure the sidecar joins the rollback set.
+  const payloadDirectory = await createRunPayloadDirectory(runScope, deps);
+  if (!payloadDirectory.ok) {
+    return rollbackStartAndError(
+      { ...startedRunArtifacts(args, runFile), inputRecordPath: inputRecordPath.value },
+      payloadDirectory.error,
+      deps,
+    );
+  }
+
   // Record the run context — drive mode and head commit — last: the append streams to the backend, and a rollback cannot
   // un-stream an emitted event, so it runs only after every rollbackable local write (run file,
-  // context, input sidecar) has succeeded. On failure the sidecar joins the rollback set.
+  // context, input sidecar, payload directory) has succeeded. On failure those join the rollback set.
   const runContext = await recordRunContext(runToken, args, deps);
   if (!runContext.ok) {
     return rollbackStartAndError(
-      { ...startedRunArtifacts(args, runFile), inputRecordPath: inputRecordPath.value },
+      {
+        ...startedRunArtifacts(args, runFile),
+        inputRecordPath: inputRecordPath.value,
+        payloadDirectory: payloadDirectory.value,
+      },
       runContext.error,
       deps,
     );
@@ -1032,6 +1369,7 @@ async function completeVerifyStartCommand(args: CompleteVerifyStartArgs): Promis
     resolvedScope: args.resolvedScope,
     input: { source: options.input, digest: args.inputDigest, contentDigests: args.inputContentDigests },
     locator,
+    payloadDirectory: payloadDirectory.value,
   };
   return okResult(JSON.stringify(report));
 }
@@ -1209,6 +1547,8 @@ export async function verifyPathsCommand(
   if (!runs.ok) return errorResult(runs.error);
   const contexts = verificationContextDir({ productDir, branchSlug });
   if (!contexts.ok) return errorResult(contexts.error);
+  const payloads = verifyPayloadRootDir({ productDir, branchSlug, type: options.verificationType });
+  if (!payloads.ok) return errorResult(payloads.error);
 
   const realpath = deps.realpath ?? defaultStateStoreRealpath;
   const writeDirectories: VerifyWriteDirectory[] = [];
@@ -1216,6 +1556,7 @@ export async function verifyPathsCommand(
     const [role, path] of [
       [VERIFY_WRITE_DIRECTORY_ROLE.JOURNAL_RUNS, runs.value],
       [VERIFY_WRITE_DIRECTORY_ROLE.VERIFICATION_CONTEXT, contexts.value],
+      [VERIFY_WRITE_DIRECTORY_ROLE.PAYLOADS, payloads.value],
     ] as const
   ) {
     const located = await locateWriteDirectory(role, path, realpath);
@@ -1321,6 +1662,7 @@ interface PreparedAppend {
   readonly worktreeRoot: string;
   readonly existingEvents: readonly JournalEvent[];
   readonly selector: VerifyRunSelector;
+  readonly runScope: VerifyRunScope;
 }
 
 /** Read append history and reject terminal runs before mutable sidecar state is consulted. */
@@ -1370,7 +1712,10 @@ async function prepareAppend(options: VerifyAppendCliOptions, deps: VerifyCliDep
   if (!isVerifyVerificationType(options.verificationType)) {
     return { ok: false, error: VERIFY_CLI_ERROR.UNSUPPORTED_VERIFICATION_TYPE };
   }
-  if (options.payload.trim().length === 0) return { ok: false, error: VERIFY_CLI_ERROR.PAYLOAD_REQUIRED };
+  if ((options.payload === undefined) === (options.runPayload === undefined)) {
+    return { ok: false, error: VERIFY_CLI_ERROR.PAYLOAD_REQUIRED };
+  }
+  if (options.payload?.trim().length === 0) return { ok: false, error: VERIFY_CLI_ERROR.PAYLOAD_REQUIRED };
   if (options.idempotencyKey.trim().length === 0) {
     return { ok: false, error: VERIFY_CLI_ERROR.IDEMPOTENCY_KEY_REQUIRED };
   }
@@ -1448,8 +1793,33 @@ async function prepareAppend(options: VerifyAppendCliOptions, deps: VerifyCliDep
       worktreeRoot: resolved.value.worktreeRoot,
       existingEvents: existingEvents.value,
       selector: selector.value,
+      runScope,
     },
   };
+}
+
+/** Read the evidence payload from its `--payload` source or from the file its `--run-payload` name selects. */
+async function readEvidencePayload(
+  options: VerifyAppendCliOptions,
+  prepared: PreparedAppend,
+  deps: VerifyCliDeps,
+): Promise<Result<string>> {
+  if (options.runPayload !== undefined) {
+    return readRunRelativePayload(prepared.runScope, options.runPayload, prepared.readPayload, deps);
+  }
+  return readPayloadSourceResult(prepared.readPayload, options.payload ?? "");
+}
+
+/** Read a payload from its `--payload` or `--terminal-metadata` source, reporting a read failure as a result. */
+async function readPayloadSourceResult(
+  readPayload: (source: string) => Promise<string>,
+  source: string,
+): Promise<Result<string>> {
+  try {
+    return { ok: true, value: await readPayload(source) };
+  } catch (error) {
+    return { ok: false, error: `${VERIFY_CLI_ERROR.PAYLOAD_READ_FAILED}: ${toMessage(error)}` };
+  }
 }
 
 /** Report the run-not-found diagnostic for an append whose run the journal store does not hold. */
@@ -1495,11 +1865,17 @@ function validateAppendEvidence(
   payload: JsonValue,
   events: readonly JournalEvent[],
   selector: VerifyRunSelector,
+  probeTrustedPublicKey?: string,
 ): Result<JsonValue> {
   const evidenceKind = verb === VERIFY_VERB.APPEND_FINDING ? VERIFY_EVIDENCE_KIND.FINDING : VERIFY_EVIDENCE_KIND.SCOPE;
   const validator = evidenceValidatorFor(verificationType, evidenceKind);
   if (validator === undefined) return { ok: false, error: VERIFY_CLI_ERROR.UNSUPPORTED_VERIFICATION_TYPE };
-  const validated = validator({ payload, events, selector });
+  const validated = validator({
+    payload,
+    events,
+    selector,
+    ...(probeTrustedPublicKey === undefined ? {} : { probeTrustedPublicKey }),
+  });
   if (!validated.ok) {
     // The validator holds the exact check that failed, so the rejection carries its reason to the
     // producer instead of collapsing every malformed payload into one aggregate diagnostic.
@@ -1609,7 +1985,7 @@ async function verifyAppend(
 ): Promise<CliCommandResult> {
   const prepared = await prepareAppend(options, deps);
   if (!prepared.ok) return errorResult(prepared.error);
-  const { readPayload, binding, journalScope, existingEvents, selector } = prepared.value;
+  const { binding, journalScope, existingEvents, selector } = prepared.value;
   const eventType = appendEventType(verb);
 
   const existing = findAppendedSequence(existingEvents, options.idempotencyKey, eventType);
@@ -1618,15 +1994,22 @@ async function verifyAppend(
     return okResult(JSON.stringify(report));
   }
 
-  let rawPayload: string;
-  try {
-    rawPayload = await readPayload(options.payload);
-  } catch (error) {
-    return errorResult(`${VERIFY_CLI_ERROR.PAYLOAD_READ_FAILED}: ${toMessage(error)}`);
-  }
-  const parsed = parseAppendPayload(rawPayload);
+  const rawPayload = await readEvidencePayload(options, prepared.value, deps);
+  if (!rawPayload.ok) return errorResult(rawPayload.error);
+  const parsed = parseAppendPayload(rawPayload.value);
   if (parsed === undefined) return errorResult(VERIFY_CLI_ERROR.PAYLOAD_INVALID);
-  const evidence = validateAppendEvidence(verb, options.verificationType, parsed, existingEvents, selector);
+  const probeTrustedPublicKey = options.verificationType === VERIFY_VERIFICATION_TYPE.PROBE
+      && verb === VERIFY_VERB.APPEND_SCOPE
+    ? await resolveProbeTrustedPublicKey(prepared.value.worktreeRoot, deps)
+    : undefined;
+  const evidence = validateAppendEvidence(
+    verb,
+    options.verificationType,
+    parsed,
+    existingEvents,
+    selector,
+    probeTrustedPublicKey,
+  );
   if (!evidence.ok) return errorResult(evidence.error);
   if (verb === VERIFY_VERB.APPEND_SCOPE) {
     const judged = await validateScopeJudgedPaths(evidence.value, options.verificationType, prepared.value, deps);
@@ -1855,21 +2238,37 @@ function finishReadFailure(
   return errorResult(`${VERIFY_CLI_ERROR.FINISH_FAILED}: ${error}`);
 }
 
+/** The run scope an existing run's address names, which addresses its payload directory. */
+function existingRunScope(run: VerifyExistingRunAddress): VerifyRunScope {
+  return {
+    productDir: run.productDir,
+    branchSlug: run.journalScope.branchSlug,
+    type: run.journalScope.type,
+    runToken: run.runToken,
+  };
+}
+
 async function readTerminalMetadata(
   options: VerifyFinishCliOptions,
+  run: VerifyExistingRunAddress,
   deps: VerifyCliDeps,
 ): Promise<Result<JsonValue | undefined>> {
-  if (options.terminalMetadata === undefined) return { ok: true, value: undefined };
+  if (options.terminalMetadata === undefined && options.runPayload === undefined) return { ok: true, value: undefined };
   const readPayload = deps.readPayloadSource;
   if (readPayload === undefined) return { ok: false, error: VERIFY_CLI_ERROR.TERMINAL_METADATA_INVALID };
-  try {
-    const rawMetadata = await readPayload(options.terminalMetadata);
-    const parsed = parseAppendPayload(rawMetadata);
-    if (parsed === undefined) return { ok: false, error: VERIFY_CLI_ERROR.PAYLOAD_INVALID };
-    return { ok: true, value: parsed };
-  } catch (error) {
-    return { ok: false, error: `${VERIFY_CLI_ERROR.PAYLOAD_READ_FAILED}: ${toMessage(error)}` };
-  }
+  const rawMetadata = options.runPayload === undefined
+    ? await readPayloadSourceResult(readPayload, options.terminalMetadata ?? "")
+    : await readRunRelativePayload(existingRunScope(run), options.runPayload, readPayload, deps);
+  if (!rawMetadata.ok) return rawMetadata;
+  const parsed = parseAppendPayload(rawMetadata.value);
+  if (parsed === undefined) return { ok: false, error: VERIFY_CLI_ERROR.PAYLOAD_INVALID };
+  return { ok: true, value: parsed };
+}
+
+interface TerminalValidationContext {
+  readonly probeTrustedPublicKey?: string;
+  readonly artifactDigests?: ReadonlyMap<string, string>;
+  readonly requiredProbes?: readonly AuditRequiredProbeEvidence[];
 }
 
 function validateTerminalMetadata(
@@ -1878,6 +2277,7 @@ function validateTerminalMetadata(
   metadata: JsonValue | undefined,
   events: readonly JournalEvent[],
   selector: VerifyRunSelector,
+  context: TerminalValidationContext = {},
 ): Result<JsonValue | undefined> {
   const validator = terminalMetadataValidatorFor(verificationType);
   if (validator === undefined) {
@@ -1885,7 +2285,15 @@ function validateTerminalMetadata(
       ? { ok: true, value: undefined }
       : { ok: false, error: VERIFY_CLI_ERROR.UNSUPPORTED_VERIFICATION_TYPE };
   }
-  const validated = validator({ terminalStatus, metadata, events, selector });
+  const validated = validator({
+    terminalStatus,
+    metadata,
+    events,
+    selector,
+    ...(context.probeTrustedPublicKey === undefined ? {} : { probeTrustedPublicKey: context.probeTrustedPublicKey }),
+    ...(context.artifactDigests === undefined ? {} : { artifactDigests: context.artifactDigests }),
+    ...(context.requiredProbes === undefined ? {} : { requiredProbes: context.requiredProbes }),
+  });
   if (validated.ok) return { ok: true, value: validated.value };
   return {
     ok: false,
@@ -1926,14 +2334,186 @@ async function refuseUnreconciledBoundRun(
   return unreconciledResult(reconciliation.value);
 }
 
-async function retrySealForTerminalRun(
+/**
+ * Finish a run that already carries its terminal-completion event. When an earlier finish recorded
+ * terminal completion but failed to persist the seal marker, this finish seals the run and removes its
+ * payload directory as any sealing finish does; otherwise it returns the existing terminal projection.
+ */
+async function finishTerminalRun(
   run: VerifyExistingRunAddress,
   deps: VerifyCliDeps,
-): Promise<CliCommandResult | undefined> {
+): Promise<VerifyFinishCommandResult> {
   const physicallySealed = await isJournalPhysicallySealed(run, deps);
-  if (!physicallySealed.ok) return undefined;
-  if (physicallySealed.value) return undefined;
-  return sealExistingRun(run, deps);
+  if (!physicallySealed.ok || physicallySealed.value) return finishProjectionResult(run, deps);
+  const sealResult = await sealExistingRun(run, deps);
+  if (sealResult !== undefined) return sealResult;
+  return projectSealedRun(run, deps);
+}
+
+/**
+ * Remove a just-sealed run's payload directory and report its terminal projection. A removal that fails
+ * leaves the run sealed and its projection unchanged, and the next start's sweep removes the directory;
+ * the failure travels in the result for the descriptor to report.
+ */
+async function projectSealedRun(
+  run: VerifyExistingRunAddress,
+  deps: VerifyCliDeps,
+): Promise<VerifyFinishCommandResult> {
+  const payloadRemovalFailure = await removeSealedRunPayloadDirectory(existingRunScope(run), deps);
+  const projection = await finishProjectionResult(run, deps);
+  return payloadRemovalFailure === undefined ? projection : { ...projection, payloadRemovalFailure };
+}
+
+/** The reason `finish` options are refused before any run is read, or `undefined` when they are well formed. */
+function finishOptionError(options: VerifyFinishCliOptions): string | undefined {
+  if (options.terminalStatus.trim().length === 0) return VERIFY_CLI_ERROR.TERMINAL_STATUS_REQUIRED;
+  if (!isVerifyTerminalStatus(options.terminalStatus)) return VERIFY_CLI_ERROR.TERMINAL_STATUS_INVALID;
+  if (options.terminalMetadata !== undefined && options.runPayload !== undefined) {
+    return VERIFY_CLI_ERROR.TERMINAL_METADATA_SOURCE_CONFLICT;
+  }
+  return undefined;
+}
+
+async function collectProbeArtifactDigests(
+  productDir: string,
+  events: readonly JournalEvent[],
+  deps: VerifyCliDeps,
+): Promise<ReadonlyMap<string, string> | undefined> {
+  const artifacts = probeScopeUnitsFromEvents(events).filter((unit) => unit.unitKind === PROBE_UNIT_KIND.ARTIFACT);
+  if (artifacts.length === 0) return undefined;
+  const digests = new Map<string, string>();
+  for (const artifact of artifacts) {
+    const bytes = await readOptionalArtifactBytes(productDir, artifact.subject, deps);
+    if (bytes !== undefined) digests.set(artifact.subject, sha256DigestOfBytes(bytes));
+  }
+  return digests.size === 0 ? undefined : digests;
+}
+
+async function readOptionalArtifactBytes(
+  productDir: string,
+  subject: string,
+  deps: VerifyCliDeps,
+): Promise<Uint8Array | undefined> {
+  const fullPath = join(productDir, subject);
+  if (deps.readCheckFile !== undefined) {
+    try {
+      return await deps.readCheckFile(fullPath);
+    } catch {
+      return undefined;
+    }
+  }
+  if (deps.files !== undefined) {
+    try {
+      return Buffer.from(await deps.files.readText(fullPath), "utf8");
+    } catch {
+      return undefined;
+    }
+  }
+  try {
+    return await readFile(fullPath);
+  } catch {
+    return undefined;
+  }
+}
+
+async function readSealedProbeRunsForBranch(
+  run: VerifyExistingRunAddress,
+  deps: VerifyCliDeps,
+): Promise<readonly SealedProbeRunEvents[]> {
+  const options = deps.fs === undefined ? {} : { fs: deps.fs };
+  const listed = await listJournalRuns(
+    {
+      productDir: run.productDir,
+      branchSlug: run.journalScope.branchSlug,
+      type: VERIFY_VERIFICATION_TYPE.PROBE,
+      sealed: JOURNAL_RUN_SEALED_FILTER.SEALED,
+      limit: Number.POSITIVE_INFINITY,
+    },
+    options,
+  );
+  if (!listed.ok) return [];
+  const runs: SealedProbeRunEvents[] = [];
+  for (const entry of listed.value) {
+    const events = await readJournalEvents(
+      {
+        productDir: run.productDir,
+        branchSlug: entry.branchSlug,
+        type: VERIFY_VERIFICATION_TYPE.PROBE,
+        runToken: entry.runToken,
+      },
+      JOURNAL_SEQ_BASE,
+      options,
+    );
+    if (events.ok) runs.push({ runToken: entry.runToken, events: events.value });
+  }
+  return runs;
+}
+
+async function buildCloseAuditValidationContext(
+  worktreeDir: string,
+  run: VerifyExistingRunAddress,
+  auditScopes: readonly AuditScopeUnit[],
+  events: readonly JournalEvent[],
+  deps: VerifyCliDeps,
+): Promise<TerminalValidationContext> {
+  const probeTrustedPublicKey = await resolveProbeTrustedPublicKey(worktreeDir, deps);
+  if (probeTrustedPublicKey === undefined) return { requiredProbes: [] };
+  const files = deps.files ?? nodeFileTree;
+  const git = deps.git ?? defaultGitDependencies;
+  const closeAuditHeadCommit = headCommitOf(events);
+  const [sealedProbeRuns, mergedChangesetPaths] = await Promise.all([
+    readSealedProbeRunsForBranch(run, deps),
+    resolveMergedChangesetPaths(worktreeDir, closeAuditHeadCommit, git),
+  ]);
+  const pinChanges = createPinChangeReader({
+    productDir: worktreeDir,
+    git,
+    files,
+    ...(deps.activeCompositePin === undefined ? {} : { activeCompositePin: deps.activeCompositePin }),
+  });
+  const requiredProbes = await evaluateCloseAuditRequiredProbes({
+    productDir: worktreeDir,
+    scopes: auditScopes,
+    events,
+    sealedProbeRuns,
+    pinChanges,
+    probeTrustedPublicKey,
+    ...(deps.activeCompositePin === undefined ? {} : { activeCompositePin: deps.activeCompositePin }),
+    files,
+    ...(mergedChangesetPaths === undefined ? {} : { mergedChangesetPaths }),
+    ...(closeAuditHeadCommit === undefined ? {} : { closeAuditHeadCommit }),
+  });
+  return { requiredProbes };
+}
+
+async function buildTerminalValidationContext(
+  options: VerifyFinishCliOptions,
+  run: VerifyExistingRunAddress,
+  events: readonly JournalEvent[],
+  deps: VerifyCliDeps,
+): Promise<TerminalValidationContext> {
+  const worktreeDir = deps.cwd ?? run.productDir;
+  if (
+    options.verificationType === VERIFY_VERIFICATION_TYPE.PROBE
+    && options.terminalStatus === JOURNAL_RUN_STATE_STATUS.PASSED
+    && driveModeOf(events) === VERIFY_DRIVE_MODE.SPX
+  ) {
+    const [probeTrustedPublicKey, artifactDigests] = await Promise.all([
+      resolveProbeTrustedPublicKey(worktreeDir, deps),
+      collectProbeArtifactDigests(worktreeDir, events, deps),
+    ]);
+    return {
+      ...(probeTrustedPublicKey === undefined ? {} : { probeTrustedPublicKey }),
+      ...(artifactDigests === undefined ? {} : { artifactDigests }),
+    };
+  }
+  if (options.verificationType === VERIFY_VERIFICATION_TYPE.AUDIT) {
+    const auditScopes = projectVerifyRun(events).auditScopeUnits;
+    if (isCloseAuditRun(auditScopes)) {
+      return buildCloseAuditValidationContext(worktreeDir, run, auditScopes, events, deps);
+    }
+  }
+  return {};
 }
 
 /**
@@ -1946,9 +2526,9 @@ async function retrySealForTerminalRun(
 export async function verifyFinishCommand(
   options: VerifyFinishCliOptions,
   deps: VerifyCliDeps,
-): Promise<CliCommandResult> {
-  if (options.terminalStatus.trim().length === 0) return errorResult(VERIFY_CLI_ERROR.TERMINAL_STATUS_REQUIRED);
-  if (!isVerifyTerminalStatus(options.terminalStatus)) return errorResult(VERIFY_CLI_ERROR.TERMINAL_STATUS_INVALID);
+): Promise<VerifyFinishCommandResult> {
+  const optionError = finishOptionError(options);
+  if (optionError !== undefined) return errorResult(optionError);
   const run = await resolveExistingRunAddress(options, deps);
   if (!run.ok) return errorResult(run.error);
 
@@ -1958,47 +2538,58 @@ export async function verifyFinishCommand(
   }
   const inputRecord = await readRecordedInputForProjection(run.value, options, before.value, deps);
   if (!inputRecord.ok) return errorResult(inputRecord.error);
-  // A run already carrying its terminal event is finished; retry the physical seal when an earlier
-  // finish recorded terminal completion but failed to persist the seal marker.
-  if (findTerminalEvent(before.value) !== undefined) {
-    const retrySeal = await retrySealForTerminalRun(run.value, deps);
-    return retrySeal ?? finishProjectionResult(run.value, deps);
-  }
+  // A run already carrying its terminal event is finished; the physical seal is retried when an
+  // earlier finish recorded terminal completion but failed to persist the seal marker.
+  if (findTerminalEvent(before.value) !== undefined) return finishTerminalRun(run.value, deps);
   if (inputRecord.value === undefined) {
     return errorResult(existingRunNotFound(run.value, options));
   }
-  const rawTerminalMetadata = await readTerminalMetadata(options, deps);
+  const rawTerminalMetadata = await readTerminalMetadata(options, run.value, deps);
   if (!rawTerminalMetadata.ok) return errorResult(rawTerminalMetadata.error);
+  const terminalContext = await buildTerminalValidationContext(options, run.value, before.value, deps);
   const terminalMetadata = validateTerminalMetadata(
     options.verificationType,
     options.terminalStatus,
     rawTerminalMetadata.value,
     before.value,
     run.value.selector,
+    terminalContext,
   );
   if (!terminalMetadata.ok) return errorResult(terminalMetadata.error);
 
   const unreconciled = await refuseUnreconciledBoundRun(run.value, before.value, deps);
   if (unreconciled !== undefined) return unreconciled;
 
+  return recordTerminalCompletion(run.value, options.terminalStatus, terminalMetadata.value, deps);
+}
+
+/**
+ * Append the terminal-completion event, seal the run journal, and remove the sealed run's payload
+ * directory, reporting the terminal projection.
+ */
+async function recordTerminalCompletion(
+  run: VerifyExistingRunAddress,
+  terminalStatus: string,
+  terminalMetadata: JsonValue | undefined,
+  deps: VerifyCliDeps,
+): Promise<VerifyFinishCommandResult> {
   // Only the append-and-seal path consumes the journal binding.
   const binding = deps.journalBinding;
   if (binding === undefined) return errorResult(VERIFY_CLI_ERROR.FINISH_FAILED);
 
   const event = buildTerminalEvent({
-    runToken: run.value.runToken,
-    terminalStatus: options.terminalStatus,
-    ...(terminalMetadata.value === undefined ? {} : { terminalMetadata: terminalMetadata.value }),
+    runToken: run.runToken,
+    terminalStatus,
+    ...(terminalMetadata === undefined ? {} : { terminalMetadata }),
     at: deps.now?.() ?? new Date(),
   });
-  const appended = await journalAppendCommand(run.value.journalScope, event, binding, forwardDeps(deps));
+  const appended = await journalAppendCommand(run.journalScope, event, binding, forwardDeps(deps));
   if (appended.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
     return errorResult(`${VERIFY_CLI_ERROR.FINISH_FAILED}: ${appended.output}`);
   }
-  const sealResult = await sealExistingRun(run.value, deps);
+  const sealResult = await sealExistingRun(run, deps);
   if (sealResult !== undefined) return sealResult;
-
-  return finishProjectionResult(run.value, deps);
+  return projectSealedRun(run, deps);
 }
 
 /** Report a started run's resumable status projected from its journal event history. */
@@ -2087,7 +2678,7 @@ async function reconcileRunEvidence(
   events: readonly JournalEvent[],
   deps: VerifyCliDeps,
 ): Promise<
-  { readonly ok: true; readonly value: VerifyScopeReconciliation } | {
+  { readonly ok: true; readonly value: VerifyReconcileReport } | {
     readonly ok: false;
     readonly error: CliCommandResult;
   }
@@ -2114,13 +2705,16 @@ async function reconcileRunEvidence(
   }
   return {
     ok: true,
-    value: reconcileScope({
-      recordedInventory: recordedInventory.value,
-      expectations: expectations.value,
-      judgedPaths: runJudgedPathsOf(events),
-      judgedDeletions: runJudgedDeletionsOf(events),
-      resolvedInventory: resolvedInventory.value,
-    }),
+    value: reconcileReport(
+      reconcileScope({
+        recordedInventory: recordedInventory.value,
+        expectations: expectations.value,
+        judgedPaths: runJudgedPathsOf(events),
+        judgedDeletions: runJudgedDeletionsOf(events),
+        resolvedInventory: resolvedInventory.value,
+      }),
+      recordedInventory.value,
+    ),
   };
 }
 

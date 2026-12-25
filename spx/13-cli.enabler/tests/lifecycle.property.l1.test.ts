@@ -7,8 +7,6 @@ import {
   createLifecycleRunner,
   createRegistry,
   type LifecycleSpawn,
-  SIGINT_NAME,
-  SIGTERM_NAME,
 } from "@/lib/process-lifecycle";
 import { RecordingChild, RecordingExitController } from "@testing/harnesses/process-lifecycle/lifecycle";
 
@@ -69,7 +67,7 @@ describe("Property: cleanup idempotence", () => {
 
         for (let i = 0; i < invocationCount; i++) handlers.onSigint();
 
-        expect(child.killCalls).toEqual([SIGINT_NAME]);
+        expect(child.killCalls).toEqual(["SIGINT"]);
       }),
     );
   });
@@ -85,7 +83,7 @@ describe("Property: cleanup idempotence", () => {
 
         for (let i = 0; i < invocationCount; i++) handlers.onSigterm();
 
-        expect(child.killCalls).toEqual([SIGTERM_NAME]);
+        expect(child.killCalls).toEqual(["SIGTERM"]);
       }),
     );
   });

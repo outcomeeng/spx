@@ -1,0 +1,12 @@
+import { readFileSync } from "node:fs";
+
+import { expect, test } from "vitest";
+
+test("mixed suite passing case reads runtime data file", () => {
+  const content = readFileSync(process.env.READ_RECORDER_DATA_FILE ?? "", "utf8");
+  expect(content.length).toBeGreaterThan(0);
+});
+
+test("mixed suite failing case", () => {
+  expect(1 + 1).toBe(3);
+});

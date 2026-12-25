@@ -1,12 +1,7 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-
 import type { ExecResult, GitDependencies } from "@/lib/git/root";
-import { GIT_TEST_FLAGS, GIT_TEST_SUBCOMMANDS } from "@testing/harnesses/git-test-constants";
-import { isolatedFixtureGitDependencies, runFixtureGit } from "@testing/harnesses/node-status/node-status";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
+import { MINIMAL_SPEC_TREE_CONFIG } from "@testing/generators/config/config";
+import { withInMemoryStatusProduct } from "@testing/harnesses/node-status/status-product";
 
-const STAGED_REPOSITORY_PREFIX = "spx-node-status-tracked-paths-";
 const STAGED_FILE_CONTENT = "";
 const ANSWERED_STDERR = "";
 
@@ -17,10 +12,10 @@ export type GitInvocation = {
   readonly cwd: string | undefined;
 };
 
-/** A real temporary git repository whose index holds exactly the staged files, and an observing runner over real git. */
+/** An in-memory git repository whose index holds exactly the staged files, and an observing runner over it. */
 export type StagedRepository = {
   readonly productDir: string;
-  /** Forwards every invocation to real git in the isolated git test environment and records it. */
+  /** Forwards every invocation to the repository's git and records it. */
   readonly git: {
     readonly deps: GitDependencies;
     readonly invocations: readonly GitInvocation[];
@@ -31,7 +26,7 @@ export type StagedRepository = {
  * Wrap `inner` in a recording collaborator: every invocation is forwarded unchanged
  * to `inner`, and its executable, arguments, and working directory are appended to
  * `invocations` (spy at the injected git boundary), so a test observes both the
- * command the tracked-path query ran and the answer the real git gave it.
+ * command the tracked-path query ran and the answer git gave it.
  */
 export function createObservingGitDependencies(inner: GitDependencies): {
   readonly deps: GitDependencies;
@@ -50,24 +45,18 @@ export function createObservingGitDependencies(inner: GitDependencies): {
 }
 
 /**
- * Initialize a git repository in a fresh temporary directory, write each of `files`
- * (product-relative, `/`-separated) as an empty file, and stage them all, so git
- * itself writes any listing the callback asks for. The callback receives the
- * repository root and an observing runner over the isolated fixture git runner.
+ * Write each of `files` (product-relative, `/`-separated) as an empty file of an in-memory
+ * product, and stage exactly those in its git repository. The callback receives the
+ * repository root and an observing runner over the repository's git.
  */
 export async function withStagedRepository(
   files: ReadonlySet<string>,
   callback: (repository: StagedRepository) => Promise<void>,
 ): Promise<void> {
-  await withTempDir(STAGED_REPOSITORY_PREFIX, async (productDir) => {
-    await runFixtureGit(productDir, [GIT_TEST_SUBCOMMANDS.INIT]);
-    for (const file of files) {
-      const absolutePath = join(productDir, file);
-      await mkdir(dirname(absolutePath), { recursive: true });
-      await writeFile(absolutePath, STAGED_FILE_CONTENT);
-    }
-    await runFixtureGit(productDir, [GIT_TEST_SUBCOMMANDS.ADD, GIT_TEST_FLAGS.ALL]);
-    await callback({ productDir, git: createObservingGitDependencies(isolatedFixtureGitDependencies) });
+  await withInMemoryStatusProduct(MINIMAL_SPEC_TREE_CONFIG, async ({ env, git, track }) => {
+    for (const file of files) await env.writeRaw(file, STAGED_FILE_CONTENT);
+    await track([...files]);
+    await callback({ productDir: env.productDir, git: createObservingGitDependencies(git) });
   });
 }
 

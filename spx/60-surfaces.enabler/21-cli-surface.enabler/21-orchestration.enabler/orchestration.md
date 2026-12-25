@@ -17,7 +17,7 @@ CAN run any heavy command under the one host-wide slot by prefixing it with one 
 - Given `--wait-seconds <n>`, when `n` is a positive integer at most the default cap, then the wait cap is `n` seconds; any other value fails before start with a diagnostic naming the option
 - NEVER: an invocation without `--` or without a command after it starts anything; it fails with a usage diagnostic
 - ALWAYS: `spx orchestration lock --help` documents the invocation shape, `--run-id`, `--wait-seconds`, the result line, and the exit codes
-- ALWAYS: the command binds the host command lock through its public surface and owns no slot, load, or result semantics
+- ALWAYS: the command binds the host command lock through its public surface and owns no slot, order, idle-check, or result semantics
 - Given `spx orchestration show`, `spx orchestration status`, or `spx orchestration operator status`, when it runs in a checkout, then it reports the resolved store's orchestration file as `spx/16-config.enabler/71-orchestration-configuration.enabler/orchestration-configuration.md` states, writes nothing, and starts no controller
 - Given `spx orchestration operator set --away` or `spx orchestration operator set --available`, when it runs, then it changes only the operator availability setting of the resolved store's file, and both flags together fail with a usage diagnostic naming them
 - ALWAYS: the `show`, `status`, and `operator` command paths bind the orchestration-configuration contract through its public surface and own no file path, setting, or status semantics

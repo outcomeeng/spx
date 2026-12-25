@@ -7,8 +7,9 @@ import { LITERAL_DISABLED_MESSAGE, literalCommand, type LiteralCommandDeps } fro
 import { MARKDOWN_COMMAND_OUTPUT, markdownCommand } from "@/commands/validation/markdown";
 import { VALIDATION_COMMAND_OUTPUT, VALIDATION_EXIT_CODES } from "@/commands/validation/messages";
 import { resolveConfig } from "@/config/index";
+import { METHODOLOGY_CONFIG_FIELDS, METHODOLOGY_SECTION } from "@/config/methodology";
 import { NODE_STATUS_EXCLUDE_LINE_GRAMMAR } from "@/lib/node-status/exclude";
-import { SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
+import { SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR, SPEC_TREE_METHODOLOGY_LINE } from "@/lib/spec-tree";
 import {
   VALIDATION_KNIP_SUBSECTION,
   VALIDATION_LITERAL_SUBSECTION,
@@ -40,11 +41,30 @@ import { VALIDATION_PIPELINE_DATA } from "@testing/generators/validation/validat
 import { type LiteralFixtureEnv, withLiteralFixtureEnv } from "@testing/harnesses/literal/harness";
 import { validationConfigSection } from "@testing/harnesses/validation/configuration";
 import { createRecordingKnipCommandDeps, type KnipDiscoveryCall } from "@testing/harnesses/validation/knip-support";
-import { VALIDATION_PRODUCT_METHODOLOGY } from "@testing/harnesses/validation/product";
+import { createInMemoryMarkdownCommandDeps } from "@testing/harnesses/validation/markdown-in-memory";
 
 type LiteralFixtureConfig = Parameters<typeof withLiteralFixtureEnv>[0];
 
+const VALIDATION_PRODUCT_METHODOLOGY: LiteralFixtureConfig = {
+  [METHODOLOGY_SECTION]: {
+    [METHODOLOGY_CONFIG_FIELDS.VERSION]: SPEC_TREE_METHODOLOGY_LINE.THREE_TWO,
+  },
+};
+
 const [SPEC_TREE_DIRECTORY_NAME, DOCS_DIRECTORY_NAME] = MARKDOWN_DEFAULT_DIRECTORY_NAMES;
+
+function markdownDepsFor(env: LiteralFixtureEnv) {
+  return createInMemoryMarkdownCommandDeps(env.files, env.storedFiles, env.storedDirs);
+}
+
+function knipFileDepsFor(env: LiteralFixtureEnv) {
+  return {
+    files: env.files,
+    languageDetectionDeps: env.languageDetectionDeps,
+    scopeDeps: env.scopeDeps,
+    knipDeps: env.knipDeps,
+  };
+}
 
 function sampleSpecTreeLinkScenario(): SpecTreeLinkScenario {
   return sampleGeneratedValue(arbitrarySpecTreeLinkScenario());
@@ -90,7 +110,7 @@ async function runExplicitMarkdownOperandBypassingExclude(
       return await markdownCommand({
         cwd: env.productDir,
         files: [operand],
-      });
+      }, markdownDepsFor(env));
     },
   );
 }
@@ -115,7 +135,7 @@ async function runMarkdownRootScopeWithExcludedDocs(
       return await markdownCommand({
         cwd: env.productDir,
         files,
-      });
+      }, markdownDepsFor(env));
     },
   );
 }
@@ -125,7 +145,7 @@ describe("resolved validation configuration", () => {
     await withLiteralFixtureEnv({}, async (env) => {
       const resolved = await resolveConfig(env.productDir, [
         validationConfigDescriptor,
-      ]);
+      ], env.files);
 
       expect(resolved.ok).toBe(true);
       if (resolved.ok) {
@@ -150,6 +170,7 @@ describe("resolved validation configuration", () => {
         const result = await literalCommand(
           { cwd: env.productDir },
           {
+            ...env.literalCommandDeps,
             validateLiteralReuse: async (context) => {
               validationCalls.push(context);
               throw new Error("disabled literal validation executed");
@@ -181,6 +202,8 @@ describe("resolved validation configuration", () => {
             validationCalls,
             undefined,
             discoveryCalls,
+            undefined,
+            knipFileDepsFor(env),
           ),
         );
 
@@ -245,9 +268,11 @@ describe("resolved validation configuration", () => {
         },
       },
       async (env) => {
-        const resolved = await resolveConfig(env.productDir, [
-          validationConfigDescriptor,
-        ]);
+        const resolved = await resolveConfig(
+          env.productDir,
+          [validationConfigDescriptor],
+          env.files,
+        );
 
         expect(resolved.ok).toBe(true);
         if (resolved.ok) {
@@ -285,7 +310,7 @@ describe("resolved validation configuration", () => {
         const result = await literalCommand({
           cwd: env.productDir,
           json: true,
-        });
+        }, env.literalCommandDeps);
 
         expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
         expect(JSON.parse(result.output)).toEqual({
@@ -307,7 +332,7 @@ describe("resolved validation configuration", () => {
         const result = await markdownCommand({
           cwd: env.productDir,
           quiet: true,
-        });
+        }, markdownDepsFor(env));
 
         expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
       },
@@ -326,7 +351,7 @@ describe("resolved validation configuration", () => {
         const result = await markdownCommand({
           cwd: env.productDir,
           files: [markdownProductRootOperand(scenario)],
-        });
+        }, markdownDepsFor(env));
 
         expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
         expect(result.output).toContain(
@@ -368,7 +393,7 @@ describe("resolved validation configuration", () => {
         const result = await markdownCommand({
           cwd: env.productDir,
           files: [DOCS_DIRECTORY_NAME],
-        });
+        }, markdownDepsFor(env));
 
         expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
         expect(result.output).toContain(
@@ -391,7 +416,7 @@ describe("resolved validation configuration", () => {
         const result = await markdownCommand({
           cwd: env.productDir,
           files: [includeCase.operandDirectory],
-        });
+        }, markdownDepsFor(env));
 
         expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
         expect(result.output).toBe(MARKDOWN_COMMAND_OUTPUT.NO_ISSUES);
@@ -426,7 +451,7 @@ describe("resolved validation configuration", () => {
       const result = await markdownCommand({
         cwd: env.productDir,
         files: [outsideCase.operandDirectory],
-      });
+      }, markdownDepsFor(env));
 
       expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
       expect(result.output).toBe(MARKDOWN_COMMAND_OUTPUT.NO_ISSUES);
@@ -452,11 +477,11 @@ describe("resolved validation configuration", () => {
       const directoryResult = await markdownCommand({
         cwd: env.productDir,
         files: [excludedNodePath],
-      });
+      }, markdownDepsFor(env));
       const fileResult = await markdownCommand({
         cwd: env.productDir,
         files: [directMarkdownPath],
-      });
+      }, markdownDepsFor(env));
 
       expect(directoryResult.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
       expect(directoryResult.output).toContain(

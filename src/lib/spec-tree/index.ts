@@ -1,5 +1,3 @@
-import type { Dirent } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { parse as parseYaml } from "yaml";
@@ -7,6 +5,7 @@ import { parse as parseYaml } from "yaml";
 import { resolveMethodologyConfig, resolveMethodologyConfigFromReadResult } from "@/config/methodology-resolution";
 import { detectProductConfigFile } from "@/config/product-file";
 import type { Result } from "@/config/types";
+import { type FileTree, type FileTreeEntry, nodeFileTree } from "@/lib/file-system/file-tree";
 
 import type {
   DecisionKind,
@@ -178,6 +177,10 @@ export type {
   SpecContextTargetResolution,
 } from "./context-target";
 export {
+  readSpecAuditRowSlugs,
+  readSpecAuditTagSlugs,
+  selectsFourZeroGrammar,
+  selectsThreeXGrammar,
   SPEC_TREE_EVIDENCE_KEY_KIND,
   SPEC_TREE_EVIDENCE_TARGET,
   SPEC_TREE_VERIFICATION_TYPE,
@@ -194,6 +197,15 @@ export {
   SPEC_TREE_DECLARATION_FIELD,
 } from "./grammar-selection";
 export type { SpecTreeGrammarSelection, SpecTreeMethodologyDeclaration } from "./grammar-selection";
+export {
+  isSpecTreeAuditGroupHeading,
+  isSpecTreeSlug,
+  readSpecTreeLeadingSlugs,
+  SPEC_TREE_LEADING_SLUG_FORM,
+  SPEC_TREE_LEADING_SLUG_KIND,
+  SPEC_TREE_RESERVED_SLUG,
+} from "./leading-slug";
+export type { SpecTreeLeadingSlug, SpecTreeLeadingSlugForm, SpecTreeLeadingSlugKind } from "./leading-slug";
 export {
   admitsSpecTreeLinkText,
   createSpecTreeLinkGrammar,
@@ -402,7 +414,17 @@ export type FilesystemSpecTreeSourceOptions = {
   /** Reads the product's methodology declaration; the production resolver reads the product configuration. */
   readonly resolveMethodology?: SpecTreeMethodologyResolver;
   readonly includePath?: SpecTreePathInclusionPredicate;
+  /**
+   * The file tree the source reads; the real file system when absent. An injected tree needs
+   * `selection` or `resolveMethodology` too, since the default resolver reads the product
+   * configuration from the real file system.
+   */
+  readonly files?: FileTree;
 };
+
+/** The refusal of a filesystem source given a file tree and no way to select its grammar off the real file system. */
+export const SPEC_TREE_FILES_WITHOUT_SELECTION_ERROR =
+  "createFilesystemSpecTreeSource: an injected `files` tree needs `selection` or `resolveMethodology`, because the default resolver reads the product configuration from the real file system";
 
 export type SpecTreeRecognitionOptions = {
   readonly registry?: SpecTreeRegistry;
@@ -512,7 +534,6 @@ const SPEC_TREE_PATH_SEPARATOR = SPEC_TREE_GRAMMAR.PATH_SEPARATOR;
 const SPEC_TREE_ORDER_SEPARATOR = SPEC_TREE_GRAMMAR.ORDER.SEPARATOR;
 const SPEC_TREE_ORDER_SEGMENT_SEPARATOR = SPEC_TREE_GRAMMAR.ORDER.SEGMENT_SEPARATOR;
 const SPEC_TREE_ORDER_SEGMENT_RADIX = 10;
-const SPEC_TREE_TEXT_ENCODING = "utf8";
 const SPEC_TREE_EMPTY_RELATIVE_PATH = "";
 const SPEC_TREE_MIN_EVIDENCE_PATH_SEGMENTS = 2;
 const EVIDENCE_CORE_BASE_SEGMENT_COUNT = 3;
@@ -527,8 +548,12 @@ export function getKindDefinition<K extends keyof SpecTreeRegistry>(
 }
 
 export function createFilesystemSpecTreeSource(options: FilesystemSpecTreeSourceOptions): SpecTreeSource {
+  if (options.files !== undefined && options.selection === undefined && options.resolveMethodology === undefined) {
+    throw new Error(SPEC_TREE_FILES_WITHOUT_SELECTION_ERROR);
+  }
   const registry = options.registry ?? KIND_REGISTRY;
   const includePath = options.includePath ?? includeEverySpecTreePath;
+  const files = options.files ?? nodeFileTree;
   let selection: Promise<SpecTreeGrammarSelection> | undefined;
   const resolveSelection = (): Promise<SpecTreeGrammarSelection> => {
     selection ??= selectGrammarForSource(options);
@@ -536,12 +561,12 @@ export function createFilesystemSpecTreeSource(options: FilesystemSpecTreeSource
   };
 
   return {
-    entries: () => readFilesystemSourceEntries(options.productDir, registry, resolveSelection, includePath),
+    entries: () => readFilesystemSourceEntries(options.productDir, registry, resolveSelection, includePath, files),
     async readText(ref: SpecTreeSourceRef): Promise<string> {
       if (ref.path === undefined) {
         throw new Error("Filesystem source refs require a path");
       }
-      return readFile(join(options.productDir, ref.path), SPEC_TREE_TEXT_ENCODING);
+      return files.readText(join(options.productDir, ref.path));
     },
     linkGrammar: async () => specTreeLinkGrammar(await resolveSelection(), registry),
     grammarSelection: resolveSelection,
@@ -779,6 +804,19 @@ function isSpecFileName(name: string, parentSlug: string | undefined, options: S
   });
 }
 
+function isProductVisionFileName(
+  name: string,
+  parentKind: SpecTreeConformanceParentKind,
+  options: SpecTreeRecognitionOptions,
+): boolean {
+  if (parentKind !== SPEC_TREE_CONFIG.PRODUCT.KIND) return false;
+  return options.selectedVersions.some((version) =>
+    version.nodeSuffixes.includes(SPEC_TREE_CONFIG.PRODUCT.NODE_SUFFIX)
+    && name.endsWith(version.productSuffix)
+    && stripSuffix(name, version.productSuffix) !== ""
+  );
+}
+
 function admitsProbeLane(parentKind: SpecTreeConformanceParentKind): boolean {
   return (OUTPUT_KINDS as readonly string[]).includes(parentKind);
 }
@@ -790,6 +828,7 @@ function conformsInNodeDirectory(
 ): boolean {
   if (isFileRecord(record)) {
     return isSpecFileName(record.relativePath, context.parentSlug, options)
+      || isProductVisionFileName(record.relativePath, context.parentKind, options)
       || acceptsNote(record, options)
       || recognizedEntryTypes(record, options, [SPEC_TREE_ENTRY_TYPE.DECISION]);
   }
@@ -852,9 +891,18 @@ function conformsInProbeDirectory(
   });
 }
 
+/** The accepted product-root suffix that `name` ends with under `version`, or `null` when none matches. */
+function matchedProductRootSuffix(version: NamingSchemaVersion, name: string): string | null {
+  if (name.endsWith(version.productSuffix)) return version.productSuffix;
+  for (const compatSuffix of version.productCompatSuffixes ?? []) {
+    if (name.endsWith(compatSuffix)) return compatSuffix;
+  }
+  return null;
+}
+
 /** Whether a selected version reads its root spec from the file's front matter rather than from its name alone. */
 function rootSpecFileNeedsKind(version: NamingSchemaVersion, name: string): boolean {
-  return version.rootSpecKind !== undefined && name.endsWith(version.productSuffix);
+  return version.rootSpecKind !== undefined && matchedProductRootSuffix(version, name) !== null;
 }
 
 function recognizeRootFile(
@@ -863,25 +911,36 @@ function recognizeRootFile(
   known: readonly NamingSchemaVersion[],
   selected: readonly NamingSchemaVersion[],
 ): SpecTreeSourceEntry | null {
+  const matches: Array<{ readonly version: NamingSchemaVersion; readonly suffix: string }> = [];
   for (const version of selected) {
-    if (!name.endsWith(version.productSuffix)) continue;
-    if (version.rootSpecKind !== undefined && record.declaredKind !== version.rootSpecKind) {
-      throw new Error(
-        `${
-          sourceRefForRelativePath(record.relativePath).id
-        } must declare kind: ${version.rootSpecKind} in its front matter`,
-      );
-    }
+    const suffix = matchedProductRootSuffix(version, name);
+    if (suffix !== null) matches.push({ version, suffix });
+  }
+
+  const accepted = matches.find(
+    ({ version }) => version.rootSpecKind !== undefined && record.declaredKind === version.rootSpecKind,
+  ) ?? matches.find(({ version }) => version.rootSpecKind === undefined);
+
+  if (accepted !== undefined) {
     return {
       type: SPEC_TREE_ENTRY_TYPE.PRODUCT,
       id: record.relativePath,
-      title: stripSuffix(name, version.productSuffix),
+      title: stripSuffix(name, accepted.suffix),
       ref: sourceRefForRelativePath(record.relativePath),
     };
   }
 
+  const required = matches.at(0);
+  if (required !== undefined) {
+    throw new Error(
+      `${
+        sourceRefForRelativePath(record.relativePath).id
+      } must declare kind: ${required.version.rootSpecKind} in its front matter`,
+    );
+  }
+
   const prior = priorNamingSchemaVersions({ known, selected }).find(
-    (version) => version.rootSpecKind === undefined && name.endsWith(version.productSuffix),
+    (version) => version.rootSpecKind === undefined && matchedProductRootSuffix(version, name) !== null,
   );
   if (prior === undefined) return null;
   return {
@@ -912,7 +971,7 @@ function recognizeDirectoryRecord(
         orderSegments: selectedMatch.parsed.orderSegments,
         slug: selectedMatch.parsed.slug,
         parentId: record.parentId,
-        ref: sourceRefForNode(record.relativePath, selectedMatch.parsed.slug, selectedMatch.version),
+        ref: sourceRefForNode(record.relativePath, selectedMatch.parsed.slug, kind, selectedMatch.version),
       };
     }
   }
@@ -1068,9 +1127,10 @@ export async function readSpecTree(options: SpecTreeOptions): Promise<SpecTreeSn
   const nodesById = new Map<string, MutableSpecTreeNode>();
 
   const nodeEntries = entries.filter(isNodeEntry);
+  const grammarSelection = await options.source.grammarSelection?.() ?? KNOWN_GRAMMAR_SELECTION;
   const linkGrammar = await options.source.linkGrammar?.() ?? specTreeLinkGrammar(KNOWN_GRAMMAR_SELECTION);
   const nodeEvidenceReferences = await Promise.all(
-    nodeEntries.map((entry) => readNodeEvidenceReferences(entry, options.source, linkGrammar)),
+    nodeEntries.map((entry) => readNodeEvidenceReferences(entry, options.source, linkGrammar, grammarSelection)),
   );
   for (const [index, entry] of nodeEntries.entries()) {
     const state = deriveState(entry, evidenceByParent.get(entry.id) ?? [], options.evidence);
@@ -1099,7 +1159,6 @@ export async function readSpecTree(options: SpecTreeOptions): Promise<SpecTreeSn
     }
   }
 
-  const grammarSelection = await options.source.grammarSelection?.() ?? KNOWN_GRAMMAR_SELECTION;
   assertKindContainment(nodesById, grammarSelection.selected, product);
 
   sortNodes(roots);
@@ -1300,6 +1359,7 @@ async function readNodeEvidenceReferences(
   entry: SpecTreeNodeSourceEntry,
   source: SpecTreeSource,
   linkGrammar: SpecTreeLinkGrammar,
+  grammarSelection: SpecTreeGrammarSelection,
 ): Promise<readonly SpecTreeEvidenceReference[]> {
   const specRef = entry.ref;
   const specPath = specRef?.path;
@@ -1314,6 +1374,7 @@ async function readNodeEvidenceReferences(
     specPath,
     specText,
     linkGrammar,
+    grammarSelection,
     (path) => readText({ id: path, path }),
   );
 }
@@ -1365,6 +1426,7 @@ async function* readFilesystemSourceEntries(
   registry: SpecTreeRegistry,
   resolveSelection: () => Promise<SpecTreeGrammarSelection>,
   includePath: SpecTreePathInclusionPredicate,
+  files: FileTree,
 ): AsyncIterable<SpecTreeSourceEntry> {
   const selection = await resolveSelection();
   yield* walkFilesystemDirectory({
@@ -1373,6 +1435,7 @@ async function* readFilesystemSourceEntries(
     registry,
     selection,
     includePath,
+    files,
   });
 }
 
@@ -1382,13 +1445,14 @@ type FilesystemWalkContext = {
   readonly registry: SpecTreeRegistry;
   readonly selection: SpecTreeGrammarSelection;
   readonly includePath: SpecTreePathInclusionPredicate;
+  readonly files: FileTree;
   readonly parentId?: string;
 };
 
 async function* walkFilesystemDirectory(context: FilesystemWalkContext): AsyncIterable<SpecTreeSourceEntry> {
   let entries;
   try {
-    entries = await readdir(context.absolutePath, { withFileTypes: true });
+    entries = await context.files.readDirectory(context.absolutePath);
   } catch (error) {
     if (isFileNotFound(error)) return;
     throw error;
@@ -1403,14 +1467,14 @@ async function* walkFilesystemDirectory(context: FilesystemWalkContext): AsyncIt
     const recordType = filesystemRecordType(entry);
     if (recordType === undefined) continue;
 
-    const declaredKind = entry.isFile()
+    const declaredKind = entry.isFile
       ? await readSpecTreeDeclaredRootKind({
         relativePath,
         selection: context.selection,
-        readText: () => readFile(join(context.absolutePath, entry.name), SPEC_TREE_TEXT_ENCODING),
+        readText: () => context.files.readText(join(context.absolutePath, entry.name)),
       })
       : undefined;
-    const sourceEntry = recognizeSpecTreeFilesystemEntry(
+    const recognizedEntry = recognizeSpecTreeFilesystemEntry(
       { type: recordType, relativePath, parentId: context.parentId, declaredKind },
       {
         registry: context.registry,
@@ -1418,15 +1482,23 @@ async function* walkFilesystemDirectory(context: FilesystemWalkContext): AsyncIt
         selectedVersions: context.selection.selected,
       },
     );
+    const sourceEntry = await resolveProductNodeVisionRef(
+      recognizedEntry,
+      join(context.absolutePath, entry.name),
+      context.selection.selected,
+      context.includePath,
+      context.files,
+    );
     if (sourceEntry !== null) yield sourceEntry;
 
-    if (entry.isDirectory() && shouldDescendIntoDirectory(sourceEntry)) {
+    if (entry.isDirectory && shouldDescendIntoDirectory(sourceEntry)) {
       yield* walkFilesystemDirectory({
         absolutePath: join(context.absolutePath, entry.name),
         relativePath,
         registry: context.registry,
         selection: context.selection,
         includePath: context.includePath,
+        files: context.files,
         parentId: childParentId(context, sourceEntry),
       });
     }
@@ -1491,9 +1563,9 @@ export async function readSpecTreeDeclaredRootKind(input: {
   return typeof kind === "string" ? kind : undefined;
 }
 
-function filesystemRecordType(entry: Dirent): SpecTreeFilesystemRecord["type"] | undefined {
-  if (entry.isDirectory()) return SPEC_TREE_FILESYSTEM_RECORD_TYPE.DIRECTORY;
-  if (entry.isFile()) return SPEC_TREE_FILESYSTEM_RECORD_TYPE.FILE;
+function filesystemRecordType(entry: FileTreeEntry): SpecTreeFilesystemRecord["type"] | undefined {
+  if (entry.isDirectory) return SPEC_TREE_FILESYSTEM_RECORD_TYPE.DIRECTORY;
+  if (entry.isFile) return SPEC_TREE_FILESYSTEM_RECORD_TYPE.FILE;
   return undefined;
 }
 
@@ -1526,6 +1598,37 @@ type OrderedSlug = {
   readonly orderSegments: readonly number[];
   readonly slug: string;
 };
+
+/** An ordered name split at its index: the index's numeric segments and the name after the order separator. */
+export type SpecTreeOrderedName = OrderedSlug;
+
+/** An ordered node directory name: its index segments, its slug, and the node suffix it carries. */
+export interface SpecTreeOrderedNodeDirectoryName extends SpecTreeOrderedName {
+  readonly suffix: string;
+}
+
+/**
+ * The index and the rest of an ordered name, a node directory or a decision record, whose index some
+ * known naming-schema version accepts; `null` for a name no known version orders.
+ */
+export function parseSpecTreeOrderedName(name: string): SpecTreeOrderedName | null {
+  return parseOrderedSlugByVersions(name, SPEC_TREE_KNOWN_NAMING_SCHEMA_VERSIONS);
+}
+
+/**
+ * The index, slug, and node suffix of a node directory name that some known naming-schema version
+ * accepts with one of its node suffixes; `null` for any other name.
+ */
+export function parseSpecTreeNodeDirectoryName(name: string): SpecTreeOrderedNodeDirectoryName | null {
+  for (const version of SPEC_TREE_KNOWN_NAMING_SCHEMA_VERSIONS) {
+    for (const suffix of version.nodeSuffixes) {
+      if (!name.endsWith(suffix)) continue;
+      const parsed = parseOrderedSlug(stripSuffix(name, suffix), version.order.PATTERN);
+      if (parsed !== null) return { ...parsed, suffix };
+    }
+  }
+  return null;
+}
 
 function parseOrderedSlugByVersions(
   value: string,
@@ -1617,8 +1720,47 @@ function sourceRefForRelativePath(relativePath: string): SpecTreeSourceRef {
   return { id: path, path };
 }
 
-function sourceRefForNode(relativePath: string, slug: string, version: NamingSchemaVersion): SpecTreeSourceRef {
-  return sourceRefForRelativePath(joinSpecTreePath(relativePath, `${slug}${version.specFileSuffix}`));
+async function resolveProductNodeVisionRef(
+  entry: SpecTreeSourceEntry | null,
+  nodeAbsolutePath: string,
+  selected: readonly NamingSchemaVersion[],
+  includePath: SpecTreePathInclusionPredicate,
+  files: FileTree,
+): Promise<SpecTreeSourceEntry | null> {
+  if (entry === null || entry.type !== SPEC_TREE_ENTRY_TYPE.NODE || entry.kind !== SPEC_TREE_CONFIG.PRODUCT.KIND) {
+    return entry;
+  }
+  const version = selected.find((candidate) => candidate.nodeSuffixes.includes(SPEC_TREE_CONFIG.PRODUCT.NODE_SUFFIX));
+  if (version === undefined) return entry;
+  let dirEntries: readonly FileTreeEntry[];
+  try {
+    dirEntries = await files.readDirectory(nodeAbsolutePath);
+  } catch (error) {
+    if (isFileNotFound(error)) return entry;
+    throw error;
+  }
+  const fileNames = new Set(dirEntries.filter((candidate) => candidate.isFile).map((candidate) => candidate.name));
+  const primaryName = `${entry.slug}${version.productSuffix}`;
+  const primaryRef = sourceRefForRelativePath(joinSpecTreePath(entry.id, primaryName));
+  if (fileNames.has(primaryName) && primaryRef.path !== undefined && await includePath(primaryRef.path)) {
+    return entry;
+  }
+  const fallbackName = `${entry.slug}${version.specFileSuffix}`;
+  const fallbackRef = sourceRefForRelativePath(joinSpecTreePath(entry.id, fallbackName));
+  if (fileNames.has(fallbackName) && fallbackRef.path !== undefined && await includePath(fallbackRef.path)) {
+    return { ...entry, ref: fallbackRef };
+  }
+  return entry;
+}
+
+function sourceRefForNode(
+  relativePath: string,
+  slug: string,
+  kind: SpecTreeContainerKind,
+  version: NamingSchemaVersion,
+): SpecTreeSourceRef {
+  const suffix = kind === SPEC_TREE_CONFIG.PRODUCT.KIND ? version.productSuffix : version.specFileSuffix;
+  return sourceRefForRelativePath(joinSpecTreePath(relativePath, `${slug}${suffix}`));
 }
 
 function stripSuffix(value: string, suffix: string): string {

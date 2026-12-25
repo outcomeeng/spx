@@ -10,6 +10,7 @@ import {
   sessionOptionToken,
 } from "./session/definition";
 
+import { defaultSessionFileSystem, type SessionFileSystem } from "@/commands/session/file-system";
 import {
   archiveCommand,
   deleteCommand,
@@ -40,6 +41,7 @@ import { SESSION_FILE_ENCODING, SESSION_STATUSES } from "@/domains/session/types
 import type { Domain } from "@/interfaces/cli/domain";
 import type { CliInvocation } from "@/interfaces/cli/product-context";
 import { toMessage } from "@/lib/error-message";
+import { defaultGitDependencies, type GitDependencies } from "@/lib/git/root";
 import { foregroundProcessRunner, lifecycleSignalSuspender } from "@/lib/process-lifecycle";
 import { renderTerminalText, terminal, type TerminalText } from "@/lib/terminal-text/terminal-text";
 import { launchAgent } from "./session/pick/launch-agent";
@@ -128,10 +130,15 @@ function colorFlagFromOption(colorOption: boolean | undefined): ColorFlag {
  * `process.stdout.isTTY` and `NO_COLOR`, then delegates the decision to the pure
  * resolver so the formatter receives a plain boolean.
  */
-function resolveListColorDecision(colorOption: boolean | undefined): boolean {
-  const noColor = (process.env.NO_COLOR ?? "") !== "";
+function resolveListColorDecision(
+  colorOption: boolean | undefined,
+  deps: SessionDomainDependencies,
+): boolean {
+  const env = deps.env ?? process.env;
+  const noColor = (env.NO_COLOR ?? "") !== "";
+  const isTty = deps.isStdoutTty ?? Boolean(process.stdout.isTTY);
   return resolveListColor({
-    isTty: Boolean(process.stdout.isTTY),
+    isTty,
     noColor,
     colorFlag: colorFlagFromOption(colorOption),
   });
@@ -141,8 +148,8 @@ function resolveListColorDecision(colorOption: boolean | undefined): boolean {
  * Reads the terminal width for list-like truncation, clamped to the formatter's
  * minimum and falling back to the default when stdout reports no columns.
  */
-function resolveListWidth(): number {
-  const columns = Reflect.get(process.stdout, "columns");
+function resolveListWidth(deps: SessionDomainDependencies): number {
+  const columns = deps.stdoutColumns ?? Reflect.get(process.stdout, "columns");
   const resolvedColumns = typeof columns === "number" ? columns : DEFAULT_LIST_WIDTH;
   return Math.max(LIST_TEXT_MIN_WIDTH, resolvedColumns);
 }
@@ -158,12 +165,25 @@ function addSessionOptions(command: Command, options: readonly SessionOptionDefi
   return command;
 }
 
+export interface SessionDomainDependencies {
+  readonly fs?: SessionFileSystem;
+  readonly gitDeps?: GitDependencies;
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly isStdoutTty?: boolean;
+  readonly stdoutColumns?: number;
+  readonly readStdin?: () => Promise<string | undefined>;
+}
+
 /**
  * Register session domain commands
  *
  * @param sessionCmd - Commander.js session domain command
  */
-function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation): void {
+function registerSessionCommands(
+  sessionCmd: Command,
+  invocation: CliInvocation,
+  deps: SessionDomainDependencies = {},
+): void {
   const effectiveInvocationDir = (): string => invocation.resolveEffectiveInvocationDir();
 
   // list command
@@ -180,11 +200,13 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
             status: options.status,
             format: options.json ? SESSION_LIST_FORMAT.JSON : SESSION_LIST_FORMAT.TEXT,
             fields: options.fields,
-            color: resolveListColorDecision(options.color),
-            width: resolveListWidth(),
+            color: resolveListColorDecision(options.color, deps),
+            width: resolveListWidth(deps),
             sessionsDir: options.sessionsDir,
             cwd: effectiveInvocationDir(),
             onWarning: (warning) => writeInvocationWarning(invocation, warning),
+            fs: deps.fs,
+            gitDeps: deps.gitDeps,
           });
           writeOutput(invocation, output);
         } catch (error) {
@@ -213,6 +235,8 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
+          gitDeps: deps.gitDeps,
         });
         const choice = await runPicker(sessions);
         if (choice !== null) {
@@ -243,11 +267,13 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           status: SESSION_STATUSES[0],
           format: options.json ? SESSION_LIST_FORMAT.JSON : SESSION_LIST_FORMAT.TEXT,
           fields: options.fields,
-          color: resolveListColorDecision(options.color),
-          width: resolveListWidth(),
+          color: resolveListColorDecision(options.color, deps),
+          width: resolveListWidth(deps),
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
+          gitDeps: deps.gitDeps,
         });
         writeOutput(invocation, output);
       } catch (error) {
@@ -270,6 +296,8 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
+          gitDeps: deps.gitDeps,
         });
         writeOutput(invocation, output);
       } catch (error) {
@@ -298,6 +326,8 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
+          gitDeps: deps.gitDeps,
         });
         writeOutput(invocation, output);
       } catch (error) {
@@ -317,11 +347,16 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
     .allowExcessArguments(false)
     .action(async (id: string, options: { sessionsDir?: string }) => {
       try {
+        const reconcileFs = deps.fs ?? defaultSessionFileSystem;
         const output = await reconcileCommand({
           sessionId: id,
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
+          deps: deps.fs !== undefined || deps.gitDeps !== undefined
+            ? { readFile: reconcileFs.readFile, git: deps.gitDeps ?? defaultGitDependencies }
+            : undefined,
         });
         writeOutput(invocation, output);
       } catch (error) {
@@ -343,6 +378,8 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
+          gitDeps: deps.gitDeps,
         });
         writeOutput(invocation, output);
       } catch (error) {
@@ -363,13 +400,15 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
     .action(async (options: { sessionsDir?: string }) => {
       try {
         // Read content from stdin if available
-        const content = await readStdin();
+        const content = await (deps.readStdin ?? readStdin)();
 
         const result = await handoffCommand({
           content,
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
-          env: process.env,
+          deps: deps.gitDeps,
+          env: deps.env ?? process.env,
+          fs: deps.fs,
         });
         writeOutput(invocation, result.output);
       } catch (error) {
@@ -402,6 +441,8 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
+          gitDeps: deps.gitDeps,
         });
         writeOutput(invocation, output);
       } catch (error) {
@@ -425,6 +466,8 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
+          gitDeps: deps.gitDeps,
         });
         writeOutput(invocation, output);
       } catch (error) {
@@ -450,6 +493,8 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
           sessionsDir: options.sessionsDir,
           cwd: effectiveInvocationDir(),
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
+          fs: deps.fs,
+          gitDeps: deps.gitDeps,
         });
         writeOutput(invocation, output);
       } catch (error) {
@@ -463,17 +508,24 @@ function registerSessionCommands(sessionCmd: Command, invocation: CliInvocation)
 }
 
 /**
+ * Builds the session CLI domain with optional injected dependencies for level-1 tests.
+ */
+export function createSessionDomain(deps: SessionDomainDependencies = {}): Domain {
+  return {
+    name: sessionCliDefinition.domain.commandName,
+    description: sessionCliDefinition.domain.description,
+    register: (program: Command, invocation: CliInvocation) => {
+      const sessionCmd = program
+        .command(sessionCliDefinition.domain.commandName)
+        .description(sessionCliDefinition.domain.description)
+        .addHelpText("after", SESSION_FORMAT_HELP);
+
+      registerSessionCommands(sessionCmd, invocation, deps);
+    },
+  };
+}
+
+/**
  * Session CLI — Commander registration descriptor for the session subcommands.
  */
-export const sessionDomain: Domain = {
-  name: sessionCliDefinition.domain.commandName,
-  description: sessionCliDefinition.domain.description,
-  register: (program: Command, invocation: CliInvocation) => {
-    const sessionCmd = program
-      .command(sessionCliDefinition.domain.commandName)
-      .description(sessionCliDefinition.domain.description)
-      .addHelpText("after", SESSION_FORMAT_HELP);
-
-    registerSessionCommands(sessionCmd, invocation);
-  },
-};
+export const sessionDomain: Domain = createSessionDomain();

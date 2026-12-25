@@ -4,11 +4,11 @@
  * @module commands/session/delete
  */
 
-import { stat, unlink } from "node:fs/promises";
-
 import { processBatch } from "@/domains/session/batch";
 import { resolveDeletePath } from "@/domains/session/delete";
 import { resolveSessionPaths, SessionDirectoryConfig } from "@/domains/session/show";
+import type { GitDependencies } from "@/lib/git/root";
+import { defaultSessionFileSystem, type SessionFileSystem } from "./file-system";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
 
 export const SESSION_DELETE_OUTPUT = {
@@ -27,17 +27,21 @@ export interface DeleteOptions {
   cwd?: string;
   /** Receives the non-git-repo diagnostic for the descriptor to surface. */
   onWarning?: SessionWarningHandler;
+  /** The file system the sessions live in; the real one when absent. */
+  fs?: SessionFileSystem;
+  /** Injectable Git command dependencies for session-store resolution. */
+  gitDeps?: GitDependencies;
 }
 
 /**
  * Checks which paths exist.
  */
-async function findExistingPaths(paths: string[]): Promise<string[]> {
+async function findExistingPaths(paths: string[], fs: SessionFileSystem): Promise<string[]> {
   const existing: string[] = [];
 
   for (const path of paths) {
     try {
-      const stats = await stat(path);
+      const stats = await fs.stat(path);
       if (stats.isFile()) {
         existing.push(path);
       }
@@ -62,11 +66,12 @@ async function findExistingPaths(paths: string[]): Promise<string[]> {
 async function deleteSingle(
   sessionId: string,
   config: SessionDirectoryConfig,
+  fs: SessionFileSystem,
 ): Promise<string> {
   const paths = resolveSessionPaths(sessionId, config);
-  const existingPaths = await findExistingPaths(paths);
+  const existingPaths = await findExistingPaths(paths, fs);
   const pathToDelete = resolveDeletePath(sessionId, existingPaths);
-  await unlink(pathToDelete);
+  await fs.unlink(pathToDelete);
   return `${SESSION_DELETE_OUTPUT.DELETED}: ${sessionId}`;
 }
 
@@ -79,7 +84,14 @@ async function deleteSingle(
  * @throws {SessionNotFoundError} When session not found (single ID)
  */
 export async function deleteCommand(options: DeleteOptions): Promise<string> {
-  const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, options.cwd);
+  const config = await resolveSessionConfigSurfacingWarning(
+    options.sessionsDir,
+    options.onWarning,
+    options.cwd,
+    options.gitDeps,
+  );
 
-  return processBatch(options.sessionIds, (id) => deleteSingle(id, config));
+  const fs = options.fs ?? defaultSessionFileSystem;
+
+  return processBatch(options.sessionIds, (id) => deleteSingle(id, config, fs));
 }

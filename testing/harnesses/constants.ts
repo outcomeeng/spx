@@ -17,9 +17,21 @@ export const PRODUCT_ROOT = resolve(__dirname, "../..");
 export const NODE_EXECUTABLE = "node";
 
 /**
+ * Packaged CLI executable, relative to a product root.
+ */
+const PACKAGED_CLI_RELATIVE_PATH = "bin/spx.js";
+
+/**
+ * The packaged CLI executable under a product root given as an absolute path.
+ */
+export function cliPathFor(productRoot: string): string {
+  return resolve(productRoot, PACKAGED_CLI_RELATIVE_PATH);
+}
+
+/**
  * CLI binary path (absolute path)
  */
-export const CLI_PATH = resolve(PRODUCT_ROOT, "bin/spx.js");
+export const CLI_PATH = cliPathFor(PRODUCT_ROOT);
 
 /**
  * Common CLI flags used across test files.
@@ -45,10 +57,6 @@ export const CLI_TIMEOUTS_MS = {
    * from the surrounding Vitest run, so they need a wider guardrail.
    */
   E2E: 10000,
-  /** Timeout for batched E2E tests that execute several CLI subprocesses. */
-  E2E_BATCH: 45000,
-  /** Timeout for full-suite batched E2E tests with heavy validation contention. */
-  E2E_LONG_BATCH: 120000,
   /** Average per-call ceiling for direct status checks in integration tests. */
   STATUS_CHECK_AVG: 15,
 } as const;

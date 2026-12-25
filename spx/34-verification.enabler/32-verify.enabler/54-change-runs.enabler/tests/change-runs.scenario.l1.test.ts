@@ -4,12 +4,12 @@ import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
 import { VERIFY_SCOPE_TYPE, VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { CHANGE_RUNS_TEST_GENERATOR } from "@testing/generators/verify/change-runs";
-import { parseChangeRunsReport, withChangeRunsRepository } from "@testing/harnesses/verify/change-runs";
+import { parseChangeRunsReport, withInMemoryChangeRunsRepository } from "@testing/harnesses/verify/change-runs";
 
 describe("Change runs listing scenario", () => {
   it("returns exactly one Change's runs from two branches and a detached head, grouped by verification type", async () => {
     const scenario = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.scenario());
-    await withChangeRunsRepository(scenario, async (repository) => {
+    await withInMemoryChangeRunsRepository(scenario, async (repository) => {
       await repository.checkoutNewBranch(scenario.firstBranch);
       const review = await repository.startRun({
         verificationType: VERIFY_VERIFICATION_TYPE.REVIEW,

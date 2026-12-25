@@ -1,6 +1,6 @@
-# SPX TypeScript — Repo-Local Overlay
+# SPX TypeScript rules
 
-This file extends `/standardizing-typescript`, `/standardizing-typescript-tests`, `/coding-typescript`, and `/testing-typescript` with SPX-specific lessons. Read it after the canonical skills.
+This file holds SPX's TypeScript rules. It stands alone and extends no skill.
 
 ## Commander.js: `isDefault: true` swallows unknown args
 

@@ -10,12 +10,18 @@ import {
   EVIDENCE_TAG_FORMS,
 } from "@testing/generators/spec-tree/evidence-references";
 import {
+  FOUR_ZERO_ONLY_DECLARATION,
+  LEADING_SLUG_CASES,
+  ROW_REFERENCE_CASES,
+} from "@testing/generators/spec-tree/leading-slug";
+import {
   readDeclaredGrammarLinkScenario,
   readEvidenceSpecsFromFilesystem,
   readEvidenceSpecsFromMemory,
   readEvidenceSpecsWithUnreadableSpec,
   readEvidenceSpecsWithUnreadableTargets,
 } from "@testing/harnesses/spec-tree/evidence-references";
+import { readCaseLeadingSlug, readRowCaseReferences } from "@testing/harnesses/spec-tree/leading-slug";
 
 describe("evidence reference of each tag form", () => {
   it.each(EVIDENCE_TAG_FORMS)(
@@ -28,6 +34,40 @@ describe("evidence reference of each tag form", () => {
       const references = snapshot.allNodes.find(({ slug }) => slug === scenario.entry.slug)?.evidenceReferences;
       expect(scenario.expected).toHaveLength(1);
       expect(references).toEqual(scenario.expected);
+    },
+  );
+});
+
+describe("evidence reference of each tag form under a declaration that selects the 4.0 grammar alone", () => {
+  it.each(EVIDENCE_TAG_FORMS)("maps an assertion tagged in the %s form to no reference", async (form) => {
+    const scenario = sampleGeneratedValue(arbitraryTagFormScenario(form));
+
+    const snapshot = await readEvidenceSpecsFromMemory([scenario], FOUR_ZERO_ONLY_DECLARATION);
+
+    expect(snapshot.allNodes.find(({ slug }) => slug === scenario.entry.slug)?.evidenceReferences).toEqual([]);
+  });
+});
+
+describe("leading slug of each line form", () => {
+  it.each(LEADING_SLUG_CASES.map((slugCase) => [slugCase.label, slugCase] as const))(
+    "maps the %s line to the token it opens, or none",
+    (_label, slugCase) => {
+      const leading = readCaseLeadingSlug(slugCase);
+
+      expect(leading === undefined ? undefined : { kind: leading.kind, token: leading.token }).toEqual(
+        slugCase.expected,
+      );
+    },
+  );
+});
+
+describe("evidence reference of each 4.0 row and heading", () => {
+  it.each(ROW_REFERENCE_CASES.map((rowCase) => [rowCase.label, rowCase] as const))(
+    "maps the %s case to at most one evidence reference",
+    async (_label, rowCase) => {
+      const references = await readRowCaseReferences(rowCase);
+
+      expect(references).toEqual(rowCase.expected === undefined ? [] : [rowCase.expected]);
     },
   );
 });

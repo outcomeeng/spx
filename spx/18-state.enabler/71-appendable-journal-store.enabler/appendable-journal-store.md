@@ -28,3 +28,10 @@ CAN store and replay each run's event history through the journal interface with
 - NEVER: `readAll` emits a stored line that is not a conformant journal event — a malformed or non-conformant line is skipped, not returned ([test](tests/appendable-journal-store.compliance.l1.test.ts))
 - ALWAYS: the backend declares its kind as Appendable and binds the journal's `AppendableBackend` port without widening the `append` / `readAll` / `seal` / `isSealed` contract, per [`spx/15-agent-run-journal.enabler/32-journal-module-structure.adr.md`](spx/15-agent-run-journal.enabler/32-journal-module-structure.adr.md) ([audit])
 - ALWAYS: the backend accepts a caller-resolved run file path and routes every filesystem access through an injected filesystem interface — re-deriving no git topology or `.spx/` layout — while writes serialize through `spx/18-state.enabler/43-record-store.enabler`, per [`spx/17-state.adr.md`](spx/17-state.adr.md) ([audit])
+
+### Test.Scenario: real boundary
+
+- [agrees-with-real-file-system](tests/appendable-journal-store.scenario.l2.test.ts):
+  - Given one run history that two backend instances append to at once and one of them seals, once in the in-memory file system and once in a temporary directory on the real file system
+  - When a fresh backend reopens each history
+  - Then each replays every event whose append succeeded, in contiguous sequence order, and reports the history sealed

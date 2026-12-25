@@ -2,7 +2,7 @@
 
 PROVIDES a generated classification-tree fixture harness and readable node-status generator data for node-status evidence
 SO THAT `spx/31-spec-domain.enabler/21-node-status.enabler`
-CAN verify lifecycle classification, persisted status projections, and resolver delegation against real tracked spec-tree fixtures without hand-authored fixture paths
+CAN verify lifecycle classification, persisted status projections, and resolver delegation against generated tracked spec-tree fixtures, in memory at level 1 and in a real repository at level 2, without hand-authored fixture paths
 
 ## Assertions
 
@@ -15,6 +15,9 @@ CAN verify lifecycle classification, persisted status projections, and resolver 
 
 ### Compliance
 
-- ALWAYS: classification-tree fixtures write through the shared spec-tree test environment rather than ad hoc filesystem setup ([audit])
 - ALWAYS: node-status fixture paths and variable input domains come from generators, while evidence grammar, facts, and outcomes come from source-owned node-status contracts ([audit])
 - NEVER: node-status test support uses framework mocks or module interception for filesystem, spec-tree, node-status, or generator behavior ([audit])
+
+### Audit: fixture storage
+
+- classification-tree-storage: ALWAYS: classification-tree fixtures write to the in-memory file tree at level 1 and through the shared spec-tree test environment at level 2, never through ad hoc filesystem setup

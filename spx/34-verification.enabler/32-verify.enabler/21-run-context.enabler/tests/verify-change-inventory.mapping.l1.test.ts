@@ -7,7 +7,7 @@ import {
   VERIFY_RUN_CONTEXT_EVENT_FIELD,
 } from "@/domains/verify/verify";
 import { VERIFY_CHANGE_OPERATION, type VerifyChangeOperation } from "@testing/generators/verify/verify";
-import { withVerifyChangeInventoryRepository } from "@testing/harnesses/verify/repository";
+import { withInMemoryVerifyChangeInventoryRepository } from "@testing/harnesses/verify/in-memory-run-repositories";
 
 interface InventoryEntry {
   readonly path: string;
@@ -53,7 +53,7 @@ describe("verify start change inventory", () => {
   it.each(Object.values(VERIFY_CHANGE_OPERATION))(
     "records on the run-context event the inventory entries a %s change contributes",
     async (operation) => {
-      await withVerifyChangeInventoryRepository(operation, async (repository) => {
+      await withInMemoryVerifyChangeInventoryRepository(operation, async (repository) => {
         await repository.startChangesetRun().then((run) => {
           expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
           expect(run.runContextData).toHaveLength(1);

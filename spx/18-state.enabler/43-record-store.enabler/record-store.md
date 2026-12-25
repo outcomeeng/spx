@@ -28,3 +28,10 @@ CAN append run records, recover the latest complete record, parse a run token fr
 
 - ALWAYS: temporary-file cleanup by destination prefix removes only temporary siblings owned by atomic JSONL publication and preserves deterministic destinations and non-matching files ([test](tests/atomic-jsonl-publication.compliance.l1.test.ts))
 - NEVER: a run-file create writes through a candidate path that resolves to a symbolic link — the exclusive-create open fails, so a planted symlink is skipped and its target is never written through ([test](tests/run-file.compliance.l1.test.ts))
+
+### Test.Scenario: real boundary
+
+- [agrees-with-real-file-system](tests/record-store.scenario.l2.test.ts):
+  - Given two records appended to one JSONL run file, once in the in-memory file system and once in a temporary directory on the real file system, and a symbolic link planted at the next candidate run path in that directory
+  - When the latest record is read from each and the next run file is created in that directory
+  - Then both reads return the second record, and the create writes nothing through the symbolic link

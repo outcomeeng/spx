@@ -6,13 +6,14 @@
  * @module harnesses/spec-tree/fixture-placement
  */
 
-import { readdir, readFile } from "node:fs/promises";
 import { join, posix, relative, sep } from "node:path";
 
 import ts from "typescript";
 
+import type { FileTree } from "@/lib/file-system/file-tree";
 import { SPEC_TREE_CONFIG, SPEC_TREE_EVIDENCE_FILE, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
 import { compareAsciiStrings } from "@/lib/state-store";
+import { listFilePaths } from "@testing/harnesses/file-tree-walk";
 
 /** A node-local support module more than one test file imports, beside those importers in ascending order. */
 export type ReusedNodeLocalSupportFile = {
@@ -35,18 +36,18 @@ const REUSED_IMPORTER_MINIMUM = 2;
  * support placements are allowed.
  */
 export async function findReusedNodeLocalSupportFiles(
+  files: FileTree,
   productDir: string,
 ): Promise<readonly ReusedNodeLocalSupportFile[]> {
   const specTreeDir = join(productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY);
-  const entries = await readdir(specTreeDir, { recursive: true, withFileTypes: true });
-  const testFiles = entries
-    .filter((entry) => entry.isFile() && entry.name.endsWith(TYPESCRIPT_TEST_FILE_TAIL))
-    .map((entry) => productRelativePath(productDir, join(entry.parentPath, entry.name)));
+  const testFiles = (await listFilePaths(files, specTreeDir))
+    .filter((path) => path.endsWith(TYPESCRIPT_TEST_FILE_TAIL))
+    .map((path) => productRelativePath(productDir, path));
   const importersBySupport = new Map<string, Set<string>>();
   const specTreePrefix = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}${SPEC_TREE_GRAMMAR.PATH_SEPARATOR}`;
 
   for (const testFile of testFiles) {
-    const text = await readFile(join(productDir, testFile), "utf8");
+    const text = await files.readText(join(productDir, testFile));
     for (const { fileName: specifier } of ts.preProcessFile(text, true, true).importedFiles) {
       if (!RELATIVE_SPECIFIER_PREFIXES.some((prefix) => specifier.startsWith(prefix))) continue;
       const resolved = posix.normalize(posix.join(posix.dirname(testFile), specifier));

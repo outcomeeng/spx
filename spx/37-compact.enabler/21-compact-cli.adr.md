@@ -31,9 +31,12 @@ The CLI remains presentation-free because runtime hooks own their own resume pro
 
 - ALWAYS: parse transcript markers in the compact domain, not in the command handler or state-store library ([audit])
 - ALWAYS: resolve the compact session token by normalizing `--session-id` through `spx/36-session.enabler/32-session-identity.enabler`'s token normalizer when it is supplied with a non-empty value, otherwise through that enabler's agent-session environment resolver ([audit])
-- ALWAYS: command handlers accept the session id, environment, and working directory as injected parameters rather than reading process globals, so resolution and storage verify against temporary fixtures without mocking ([audit])
 - ALWAYS: resolve compact storage through state-store worktree-session scope helpers in the command handler ([audit])
 - ALWAYS: write only `active_node` and `has_foundation` in compact records ([audit])
 - ALWAYS: keep command handlers as the only compact layer that performs transcript reads, state-store writes, and state-store reads ([audit])
 - NEVER: replace compact domain, state-store, or session-identity dependencies through framework-level module interception; tests exercise command handlers and CLI descriptors through real code paths ([audit])
 - NEVER: emit skill names, hook prose, or re-anchor instructions from compact commands ([audit])
+
+### Audit: test boundaries
+
+- injected-inputs: ALWAYS: command handlers accept the session id, environment, and working directory as injected parameters rather than reading process globals, so resolution and storage verify without module replacement, in memory at level 1 and against real fixtures in a Node's one level-2 test, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)

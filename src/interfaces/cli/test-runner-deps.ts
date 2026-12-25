@@ -47,6 +47,8 @@ export interface AgentRunnerOptions {
   readonly processRunner?: ProcessRunner;
   readonly env?: NodeJS.ProcessEnv;
   readonly createArtifactWriteStream?: (path: string) => Writable;
+  /** Creates the directory that holds the run's artifacts, from its path prefix; a temporary directory by default. */
+  readonly createArtifactRoot?: (prefix: string) => Promise<string>;
 }
 
 // Spawns a managed child through the lifecycle runner, forwards its stdout to the
@@ -199,7 +201,9 @@ function createAgentOutputCommandRunner(
 
   return async (command, args = EMPTY_RUNNER_ARGS) => {
     nextArtifactIndex += 1;
-    artifactRoot ??= mkdtemp(join(options.tmpDir ?? tmpdir(), AGENT_ARTIFACT_DIR_PREFIX));
+    artifactRoot ??= (options.createArtifactRoot ?? mkdtemp)(
+      join(options.tmpDir ?? tmpdir(), AGENT_ARTIFACT_DIR_PREFIX),
+    );
     const root = await artifactRoot;
     return runCapturedCommand({
       productDir,

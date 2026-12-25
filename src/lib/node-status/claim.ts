@@ -1,3 +1,4 @@
+import { type ProbeCompositePin, validateProbeManifest } from "@/domains/verify/probe-manifest";
 import { SPEC_TREE_NODE_STATE, type SpecTreeNodeState } from "@/lib/spec-tree";
 
 import { NODE_STATUS_EVIDENCE_OUTCOME, type NodeStatusEvidenceOutcome } from "./classify";
@@ -31,6 +32,7 @@ export const NODE_STATUS_CLAIM_FIELD = {
   VERDICT: "verdict",
   COMMIT: "commit",
   READ: "read",
+  COMPOSITE_PIN: "compositePin",
   ACTOR: "actor",
   RUN: "run",
   ACTOR_KIND: "kind",
@@ -72,6 +74,7 @@ export interface NodeStatusClaimEntry {
   readonly [NODE_STATUS_CLAIM_FIELD.VERDICT]: NodeStatusEvidenceOutcome;
   readonly [NODE_STATUS_CLAIM_FIELD.COMMIT]?: string;
   readonly [NODE_STATUS_CLAIM_FIELD.READ]?: readonly string[];
+  readonly [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]?: ProbeCompositePin;
   readonly [NODE_STATUS_CLAIM_FIELD.ACTOR]?: NodeStatusActor;
   readonly [NODE_STATUS_CLAIM_FIELD.RUN]?: string;
 }
@@ -103,6 +106,7 @@ const CLAIM_ENTRY_FIELDS: ReadonlySet<string> = new Set([
   NODE_STATUS_CLAIM_FIELD.VERDICT,
   NODE_STATUS_CLAIM_FIELD.COMMIT,
   NODE_STATUS_CLAIM_FIELD.READ,
+  NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN,
   NODE_STATUS_CLAIM_FIELD.ACTOR,
   NODE_STATUS_CLAIM_FIELD.RUN,
 ]);
@@ -179,29 +183,60 @@ function parseEntry(candidate: unknown, location: string, source: string): NodeS
   if (typeof verdict !== "string" || !CLAIM_VERDICTS.has(verdict)) {
     throw invalid(source, `${location}.verdict is invalid`);
   }
+  const pin = parseEntryPin(candidate, verdict as NodeStatusEvidenceOutcome, location, source);
+  const attribution = parseEntryAttribution(candidate, location, source);
+  return {
+    [NODE_STATUS_CLAIM_FIELD.VERDICT]: verdict as NodeStatusEvidenceOutcome,
+    ...pin,
+    ...attribution,
+  };
+}
+
+function parseEntryPin(
+  candidate: Record<string, unknown>,
+  verdict: NodeStatusEvidenceOutcome,
+  location: string,
+  source: string,
+): Partial<NodeStatusClaimEntry> {
   const commit = candidate[NODE_STATUS_CLAIM_FIELD.COMMIT];
   const read = candidate[NODE_STATUS_CLAIM_FIELD.READ];
-  const pinned = commit !== undefined || read !== undefined;
+  const compositePin = candidate[NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN];
+  const pinned = commit !== undefined || read !== undefined || compositePin !== undefined;
   if (verdict === NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN) {
     if (pinned) throw invalid(source, `${location} is not-run and carries a pin`);
-  } else if (typeof commit !== "string" || !isStringArray(read)) {
+    return {};
+  }
+  if (typeof commit !== "string" || !isStringArray(read)) {
     throw invalid(source, `${location} is ${verdict} and carries no pin of commit and read paths`);
   }
-  const entry: { -readonly [K in keyof NodeStatusClaimEntry]: NodeStatusClaimEntry[K] } = {
-    [NODE_STATUS_CLAIM_FIELD.VERDICT]: verdict as NodeStatusEvidenceOutcome,
+  const validatedPin = compositePin === undefined
+    ? undefined
+    : parseCompositePin(compositePin, location, source);
+  return {
+    [NODE_STATUS_CLAIM_FIELD.COMMIT]: commit,
+    [NODE_STATUS_CLAIM_FIELD.READ]: read,
+    ...(validatedPin === undefined ? {} : { [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: validatedPin }),
   };
-  if (typeof commit === "string" && isStringArray(read)) {
-    entry[NODE_STATUS_CLAIM_FIELD.COMMIT] = commit;
-    entry[NODE_STATUS_CLAIM_FIELD.READ] = read;
-  }
+}
+
+function parseCompositePin(candidate: unknown, location: string, source: string): ProbeCompositePin {
+  const validated = validateProbeManifest(candidate, NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN);
+  if (!validated.ok) throw invalid(source, `${location}: ${validated.reason}`);
+  return validated.value;
+}
+
+function parseEntryAttribution(
+  candidate: Record<string, unknown>,
+  location: string,
+  source: string,
+): Partial<NodeStatusClaimEntry> {
   const actor = candidate[NODE_STATUS_CLAIM_FIELD.ACTOR];
-  if (actor !== undefined) entry[NODE_STATUS_CLAIM_FIELD.ACTOR] = parseActor(actor, location, source);
   const run = candidate[NODE_STATUS_CLAIM_FIELD.RUN];
-  if (run !== undefined) {
-    if (typeof run !== "string") throw invalid(source, `${location}.run must be a string`);
-    entry[NODE_STATUS_CLAIM_FIELD.RUN] = run;
-  }
-  return entry;
+  if (run !== undefined && typeof run !== "string") throw invalid(source, `${location}.run must be a string`);
+  return {
+    ...(actor === undefined ? {} : { [NODE_STATUS_CLAIM_FIELD.ACTOR]: parseActor(actor, location, source) }),
+    ...(run === undefined ? {} : { [NODE_STATUS_CLAIM_FIELD.RUN]: run }),
+  };
 }
 
 function parseActor(candidate: unknown, location: string, source: string): NodeStatusActor {

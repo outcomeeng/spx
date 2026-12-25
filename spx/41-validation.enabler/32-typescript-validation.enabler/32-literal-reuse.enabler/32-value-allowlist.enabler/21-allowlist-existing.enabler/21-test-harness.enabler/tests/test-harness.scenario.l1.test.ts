@@ -10,14 +10,14 @@ import {
   readProductConfigSections,
   writeProjectConfig,
 } from "@testing/harnesses/literal-reuse/allowlist-existing";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withLiteralFixtureEnv } from "@testing/harnesses/literal/harness";
 
 describe("allowlist-existing test harness — scenarios", () => {
   it("writeProjectConfig and readProductConfigSections round-trip the allowlist section", async () => {
     const include = [sampleLiteralTestValue(LITERAL_TEST_GENERATOR.domainLiteral())];
     const config = buildConfigWithAllowlist({ include });
 
-    await withTestEnv(buildBaselineConfig(), async (env) => {
+    await withLiteralFixtureEnv(buildBaselineConfig(), async (env) => {
       await writeProjectConfig(env, CONFIG_FILE_FORMAT.TOML, config);
 
       expect(readLiteralAllowlist(await readProductConfigSections(env)).include).toEqual(include);

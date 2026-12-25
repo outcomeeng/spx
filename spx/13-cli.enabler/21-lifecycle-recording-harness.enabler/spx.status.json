@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/lifecycle-recording-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "5ef6921514ef676b12896cecaf71471305614598",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/lifecycle-recording-harness.md",
@@ -22,12 +22,14 @@
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
-          "testing/harnesses/process-lifecycle/lifecycle.ts"
+          "testing/generators/process-lifecycle/lifecycle.ts",
+          "testing/harnesses/process-lifecycle/lifecycle.ts",
+          "testing/harnesses/property/property.ts"
         ]
       },
       "tests/lifecycle-recording-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "5ef6921514ef676b12896cecaf71471305614598",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/lifecycle-recording-harness.md",
@@ -44,13 +46,58 @@
           "src/test/languages/read-recorder-install.ts",
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
+          "testing/generators/process-lifecycle/lifecycle.ts",
           "testing/harnesses/process-lifecycle/lifecycle.ts"
         ]
       }
     },
+    "audit": {
+      "in-memory-collaborators": {
+        "verdict": "passed",
+        "commit": "2386cf94124f382e8045ae344d32d28c1102db7e",
+        "read": [
+          "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/lifecycle-recording-harness.md",
+          "testing/harnesses/process-lifecycle/lifecycle.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-11-23_04-01-04-581-a418d1fef575"
+      },
+      "lifecycle-test-values": {
+        "verdict": "passed",
+        "commit": "2386cf94124f382e8045ae344d32d28c1102db7e",
+        "read": [
+          "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/lifecycle-recording-harness.md",
+          "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/tests/lifecycle-recording-harness.property.l1.test.ts",
+          "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/tests/lifecycle-recording-harness.scenario.l1.test.ts",
+          "testing/generators/process-lifecycle/lifecycle.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-11-23_04-01-04-581-a418d1fef575"
+      }
+    },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "623c59a05df1fcd3ea020df4ddf39f50a1dd1c44",
+        "read": [
+          "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/lifecycle-recording-harness.md",
+          "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/tests/lifecycle-recording-harness.property.l1.test.ts",
+          "spx/13-cli.enabler/21-lifecycle-recording-harness.enabler/tests/lifecycle-recording-harness.scenario.l1.test.ts",
+          "testing/generators/process-lifecycle/lifecycle.ts",
+          "testing/harnesses/process-lifecycle/lifecycle.ts",
+          "testing/harnesses/property/property.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_13-55-51-824-819cc4aeda7f"
       }
     }
   }

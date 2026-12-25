@@ -37,3 +37,10 @@ CAN consume the problem set in the form their tooling expects, scoped to the kin
 - ALWAYS: when `--kind <k>` is specified and no problems of kind `<k>` exist, text output is "Literal: No problems of type <k>" and exit code is 0 ([test](tests/output-modes.compliance.l1.test.ts))
 - ALWAYS: exit code reflects filtered problems — when `--kind` is specified, exit code is 0 if no problems of that kind exist and 1 if any do, regardless of problems of the other kind ([test](tests/output-modes.compliance.l1.test.ts))
 - ALWAYS: `--kind` with `--json` emits the full problem object structure with the non-matching kind's array set to `[]` ([test](tests/output-modes.compliance.l1.test.ts))
+
+### Test.Scenario: real boundary
+
+- [agrees-with-real-repository](tests/output-modes.scenario.l2.test.ts):
+  - Given a product whose source and test files share one literal, whose test files share another, and whose `.gitignore` matches one more test file that repeats both, once in memory with scripted git answers and once in a temporary git repository
+  - When literal validation with JSON output runs over each
+  - Then both report the same reuse and duplication problems, none of them in the ignored file, and both exit 1

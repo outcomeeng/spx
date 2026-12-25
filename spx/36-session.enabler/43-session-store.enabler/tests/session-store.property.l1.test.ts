@@ -13,10 +13,8 @@
  * @module spx/36-session.enabler/43-session-store.enabler/tests/property
  */
 
-import { readFile } from "node:fs/promises";
-
 import * as fc from "fast-check";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { handoffCommand } from "@/commands/session/handoff";
 import { SessionInjectionDirectoryError, SessionLegacyFrontmatterInputError } from "@/domains/session/errors";
@@ -37,12 +35,11 @@ import {
 } from "@testing/harnesses/property/property";
 import {
   buildHandoffStdin,
+  createInMemorySessionHarness,
   createSessionGitDeps,
-  createSessionHarness,
   DEFAULT_GIT_DEPS_BRANCH,
-  SessionHarness,
+  type InMemorySessionHarness,
 } from "@testing/harnesses/session/harness";
-import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
 
 import { extractSessionFile } from "@testing/harnesses/session/session-store";
 
@@ -57,20 +54,10 @@ const propertyTestEnvelopeMs = resolveRunCount(propertyClassification) * resolve
 const propertyGitDeps = createSessionGitDeps();
 
 describe("handoff round-trip property", () => {
-  let harness: SessionHarness;
-  // An empty working directory so arbitrary `specs`/`files` entries do not
-  // resolve to real repository directories: this property exercises YAML
-  // serialization fidelity, not the handoff directory-injection guard.
-  let productDir: string;
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
-    productDir = await createTempDir("spx-handoff-roundtrip-");
-  });
-
-  afterEach(async () => {
-    await removeTempDir(productDir);
-    await harness.cleanup();
+    harness = await createInMemorySessionHarness();
   });
 
   it(
@@ -92,7 +79,10 @@ describe("handoff round-trip property", () => {
           const result = await handoffCommand({
             content: stdin,
             sessionsDir: harness.sessionsDir,
-            cwd: productDir,
+            fs: harness.fs,
+            // An empty working directory, so arbitrary `specs`/`files` entries resolve to no directory:
+            // this property exercises YAML serialization fidelity, not the directory-injection guard.
+            cwd: harness.productDir,
             deps: header.git_ref ? createSessionGitDeps({ originWorkBranches: [header.git_ref] }) : propertyGitDeps,
           }).catch((error: unknown) => {
             // A `specs`/`files` entry that resolves to an existing directory is
@@ -106,7 +96,7 @@ describe("handoff round-trip property", () => {
             return;
           }
 
-          const onDisk = await readFile(extractSessionFile(result.output), SESSION_FILE_ENCODING);
+          const onDisk = await harness.fs.readFile(extractSessionFile(result.output), SESSION_FILE_ENCODING);
           const parsed = parseSessionMetadata(onDisk);
 
           expect(parsed.priority).toBe(header.priority);
@@ -125,14 +115,10 @@ describe("handoff round-trip property", () => {
 });
 
 describe("handoff legacy YAML rejection property", () => {
-  let harness: SessionHarness;
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
-  });
-
-  afterEach(async () => {
-    await harness.cleanup();
+    harness = await createInMemorySessionHarness();
   });
 
   it(
@@ -145,6 +131,7 @@ describe("handoff legacy YAML rejection property", () => {
             handoffCommand({
               content: stdin,
               sessionsDir: harness.sessionsDir,
+              fs: harness.fs,
               deps: propertyGitDeps,
             }),
           ).rejects.toBeInstanceOf(SessionLegacyFrontmatterInputError);

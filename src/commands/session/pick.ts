@@ -10,6 +10,8 @@
  */
 
 import type { Session } from "@/domains/session/types";
+import type { GitDependencies } from "@/lib/git/root";
+import type { SessionFileSystem } from "./file-system";
 import { loadTodoSessions } from "./pickup";
 import { resolveSessionConfigSurfacingWarning, type SessionWarningHandler } from "./resolve-config";
 
@@ -23,6 +25,10 @@ export interface PickCandidatesOptions {
   cwd?: string;
   /** Receives the non-git-repo diagnostic for the descriptor to surface. */
   onWarning?: SessionWarningHandler;
+  /** The file system the sessions live in; the real one when absent. */
+  fs?: SessionFileSystem;
+  /** Injectable Git command dependencies for session-store resolution. */
+  gitDeps?: GitDependencies;
 }
 
 /**
@@ -34,6 +40,11 @@ export interface PickCandidatesOptions {
  * @returns The claimable `todo` sessions
  */
 export async function loadPickCandidates(options: PickCandidatesOptions): Promise<Session[]> {
-  const config = await resolveSessionConfigSurfacingWarning(options.sessionsDir, options.onWarning, options.cwd);
-  return loadTodoSessions(config);
+  const config = await resolveSessionConfigSurfacingWarning(
+    options.sessionsDir,
+    options.onWarning,
+    options.cwd,
+    options.gitDeps,
+  );
+  return loadTodoSessions(config, options.fs);
 }

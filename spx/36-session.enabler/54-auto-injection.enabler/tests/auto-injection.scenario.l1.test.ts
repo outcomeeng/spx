@@ -1,36 +1,30 @@
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 
 import fc from "fast-check";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   pickupCommand,
-  type PickupDependencies,
   SESSION_INJECTION_MISSING_WARNING_PREFIX,
   SESSION_INJECTION_SECTION_PREFIX,
   SESSION_INJECTION_UNREADABLE_WARNING_PREFIX,
 } from "@/commands/session/pickup";
 import { buildSessionFrontMatterContent } from "@/domains/session/create";
 import { parseSessionMetadata } from "@/domains/session/list";
-import {
-  CLAIMABLE_STATUS,
-  SESSION_FILE_ENCODING,
-  SESSION_FRONT_MATTER,
-  SESSION_PRIORITY,
-} from "@/domains/session/types";
+import { CLAIMABLE_STATUS, SESSION_FRONT_MATTER, SESSION_PRIORITY } from "@/domains/session/types";
 import {
   arbitraryDomainLiteral,
   arbitrarySourceFilePath,
   arbitrarySpecTreeTestFilePath,
   sampleLiteralTestValue,
 } from "@testing/generators/literal/literal";
-import { buildSessionMarkdownBody } from "@testing/harnesses/session/harness";
-import { createSessionHarness, type SessionHarness } from "@testing/harnesses/session/harness";
-import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
+import {
+  buildSessionMarkdownBody,
+  createInMemorySessionHarness,
+  type InMemorySessionHarness,
+} from "@testing/harnesses/session/harness";
 
-let harness: SessionHarness;
-let productDir: string;
+let harness: InMemorySessionHarness;
 
 function sampleText(): string {
   return sampleLiteralTestValue(arbitraryDomainLiteral());
@@ -44,21 +38,9 @@ function sampleFilePath(): string {
   return sampleLiteralTestValue(arbitrarySourceFilePath());
 }
 
-async function writeProductFile(relativePath: string, content: string): Promise<void> {
-  const absolutePath = resolve(productDir, relativePath);
-  await mkdir(dirname(absolutePath), { recursive: true });
-  await writeFile(absolutePath, content, SESSION_FILE_ENCODING);
-}
-
 describe("pickup auto-injection", () => {
   beforeEach(async () => {
-    harness = await createSessionHarness();
-    productDir = await createTempDir("spx-session-injection-");
-  });
-
-  afterEach(async () => {
-    await removeTempDir(productDir);
-    await harness.cleanup();
+    harness = await createInMemorySessionHarness();
   });
 
   it("prints every listed file in a delimited stdout section", async () => {
@@ -67,11 +49,16 @@ describe("pickup auto-injection", () => {
     const filePath = sampleFilePath();
     const specContent = sampleText();
     const fileContent = sampleText();
-    await writeProductFile(specPath, specContent);
-    await writeProductFile(filePath, fileContent);
+    await harness.writeProductFile(specPath, specContent);
+    await harness.writeProductFile(filePath, fileContent);
     await harness.writeSession(CLAIMABLE_STATUS, sessionId, { specs: [specPath], files: [filePath] });
 
-    const output = await pickupCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir, cwd: productDir });
+    const output = await pickupCommand({
+      sessionIds: [sessionId],
+      sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
+      cwd: harness.productDir,
+    });
 
     expect(output).toContain(`${SESSION_INJECTION_SECTION_PREFIX}: ${specPath}`);
     expect(output).toContain(specContent);
@@ -88,7 +75,8 @@ describe("pickup auto-injection", () => {
     const output = await pickupCommand({
       sessionIds: [sessionId],
       sessionsDir: harness.sessionsDir,
-      cwd: productDir,
+      fs: harness.fs,
+      cwd: harness.productDir,
       onWarning: (warning) => warnings.push(warning),
     });
 
@@ -101,13 +89,14 @@ describe("pickup auto-injection", () => {
     const sessionId = sampleLiteralTestValue(arbitraryDomainLiteral());
     const directoryPath = sampleSpecPath();
     const warnings: string[] = [];
-    await mkdir(resolve(productDir, directoryPath), { recursive: true });
+    await harness.fs.mkdir(resolve(harness.productDir, directoryPath), { recursive: true });
     await harness.writeSession(CLAIMABLE_STATUS, sessionId, { specs: [directoryPath] });
 
     const output = await pickupCommand({
       sessionIds: [sessionId],
       sessionsDir: harness.sessionsDir,
-      cwd: productDir,
+      fs: harness.fs,
+      cwd: harness.productDir,
       onWarning: (warning) => warnings.push(warning),
     });
 
@@ -120,7 +109,12 @@ describe("pickup auto-injection", () => {
     const sessionId = sampleLiteralTestValue(arbitraryDomainLiteral());
     await harness.writeSession(CLAIMABLE_STATUS, sessionId, { specs: [], files: [] });
 
-    const output = await pickupCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir, cwd: productDir });
+    const output = await pickupCommand({
+      sessionIds: [sessionId],
+      sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
+      cwd: harness.productDir,
+    });
 
     expect(output).not.toContain(SESSION_INJECTION_SECTION_PREFIX);
   });
@@ -132,7 +126,12 @@ describe("pickup auto-injection", () => {
     ], buildSessionMarkdownBody(sampleText()));
     await harness.writeRawSession(CLAIMABLE_STATUS, sessionId, content);
 
-    const output = await pickupCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir, cwd: productDir });
+    const output = await pickupCommand({
+      sessionIds: [sessionId],
+      sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
+      cwd: harness.productDir,
+    });
 
     expect(output).not.toContain(SESSION_INJECTION_SECTION_PREFIX);
   });
@@ -141,28 +140,22 @@ describe("pickup auto-injection", () => {
     const sessionId = sampleLiteralTestValue(arbitraryDomainLiteral());
     const specPath = sampleSpecPath();
     const specContent = `${sampleText()}\nnoInject fixture body`;
-    const injectedPath = resolve(productDir, specPath);
+    const injectedPath = await harness.writeProductFile(specPath, specContent);
     let injectedReads = 0;
-    await writeProductFile(specPath, specContent);
     await harness.writeSession(CLAIMABLE_STATUS, sessionId, { specs: [specPath] });
-    const deps: PickupDependencies = {
-      mkdir,
-      readdir,
-      rename,
-      readFile: async (path, encoding) => {
-        if (path === injectedPath) {
-          injectedReads += 1;
-        }
-        return readFile(path, encoding);
-      },
-    };
 
     const output = await pickupCommand({
       sessionIds: [sessionId],
       sessionsDir: harness.sessionsDir,
-      cwd: productDir,
+      cwd: harness.productDir,
       noInject: true,
-      deps,
+      fs: {
+        ...harness.fs,
+        readFile: async (path, encoding) => {
+          if (path === injectedPath) injectedReads += 1;
+          return harness.fs.readFile(path, encoding);
+        },
+      },
     });
 
     expect(injectedReads).toBe(0);

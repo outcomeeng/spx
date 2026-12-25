@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "5ef6921514ef676b12896cecaf71471305614598",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-test-harness.enabler/test-harness.md",
@@ -31,7 +31,9 @@
           "src/domains/spec/fixture-writer-methods.ts",
           "src/domains/validation/literal-problem-kind.ts",
           "src/domains/verification-context/context.ts",
+          "src/domains/verification-exec/sharding.ts",
           "src/domains/verify/evidence-rejection.ts",
+          "src/domains/verify/probe-manifest.ts",
           "src/domains/verify/verify.ts",
           "src/lib/agent-run-journal/config.ts",
           "src/lib/config/cwd.ts",
@@ -50,8 +52,10 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/environment.ts",
+          "src/lib/git/name-status.ts",
           "src/lib/git/root.ts",
           "src/lib/harness-environment-section.ts",
           "src/lib/methodology/coding-agent.ts",
@@ -73,6 +77,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -80,6 +85,7 @@
           "src/lib/terminal-text/terminal-text.ts",
           "src/lib/verification-env.ts",
           "src/lib/verification-input/digests.ts",
+          "src/lib/verification-input/file-access.ts",
           "src/lib/verification-input/index.ts",
           "src/lib/verification-input/inspect.ts",
           "src/lib/verification-input/resolve-operand.ts",
@@ -110,16 +116,30 @@
           "testing/generators/literal/snippets.ts",
           "testing/generators/methodology/tree.ts",
           "testing/generators/sample.ts",
+          "testing/generators/state-store/state-store.ts",
           "testing/generators/testing/journal-reporter.ts",
           "testing/harnesses/property/property.ts",
-          "testing/harnesses/testing/journal-reporter.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/testing/journal-reporter-memory.ts"
         ]
       }
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "ba91527aa62838f3c36d3fa1afd240532abc67e8",
+        "read": [
+          "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-test-harness.enabler/test-harness.md",
+          "spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-test-harness.enabler/tests/test-harness.property.l1.test.ts",
+          "testing/generators/testing/journal-reporter.ts",
+          "testing/harnesses/property/property.ts",
+          "testing/harnesses/testing/journal-reporter-memory.ts",
+          "testing/harnesses/testing/journal-reporter.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-12_04-41-16-167-e583a4658d3f"
       }
     }
   }

@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveConfig } from "@/config/index";
+import type { Config } from "@/config/types";
 import {
   CONFIG_TEST_FIELDS,
   CONFIG_TEST_GENERATOR,
   sampleConfigTestValue,
 } from "@testing/generators/config/descriptors";
-import type { Config } from "@testing/harnesses/spec-tree/spec-tree";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withInMemoryConfig } from "@testing/harnesses/config/in-memory-config";
 
 describe("resolveConfig — registry extension", () => {
   it("exposes a newly registered descriptor's section alongside existing ones, with no change to other descriptors", async () => {
@@ -15,8 +14,8 @@ describe("resolveConfig — registry extension", () => {
     const generated = sampleConfigTestValue(CONFIG_TEST_GENERATOR.modeDescriptor());
     const projectConfig: Config = {};
 
-    await withTestEnv(projectConfig, async ({ productDir }) => {
-      const result = await resolveConfig(productDir, [
+    await withInMemoryConfig(projectConfig, async ({ resolveConfig }) => {
+      const result = await resolveConfig([
         ...existing.map((entry) => entry.descriptor),
         generated.descriptor,
       ]);
@@ -36,8 +35,8 @@ describe("resolveConfig — registry extension", () => {
     const generated = sampleConfigTestValue(CONFIG_TEST_GENERATOR.modeDescriptor());
     const projectConfig: Config = { [generated.section]: generated.override };
 
-    await withTestEnv(projectConfig, async ({ productDir }) => {
-      const result = await resolveConfig(productDir, [
+    await withInMemoryConfig(projectConfig, async ({ resolveConfig }) => {
+      const result = await resolveConfig([
         ...existing.map((entry) => entry.descriptor),
         generated.descriptor,
       ]);
@@ -57,8 +56,8 @@ describe("resolveConfig — registry extension", () => {
     const generated = sampleConfigTestValue(CONFIG_TEST_GENERATOR.modeDescriptor());
     const projectConfig: Config = { [generated.section]: generated.invalid };
 
-    await withTestEnv(projectConfig, async ({ productDir }) => {
-      const result = await resolveConfig(productDir, [
+    await withInMemoryConfig(projectConfig, async ({ resolveConfig }) => {
+      const result = await resolveConfig([
         ...existing.map((entry) => entry.descriptor),
         generated.descriptor,
       ]);

@@ -1,14 +1,21 @@
+import { CommanderError } from "commander";
 import * as fc from "fast-check";
 
 import { allCommand, resolveFullPipelineStages } from "@/commands/validation/all";
-import { VALIDATION_EXIT_CODES } from "@/commands/validation/messages";
+import { formatValidationNoProblemsMessage, VALIDATION_EXIT_CODES } from "@/commands/validation/messages";
+import { SPX_COMMANDER_PARSE_SOURCE } from "@/interfaces/cli/product-context";
+import { createCliProgram } from "@/interfaces/cli/program";
 import {
   createValidationDomain,
   deriveValidationAllOverrideCliOptions,
   validationAllOverrideCliOptions,
   validationOptionPropertyName,
 } from "@/interfaces/cli/validation";
-import { validationCliDefinition } from "@/interfaces/cli/validation-contract";
+import {
+  validationAllBuiltInCliOptions,
+  validationCliDefinition,
+  validationCommonCliOptions,
+} from "@/interfaces/cli/validation-contract";
 import { formattingValidationLanguage } from "@/validation/languages/formatting";
 import { markdownValidationLanguage } from "@/validation/languages/markdown";
 import { VALIDATION_STAGE_PARTICIPATION, type ValidationStage } from "@/validation/languages/types";
@@ -21,13 +28,50 @@ import {
 } from "@/validation/registry";
 import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
-import { runValidationInProcess } from "@testing/harnesses/validation/cli";
-import { expectValidationAllOverrideMetadataRejectsUnsupportedFlags } from "@testing/harnesses/validation/pipeline";
+import {
+  COLLIDING_OVERRIDE_METADATA_TEST_FLAG,
+  OVERRIDE_METADATA_TEST_FLAG,
+  UNSUPPORTED_OVERRIDE_METADATA_FLAGS,
+  validationOverrideMetadataTestStage,
+} from "@testing/harnesses/validation/pipeline-in-memory";
 import { collectHarnessTestCases, describe, expect, it } from "@testing/harnesses/vitest-registration";
-import { PROJECT_FIXTURES, withValidationEnv } from "@testing/harnesses/with-validation-env";
+
+const IN_MEMORY_REGISTRY_DIR = "/in-memory-validation-registry";
 
 function registeredParticipationPolicy(): ValidationStage["participation"] {
   return validationPipelineStages[0].participation;
+}
+
+class CapturedCliExit extends Error {
+  constructor(readonly exitCode: number) {
+    super(`CLI exited with ${exitCode}`);
+  }
+}
+
+async function runInMemoryValidationAll(stages: readonly ValidationStage[]): Promise<{ readonly stdout: string }> {
+  let stdout = "";
+  const domain = createValidationDomain({ validationStages: stages });
+  const program = createCliProgram({
+    domains: [domain],
+    writeStdout: (chunk: string) => {
+      stdout += chunk;
+    },
+    writeStderr: () => {},
+    exit: (code: number) => {
+      throw new CapturedCliExit(code);
+    },
+    processCwd: () => IN_MEMORY_REGISTRY_DIR,
+  });
+  program.exitOverride();
+  try {
+    await program.parseAsync(
+      [validationCliDefinition.domain.commandName, validationCliDefinition.subcommands.all.commandName],
+      { from: SPX_COMMANDER_PARSE_SOURCE },
+    );
+  } catch (error) {
+    if (!(error instanceof CommanderError) && !(error instanceof CapturedCliExit)) throw error;
+  }
+  return { stdout };
 }
 
 export const validationRegistryComplianceCases = collectHarnessTestCases(() => {
@@ -59,61 +103,94 @@ export const validationRegistryComplianceCases = collectHarnessTestCases(() => {
     });
 
     it("rejects registry bypass by running a conflicting controlled registry", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.BARE_PROJECT }, async ({ path }) => {
-        await assertProperty(
-          fc.record({
-            languageName: arbitraryDomainLiteral(),
-            stageNames: fc.uniqueArray(
-              arbitraryDomainLiteral().filter(
-                (candidate) => !validationPipelineStages.some((stage) => stage.name === candidate),
-              ),
-              { minLength: 1, maxLength: validationPipelineStages.length },
+      await assertProperty(
+        fc.record({
+          languageName: arbitraryDomainLiteral(),
+          stageNames: fc.uniqueArray(
+            arbitraryDomainLiteral().filter(
+              (candidate) => !validationPipelineStages.some((stage) => stage.name === candidate),
             ),
-          }),
-          async ({ languageName, stageNames }) => {
-            const executedStageNames: string[] = [];
-            const validationStages = composeValidationPipelineStages([{
-              name: languageName,
-              stages: stageNames.map((name) => ({
-                name,
-                failsPipeline: true,
-                participation: registeredParticipationPolicy(),
-                run: () => {
-                  executedStageNames.push(name);
-                  return Promise.resolve({ exitCode: VALIDATION_EXIT_CODES.FAILURE, output: name });
-                },
-              })),
-            }]);
+            { minLength: 1, maxLength: validationPipelineStages.length },
+          ),
+        }),
+        async ({ languageName, stageNames }) => {
+          const executedStageNames: string[] = [];
+          const validationStages = composeValidationPipelineStages([{
+            name: languageName,
+            stages: stageNames.map((name) => ({
+              name,
+              failsPipeline: true,
+              participation: registeredParticipationPolicy(),
+              run: () => {
+                executedStageNames.push(name);
+                return Promise.resolve({ exitCode: VALIDATION_EXIT_CODES.FAILURE, output: name });
+              },
+            })),
+          }]);
 
-            const result = await allCommand({
-              cwd: path,
-              quiet: true,
-              validationStages,
-            });
+          const result = await allCommand({
+            cwd: IN_MEMORY_REGISTRY_DIR,
+            quiet: true,
+            validationStages,
+          });
 
-            expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
-            expect(executedStageNames).toEqual(stageNames);
-          },
-          { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
-        );
-      });
+          expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
+          expect(executedStageNames).toEqual(stageNames);
+        },
+        { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
+      );
     });
 
     it("dispatches every registry stage through the validation-all command surface", async () => {
-      await withValidationEnv({ fixture: PROJECT_FIXTURES.CLEAN_PROJECT }, async ({ path }) => {
-        const result = await runValidationInProcess(
-          [validationCliDefinition.subcommands.all.commandName],
-          { domain: createValidationDomain(), processCwd: () => path },
-        );
+      const dispatchedStages: string[] = [];
+      const inMemoryStages = validationPipelineStages.map((stage): ValidationStage => ({
+        ...stage,
+        run: async () => {
+          dispatchedStages.push(stage.name);
+          return {
+            exitCode: VALIDATION_EXIT_CODES.SUCCESS,
+            output: formatValidationNoProblemsMessage(stage.name),
+          };
+        },
+      }));
+      const result = await runInMemoryValidationAll(inMemoryStages);
 
-        for (const stage of validationPipelineStages) {
-          expect(result.stdout).toContain(stage.name);
-        }
-      });
+      expect(dispatchedStages).toEqual(validationPipelineStages.map((stage) => stage.name));
+      for (const stage of validationPipelineStages) {
+        expect(result.stdout).toContain(stage.name);
+      }
     });
 
     it("rejects unsupported validation all override metadata shapes", () => {
-      expectValidationAllOverrideMetadataRejectsUnsupportedFlags();
+      for (const flag of UNSUPPORTED_OVERRIDE_METADATA_FLAGS) {
+        expect(() => deriveValidationAllOverrideCliOptions([validationOverrideMetadataTestStage(flag)])).toThrow();
+      }
+      expect(() =>
+        deriveValidationAllOverrideCliOptions([
+          validationOverrideMetadataTestStage(OVERRIDE_METADATA_TEST_FLAG),
+          validationOverrideMetadataTestStage(COLLIDING_OVERRIDE_METADATA_TEST_FLAG),
+        ])
+      ).toThrow();
+      for (
+        const flag of [
+          validationAllBuiltInCliOptions.fix.flag,
+          validationCommonCliOptions.scope.flag,
+          validationCommonCliOptions.quiet.flag,
+          validationCommonCliOptions.json.flag,
+          validationCliDefinition.commanderHelpOperands.longFlag,
+        ]
+      ) {
+        expect(() => deriveValidationAllOverrideCliOptions([validationOverrideMetadataTestStage(flag)])).toThrow();
+      }
+      expect(() =>
+        deriveValidationAllOverrideCliOptions([{
+          ...validationOverrideMetadataTestStage(OVERRIDE_METADATA_TEST_FLAG),
+          participation: {
+            ...validationOverrideMetadataTestStage(OVERRIDE_METADATA_TEST_FLAG).participation,
+            skipReason: "",
+          },
+        }])
+      ).toThrow();
     });
 
     it("derives validation all override options from registered stage metadata", () => {
@@ -145,9 +222,9 @@ export const validationRegistryComplianceCases = collectHarnessTestCases(() => {
           },
         };
 
-        await allCommand({ cwd: process.cwd(), validationStages: [stage], quiet: true });
+        await allCommand({ cwd: IN_MEMORY_REGISTRY_DIR, validationStages: [stage], quiet: true });
         await allCommand({
-          cwd: process.cwd(),
+          cwd: IN_MEMORY_REGISTRY_DIR,
           validationStages: [stage],
           participationOverrides: [registeredStage.participation.override.flag],
           quiet: true,

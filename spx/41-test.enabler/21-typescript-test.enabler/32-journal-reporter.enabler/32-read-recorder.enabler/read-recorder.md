@@ -13,11 +13,25 @@ CAN append a test module's scope carrying every file the module opened, without 
 
 ### Properties
 
-- For every sequence of file reads a module performs, including repeated reads and reads after a working-directory change, the module's metadata holds the sorted list of the unique absolute paths read, each resolved against the worker's working directory at the time of its read with symbolic links resolved, with an observed path that does not resolve to an existing file dropped while the read that targeted it fails unchanged, and holds no entry when the module read no file ([test](tests/read-recorder.property.l1.test.ts), [test](tests/read-recorder.scenario.l2.test.ts))
+- For every sequence of file reads a module performs, including repeated reads and reads after a working-directory change, the module's metadata holds the sorted list of the unique absolute paths read, each resolved against the worker's working directory at the time of its read with symbolic links resolved, with an observed path that does not resolve to an existing file dropped while the read that targeted it fails unchanged, and holds no entry when the module read no file ([test](tests/read-recorder.property.l1.test.ts))
 
 ### Compliance
 
-- ALWAYS: the recorder's only effect is the module's metadata — it writes no file, journal event, or output and alters no value a test reads ([test](tests/read-recorder.compliance.l2.test.ts))
 - ALWAYS: every wrapped `node:fs` read entry point delegates to the original function with the original arguments and returns its result unchanged, and a read that fails fails with the same error ([test](tests/read-recorder.compliance.l1.test.ts))
-- ALWAYS: restoring the recorder returns every wrapped `node:fs` function, and every named binding of the `node:fs` module, to its original value ([test](tests/read-recorder.compliance.l1.test.ts))
 - ALWAYS: the recorder lives in a TypeScript test-language module under `src/test/languages/`, and its metadata key and setup-file path are exported from a constants module that holds no worker-side behavior, so the reporter names the recorder without importing its worker code ([audit])
+
+### Test.Compliance: injected read functions
+
+- only-effect-metadata: NEVER: over an injected table of functions, path resolver and module-metadata object, the recorder writes a file, journal event or output, alters a value a read returns, or, once restored, leaves anything changed but its own entry of the metadata ([test](tests/read-recorder.compliance.l1.test.ts))
+- restores-every-function: ALWAYS: restoring the recorder returns every function of the injected table to its original value ([test](tests/read-recorder.compliance.l1.test.ts))
+
+### Test.Scenario: real module
+
+- real-module-unaffected:
+  - Given a real Vitest module that reads one data file and writes nothing
+  - When it runs once without the recorder and once with it
+  - Then both runs report the same test results and output and leave the same files, and only the second holds the recorder's metadata entry ([test](tests/read-recorder.scenario.l2.test.ts))
+- real-bindings-restored:
+  - Given the recorder registered over the real `node:fs` module in a Vitest worker
+  - When it is restored
+  - Then every `node:fs` function it wrapped and every named binding of that module holds its original value ([test](tests/read-recorder.scenario.l2.test.ts))

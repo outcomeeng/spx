@@ -8,50 +8,23 @@
  */
 
 import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
-import {
-  formatMethodologySourceRecord,
-  FOUNDATION_MANIFEST_RELATIVE_PATH,
-  FOUNDATION_PLUGIN_NAME,
-  type MethodologySourceRecord,
-  SOURCE_RECORD_RELATIVE_PATH,
-} from "@/lib/methodology";
+import { type ShippedLineLayout, shippedTreeFiles } from "@testing/harnesses/methodology/in-memory-tree-root";
 import { withTempDir } from "@testing/harnesses/with-temp-dir";
 
-const MANIFEST_PLACEHOLDER = "{}";
-
-/** What a temp tree root carries per line: the coding agents with a tree, and an optional source record. */
-export interface ShippedLineLayout {
-  readonly codingAgents: readonly string[];
-  readonly sourceRecord?: MethodologySourceRecord;
-}
+const TREE_ROOT_TEMP_PREFIX = "spx-methodology-tree-root-";
 
 /** Materializes a temp directory standing in for spx's `methodology/` directory with the supplied lines. */
 export async function withShippedTreeRoot(
   layout: Readonly<Record<string, ShippedLineLayout>>,
   callback: (treeRoot: string) => Promise<void>,
 ): Promise<void> {
-  await withTempDir("spx-methodology-tree-root-", async (treeRoot) => {
-    for (const [line, lineLayout] of Object.entries(layout)) {
-      await mkdir(join(treeRoot, line), { recursive: true });
-      for (const codingAgent of lineLayout.codingAgents) {
-        const manifestPath = join(
-          treeRoot,
-          line,
-          codingAgent,
-          FOUNDATION_PLUGIN_NAME,
-          FOUNDATION_MANIFEST_RELATIVE_PATH,
-        );
-        await mkdir(join(manifestPath, ".."), { recursive: true });
-        await writeFile(manifestPath, MANIFEST_PLACEHOLDER);
-      }
-      if (lineLayout.sourceRecord !== undefined) {
-        await writeFile(
-          join(treeRoot, line, SOURCE_RECORD_RELATIVE_PATH),
-          formatMethodologySourceRecord(lineLayout.sourceRecord),
-        );
-      }
+  await withTempDir(TREE_ROOT_TEMP_PREFIX, async (treeRoot) => {
+    for (const line of Object.keys(layout)) await mkdir(join(treeRoot, line), { recursive: true });
+    for (const [path, text] of shippedTreeFiles(layout)) {
+      await mkdir(dirname(join(treeRoot, path)), { recursive: true });
+      await writeFile(join(treeRoot, path), text);
     }
     await callback(treeRoot);
   });

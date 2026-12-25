@@ -8,9 +8,10 @@ import {
   validateAuditTerminal,
   VERIFY_SCOPE_TYPE,
 } from "@/domains/verify/verify";
+import { AUDIT_FIXTURE } from "@testing/fixtures/verify/audit";
 import { arbitraryAuditTerminalMetadataScenario } from "@testing/generators/verify/audit";
 import { sampleVerifyTestValue } from "@testing/generators/verify/verify";
-import { AUDIT_FIXTURE, readVerificationFixture } from "@testing/harnesses/verify/audit-fixtures";
+import { readVerificationFixture } from "@testing/harnesses/verify/audit-fixtures";
 
 describe("audit terminal metadata", () => {
   it("rejects metadata in a complete terminal input read by path", async () => {

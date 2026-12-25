@@ -9,8 +9,8 @@
  */
 import { pathToFileURL } from "node:url";
 
-import { READ_RECORDER_META_KEY, READ_RECORDER_VITEST_ENTRY_ENV } from "./read-recorder";
-import { installReadRecorder } from "./read-recorder-install";
+import { READ_RECORDER_VITEST_ENTRY_ENV } from "./read-recorder";
+import { applyRecordedPathsToMeta, installReadRecorder } from "./read-recorder-install";
 
 // The setup file lives in the harness's package, so a bare `vitest` import would resolve against
 // the harness rather than the product under test. It imports the Vitest module the run named
@@ -28,7 +28,5 @@ const moduleSuite = TestRunner.getCurrentSuite();
 
 afterAll(() => {
   recorder.restore();
-  const recordedPaths = recorder.recordedPaths();
-  if (recordedPaths === undefined) return;
-  Object.assign(moduleSuite.file.meta, { [READ_RECORDER_META_KEY]: recordedPaths });
+  applyRecordedPathsToMeta(moduleSuite.file.meta as Record<string, unknown>, recorder);
 });

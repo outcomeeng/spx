@@ -52,6 +52,7 @@ export {
   serializeNodeStatus,
 } from "./classify";
 export {
+  type ActiveProbeCompositePinSource,
   createPinChangeReader,
   NODE_STATUS_CURRENCY,
   type NodeStatusCurrency,
@@ -70,8 +71,12 @@ export {
   type NodeAttributedResult,
   type NodeAttributedResultResolver,
   type NodeAttributedResults,
+  type NodeProbeResult,
+  type NodeProbeResultResolver,
   type NodeReadPathResolver,
 } from "./fold";
+export { isSpecPath } from "./link-format";
+export { withoutLockfile } from "./lockfile";
 export { createNodeStatusProvider } from "./provider";
 export { NODE_STATUS_FILENAME, type NodeStatusRead, parseNodeStatusFile, readNodeStatus } from "./read";
 export {
@@ -81,6 +86,7 @@ export {
   type ReadNodeStatusReportsOptions,
 } from "./report";
 export { type NodeSpecDeclaration, readNodeSpecDeclaration } from "./spec-declaration";
+export { createNodeStatusTreeSource } from "./tree-source";
 export {
   type NodeOutcomeResolver,
   type NodeStatusClaimRegeneration,

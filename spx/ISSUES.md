@@ -4,7 +4,7 @@
 
 [`spx/13-cli.enabler/15-cli-architecture.adr.md`](spx/13-cli.enabler/15-cli-architecture.adr.md) requires a caught-error message to be escaped where it is embedded into terminal-destined text, through the `src/lib/terminal-text/` composition primitive, never at the process-stream write site. `sanitizeCliArgument` escapes and bounds an echoed operand to `MAX_CLI_ARGUMENT_DISPLAY_LENGTH`, so an error message written through it is cut to a prefix. The release descriptors now compose their failure diagnostic through terminal text. This entry covers caught-error messages written through the sanitizer only. A descriptor that sanitizes an argv operand it echoes — an invalid path operand, an unknown subcommand, an unknown hook event — uses the sanitizer for the purpose the ADR assigns it, and its bounded display is the declared behavior. A descriptor that hands a caught-error message to the write boundary with no composition at all — `handleError` in `src/interfaces/cli/agent.ts`, `src/interfaces/cli/session.ts`, `src/interfaces/cli/worktree.ts`, and the caught-error writes in `src/interfaces/cli/test.ts` — belongs to the unescaped-write class [`spx/13-cli.enabler/ISSUES.md`](spx/13-cli.enabler/ISSUES.md) tracks under "The CLI write boundary still accepts unescaped strings", with each owning node's `ISSUES.md` naming its sites. A caught-error message still written through the sanitizer remains at:
 
-- `src/interfaces/cli/diagnose.ts` — `handleError` writes `Error: ${sanitizeCliArgument(error)}`. Owned by [`spx/54-diagnose.enabler`](spx/54-diagnose.enabler/diagnose.md), whose spec declares the echoed manifest path and check names "sanitized before the diagnostic echo" and proves the escaping with `tests/error-sanitization.compliance.l2.test.ts`.
+- `src/interfaces/cli/diagnose.ts` — `handleError` writes `Error: ${sanitizeCliArgument(error)}`. Owned by [`spx/54-diagnose.domain`](spx/54-diagnose.domain/diagnose.spec.md), whose spec declares the echoed manifest path and check names "sanitized before the diagnostic echo" and proves the escaping with `tests/diagnose-cli.scenario.l1.test.ts`.
 
 **Impact:** a diagnose failure whose message exceeds 120 characters — a long manifest path, or several check names — reaches the operator truncated.
 
@@ -68,40 +68,40 @@ config resolution fails before any command reads it.
 
 **Resolution:** the sentence lives in the plugin's instruction template, so the
 correction is a template change in `outcomeeng/plugins` that drops the
-sentinel clause; `/update-instruction-block` then regenerates both guides.
+sentinel clause; both guides are then rendered again.
 Hand-editing the generated block is not a fix: the next regeneration restores
 the template text.
 
-## Session and worktree specs assert the retired `/handoff` and `/pickup` skills
+## Session and worktree specs assert the retired handoff and pickup flows
 
-**Evidence:** the installed spec-tree plugin ships neither `/handoff` nor
-`/pickup`; the router's Change Lifecycle section routes continuation through
-the Transitions of `/manage-change` and through `/author-change`.
+**Evidence:** the installed plugins ship neither a handoff nor a pickup
+flow; the router's Change Lifecycle section routes continuation through the
+Transitions of the Change.
 Specs, a decision, and tests under `spx/36-session.enabler` and
-`spx/38-worktree.enabler` still name the two skills as the flows the product
+`spx/38-worktree.domain` still name the two flows as the ones the product
 serves: `spx/36-session.enabler/session.md` and
-`spx/38-worktree.enabler/worktree.md` name them in their `SO THAT` clauses;
+`spx/38-worktree.domain/worktree.spec.md` name them in their `SO THAT` clauses;
 `spx/36-session.enabler/87-session-pick.enabler/session-pick.md` asserts that
 `spx session pick` launches an agent with a `pickup <reference>` prompt;
-`spx/38-worktree.enabler/43-worktree-cli.enabler/worktree-cli.md` describes
+`spx/38-worktree.domain/43-worktree-cli.capability/worktree-cli.spec.md` describes
 them as the flows that invoke `spx worktree release` and `status`;
 [`spx/36-session.enabler/43-session-store.enabler/21-list-json-contract.adr.md`](spx/36-session.enabler/43-session-store.enabler/21-list-json-contract.adr.md)
-cites the `/pickup` skill as a convention driver; the co-located tests under
+cites the pickup flow as a convention driver; the co-located tests under
 `spx/36-session.enabler/43-session-store.enabler`,
 `54-auto-injection.enabler`, `65-session-claim.enabler`, and
 `76-session-cli.enabler` carry the same names. The current-head review of the
 instruction-file change that retired the names from `CLAUDE.md` and
 `AGENTS.md` surfaced the gap.
 
-**Impact:** those nodes declare product behavior built on skills no installed
+**Impact:** those nodes declare product behavior built on flows no installed
 plugin provides, while the instruction files route continuation elsewhere; a
 reader of either surface receives a different account of how a session hands
 off and resumes.
 
 **Settlement condition:** the session and worktree nodes declare their
 handoff and resume behavior against the Change lifecycle and the Handoff the
-`release` Transition of `/manage-change` writes, or against an SPX-owned session flow named without
-the retired skills, and their tests follow.
+`release` Transition of a Change writes, or against an SPX-owned session flow named without
+the retired names, and their tests follow.
 
 ## Source-graph containment property fails on some generated inputs
 
@@ -169,8 +169,6 @@ The spec-tree fixture support now lives in `testing/generators/spec-tree.ts`; au
 
 Observed while verifying the spec-tree boundary correction on May 1, 2026: `pnpm run validate` passed and reported 231 `spx/no-test-owned-domain-constants` warnings from the existing debt manifest.
 
-**Skills:** `typescript:author-typescript-test`, `typescript:audit-typescript-test`, and `spec-tree:test`.
-
 **Resolution:** Convert each case to source-owned constants, source-side test-data generators, or inline assertion data as required by the testing guidance, then remove the owning node from `eslint.test-owned-constant-debt-nodes.json`.
 
 ## Literal-reuse and test-owned literal cleanup remains
@@ -180,8 +178,6 @@ Literal-reuse cleanup spans product config, CLI help text, value allowlist tests
 One concern remains:
 
 1. **ADR-21 test literal ownership** — Some findings reflect test-owned semantic constants per [21-typescript-conventions.adr.md](spx/41-validation.enabler/32-typescript-validation.enabler/21-typescript-conventions.adr.md): output markers, CLI flag strings, and spec-tree file-extension constants. ADR-21 requires source-owned values or generated fixture data instead of duplicated test-owned constants.
-
-**Skills:** `/typescript:author-typescript-test`, `/typescript:audit-typescript-test`, `/spec-tree:test`.
 
 **Scope:** Multi-node; clean up one owning subtree at a time.
 
@@ -195,7 +191,7 @@ One concern remains:
 
 ## Product-level audit assertions need testability review
 
-PR #138 migrates product-level assertions in [spx.product.md](spx.product.md) from the legacy `[review]` marker to `[audit]`. Review identified product-level compliance assertions whose mechanism may be deterministic `[test]` evidence instead: CLI latency after process startup, deterministic spec-tree context ingestion, `spx.config.{toml,json,yaml}` governance, persisted execution state, product-root resolution via `git rev-parse` with `$PWD` fallback, and no network access for core operations.
+PR #138 migrates product-level assertions in [spx.spec.md](spx.spec.md) from the legacy `[review]` marker to `[audit]`. Review identified product-level compliance assertions whose mechanism may be deterministic `[test]` evidence instead: CLI latency after process startup, deterministic spec-tree context ingestion, `spx.config.{toml,json,yaml}` governance, persisted execution state, product-root resolution via `git rev-parse` with `$PWD` fallback, and no network access for core operations.
 
 **Impact:** Keeping testable product behavior under `[audit]` weakens the spec-test map and conflicts with the rule that `[audit]` is judgment evidence, not a placeholder for behavior the product can verify.
 
@@ -213,8 +209,6 @@ The verification-subtree instance, its related canned Git responses, repair scop
 
 **Impact:** Each node's `tests/` directory no longer carries the node's evidence; assertion titles and structure sit one indirection away from the node. Cross-file duplication analysis reads test-suite duplication as harness duplication.
 
-**Skills:** `/author-typescript-test`, `/audit-typescript-test`, `/apply`.
-
 **Scope:** Product-wide, repaired one owning subtree at a time. Move each `register*()` or `assert*()` function's behavioral predicates into the node's executed `tests/*.test.ts` callbacks. Keep resource lifecycle, operation observations, and seed and run-count machinery in the harness; inspect expected-value construction for independent ownership. Retire redundant scenario/compliance duplicates as encountered, and run each node's tests plus its test-evidence audit after the move. Recount the affected callers when selecting a subtree rather than treating an earlier inventory as the current scope.
 
 ## The shipped passing-scope list definition is narrower than this product's EXCLUDE practice
@@ -225,7 +219,7 @@ file naming nodes whose evidence exists while their implementation is absent".
 All fourteen entries in [spx/EXCLUDE](EXCLUDE) are Declared instead: none carries
 a file under its `tests/` directory, and several link tests their spec names but
 that do not exist on disk, among them
-[spx/33-harness-environment.enabler/43-plugin-bootstrap.enabler](spx/33-harness-environment.enabler/43-plugin-bootstrap.enabler)
+[spx/33-harness-environment.substrate/54-plugin-bootstrap.substrate](spx/33-harness-environment.substrate/54-plugin-bootstrap.substrate)
 and [spx/57-methodology-lifecycle.enabler](spx/57-methodology-lifecycle.enabler).
 This product's own EXCLUDE header already states the broader rule: entries are
 omitted "while implementation or referenced evidence is absent".
@@ -245,25 +239,25 @@ hand-write the outcome values.
 
 ## The agent-harness placement rules carry no implementing evidence
 
-[spx/12-agent-harness.pdr.md](12-agent-harness.pdr.md) states four placement
-rules under `### Testing`, each tagged `[compliance]`: every harness write of a
-marketplace, plugin, or skill targets the agent home spx sets; the harness never
-writes into a coding agent's user scope; a plugin, plugin cache, or marketplace
+[spx/33-harness-environment.substrate/15-agent-harness.pdr.md](spx/33-harness-environment.substrate/15-agent-harness.pdr.md) states four placement
+rules as `Test.Compliance` rows: every write spx makes of a
+marketplace, plugin, or skill targets the agent home spx sets; spx never
+writes into an agent harness's user scope; a plugin, plugin cache, or marketplace
 clone found under the repository is reported as a defect naming the path and the
 agent home it belongs in; and no repository ignore rule admits installed plugin,
 skill, or marketplace content as tracked.
 
-**Impact:** the tag names testable evidence, and none of the four rules has an
+**Impact:** each row names testable evidence, and none of the four rules has an
 implementing spec assertion backed by a test. A reader takes the rules for
 verified behavior when only the fourth is even exercised, and then only
 incidentally, by the removal of the `.codex/skills/*` ignore exception.
 
 **Resolution:** the capability writes belong to
-[spx/33-harness-environment.enabler/43-plugin-bootstrap.enabler](spx/33-harness-environment.enabler/43-plugin-bootstrap.enabler),
+[spx/33-harness-environment.substrate/54-plugin-bootstrap.substrate](spx/33-harness-environment.substrate/54-plugin-bootstrap.substrate),
 whose implementation is absent and whose node is excluded, and the repository
 scan belongs to
-[spx/54-diagnose.enabler/43-marketplace-install.enabler](spx/54-diagnose.enabler/43-marketplace-install.enabler),
-whose plan records it as a pending step. Both plans carry the work. Retagging
+[spx/54-diagnose.domain/43-marketplace-install.capability](spx/54-diagnose.domain/43-marketplace-install.capability),
+whose [`ISSUES.md`](spx/54-diagnose.domain/43-marketplace-install.capability/ISSUES.md) records it as a pending item. Both nodes carry the work. Retagging
 the rules `[audit]` would misclassify deterministic behavior, so they stay
 `[compliance]` and the implementing nodes supply the evidence when their packets
 run. The tracked-content rule is the cheapest to close first: it reads the
@@ -325,7 +319,7 @@ product's declarations.
 
 ## Changed testing modules reach no owning-node evidence audit
 
-**Evidence:** the approval of `spx/23-spec-tree.enabler/32-spec-tree-source.enabler` at `f5801f4f3` (`0c29211f4` rebased) judged an earlier content of `testing/generators/spec-tree/naming-schema-version.ts`, which its residual-retention tests import and which a later round on `spx/54-diagnose.enabler/43-methodology-context.enabler` rewrote. The module's owner is `spx/23-spec-tree.enabler/29-filename-grammar.enabler`, whose evidence audit judges its current content. No evidence audit judges the config generators under `testing/generators/config/`, because their owning node `spx/16-config.enabler` declares `malleability: spec` and carries no evidence audit of them. The owning-node reading is that a changed `testing/` module is judged by the evidence audit of the node that owns the behavior it mediates, and by the changes review where no such audit exists.
+**Evidence:** the approval of `spx/23-spec-tree.enabler/32-spec-tree-source.enabler` at `f5801f4f3` (`0c29211f4` rebased) judged an earlier content of `testing/generators/spec-tree/naming-schema-version.ts`, which its residual-retention tests import and which a later round on `spx/54-diagnose.domain/43-methodology-context.capability` rewrote. The module's owner is `spx/23-spec-tree.enabler/29-filename-grammar.enabler`, whose evidence audit judges its current content. No evidence audit judges the config generators under `testing/generators/config/`, because their owning node `spx/16-config.enabler` declares `malleability: spec` and carries no evidence audit of them. The owning-node reading is that a changed `testing/` module is judged by the evidence audit of the node that owns the behavior it mediates, and by the changes review where no such audit exists.
 
 **Impact:** a change to a testing module can read as judged when the approval that judged it belonged to a different node and to an earlier content of the module, and a module under a spec-malleable node is judged by no evidence audit.
 

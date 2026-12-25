@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { KIND_REGISTRY, projectSpecTree, readSpecTree } from "@/lib/spec-tree";
 import { SPEC_TREE_TEST_GENERATOR, specTreeConfigForLine } from "@testing/generators/spec-tree/spec-tree";
 import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withInMemorySpecTreeEnv } from "@testing/harnesses/spec-tree/in-memory-spec-tree";
 import {
   decisionFileName,
   decisionLinkSignatures,
@@ -23,7 +23,7 @@ describe("SpecTreeSource properties", () => {
       SPEC_TREE_TEST_GENERATOR.representativeFixtureScenario(KIND_REGISTRY),
       async (scenario) => {
         const { fixture } = scenario;
-        await withSpecTreeEnv(specTreeConfigForLine(scenario.form.line), async (env) => {
+        await withInMemorySpecTreeEnv(specTreeConfigForLine(scenario.form.line), async (env) => {
           await writeFixtureTree(env, scenario.form);
           await writeFixtureEvidence(env);
           const filesystemSnapshot = await readSpecTree({ source: env.filesystemSource() });
@@ -90,7 +90,7 @@ describe("SpecTreeSource properties", () => {
     await assertProperty(
       SPEC_TREE_TEST_GENERATOR.invalidDirectoryWithDescendant(KIND_REGISTRY),
       async (scenario) => {
-        await withSpecTreeEnv(specTreeConfigForLine(scenario.line), async (env) => {
+        await withInMemorySpecTreeEnv(specTreeConfigForLine(scenario.line), async (env) => {
           await env.writeRaw(
             productRelativePath(scenario.directory, scenario.descendantDirectory, scenario.descendantSpecFile),
             "",
@@ -108,7 +108,7 @@ describe("SpecTreeSource properties", () => {
     await assertProperty(
       SPEC_TREE_TEST_GENERATOR.supersededDirectoryWithDescendant(),
       async (scenario) => {
-        await withSpecTreeEnv(specTreeConfigForLine(scenario.line), async (env) => {
+        await withInMemorySpecTreeEnv(specTreeConfigForLine(scenario.line), async (env) => {
           await env.writeRaw(
             productRelativePath(scenario.directory, scenario.descendantDirectory, scenario.descendantSpecFile),
             "",

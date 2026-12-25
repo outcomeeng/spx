@@ -1,11 +1,11 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/test-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "5ef6921514ef676b12896cecaf71471305614598",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/43-session-store.enabler/21-test-harness.enabler/test-harness.md",
@@ -36,6 +36,7 @@
           "src/lib/file-inclusion/adapters/tsc.ts",
           "src/lib/file-inclusion/adapters/vitest.ts",
           "src/lib/file-inclusion/config.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",
@@ -59,6 +60,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -79,7 +81,19 @@
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "b0f3ec4296a9a7d1b54891f5fad07428cc758cd5",
+        "read": [
+          "spx/36-session.enabler/43-session-store.enabler/21-test-harness.enabler/test-harness.md",
+          "spx/36-session.enabler/43-session-store.enabler/21-test-harness.enabler/tests/test-harness.scenario.l1.test.ts",
+          "testing/generators/config/descriptors.ts",
+          "testing/harnesses/session/session-store.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor"
+        },
+        "run": "2026-12-11_04-21-24-779-2aa981f7bdba"
       }
     }
   }

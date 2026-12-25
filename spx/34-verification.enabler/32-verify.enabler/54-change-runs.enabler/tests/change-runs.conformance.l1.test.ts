@@ -6,13 +6,13 @@ import { VERIFY_SCOPE_TYPE, VERIFY_VERIFICATION_TYPE } from "@/domains/verify/ve
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { CHANGE_RUNS_TEST_GENERATOR } from "@testing/generators/verify/change-runs";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
-import { parseChangeRunsReport, withChangeRunsRepository } from "@testing/harnesses/verify/change-runs";
+import { parseChangeRunsReport, withInMemoryChangeRunsRepository } from "@testing/harnesses/verify/change-runs";
 
 describe("Change runs listing conformance to status", () => {
   it("reports each listed run's sealed state, terminal status, drive mode, and finding counts exactly as status reports them", async () => {
     const scenario = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.scenario());
     const batches = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.mixedDispositionReviewFindingBatches());
-    await withChangeRunsRepository(scenario, async (repository) => {
+    await withInMemoryChangeRunsRepository(scenario, async (repository) => {
       await repository.checkoutNewBranch(scenario.firstBranch);
       const unsealedReview = await repository.startRun({
         verificationType: VERIFY_VERIFICATION_TYPE.REVIEW,

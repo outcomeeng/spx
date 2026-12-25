@@ -1,15 +1,16 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/session-claim.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "5ef6921514ef676b12896cecaf71471305614598",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/65-session-claim.enabler/session-claim.md",
           "spx/36-session.enabler/65-session-claim.enabler/tests/session-claim.scenario.l1.test.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/pickup.ts",
           "src/commands/session/release.ts",
           "src/commands/session/resolve-config.ts",
@@ -37,19 +38,22 @@
           "src/test/languages/read-recorder.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
+          "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
+          "testing/harnesses/session/git-deps.ts",
           "testing/harnesses/session/harness.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/session/in-memory-file-system.ts",
+          "testing/harnesses/state/in-memory-file-system.ts"
         ]
       },
       "tests/session-claim.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "5ef6921514ef676b12896cecaf71471305614598",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/65-session-claim.enabler/session-claim.md",
           "spx/36-session.enabler/65-session-claim.enabler/tests/session-claim.scenario.l2.test.ts",
+          "src/commands/session/file-system.ts",
           "src/commands/session/pickup.ts",
           "src/commands/session/resolve-config.ts",
           "src/config/defaults.ts",
@@ -79,18 +83,44 @@
           "testing/generators/agent-run-journal.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/session/session.ts",
-          "testing/harnesses/git-test-constants.ts",
-          "testing/harnesses/git-worktree/git-worktree.ts",
+          "testing/generators/state-store/state-store.ts",
+          "testing/harnesses/git-test-vocabulary.ts",
+          "testing/harnesses/session/git-deps.ts",
           "testing/harnesses/session/harness.ts",
+          "testing/harnesses/session/in-memory-file-system.ts",
           "testing/harnesses/state/appendable-journal-store.ts",
           "testing/harnesses/state/in-memory-file-system.ts",
+          "testing/harnesses/temp-root.ts",
           "testing/harnesses/with-temp-dir.ts"
         ]
       }
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "d0fd1b6604523540195b78811e0cb6a826d6be4c",
+        "read": [
+          "spx/36-session.enabler/65-session-claim.enabler/session-claim.md",
+          "spx/36-session.enabler/65-session-claim.enabler/tests/session-claim.scenario.l1.test.ts",
+          "spx/36-session.enabler/65-session-claim.enabler/tests/session-claim.scenario.l2.test.ts",
+          "src/commands/session/file-system.ts",
+          "src/commands/session/pickup.ts",
+          "src/commands/session/release.ts",
+          "src/domains/session/errors.ts",
+          "src/domains/session/list.ts",
+          "src/domains/session/pickup.ts",
+          "src/domains/session/release.ts",
+          "src/domains/session/types.ts",
+          "testing/generators/session/session.ts",
+          "testing/harnesses/session/harness.ts",
+          "testing/harnesses/state/appendable-journal-store.ts",
+          "testing/harnesses/with-temp-dir.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_18-12-48-254-3855b33f64e6"
       }
     }
   }

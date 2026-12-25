@@ -31,8 +31,13 @@ import type { OccupancyFileSystem } from "@/domains/worktree/occupancy-store";
 import type { ProcessTable } from "@/domains/worktree/process-table";
 import type { WorktreeScopeOptions } from "@/domains/worktree/resolve";
 import type { RandomBytes } from "@/lib/atomic-file-write";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import { isPathContained } from "@/lib/file-system/pathContainment";
-import { defaultMethodologyTreeFileSystem, resolveCompactRecoveryDirective } from "@/lib/methodology";
+import {
+  defaultMethodologyTreeFileSystem,
+  type MethodologyTreeFileSystem,
+  resolveCompactRecoveryDirective,
+} from "@/lib/methodology";
 
 export interface HookEnvFileSystem {
   appendFile(path: string, data: string, encoding: "utf8"): Promise<void>;
@@ -81,6 +86,10 @@ export interface SessionStartHookOptions extends WorktreeScopeOptions {
   readonly envFileSystem?: HookEnvFileSystem;
   /** Injected bounded transcript reader for native session identity. */
   readonly transcriptFileSystem?: HookTranscriptFileSystem;
+  /** Injected product file tree for methodology config resolution. */
+  readonly files?: FileTree;
+  /** Injected shipped methodology tree filesystem for directive resolution. */
+  readonly methodologyTreeFs?: MethodologyTreeFileSystem;
   /** Injected compact-recovery directive resolution over the payload product directory. */
   readonly resolveCompactDirective?: (input: CompactDirectiveInput) => Promise<Result<string>>;
 }
@@ -90,6 +99,8 @@ export interface CompactDirectiveInput {
   readonly productDir: string;
   readonly methodologyTreeRoot: string | undefined;
   readonly codingAgent: string | undefined;
+  readonly files?: FileTree;
+  readonly methodologyTreeFs?: MethodologyTreeFileSystem;
 }
 
 const defaultHookEnvFileSystem: HookEnvFileSystem = {
@@ -122,13 +133,13 @@ async function defaultResolveCompactDirective(input: CompactDirectiveInput): Pro
   if (input.methodologyTreeRoot === undefined) {
     return { ok: false, error: COMPACT_DIRECTIVE_TREE_ROOT_ABSENT_ERROR };
   }
-  const methodology = await resolveMethodologyConfig(input.productDir);
+  const methodology = await resolveMethodologyConfig(input.productDir, input.files);
   if (!methodology.ok) return methodology;
   return resolveCompactRecoveryDirective({
     treeRoot: input.methodologyTreeRoot,
     methodology: methodology.value,
     codingAgent: input.codingAgent,
-    fs: defaultMethodologyTreeFileSystem,
+    fs: input.methodologyTreeFs ?? defaultMethodologyTreeFileSystem,
   });
 }
 
@@ -179,6 +190,8 @@ export async function runSessionStartHook(options: SessionStartHookOptions): Pro
       productDir,
       methodologyTreeRoot: options.methodologyTreeRoot,
       codingAgent: options.codingAgent,
+      files: options.files,
+      methodologyTreeFs: options.methodologyTreeFs,
     });
     if (directive.ok) {
       compactDirective = directive.value;

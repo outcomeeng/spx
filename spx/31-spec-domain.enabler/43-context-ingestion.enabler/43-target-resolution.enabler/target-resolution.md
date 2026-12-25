@@ -20,3 +20,14 @@ CAN accept convenient unambiguous paths while rejecting unresolved and ambiguous
 - A decision identifies its directly containing node or product root and selects that container's projection.
 - Absolute operands resolve as written, while relative operands collect candidates from the effective invocation directory, the product root, and complete-path-component suffix matches over accepted target paths only.
 - An operand with zero identities after confinement and collapse maps to unresolved, including an operand whose every candidate escapes the resolved product root through lexical traversal or symbolic-link resolution and an operand naming an existing artifact of a class context targets do not accept; an operand with one identity resolves to it even when another of its candidates escaped; and an operand with several identities maps to ambiguous. From the product root the operand `../outside` maps to unresolved, and from `<root>/spx/a.enabler` the operand `../../PLAN.md` maps to unresolved while the operand `../../spx` succeeds.
+
+### Audit: test infrastructure
+
+- context-file-access: ALWAYS: `testing/harnesses/spec/` owns the in-memory file access this Node's level-1 tests inject, symbolic links included; a test of this Node that builds its own fails
+
+### Test.Scenario: real boundary
+
+- [real-symlink-resolved](tests/context-target-resolution.scenario.l2.test.ts):
+  - Given a temporary product directory in which one symbolic link points to a node's spec and another to a file outside the directory
+  - When each link is resolved as a context operand
+  - Then the first identifies that node and the second is unresolved

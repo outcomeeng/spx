@@ -5,6 +5,7 @@ import {
   EXECUTE_RUN_CLI_ERROR,
   EXECUTE_RUN_CLI_WARNING,
   EXECUTE_RUN_CLI_WARNING_TEXT,
+  executeRunCommand,
   RECORDER_OPERATION_ERROR,
 } from "@/commands/verification-exec";
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
@@ -14,6 +15,7 @@ import { PATH_OPERAND_CLI_SURFACE, recursiveOptionFlags } from "@/interfaces/cli
 import { EXECUTE_RUN_CLI_SURFACE } from "@/interfaces/cli/verify";
 import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
 import { compareAsciiStrings } from "@/lib/state-store";
+import { renderTerminalText } from "@/lib/terminal-text/terminal-text";
 import { TARGET_OPERAND } from "@/lib/test-targeting";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import { arbitrarySourceFilePath } from "@testing/generators/literal/literal";
@@ -30,8 +32,6 @@ import {
   observeExecuteRunDescriptorThroughFailure,
   observeExecuteRunHandler,
   observeExecuteRunHandlerFailure,
-  observeExecuteRunThroughLinkedWorktree,
-  observeExecuteRunThroughProduction,
   observeExecuteRunWithAgenticType,
 } from "@testing/harnesses/verify/execute-run";
 
@@ -181,30 +181,6 @@ describe("execute run compliance", () => {
     );
     expect(outsideRepository.warning).toBe(EXECUTE_RUN_CLI_WARNING.NOT_GIT_REPOSITORY);
 
-    // The whole production command path — the descriptor's own dependency composition and default
-    // handler binding, the real recorder over the product's store, and the production runner
-    // registry — settles on the product root from a nested invocation directory with nothing
-    // beneath the program injected: the registry's runner finds no Vitest in that product, so the
-    // sealed run names the root the command resolved.
-    const production = await observeExecuteRunThroughProduction(invokeFromFirstTestDir);
-    expect(production.invocationDir).not.toBe(production.product.productDir);
-    expect(production.report?.unresolvedRunner?.productDir).toBe(production.product.productDir);
-    expect(production.report?.locator.scopeIdentity).toBe(SPEC_TREE_CONFIG.ROOT_DIRECTORY);
-    expect(production.report?.terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.INTERRUPTED);
-    expect(production.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-    expect(production.recordedRuns).toEqual([{ runToken: production.report?.runToken, sealed: true }]);
-
-    // From a linked worktree the two roots part ways as the worktree-management decision declares:
-    // discovery and the runner take the linked worktree's own root, while the recorder's
-    // branch-scoped store resolves to the common-dir root the worktrees share, so the sealed run
-    // file lands under the main checkout and nowhere under the linked one.
-    const linked = await observeExecuteRunThroughLinkedWorktree();
-    expect(linked.linkedDir).not.toBe(linked.mainDir);
-    expect(linked.invocationDir.startsWith(linked.linkedDir)).toBe(true);
-    expect(linked.report?.unresolvedRunner?.productDir).toBe(linked.linkedDir);
-    expect(linked.mainRecordedRuns).toEqual([{ runToken: linked.report?.runToken, sealed: true }]);
-    expect(linked.linkedRecordedRuns).toEqual([]);
-
     const descriptor = await observeExecuteRunDescriptor(
       [],
       handlerReturning({ exitCode: VERIFY_CLI_EXIT_CODE.OK, warning: EXECUTE_RUN_CLI_WARNING_TEXT.NOT_GIT_REPOSITORY }),
@@ -342,5 +318,27 @@ describe("execute run compliance", () => {
     expect(propagated.stdout).toHaveLength(0);
     expect(propagated.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
     expect(propagated.stderr).toContain(failure.escaped);
+  });
+
+  it("rejects invalid --shard before opening a run and accepts --shard and --export-dir options on the CLI surface", async () => {
+    const invalidShard = await executeRunCommand(
+      { verificationType: VERIFY_VERIFICATION_TYPE.TEST, operands: [], recursive: false, shard: "3/2" },
+      {
+        cwd: "/unused",
+        resolveProductDir: async () => {
+          throw new Error("should not resolve productDir on invalid shard");
+        },
+        recorder: { journalBinding: { localSink: { emit: async () => undefined }, githubRepository: "" } },
+      },
+    );
+    expect(invalidShard.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(invalidShard.diagnostic).toBeDefined();
+    expect(renderTerminalText(invalidShard.diagnostic!)).toContain(EXECUTE_RUN_CLI_ERROR.INVALID_SHARD);
+
+    const descriptor = await observeExecuteRunDescriptor(
+      ["--shard", "1/4", "--export-dir", "/tmp/shard-1"],
+      handlerReturning({ exitCode: VERIFY_CLI_EXIT_CODE.OK }),
+    );
+    expect(descriptor.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
   });
 });

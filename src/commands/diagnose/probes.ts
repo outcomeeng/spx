@@ -50,10 +50,13 @@ import {
 import type { ProcessTable } from "@/domains/worktree/process-table";
 import { worktreeClaimName } from "@/domains/worktree/worktree-name";
 import { findExecutableOnPath } from "@/lib/executable-on-path";
+import type { FileTree } from "@/lib/file-system/file-tree";
+import { withoutGitEnvironment } from "@/lib/git/environment";
 import {
   defaultGitDependencies,
   gatherGitFacts,
   GIT_ROOT_COMMAND,
+  type GitDependencies,
   type GitFacts,
   mainCheckoutPath,
   resolveDefaultBranch,
@@ -111,6 +114,7 @@ export interface WorktreePoolSnapshotDependencies {
   readonly gatherGitFacts: () => Promise<GitFacts | null>;
   readonly resolveDefaultBranch?: () => Promise<string | null>;
   readonly readMainCheckoutBranch?: (path: string) => Promise<MainCheckoutBranchReading>;
+  readonly git?: GitDependencies;
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly fs: OccupancyFileSystem;
   readonly processTable: ProcessTable;
@@ -132,12 +136,16 @@ export interface WorktreePoolSnapshotProvider {
   read(): Promise<WorktreePoolSnapshot>;
 }
 
-async function readMainCheckoutBranch(path: string): Promise<MainCheckoutBranchReading> {
+async function readMainCheckoutBranch(
+  path: string,
+  git: GitDependencies = defaultGitDependencies,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<MainCheckoutBranchReading> {
   try {
-    const result = await defaultGitDependencies.execa(
+    const result = await git.execa(
       GIT_ROOT_COMMAND.EXECUTABLE,
       [...MAIN_CHECKOUT_SYMBOLIC_REF_ARGS],
-      { cwd: path, reject: false },
+      { cwd: path, env: withoutGitEnvironment(env), reject: false },
     );
     if (result.exitCode === 0) return { read: true, branch: result.stdout.trim() };
     if (result.exitCode === 1) return { read: true, branch: null };
@@ -231,7 +239,8 @@ async function gatherMainCheckoutStanding(
   const defaultBranch = await (deps.resolveDefaultBranch ?? resolveDefaultBranch)();
   const branchReading = designatedMainCheckout === null
     ? { read: true, branch: null }
-    : await (deps.readMainCheckoutBranch ?? readMainCheckoutBranch)(designatedMainCheckout);
+    : await (deps.readMainCheckoutBranch
+      ?? ((path: string) => readMainCheckoutBranch(path, deps.git, deps.env)))(designatedMainCheckout);
   return {
     mainCheckoutPath: designatedMainCheckout,
     defaultBranch,
@@ -414,13 +423,23 @@ export function sessionEnvironmentProbeFromSnapshotProvider(
   };
 }
 
-export function sessionStoreProbeFromSnapshotProvider(provider: WorktreePoolSnapshotProvider): SessionStoreProbe {
+export interface SessionStoreProbeDependencies {
+  readonly resolveSpx?: () => string | null;
+  readonly runCapture?: (file: string, args: readonly string[]) => Promise<Capture>;
+}
+
+export function sessionStoreProbeFromSnapshotProvider(
+  provider: WorktreePoolSnapshotProvider,
+  deps?: SessionStoreProbeDependencies,
+): SessionStoreProbe {
+  const findSpx = deps?.resolveSpx ?? resolveSpx;
+  const capture = deps?.runCapture ?? runCapture;
   return {
     async probe(): Promise<SessionStoreReading> {
-      const spx = resolveSpx();
+      const spx = findSpx();
       if (spx === null) return erroredSessionStoreReading();
 
-      const list = await runCapture(spx, DIAGNOSE_DOING_SESSION_ARGS);
+      const list = await capture(spx, DIAGNOSE_DOING_SESSION_ARGS);
       const snapshot = await provider.read();
       if (!list.ok || snapshot.errored) return erroredSessionStoreReading();
 
@@ -563,11 +582,15 @@ export interface MethodologyContextProbeOptions {
   /** The product directory whose harness-environment config names the enabled coding agents. */
   readonly productDir: string;
   readonly fs?: MethodologyTreeFileSystem;
+  readonly configFiles?: FileTree;
   readonly resolveEnabledCodingAgents?: (productDir: string) => Promise<readonly string[]>;
 }
 
-async function defaultEnabledCodingAgents(productDir: string): Promise<readonly string[]> {
-  const loaded = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+async function defaultEnabledCodingAgents(
+  productDir: string,
+  configFiles?: FileTree,
+): Promise<readonly string[]> {
+  const loaded = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor], configFiles);
   const harnessEnvironment = loaded.ok
     ? loaded.value[harnessEnvironmentConfigDescriptor.section] as HarnessEnvironmentConfig
     : harnessEnvironmentConfigDescriptor.defaults;
@@ -629,7 +652,8 @@ async function observeShippedLine(
  */
 export function createMethodologyContextProbe(options: MethodologyContextProbeOptions): MethodologyContextProbe {
   const fs = options.fs ?? defaultMethodologyTreeFileSystem;
-  const resolveEnabled = options.resolveEnabledCodingAgents ?? defaultEnabledCodingAgents;
+  const resolveEnabled = options.resolveEnabledCodingAgents
+    ?? ((productDir: string) => defaultEnabledCodingAgents(productDir, options.configFiles));
   return {
     async probe(config): Promise<MethodologyContextObservation> {
       const enabledCodingAgents = await resolveEnabled(options.productDir);

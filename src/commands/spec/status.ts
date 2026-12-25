@@ -1,11 +1,15 @@
 import { CONFIG_PROCESS_CWD } from "@/lib/config/cwd";
+import { type FileTree, nodeFileTree } from "@/lib/file-system/file-tree";
 import { defaultGitDependencies, type GitDependencies } from "@/lib/git/root";
 import {
+  type ActiveProbeCompositePinSource,
   compareNodeStatusClaims,
   createNodeStatusProvider,
+  createNodeStatusTreeSource,
   NODE_STATUS_CLAIM_DIFFERENCE,
   type NodeAttributedResultResolver,
   type NodeOutcomeResolver,
+  type NodeProbeResultResolver,
   type NodeReadPathResolver,
   type NodeStatusClaimDifference,
   type NodeStatusClaimReport,
@@ -14,7 +18,6 @@ import {
   updateNodeStatus,
 } from "@/lib/node-status";
 import {
-  createFilesystemSpecTreeSource,
   projectSpecTree,
   readSpecTree,
   type SpecTreeProjectedNode,
@@ -22,6 +25,7 @@ import {
   type SpecTreeSource,
 } from "@/lib/spec-tree";
 import { resolveKindLabel, SPEC_TREE_CONFIG } from "@/lib/spec-tree";
+import type { StateStoreFileSystem } from "@/lib/state-store";
 import {
   authoredText,
   externalValue,
@@ -30,6 +34,8 @@ import {
   terminal,
   type TerminalText,
 } from "@/lib/terminal-text/terminal-text";
+import { lockfileNamesOf, testingRegistry } from "@/test/registry";
+
 import { resolveSpecProductDir, type SpecProductDirWarningHandler } from "./root";
 
 export const OUTPUT_FORMAT = {
@@ -92,8 +98,20 @@ interface StatusBaseOptions {
   cwd?: string;
   format?: OutputFormat;
   gitDependencies?: GitDependencies;
+  /** The files of the product, read and written; the real file system when absent. */
+  files?: FileTree;
   onWarning?: SpecProductDirWarningHandler;
   source?: SpecTreeSource;
+  /** Active composite probe tuple for checking committed `probe` entry `compositePin` currency. */
+  activeCompositePin?: ActiveProbeCompositePinSource;
+}
+
+/** What the status and next commands read and write through; the real file system and git when absent. */
+export interface StatusCollaborators {
+  readonly files?: FileTree;
+  readonly gitDependencies?: GitDependencies;
+  /** The store recorded runs are read from. */
+  readonly stateFiles?: StateStoreFileSystem;
 }
 
 // The read path takes no resolver; the --update path requires one. The injected
@@ -115,6 +133,10 @@ interface StatusUpdateOptions extends Omit<StatusBaseOptions, "source"> {
   resolveReadPathsFor?: (productDir: string) => NodeReadPathResolver;
   /** Builds the resolver of the audit and evidence results sealed audit runs recorded. */
   resolveAttributedResultsFor?: (productDir: string) => NodeAttributedResultResolver;
+  /** Builds the resolver of the CI-signed `driveMode: spx` probe results sealed probe runs recorded. */
+  resolveProbeResultsFor?: (productDir: string) => NodeProbeResultResolver;
+  /** The dependency lockfile names an Agentic pin strips; defaults to those the testing registry's languages declare. */
+  lockfileNames?: readonly string[];
   /** Compare the committed claims with the regenerated ones and write nothing. */
   check?: boolean;
 }
@@ -144,6 +166,7 @@ export async function statusCommand(
   }
 
   const gitDependencies = options.gitDependencies ?? defaultGitDependencies;
+  const files = options.files ?? nodeFileTree;
   const productDir = await resolveSpecProductDir(
     options.cwd ?? CONFIG_PROCESS_CWD.read(),
     gitDependencies,
@@ -163,14 +186,19 @@ export async function statusCommand(
   // Read-back: a node's committed spx.status.json overrides live derivation; a node
   // with no status file yields undefined, routing the spec-tree library back to live
   // derivation.
+  const providerOptions = {
+    gitDependencies,
+    files,
+    ...(options.activeCompositePin === undefined ? {} : { activeCompositePin: options.activeCompositePin }),
+  };
   const snapshot = await readSpecTree({
-    source: createFilesystemSpecTreeSource({ productDir }),
-    evidence: await createNodeStatusProvider(productDir, { gitDependencies }),
+    source: createNodeStatusTreeSource(productDir, files),
+    evidence: await createNodeStatusProvider(productDir, providerOptions),
   });
   return renderSpecStatus(
     projectSpecTree(snapshot),
     options.format,
-    await readNodeStatusReports(productDir, { gitDependencies }),
+    await readNodeStatusReports(productDir, providerOptions),
   );
 }
 
@@ -184,12 +212,18 @@ function buildNodeStatusUpdateInput(
     productDir,
     resolveOutcome: options.resolveOutcomeFor(productDir),
     gitDependencies,
+    lockfileNames: options.lockfileNames ?? lockfileNamesOf(testingRegistry),
+    ...(options.files === undefined ? {} : { files: options.files }),
+    ...(options.activeCompositePin === undefined ? {} : { activeCompositePin: options.activeCompositePin }),
     ...(options.resolveReadPathsFor === undefined
       ? {}
       : { resolveReadPaths: options.resolveReadPathsFor(productDir) }),
     ...(options.resolveAttributedResultsFor === undefined
       ? {}
       : { resolveAttributedResults: options.resolveAttributedResultsFor(productDir) }),
+    ...(options.resolveProbeResultsFor === undefined
+      ? {}
+      : { resolveProbeResults: options.resolveProbeResultsFor(productDir) }),
   };
 }
 

@@ -22,8 +22,8 @@ import {
   contextShowEntries,
   entryPaths,
   manifestEntryAt,
-  withRichContextEnv,
 } from "@testing/harnesses/spec/context";
+import { withInMemoryRichContextEnv } from "@testing/harnesses/spec/in-memory-context";
 
 /**
  * Every non-empty combination of the rich fixture's distinct target
@@ -59,10 +59,10 @@ function deliveredMode(entry: SpecContextEntry, paths: RichContextPaths): SpecCo
 
 describe("spec context manifest entries", () => {
   it("maps every entry show selects to exactly one list entry, in show's order, for every target set", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       for (const targets of targetSets(paths)) {
-        const manifest = await contextListManifest({ targets, cwd: env.productDir });
-        const shown = entryPaths(await contextShowEntries({ targets, cwd: env.productDir }));
+        const manifest = await contextListManifest({ ...env.collaborators, targets, cwd: env.productDir });
+        const shown = entryPaths(await contextShowEntries({ ...env.collaborators, targets, cwd: env.productDir }));
         expect(allManifestPaths(manifest), targets.join(" ")).toEqual(shown);
         expect(new Set(allManifestPaths(manifest)).size, targets.join(" ")).toBe(manifest.entries.length);
       }
@@ -70,10 +70,10 @@ describe("spec context manifest entries", () => {
   });
 
   it("composes each entry's mode as the highest mode its selections require, which is how show delivers it", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       for (const targets of targetSets(paths)) {
-        const manifest = await contextListManifest({ targets, cwd: env.productDir });
-        const shown = await contextShowEntries({ targets, cwd: env.productDir });
+        const manifest = await contextListManifest({ ...env.collaborators, targets, cwd: env.productDir });
+        const shown = await contextShowEntries({ ...env.collaborators, targets, cwd: env.productDir });
         for (const entry of manifest.entries) {
           // Full over Digest over Reference: the numeric order the
           // source-owned mode registry declares.
@@ -89,6 +89,7 @@ describe("spec context manifest entries", () => {
       // target requires Full as itself and Digest as the ancestor's immediate
       // child, and its one entry is delivered Full.
       const composed = await contextListManifest({
+        ...env.collaborators,
         targets: [paths.targetId, paths.rootDirectory],
         cwd: env.productDir,
       });
@@ -109,14 +110,22 @@ describe("spec context manifest entries", () => {
   it.each(Object.values(SPEC_CONTEXT_SELECTION_REASON))(
     "records the %s reason with the one projection mode it requires",
     async (reason) => {
-      await withRichContextEnv(async (env, paths) => {
+      await withInMemoryRichContextEnv(async (env, paths) => {
         const binding = richContextReasonBindings(paths)[reason];
-        const manifest = await contextListManifest({ targets: [binding.targetId], cwd: env.productDir });
+        const manifest = await contextListManifest({
+          ...env.collaborators,
+          targets: [binding.targetId],
+          cwd: env.productDir,
+        });
         const entry = manifestEntryAt(manifest, binding.path);
 
         expect(entry?.selections).toStrictEqual([{ target: richContextCanonicalTarget(binding.targetId), reason }]);
         expect(entry?.mode).toBe(SPEC_CONTEXT_MODE_NAME[SPEC_CONTEXT_REASON_MODE[reason]]);
-        const shown = await contextShowEntries({ targets: [binding.targetId], cwd: env.productDir });
+        const shown = await contextShowEntries({
+          ...env.collaborators,
+          targets: [binding.targetId],
+          cwd: env.productDir,
+        });
         const delivered = shown.find((shownEntry) => shownEntry.path === binding.path);
         expect(delivered && deliveredMode(delivered, paths)).toBe(entry?.mode);
       });
@@ -124,10 +133,11 @@ describe("spec context manifest entries", () => {
   );
 
   it("records the first applicable reason in precedence where several relations hold for one target", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       // An explicit product-root target is both the target and the product:
       // its spec and its root decisions record `target`, never `product`.
       const productRoot = await contextListManifest({
+        ...env.collaborators,
         targets: [SPEC_CONTEXT_PRODUCT_ROOT_TARGET],
         cwd: env.productDir,
       });
@@ -146,7 +156,11 @@ describe("spec context manifest entries", () => {
       // On a node path the product spec records `product`, the decision
       // selected at the ancestor records `ancestor`, and the target's own
       // decision records `target`.
-      const nested = await contextListManifest({ targets: [paths.targetId], cwd: env.productDir });
+      const nested = await contextListManifest({
+        ...env.collaborators,
+        targets: [paths.targetId],
+        cwd: env.productDir,
+      });
       const nestedTarget = richContextCanonicalTarget(paths.targetId);
       for (
         const [path, reason] of [

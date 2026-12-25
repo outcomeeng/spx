@@ -6,6 +6,7 @@ import type { CliDeps, CliResult, ShowOptions, ValidateOptions } from "@/command
 import { validateCommand } from "@/commands/config/validate";
 import {
   CONFIG_FILE_FORMAT,
+  type ConfigFileReadResult,
   DEFAULT_CONFIG_FILE_FORMAT,
   DEFAULT_CONFIG_FILENAME,
   readProductConfigFile,
@@ -13,6 +14,7 @@ import {
   resolveConfigFromReadResult,
 } from "@/config/index";
 import { productionRegistry } from "@/config/registry";
+import type { Config, Result } from "@/config/types";
 
 import type { Domain } from "@/interfaces/cli/domain";
 import type { CliInvocation, CliIo } from "@/interfaces/cli/product-context";
@@ -29,10 +31,15 @@ export const CONFIG_CLI = {
   },
 } as const;
 
-function buildDefaultDeps(invocation: CliInvocation): CliDeps {
+export type ConfigDomainDeps = {
+  readonly resolveConfig?: (productDir: string) => Promise<Result<Config>>;
+  readonly readProductConfigFile?: (productDir: string) => Promise<Result<ConfigFileReadResult>>;
+};
+
+function buildDefaultDeps(invocation: CliInvocation, overrides: ConfigDomainDeps = {}): CliDeps {
   return {
-    resolveConfig,
-    readProductConfigFile,
+    resolveConfig: overrides.resolveConfig ?? resolveConfig,
+    readProductConfigFile: overrides.readProductConfigFile ?? readProductConfigFile,
     resolveConfigFromReadResult,
     resolveProductDir: (): string => invocation.resolveProductContext().productDir,
     descriptors: productionRegistry,
@@ -49,7 +56,11 @@ async function emit(result: CliResult, io: CliIo): Promise<never> {
   return io.exit(result.exitCode);
 }
 
-function registerConfigCommands(configCmd: Command, invocation: CliInvocation): void {
+function registerConfigCommands(
+  configCmd: Command,
+  invocation: CliInvocation,
+  overrides: ConfigDomainDeps = {},
+): void {
   configCmd
     .command(CONFIG_CLI.commands.show)
     .description(
@@ -58,14 +69,14 @@ function registerConfigCommands(configCmd: Command, invocation: CliInvocation): 
     )
     .option(CONFIG_CLI.flags.json, `Output as ${CONFIG_FILE_FORMAT.JSON.toUpperCase()}`)
     .action(async (options: ShowOptions) => {
-      await emit(await showCommand(options, buildDefaultDeps(invocation)), invocation.io);
+      await emit(await showCommand(options, buildDefaultDeps(invocation, overrides)), invocation.io);
     });
 
   configCmd
     .command(CONFIG_CLI.commands.validate)
     .description(`Verify that ${DEFAULT_CONFIG_FILENAME} passes every registered descriptor's validator`)
     .action(async (options: ValidateOptions) => {
-      await emit(await validateCommand(options, buildDefaultDeps(invocation)), invocation.io);
+      await emit(await validateCommand(options, buildDefaultDeps(invocation, overrides)), invocation.io);
     });
 
   configCmd
@@ -73,17 +84,21 @@ function registerConfigCommands(configCmd: Command, invocation: CliInvocation): 
     .description(`Print each registered descriptor's defaults; ignores ${DEFAULT_CONFIG_FILENAME}`)
     .option(CONFIG_CLI.flags.json, `Output as ${CONFIG_FILE_FORMAT.JSON.toUpperCase()}`)
     .action(async (options: ShowOptions) => {
-      await emit(await defaultsCommand(options, buildDefaultDeps(invocation)), invocation.io);
+      await emit(await defaultsCommand(options, buildDefaultDeps(invocation, overrides)), invocation.io);
     });
 }
 
-export const configDomain: Domain = {
-  name: "config",
-  description: "Inspect and validate the resolved spx configuration",
-  register: (program: Command, invocation: CliInvocation) => {
-    const configCmd = program
-      .command(CONFIG_CLI.commandName)
-      .description("Inspect and validate the resolved spx configuration");
-    registerConfigCommands(configCmd, invocation);
-  },
-};
+export function createConfigDomain(overrides: ConfigDomainDeps = {}): Domain {
+  return {
+    name: "config",
+    description: "Inspect and validate the resolved spx configuration",
+    register: (program: Command, invocation: CliInvocation) => {
+      const configCmd = program
+        .command(CONFIG_CLI.commandName)
+        .description("Inspect and validate the resolved spx configuration");
+      registerConfigCommands(configCmd, invocation, overrides);
+    },
+  };
+}
+
+export const configDomain: Domain = createConfigDomain();

@@ -7,9 +7,12 @@ import { randomBytes as nodeRandomBytes } from "node:crypto";
 import type { Command } from "commander";
 
 import { claimCommand, releaseCommand, statusCommand, WORKTREE_STATUS_FORMAT } from "@/commands/worktree/index";
+import type { OccupancyFileSystem } from "@/domains/worktree/occupancy-store";
+import type { ProcessTable } from "@/domains/worktree/process-table";
+import type { WorktreePathInfo } from "@/domains/worktree/resolve";
 import type { Domain } from "@/interfaces/cli/domain";
 import type { CliInvocation } from "@/interfaces/cli/product-context";
-import { defaultGitDependencies } from "@/lib/git/root";
+import { defaultGitDependencies, type GitDependencies } from "@/lib/git/root";
 import { authoredText, renderTerminalText, terminal, type TerminalText } from "@/lib/terminal-text/terminal-text";
 import { defaultOccupancyFileSystem } from "@/lib/worktree-occupancy-file-system";
 import { defaultWorktreePathInfo } from "@/lib/worktree-path-info";
@@ -27,6 +30,15 @@ export const WORKTREE_CLI = {
   FORMAT_FLAG: "--format",
   WORKTREES_DIR_FLAG: "--worktrees-dir",
 } as const;
+
+export interface WorktreeDomainDependencies {
+  readonly fs?: OccupancyFileSystem;
+  readonly gitDeps?: GitDependencies;
+  readonly pathInfo?: WorktreePathInfo;
+  readonly processTable?: ProcessTable;
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly selfPid?: number;
+}
 
 const WORKTREE_DOMAIN_DESCRIPTION = "Coordinate worktree occupancy across a bare-repository pool";
 
@@ -55,8 +67,18 @@ function handleError(invocation: CliInvocation, error: TerminalText): never {
   return invocation.io.exit(1);
 }
 
-function registerWorktreeCommands(worktreeCmd: Command, invocation: CliInvocation): void {
+function registerWorktreeCommands(
+  worktreeCmd: Command,
+  invocation: CliInvocation,
+  deps: WorktreeDomainDependencies = {},
+): void {
   const effectiveInvocationDir = (): string => invocation.resolveEffectiveInvocationDir();
+  const fs = deps.fs ?? defaultOccupancyFileSystem;
+  const gitDeps = deps.gitDeps ?? defaultGitDependencies;
+  const pathInfo = deps.pathInfo ?? defaultWorktreePathInfo;
+  const processTable = deps.processTable ?? defaultProcessTable;
+  const resolveEnv = (): Readonly<Record<string, string | undefined>> => deps.env ?? process.env;
+  const resolveSelfPid = (): number => deps.selfPid ?? process.pid;
 
   worktreeCmd
     .command(WORKTREE_CLI.CLAIM)
@@ -66,12 +88,12 @@ function registerWorktreeCommands(worktreeCmd: Command, invocation: CliInvocatio
     .action(async (options: { sessionId: string; worktreesDir?: string }) => {
       const result = await claimCommand({
         cwd: effectiveInvocationDir(),
-        env: process.env,
-        fs: defaultOccupancyFileSystem,
-        gitDeps: defaultGitDependencies,
-        processTable: defaultProcessTable,
+        env: resolveEnv(),
+        fs,
+        gitDeps,
+        processTable,
         claimRandomBytes: nodeRandomBytes,
-        selfPid: process.pid,
+        selfPid: resolveSelfPid(),
         sessionId: options.sessionId,
         worktreesDir: options.worktreesDir,
         onWarning: (warning) => writeInvocationWarning(invocation, warning),
@@ -91,13 +113,13 @@ function registerWorktreeCommands(worktreeCmd: Command, invocation: CliInvocatio
       async (worktrees: string[] | undefined, options: { all?: boolean; format?: string; worktreesDir?: string }) => {
         const result = await statusCommand({
           cwd: effectiveInvocationDir(),
-          fs: defaultOccupancyFileSystem,
-          gitDeps: defaultGitDependencies,
+          fs,
+          gitDeps,
           worktrees,
           all: options.all,
           format: options.format,
-          pathInfo: defaultWorktreePathInfo,
-          processTable: defaultProcessTable,
+          pathInfo,
+          processTable,
           worktreesDir: options.worktreesDir,
           onWarning: (warning) => writeInvocationWarning(invocation, warning),
         });
@@ -114,11 +136,11 @@ function registerWorktreeCommands(worktreeCmd: Command, invocation: CliInvocatio
     .action(async (options: { sessionId?: string; worktreesDir?: string }) => {
       const result = await releaseCommand({
         cwd: effectiveInvocationDir(),
-        env: process.env,
-        fs: defaultOccupancyFileSystem,
-        gitDeps: defaultGitDependencies,
-        processTable: defaultProcessTable,
-        selfPid: process.pid,
+        env: resolveEnv(),
+        fs,
+        gitDeps,
+        processTable,
+        selfPid: resolveSelfPid(),
         sessionId: options.sessionId,
         worktreesDir: options.worktreesDir,
         onWarning: (warning) => writeInvocationWarning(invocation, warning),
@@ -128,16 +150,23 @@ function registerWorktreeCommands(worktreeCmd: Command, invocation: CliInvocatio
 }
 
 /**
+ * Builds the worktree CLI domain with optional injected dependencies for level-1 tests.
+ */
+export function createWorktreeDomain(deps: WorktreeDomainDependencies = {}): Domain {
+  return {
+    name: WORKTREE_CLI.COMMAND,
+    description: WORKTREE_DOMAIN_DESCRIPTION,
+    register: (program: Command, invocation: CliInvocation) => {
+      const worktreeCmd = program
+        .command(WORKTREE_CLI.COMMAND)
+        .description(WORKTREE_DOMAIN_DESCRIPTION);
+
+      registerWorktreeCommands(worktreeCmd, invocation, deps);
+    },
+  };
+}
+
+/**
  * Worktree CLI — Commander registration descriptor for the worktree subcommands.
  */
-export const worktreeDomain: Domain = {
-  name: WORKTREE_CLI.COMMAND,
-  description: WORKTREE_DOMAIN_DESCRIPTION,
-  register: (program: Command, invocation: CliInvocation) => {
-    const worktreeCmd = program
-      .command(WORKTREE_CLI.COMMAND)
-      .description(WORKTREE_DOMAIN_DESCRIPTION);
-
-    registerWorktreeCommands(worktreeCmd, invocation);
-  },
-};
+export const worktreeDomain: Domain = createWorktreeDomain();

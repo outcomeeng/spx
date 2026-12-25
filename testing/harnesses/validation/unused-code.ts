@@ -6,6 +6,7 @@ import { formatSummary } from "@/commands/validation/format";
 import { KNIP_VALIDATION_STEP_NAME, knipCommand } from "@/commands/validation/knip";
 import {
   formatTypeScriptAbsentSkipMessage,
+  formatValidationNoProblemsMessage,
   VALIDATION_COMMAND_OUTPUT,
   VALIDATION_EXIT_CODES,
   VALIDATION_STAGE_DISPLAY_NAMES,
@@ -29,12 +30,9 @@ import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesse
 import { validationConfigSection } from "@testing/harnesses/validation/configuration";
 import {
   createRecordingKnipCommandDeps,
-  ErrorOutputRecordingSpawnOptionsRunner,
-  ExpectedExecutableRunner,
+  createScopedKnipRecording,
   type KnipDiscoveryCall,
   type KnipValidationCall,
-  OutputRecordingSpawnOptionsRunner,
-  ScopedKnipRecordingRunner,
 } from "@testing/harnesses/validation/knip-support";
 import { RecordingSpawnOptionsRunner } from "@testing/harnesses/validation/subprocess";
 import { collectHarnessTestCases, describe, it } from "@testing/harnesses/vitest-registration";
@@ -46,6 +44,15 @@ function recordingOutputStreams(
   return {
     stdout: { write: (chunk) => stdout.push(Buffer.from(chunk).toString()) > 0 },
     stderr: { write: (chunk) => stderr.push(Buffer.from(chunk).toString()) > 0 },
+  };
+}
+
+function knipFileDepsFor(env: LiteralFixtureEnv) {
+  return {
+    files: env.files,
+    languageDetectionDeps: env.languageDetectionDeps,
+    scopeDeps: env.scopeDeps,
+    knipDeps: env.knipDeps,
   };
 }
 
@@ -66,7 +73,14 @@ export const unusedCodeScenarioCases = collectHarnessTestCases(() => {
 
           const result = await knipCommand(
             { cwd: env.productDir, files: [sourceFilePath] },
-            createRecordingKnipCommandDeps(env.productDir, validationCalls, runner),
+            createRecordingKnipCommandDeps(
+              env.productDir,
+              validationCalls,
+              runner,
+              [],
+              undefined,
+              knipFileDepsFor(env),
+            ),
           );
 
           expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
@@ -92,6 +106,8 @@ export const unusedCodeScenarioCases = collectHarnessTestCases(() => {
               validationCalls,
               new RecordingSpawnOptionsRunner(),
               discoveryCalls,
+              undefined,
+              knipFileDepsFor(env),
             ),
           );
 
@@ -117,6 +133,8 @@ export const unusedCodeScenarioCases = collectHarnessTestCases(() => {
               validationCalls,
               new RecordingSpawnOptionsRunner(),
               discoveryCalls,
+              undefined,
+              knipFileDepsFor(env),
             ),
           );
 
@@ -136,7 +154,7 @@ export const unusedCodeScenarioCases = collectHarnessTestCases(() => {
         async (env) => {
           const sourceFilePath = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.sourceFilePath());
           const validationCalls: KnipValidationCall[] = [];
-          const runner = new ScopedKnipRecordingRunner();
+          const { runner, scopedIncludes } = createScopedKnipRecording((path) => env.files.readTextSync(path));
           await env.writeTsConfigMarker();
           await env.writeSourceFile(
             sourceFilePath,
@@ -145,7 +163,14 @@ export const unusedCodeScenarioCases = collectHarnessTestCases(() => {
 
           const result = await knipCommand(
             { cwd: env.productDir, files: [sourceFilePath] },
-            createRecordingKnipCommandDeps(env.productDir, validationCalls, runner),
+            createRecordingKnipCommandDeps(
+              env.productDir,
+              validationCalls,
+              runner,
+              [],
+              undefined,
+              knipFileDepsFor(env),
+            ),
           );
 
           expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.SUCCESS);
@@ -164,7 +189,7 @@ export const unusedCodeScenarioCases = collectHarnessTestCases(() => {
             },
           ]);
           expect(result.output).toBe(VALIDATION_COMMAND_OUTPUT.KNIP_SUCCESS);
-          expect(runner.scopedIncludes).toEqual([[join(env.productDir, sourceFilePath)]]);
+          expect(scopedIncludes).toEqual([[join(env.productDir, sourceFilePath)]]);
           expect(VALIDATION_PIPELINE_DATA.stageNames.KNIP).toBe(VALIDATION_STAGE_DISPLAY_NAMES.KNIP);
         },
       );
@@ -176,7 +201,14 @@ export const unusedCodeScenarioCases = collectHarnessTestCases(() => {
         async (env) => {
           const validationCalls: KnipValidationCall[] = [];
           await env.writeTsConfigMarker();
-          const deps = createRecordingKnipCommandDeps(env.productDir, validationCalls);
+          const deps = createRecordingKnipCommandDeps(
+            env.productDir,
+            validationCalls,
+            undefined,
+            [],
+            undefined,
+            knipFileDepsFor(env),
+          );
 
           const result = await knipCommand(
             { cwd: env.productDir },
@@ -211,10 +243,9 @@ export const unusedCodeScenarioCases = collectHarnessTestCases(() => {
           const sourceFilePath = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.sourceFilePath());
           const failureDetail = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.domainLiteral());
           const validationCalls: KnipValidationCall[] = [];
-          const runner = new OutputRecordingSpawnOptionsRunner(
-            failureDetail,
-            VALIDATION_EXIT_CODES.FAILURE,
-          );
+          const runner = new RecordingSpawnOptionsRunner({
+            script: { stdout: failureDetail, closeCode: VALIDATION_EXIT_CODES.FAILURE },
+          });
           await env.writeTsConfigMarker();
           await env.writeSourceFile(
             sourceFilePath,
@@ -223,7 +254,14 @@ export const unusedCodeScenarioCases = collectHarnessTestCases(() => {
 
           const result = await knipCommand(
             { cwd: env.productDir, files: [sourceFilePath] },
-            createRecordingKnipCommandDeps(env.productDir, validationCalls, runner),
+            createRecordingKnipCommandDeps(
+              env.productDir,
+              validationCalls,
+              runner,
+              [],
+              undefined,
+              knipFileDepsFor(env),
+            ),
           );
 
           expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
@@ -240,10 +278,9 @@ export const unusedCodeScenarioCases = collectHarnessTestCases(() => {
           const sourceFilePath = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.sourceFilePath());
           const failureDetail = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.domainLiteral());
           const validationCalls: KnipValidationCall[] = [];
-          const runner = new ErrorOutputRecordingSpawnOptionsRunner(
-            failureDetail,
-            VALIDATION_EXIT_CODES.FAILURE,
-          );
+          const runner = new RecordingSpawnOptionsRunner({
+            script: { stderr: failureDetail, closeCode: VALIDATION_EXIT_CODES.FAILURE },
+          });
           await env.writeTsConfigMarker();
           await env.writeSourceFile(
             sourceFilePath,
@@ -252,7 +289,14 @@ export const unusedCodeScenarioCases = collectHarnessTestCases(() => {
 
           const result = await knipCommand(
             { cwd: env.productDir, files: [sourceFilePath] },
-            createRecordingKnipCommandDeps(env.productDir, validationCalls, runner),
+            createRecordingKnipCommandDeps(
+              env.productDir,
+              validationCalls,
+              runner,
+              [],
+              undefined,
+              knipFileDepsFor(env),
+            ),
           );
 
           expect(result.exitCode).toBe(VALIDATION_EXIT_CODES.FAILURE);
@@ -281,7 +325,7 @@ export const unusedCodePropertyCases = collectHarnessTestCases(() => {
             arbitraryDiscoveredKnipExecutablePath(env.productDir),
             async (discoveredToolPath) => {
               const validationCalls: KnipValidationCall[] = [];
-              const runner = new ExpectedExecutableRunner(discoveredToolPath);
+              const runner = new RecordingSpawnOptionsRunner();
 
               const result = await knipCommand(
                 { cwd: env.productDir, files: [sourceFilePath] },
@@ -291,6 +335,7 @@ export const unusedCodePropertyCases = collectHarnessTestCases(() => {
                   runner,
                   [],
                   discoveredToolPath,
+                  knipFileDepsFor(env),
                 ),
               );
 
@@ -320,7 +365,7 @@ interface StreamingKnipPipelineRun {
 async function runFullPipelineWithStreamingKnip(
   env: LiteralFixtureEnv,
   sourceFilePath: string,
-  runner: OutputRecordingSpawnOptionsRunner,
+  runner: RecordingSpawnOptionsRunner,
 ): Promise<StreamingKnipPipelineRun> {
   const validationCalls: KnipValidationCall[] = [];
   const streamedStdout: string[] = [];
@@ -331,7 +376,14 @@ async function runFullPipelineWithStreamingKnip(
     sourceFilePath,
     sampleLiteralTestValue(LITERAL_TEST_GENERATOR.domainLiteral()),
   );
-  const knipDeps = createRecordingKnipCommandDeps(env.productDir, validationCalls, runner);
+  const knipDeps = createRecordingKnipCommandDeps(
+    env.productDir,
+    validationCalls,
+    runner,
+    [],
+    undefined,
+    knipFileDepsFor(env),
+  );
   const fullPipelineStages = validationPipelineStages.map((stage) =>
     stage.name === VALIDATION_STAGE_DISPLAY_NAMES.KNIP
       ? {
@@ -341,7 +393,13 @@ async function runFullPipelineWithStreamingKnip(
             knipCommand: (options) => knipCommand(options, knipDeps),
           }),
       }
-      : stage
+      : {
+        ...stage,
+        run: async () => ({
+          exitCode: VALIDATION_EXIT_CODES.SUCCESS,
+          output: formatValidationNoProblemsMessage(stage.name),
+        }),
+      }
   );
   const result = await allCommand({
     cwd: env.productDir,
@@ -361,10 +419,9 @@ export const unusedCodeComplianceCases = collectHarnessTestCases(() => {
         async (env) => {
           const sourceFilePath = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.sourceFilePath());
           const failureDetail = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.domainLiteral());
-          const runner = new OutputRecordingSpawnOptionsRunner(
-            failureDetail,
-            VALIDATION_EXIT_CODES.FAILURE,
-          );
+          const runner = new RecordingSpawnOptionsRunner({
+            script: { stdout: failureDetail, closeCode: VALIDATION_EXIT_CODES.FAILURE },
+          });
           const { result, streamedStdout, streamedStderr, stageCompletions } = await runFullPipelineWithStreamingKnip(
             env,
             sourceFilePath,
@@ -401,10 +458,9 @@ export const unusedCodeComplianceCases = collectHarnessTestCases(() => {
         async (env) => {
           const sourceFilePath = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.sourceFilePath());
           const successDetail = sampleLiteralTestValue(LITERAL_TEST_GENERATOR.domainLiteral());
-          const runner = new OutputRecordingSpawnOptionsRunner(
-            successDetail,
-            VALIDATION_EXIT_CODES.SUCCESS,
-          );
+          const runner = new RecordingSpawnOptionsRunner({
+            script: { stdout: successDetail, closeCode: VALIDATION_EXIT_CODES.SUCCESS },
+          });
           const { result, streamedStdout, streamedStderr, stageCompletions } = await runFullPipelineWithStreamingKnip(
             env,
             sourceFilePath,

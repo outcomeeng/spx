@@ -7,21 +7,16 @@ import {
   expectationsOfRun,
   runJudgedDeletionsOf,
   runJudgedPathsOf,
-  VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
 import { RECONCILIATION_TEST_GENERATOR } from "@testing/generators/verify/reconciliation";
 import {
   sampleVerifyTestValue,
   VERIFY_CHANGE_OPERATION,
+  VERIFY_CHANGESET_EVIDENCE_TYPES,
   VERIFY_TEST_GENERATOR,
 } from "@testing/generators/verify/verify";
-import {
-  assertProperty,
-  PROPERTY_CLASSIFICATION,
-  PROPERTY_LEVEL,
-  propertyTestEnvelopeTimeoutMs,
-} from "@testing/harnesses/property/property";
-import { withVerifyChangeInventoryRepository } from "@testing/harnesses/verify/repository";
+import { assertProperty, PROPERTY_CLASSIFICATION, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
+import { withInMemoryVerifyChangeInventoryRepository } from "@testing/harnesses/verify/in-memory-run-repositories";
 
 describe("verify scope reconciliation determinism", () => {
   it("derives the same result from the four inputs whatever their order and however often a path repeats", () => {
@@ -35,10 +30,10 @@ describe("verify scope reconciliation determinism", () => {
     );
   });
 
-  it.each(Object.values(VERIFY_VERIFICATION_TYPE))(
-    "derives the same result from a %s run however the working tree and index are dirtied",
+  it.each(VERIFY_CHANGESET_EVIDENCE_TYPES)(
+    "derives the same result from a %s run however the working tree is dirtied",
     async (verificationType) => {
-      await withVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
+      await withInMemoryVerifyChangeInventoryRepository(VERIFY_CHANGE_OPERATION.DELETE, async (repository) => {
         const run = await repository.startChangesetRun(verificationType);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         const payload = sampleVerifyTestValue(
@@ -63,7 +58,6 @@ describe("verify scope reconciliation determinism", () => {
         );
       });
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 
   it("derives the same result from a run history however its scope events, coverage states, and findings are arranged", () => {

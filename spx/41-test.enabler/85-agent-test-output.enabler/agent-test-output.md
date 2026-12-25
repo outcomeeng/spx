@@ -24,3 +24,10 @@ CAN detect failures from one run without streaming passing-test noise into the t
 - ALWAYS: agent-output runner execution creates artifact directories only when a runner command executes ([test](tests/agent-test-output.compliance.l1.test.ts))
 - ALWAYS: agent-output runner execution fails without artifact paths when artifact writing fails ([test](tests/agent-test-output.compliance.l1.test.ts))
 - NEVER: agent-output runner execution writes child stdout or stderr directly to the invoking terminal stream ([test](tests/agent-test-output.compliance.l1.test.ts))
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-file-system ([test](tests/agent-test-output.scenario.l2.test.ts)):
+  - Given an agent-output run whose one runner writes stdout and stderr and fails, once through the recording process runner with artifacts in memory and once as a real process with artifacts in a temporary directory
+  - When the run completes
+  - Then both keep the runner's full stdout and stderr as artifacts, and both summaries name the failing runner and its exit code

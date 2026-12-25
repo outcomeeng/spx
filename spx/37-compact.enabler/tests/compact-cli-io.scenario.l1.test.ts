@@ -1,16 +1,18 @@
-import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import { COMPACT_MARKER } from "@/domains/compact";
 import { AGENT_SESSION_ENV } from "@/domains/session/agent-session";
-import { COMPACT_CLI, compactDomain } from "@/interfaces/cli/compact";
+import { COMPACT_CLI, createCompactDomain } from "@/interfaces/cli/compact";
 import { SPX_COMMANDER_PARSE_SOURCE } from "@/interfaces/cli/product-context";
 import { createCliProgram } from "@/interfaces/cli/program";
+import { GIT_SHOW_TOPLEVEL_ARGS, type GitDependencies } from "@/lib/git/root";
+import type { StateStoreFileSystem } from "@/lib/state-store";
 import { COMPACT_TEST_GENERATOR, sampleCompactTestValue } from "@testing/generators/compact/compact";
-import { GIT_TEST_FLAGS, GIT_TEST_SUBCOMMANDS } from "@testing/harnesses/git-test-constants";
-import { withGitWorktreeEnv } from "@testing/harnesses/git-worktree/git-worktree";
+import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
+import { gitArgsEqual } from "@testing/harnesses/git-test-vocabulary";
+import { createInMemoryStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
 
 class ImmediateExit extends Error {
   constructor(readonly exitCode: number) {
@@ -32,7 +34,24 @@ function escapedMarker(nodePath: string): string {
   return `${COMPACT_MARKER.CONTEXT} ${COMPACT_MARKER.TARGET_ATTRIBUTE}=${COMPACT_MARKER.ESCAPED_TARGET_QUOTE}${nodePath}${COMPACT_MARKER.ESCAPED_TARGET_QUOTE}`;
 }
 
-async function runCompactCli(args: readonly string[], productDir: string, sessionToken: string): Promise<CliRun> {
+function createWorktreeGitDeps(productDir: string): GitDependencies {
+  return {
+    execa: async (_command, args) => {
+      if (gitArgsEqual(args, GIT_SHOW_TOPLEVEL_ARGS)) {
+        return { exitCode: 0, stdout: productDir, stderr: "" };
+      }
+      return { exitCode: 1, stdout: "", stderr: "" };
+    },
+  };
+}
+
+async function runCompactCli(
+  args: readonly string[],
+  productDir: string,
+  sessionToken: string,
+  fs: StateStoreFileSystem,
+  gitDeps: GitDependencies,
+): Promise<CliRun> {
   const previousClaudeSessionId = process.env[AGENT_SESSION_ENV.CLAUDE_SESSION_ID];
   const previousCodexThreadId = process.env[AGENT_SESSION_ENV.CODEX_THREAD_ID];
   const deferredExitCodes: number[] = [];
@@ -44,7 +63,7 @@ async function runCompactCli(args: readonly string[], productDir: string, sessio
 
   try {
     const program = createCliProgram({
-      domains: [compactDomain],
+      domains: [createCompactDomain({ fs, gitDeps })],
       processCwd: () => productDir,
       writeStdout: (output) => stdout.push(output),
       writeStderr: () => undefined,
@@ -86,45 +105,44 @@ describe("compact CLI IO", () => {
     const sessionToken = sampleCompactTestValue(COMPACT_TEST_GENERATOR.sessionToken());
     const nodePath = sampleCompactTestValue(COMPACT_TEST_GENERATOR.nodePath());
     const transcriptFileName = sampleCompactTestValue(COMPACT_TEST_GENERATOR.transcriptFileName());
-    const fixtureCommitMessage = sampleCompactTestValue(COMPACT_TEST_GENERATOR.commitMessage());
+    const productDir = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot());
+    const fs = createInMemoryStateStoreFileSystem();
+    const gitDeps = createWorktreeGitDeps(productDir);
+    await fs.mkdir(productDir, { recursive: true });
 
-    await withGitWorktreeEnv(async (gitEnv) => {
-      await gitEnv.runGit([
-        GIT_TEST_SUBCOMMANDS.COMMIT,
-        GIT_TEST_FLAGS.ALLOW_EMPTY,
-        GIT_TEST_FLAGS.COMMIT_MESSAGE,
-        fixtureCommitMessage,
-      ]);
-      const transcriptPath = join(gitEnv.productDir, transcriptFileName);
-      await writeFile(
+    const transcriptPath = join(productDir, transcriptFileName);
+    await fs.writeFile(
+      transcriptPath,
+      transcriptJsonl([
+        COMPACT_MARKER.FOUNDATION,
+        escapedMarker(nodePath),
+      ]),
+    );
+
+    const stored = await runCompactCli(
+      [
+        COMPACT_CLI.commandName,
+        COMPACT_CLI.storeCommandName,
+        COMPACT_CLI.transcriptFlag,
         transcriptPath,
-        transcriptJsonl([
-          COMPACT_MARKER.FOUNDATION,
-          escapedMarker(nodePath),
-        ]),
-      );
+      ],
+      productDir,
+      sessionToken,
+      fs,
+      gitDeps,
+    );
+    expect([...stored.immediateExitCodes, ...stored.deferredExitCodes]).toEqual([0]);
 
-      const stored = await runCompactCli(
-        [
-          COMPACT_CLI.commandName,
-          COMPACT_CLI.storeCommandName,
-          COMPACT_CLI.transcriptFlag,
-          transcriptPath,
-        ],
-        gitEnv.productDir,
-        sessionToken,
-      );
-      expect([...stored.immediateExitCodes, ...stored.deferredExitCodes]).toEqual([0]);
+    const retrieved = await runCompactCli(
+      [COMPACT_CLI.commandName, COMPACT_CLI.retrieveCommandName],
+      productDir,
+      sessionToken,
+      fs,
+      gitDeps,
+    );
 
-      const retrieved = await runCompactCli(
-        [COMPACT_CLI.commandName, COMPACT_CLI.retrieveCommandName],
-        gitEnv.productDir,
-        sessionToken,
-      );
-
-      expect(retrieved.immediateExitCodes).toHaveLength(0);
-      expect(retrieved.deferredExitCodes).toEqual([0]);
-      expect(retrieved.stdout).toContain(nodePath);
-    });
+    expect(retrieved.immediateExitCodes).toHaveLength(0);
+    expect(retrieved.deferredExitCodes).toEqual([0]);
+    expect(retrieved.stdout).toContain(nodePath);
   });
 });

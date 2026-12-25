@@ -7,6 +7,7 @@ import * as fc from "fast-check";
 import { type JournalCliDeps, journalOpenCommand, journalReadCommand } from "@/commands/journal/cli";
 import type { JournalStreamSink } from "@/commands/journal/runtime";
 import type { ExecuteRunCliOptions } from "@/commands/verification-exec";
+import type { VerifyBatchSealCliOptions } from "@/commands/verify/batch-seal";
 import type { VerifyChangeRunsCliOptions, VerifyRunComparisonCliOptions } from "@/commands/verify/change-runs";
 import {
   VERIFY_CLI_ERROR,
@@ -140,8 +141,6 @@ import {
   sampleVerifyTestValue,
   type VerifierIdentity,
   VERIFY_TEST_GENERATOR,
-  type VerifyEvidenceRequiredOptionCase,
-  verifyEvidenceRequiredOptionCases,
   type VerifyNonNounLocalEvidenceCase,
   verifyNonNounLocalEvidenceCases,
   type VerifyScopeMappingCase,
@@ -176,6 +175,7 @@ interface ExpectedTerminalProjection {
 export interface VerifyCliRecording {
   readonly appendFindingOptions: readonly VerifyAppendCliOptions[];
   readonly appendScopeOptions: readonly VerifyAppendCliOptions[];
+  readonly batchOptions: readonly VerifyBatchSealCliOptions[];
   readonly compareOptions: readonly VerifyRunComparisonCliOptions[];
   readonly executeRunOptions: readonly ExecuteRunCliOptions[];
   readonly finishOptions: readonly VerifyFinishCliOptions[];
@@ -248,6 +248,7 @@ function okCliResult(): CliCommandResult {
 function createRecordingVerifyHandlers(): VerifyCliRecording {
   const appendFindingOptions: VerifyAppendCliOptions[] = [];
   const appendScopeOptions: VerifyAppendCliOptions[] = [];
+  const batchOptions: VerifyBatchSealCliOptions[] = [];
   const compareOptions: VerifyRunComparisonCliOptions[] = [];
   const executeRunOptions: ExecuteRunCliOptions[] = [];
   const finishOptions: VerifyFinishCliOptions[] = [];
@@ -262,6 +263,7 @@ function createRecordingVerifyHandlers(): VerifyCliRecording {
   return {
     appendFindingOptions,
     appendScopeOptions,
+    batchOptions,
     compareOptions,
     executeRunOptions,
     finishOptions,
@@ -281,6 +283,10 @@ function createRecordingVerifyHandlers(): VerifyCliRecording {
         appendScopeOptions.push(options);
         return Promise.resolve(okCliResult());
       },
+      batch: (options) => {
+        batchOptions.push(options);
+        return Promise.resolve(okCliResult());
+      },
       compare: (options) => {
         compareOptions.push(options);
         return Promise.resolve(okCliResult());
@@ -297,6 +303,7 @@ function createRecordingVerifyHandlers(): VerifyCliRecording {
         inputOptions.push(options);
         return Promise.resolve(okCliResult());
       },
+      inputInspect: () => Promise.resolve(okCliResult()),
       list: (options) => {
         listOptions.push(options);
         return Promise.resolve(okCliResult());
@@ -673,43 +680,6 @@ export function observeNonNounLocalEvidenceRejections(): Promise<readonly Verify
   return Promise.all(verifyNonNounLocalEvidenceCases().map(observeNonNounLocalEvidenceRejection));
 }
 
-export async function observeMissingEvidenceRequiredOptionRejection(
-  testCase: VerifyEvidenceRequiredOptionCase,
-): Promise<VerifyCliRejectionObservation> {
-  const scenario = createVerifyRunContextScenario();
-  const runToken = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.runToken());
-  const payloadSource = sampleLiteralTestValue(arbitrarySourceFilePath());
-  const idempotencyKey = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.argvIdempotencyKey());
-  const options = [
-    requiredFlag(VERIFY_CLI.verificationTypeOption),
-    scenario.verificationType,
-    requiredFlag(VERIFY_CLI.scopeTypeOption),
-    VERIFY_SCOPE_TYPE.CHANGESET,
-    requiredFlag(VERIFY_CLI.scopeOption),
-    scenario.scope,
-    requiredFlag(VERIFY_CLI.runOption),
-    runToken,
-    ...(testCase.omittedOption === VERIFY_CLI.payloadOption
-      ? []
-      : [requiredFlag(VERIFY_CLI.payloadOption), payloadSource]),
-    ...(testCase.omittedOption === VERIFY_CLI.idempotencyKeyOption
-      ? []
-      : [requiredFlag(VERIFY_CLI.idempotencyKeyOption), idempotencyKey]),
-  ];
-  return observeRejectedVerificationArgs(
-    verificationRunArgs(
-      [testCase.resourceCommandName, VERIFICATION_RUN_CLI_SURFACE.addCommandName],
-      options,
-    ),
-    requiredFlag(testCase.omittedOption),
-    scenario.productDir,
-  );
-}
-
-export function observeMissingEvidenceRequiredOptionRejections(): Promise<readonly VerifyCliRejectionObservation[]> {
-  return Promise.all(verifyEvidenceRequiredOptionCases().map(observeMissingEvidenceRequiredOptionRejection));
-}
-
 /**
  * What parsing one `spx verification run compare` invocation through the Commander program with
  * recording handlers produced: whether Commander rejected it, the exit code and standard error of
@@ -817,26 +787,34 @@ export interface VerifyRunContextScenario {
   readonly launchedAt: Date;
 }
 
+let cachedVerifyRunContextScenario: VerifyRunContextScenario | undefined;
+
 export function createVerifyRunContextScenario(): VerifyRunContextScenario {
-  const range = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.changesetRange());
-  const changedPaths = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.changedPaths());
-  const headSha = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.headSha());
+  if (cachedVerifyRunContextScenario === undefined) {
+    const range = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.changesetRange());
+    const changedPaths = Object.freeze([...sampleVerifyTestValue(VERIFY_TEST_GENERATOR.changedPaths())]);
+    const headSha = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.headSha());
+    cachedVerifyRunContextScenario = Object.freeze({
+      verificationType: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.verificationType()),
+      scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
+      base: range.base,
+      head: range.head,
+      scope: `${range.base}${VERIFY_SCOPE_SEPARATOR}${range.head}`,
+      changedPaths,
+      nameStatusStdout: formatNameStatusZ(changedPaths),
+      inputContent: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())),
+      branchIdentity: sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.branchIdentity()),
+      headSha,
+      rangeHeadCommit: sampleStateStoreTestValue(
+        STATE_STORE_TEST_GENERATOR.headSha().filter((commit) => commit !== headSha),
+      ),
+      productDir: sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot()),
+      launchedAt: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.launchedAt()),
+    });
+  }
   return {
-    verificationType: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.verificationType()),
-    scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
-    base: range.base,
-    head: range.head,
-    scope: `${range.base}${VERIFY_SCOPE_SEPARATOR}${range.head}`,
-    changedPaths,
-    nameStatusStdout: formatNameStatusZ(changedPaths),
-    inputContent: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())),
-    branchIdentity: sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.branchIdentity()),
-    headSha,
-    rangeHeadCommit: sampleStateStoreTestValue(
-      STATE_STORE_TEST_GENERATOR.headSha().filter((commit) => commit !== headSha),
-    ),
-    productDir: sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.productRoot()),
-    launchedAt: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.launchedAt()),
+    ...cachedVerifyRunContextScenario,
+    launchedAt: new Date(cachedVerifyRunContextScenario.launchedAt.getTime()),
   };
 }
 

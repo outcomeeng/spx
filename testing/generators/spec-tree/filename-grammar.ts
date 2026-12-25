@@ -53,6 +53,7 @@ export type NodeDirectoryRecognitionCase = {
   readonly orderSegments: readonly number[];
   readonly slug: string;
   readonly relativePath: string;
+  readonly expectedRefPath: string;
 };
 
 /** A decision file a declaration on `line` selects a naming-schema version to accept, with the entry it maps to. */
@@ -183,13 +184,22 @@ export function nodeDirectoryRecognitionCases(): readonly NodeDirectoryRecogniti
     .map(({ line, kind, suffix }, drawIndex) => {
       const indexText = sampleSpecTreeTestValue(arbitraryIndexTextForLine(line), drawIndex);
       const slug = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug(), drawIndex);
+      const relativePath = indexedName(indexText, slug, suffix);
+      const specSuffix = line === SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO
+        ? kind === SPEC_TREE_CONFIG.PRODUCT.KIND
+          ? SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX
+          : SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX
+        : SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX;
       return {
         title: `maps the ${line} ${suffix} directory to the ${kind} kind`,
         line,
         kind,
         orderSegments: indexTextSegments(indexText),
         slug,
-        relativePath: indexedName(indexText, slug, suffix),
+        relativePath,
+        expectedRefPath: [SPEC_TREE_CONFIG.ROOT_DIRECTORY, relativePath, `${slug}${specSuffix}`].join(
+          SPEC_TREE_GRAMMAR.PATH_SEPARATOR,
+        ),
       };
     });
 }
@@ -222,21 +232,28 @@ export function decisionFileRecognitionCases(): readonly DecisionFileRecognition
 }
 
 /**
- * The product-root name each methodology line's selected naming-schema versions declare: a `{name}.product.md`
- * file under 3.2, and a `{name}.spec.md` file whose front matter declares the product kind under 4.0.
+ * The product-root names each methodology line's selected naming-schema versions declare: a `{name}.product.md`
+ * file under 3.2, and under 4.0 a `{name}.product.md` or migration-compatible `{name}.spec.md` file whose
+ * front matter declares the product kind.
  */
 export function productRootRecognitionCases(): readonly ProductRootRecognitionCase[] {
   return SPEC_TREE_SOURCE_LINES.flatMap((line) =>
-    specTreeGrammarSelectionForLine(line).selected.map((version) => ({ line, version }))
-  ).map(({ line, version }, drawIndex) => {
+    specTreeGrammarSelectionForLine(line).selected.flatMap((version) =>
+      [version.productSuffix, ...(version.productCompatSuffixes ?? [])].map((productSuffix) => ({
+        line,
+        version,
+        productSuffix,
+      }))
+    )
+  ).map(({ line, version, productSuffix }, drawIndex) => {
     const slug = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug(), drawIndex);
     return {
-      title: `maps a ${line} ${version.productSuffix} root${
+      title: `maps a ${line} ${productSuffix} root${
         version.rootSpecKind === undefined ? "" : ` declaring the ${version.rootSpecKind} kind`
       } to the product`,
       line,
       slug,
-      relativePath: `${slug}${version.productSuffix}`,
+      relativePath: `${slug}${productSuffix}`,
       declaredKind: version.rootSpecKind,
     };
   });
@@ -269,9 +286,9 @@ function registeredForms(category: SpecTreeKindCategory): readonly NodeForm[] {
 /**
  * Per methodology line, one record for every form the line's naming-schema version accepts by the spec's
  * statement: a 3.x line accepts the `node` kinds as directories holding `{slug}.md` and a `{name}.product.md`
- * root, a 4.0 line accepts the `output` kinds and the nested product scope as directories holding
- * `{slug}.spec.md` and a `{name}.spec.md` root declaring the product kind, and both accept every `decision`
- * kind as a file. The kind each form maps to follows from the registered kind that supplies its suffix.
+ * root, a 4.0 line accepts the `output` kinds as directories holding `{slug}.spec.md`, the nested `.product`
+ * scope holding `{slug}.product.md`, and a `{name}.product.md` or migration-compatible `{name}.spec.md` root
+ * declaring the product kind, and both accept every `decision` kind as a file.
  */
 export function specFileFormCases(): readonly SpecFileFormCase[] {
   const lines = [
@@ -279,7 +296,8 @@ export function specFileFormCases(): readonly SpecFileFormCase[] {
       line: SPEC_TREE_METHODOLOGY_LINE.THREE_TWO,
       nodes: registeredForms(SPEC_TREE_KIND_CATEGORY.NODE),
       specFileSuffix: SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX,
-      rootSpecSuffix: SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX,
+      productNodeSpecSuffix: SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX,
+      rootSpecSuffixes: [SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX],
       rootSpecKind: undefined,
       index: THREE_X_INDEX_GENERATOR.accepted,
     },
@@ -290,72 +308,78 @@ export function specFileFormCases(): readonly SpecFileFormCase[] {
         suffix: SPEC_TREE_CONFIG.PRODUCT.NODE_SUFFIX,
       }],
       specFileSuffix: SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX,
-      rootSpecSuffix: SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX,
+      productNodeSpecSuffix: SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX,
+      rootSpecSuffixes: [SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX, SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX],
       rootSpecKind: SPEC_TREE_CONFIG.PRODUCT.KIND,
       index: FOUR_ZERO_INDEX_GENERATOR.accepted,
     },
   ];
   let draw = 0;
   const nextDraw = (): number => draw++;
-  return lines.flatMap(({ line, nodes, specFileSuffix, rootSpecSuffix, rootSpecKind, index }) => {
-    const nodeCases = nodes.map(({ kind, suffix }): SpecFileFormCase => {
-      const drawIndex = nextDraw();
-      const slug = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug(), drawIndex);
-      const relativePath = indexedName(sampleSpecTreeTestValue(index(), drawIndex), slug, suffix);
-      return {
-        title: `${line} accepts the ${suffix} directory holding ${slug}${specFileSuffix}`,
-        line,
-        record: { type: SPEC_TREE_FILESYSTEM_RECORD_TYPE.DIRECTORY, relativePath },
-        expected: {
-          type: SPEC_TREE_ENTRY_TYPE.NODE,
-          kind,
-          slug,
-          ref: {
-            path: [SPEC_TREE_CONFIG.ROOT_DIRECTORY, relativePath, `${slug}${specFileSuffix}`].join(
-              SPEC_TREE_GRAMMAR.PATH_SEPARATOR,
-            ),
-          },
-        },
-      };
-    });
-    const rootName = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug(), nextDraw());
-    const rootCase: SpecFileFormCase = {
-      title: `${line} accepts the ${rootSpecSuffix} root spec`,
-      line,
-      record: {
-        type: SPEC_TREE_FILESYSTEM_RECORD_TYPE.FILE,
-        relativePath: `${rootName}${rootSpecSuffix}`,
-        declaredKind: rootSpecKind,
-      },
-      expected: { type: SPEC_TREE_ENTRY_TYPE.PRODUCT, title: rootName },
-    };
-    const parentDraw = nextDraw();
-    const parentSlug = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug(), parentDraw);
-    const parentId = indexedName(
-      sampleSpecTreeTestValue(index(), parentDraw),
-      parentSlug,
-      requireFirst(nodes).suffix,
-    );
-    const decisionCases = registeredForms(SPEC_TREE_KIND_CATEGORY.DECISION).map(
-      ({ kind, suffix }): SpecFileFormCase => {
+  return lines.flatMap(
+    ({ line, nodes, specFileSuffix, productNodeSpecSuffix, rootSpecSuffixes, rootSpecKind, index }) => {
+      const nodeCases = nodes.map(({ kind, suffix }): SpecFileFormCase => {
         const drawIndex = nextDraw();
         const slug = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug(), drawIndex);
+        const relativePath = indexedName(sampleSpecTreeTestValue(index(), drawIndex), slug, suffix);
+        const nodeSpecSuffix = kind === SPEC_TREE_CONFIG.PRODUCT.KIND ? productNodeSpecSuffix : specFileSuffix;
         return {
-          title: `${line} accepts the ${suffix} decision form`,
+          title: `${line} accepts the ${suffix} directory holding ${slug}${nodeSpecSuffix}`,
+          line,
+          record: { type: SPEC_TREE_FILESYSTEM_RECORD_TYPE.DIRECTORY, relativePath },
+          expected: {
+            type: SPEC_TREE_ENTRY_TYPE.NODE,
+            kind,
+            slug,
+            ref: {
+              path: [SPEC_TREE_CONFIG.ROOT_DIRECTORY, relativePath, `${slug}${nodeSpecSuffix}`].join(
+                SPEC_TREE_GRAMMAR.PATH_SEPARATOR,
+              ),
+            },
+          },
+        };
+      });
+      const rootCases: readonly SpecFileFormCase[] = rootSpecSuffixes.map((rootSpecSuffix) => {
+        const rootName = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug(), nextDraw());
+        return {
+          title: `${line} accepts the ${rootSpecSuffix} root spec`,
           line,
           record: {
             type: SPEC_TREE_FILESYSTEM_RECORD_TYPE.FILE,
-            relativePath: [parentId, indexedName(sampleSpecTreeTestValue(index(), drawIndex), slug, suffix)].join(
-              SPEC_TREE_GRAMMAR.PATH_SEPARATOR,
-            ),
-            parentId,
+            relativePath: `${rootName}${rootSpecSuffix}`,
+            declaredKind: rootSpecKind,
           },
-          expected: { type: SPEC_TREE_ENTRY_TYPE.DECISION, kind, slug, parentId },
+          expected: { type: SPEC_TREE_ENTRY_TYPE.PRODUCT, title: rootName },
         };
-      },
-    );
-    return [...nodeCases, rootCase, ...decisionCases];
-  });
+      });
+      const parentDraw = nextDraw();
+      const parentSlug = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug(), parentDraw);
+      const parentId = indexedName(
+        sampleSpecTreeTestValue(index(), parentDraw),
+        parentSlug,
+        requireFirst(nodes).suffix,
+      );
+      const decisionCases = registeredForms(SPEC_TREE_KIND_CATEGORY.DECISION).map(
+        ({ kind, suffix }): SpecFileFormCase => {
+          const drawIndex = nextDraw();
+          const slug = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug(), drawIndex);
+          return {
+            title: `${line} accepts the ${suffix} decision form`,
+            line,
+            record: {
+              type: SPEC_TREE_FILESYSTEM_RECORD_TYPE.FILE,
+              relativePath: [parentId, indexedName(sampleSpecTreeTestValue(index(), drawIndex), slug, suffix)].join(
+                SPEC_TREE_GRAMMAR.PATH_SEPARATOR,
+              ),
+              parentId,
+            },
+            expected: { type: SPEC_TREE_ENTRY_TYPE.DECISION, kind, slug, parentId },
+          };
+        },
+      );
+      return [...nodeCases, ...rootCases, ...decisionCases];
+    },
+  );
 }
 
 /** One registered kind with the record its suffix names, the entry the kind's category maps it to, and the lines that category is read under. */

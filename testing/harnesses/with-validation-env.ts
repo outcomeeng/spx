@@ -76,26 +76,32 @@ export interface TestEnvOptions {
  * });
  * ```
  */
+/**
+ * Copies one named fixture product under `parentDir`, initializes it as a tracked git repository,
+ * writes its methodology declaration, and symlinks `node_modules` from the product root.
+ */
+export async function setupValidationFixture(fixture: FixtureName, parentDir: string): Promise<string> {
+  const fixtureSource = join(FIXTURES_PATH, fixture);
+  const fixtureDest = join(parentDir, fixture);
+
+  await cp(fixtureSource, fixtureDest, { recursive: true });
+  await writeValidationProductDeclaration(fixtureDest);
+  await runGit(fixtureDest, [GIT_TEST_SUBCOMMANDS.INIT]);
+  // Track the fixture's files, as a product repository tracks its own;
+  // staging precedes the node_modules symlink so it stays untracked.
+  await runGit(fixtureDest, [GIT_TEST_SUBCOMMANDS.ADD, GIT_TEST_FLAGS.ALL]);
+
+  // Symlink node_modules from the product root.
+  await symlink(join(PRODUCT_ROOT, "node_modules"), join(fixtureDest, "node_modules"));
+  return fixtureDest;
+}
+
 export function withValidationEnv(
   opts: TestEnvOptions,
   testFn: (context: TestEnvContext) => Promise<void>,
 ): Promise<void> {
   return withTempDir("spx-test-", async (tempDir) => {
-    // Copy fixture product to temp directory.
-    const fixtureSource = join(FIXTURES_PATH, opts.fixture);
-    const fixtureDest = join(tempDir, opts.fixture);
-
-    await cp(fixtureSource, fixtureDest, { recursive: true });
-    await writeValidationProductDeclaration(fixtureDest);
-    await runGit(fixtureDest, [GIT_TEST_SUBCOMMANDS.INIT]);
-    // Track the fixture's files, as a product repository tracks its own;
-    // staging precedes the node_modules symlink so it stays untracked.
-    await runGit(fixtureDest, [GIT_TEST_SUBCOMMANDS.ADD, GIT_TEST_FLAGS.ALL]);
-
-    // Symlink node_modules from the product root.
-    await symlink(join(PRODUCT_ROOT, "node_modules"), join(fixtureDest, "node_modules"));
-
-    // Run test callback with context
+    const fixtureDest = await setupValidationFixture(opts.fixture, tempDir);
     await testFn({ path: fixtureDest });
   });
 }

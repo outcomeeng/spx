@@ -26,15 +26,40 @@ const captureManifestSchema = z.object({
   attributeNaming: z.object({ pattern: z.string().min(1) }),
 });
 
-const jsonSchemaDocumentSchema = z.object({
-  properties: z.record(z.string(), z.unknown()),
+const DEFINITION_REF_PREFIX = "#/definitions/";
+
+const attributeDeclarationSchema = z.object({
+  $ref: z.string().optional(),
+  type: z.union([z.string(), z.array(z.string())]).optional(),
 });
+
+const jsonSchemaDocumentSchema = z.object({
+  properties: z.record(z.string(), attributeDeclarationSchema),
+  required: z.array(z.string()).default([]),
+  definitions: z.record(z.string(), attributeDeclarationSchema).default({}),
+});
+
+type JsonSchemaDocument = z.infer<typeof jsonSchemaDocumentSchema>;
+type AttributeDeclaration = z.infer<typeof attributeDeclarationSchema>;
+
+/** The JSON types one declared attribute allows, following its `$ref` into the document's definitions. */
+function allowedTypes(document: JsonSchemaDocument, declaration: AttributeDeclaration): readonly string[] {
+  const ref = declaration.$ref;
+  const type = ref?.startsWith(DEFINITION_REF_PREFIX) === true
+    ? new Map(Object.entries(document.definitions)).get(ref.slice(DEFINITION_REF_PREFIX.length))?.type
+    : declaration.type;
+  return type === undefined ? [] : Array.isArray(type) ? type : [type];
+}
 
 export interface CloudEventsOracle {
   /** The captured official CloudEvents event schema, as a validator. */
   readonly eventSchema: z.ZodType;
   /** The context attribute names the captured schema declares; every other event attribute is an extension. */
   readonly contextAttributeNames: ReadonlySet<string>;
+  /** The context attribute names the captured schema requires. */
+  readonly requiredAttributeNames: ReadonlySet<string>;
+  /** For each declared context attribute, the JSON types the captured schema allows it. */
+  readonly attributeTypes: ReadonlyMap<string, readonly string[]>;
   /** The specversion value the captured release requires a producer to emit. */
   readonly specversion: string;
   /** The attribute-naming rule the captured release states, as a pattern. */
@@ -61,10 +86,13 @@ async function readVerifiedSchema(file: string, expectedSha256: string): Promise
 export async function loadCloudEventsOracle(): Promise<CloudEventsOracle> {
   const manifest = captureManifestSchema.parse(await readFixtureJson(CAPTURE_MANIFEST_FILE));
   const schemaDocument = await readVerifiedSchema(manifest.schema.file, manifest.schema.sha256);
-  const { properties } = jsonSchemaDocumentSchema.parse(schemaDocument);
+  const document = jsonSchemaDocumentSchema.parse(schemaDocument);
+  const declarations = Object.entries(document.properties);
   return {
     eventSchema: z.fromJSONSchema(schemaDocument as Parameters<typeof z.fromJSONSchema>[0]),
-    contextAttributeNames: new Set(Object.keys(properties)),
+    contextAttributeNames: new Set(declarations.map(([name]) => name)),
+    requiredAttributeNames: new Set(document.required),
+    attributeTypes: new Map(declarations.map(([name, declaration]) => [name, allowedTypes(document, declaration)])),
     specversion: manifest.specversion.value,
     attributeNamePattern: new RegExp(manifest.attributeNaming.pattern),
   };

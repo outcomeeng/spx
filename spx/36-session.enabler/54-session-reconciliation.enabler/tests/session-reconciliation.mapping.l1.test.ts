@@ -1,4 +1,3 @@
-import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -17,7 +16,6 @@ import {
   createReconcileDeps,
   createUnreadableEntryReconcileDeps,
   withReconcileStore,
-  writeReadableEntry,
 } from "@testing/harnesses/session/reconcile";
 
 const [TODO] = SESSION_STATUSES;
@@ -34,8 +32,9 @@ describe("session-reconciliation git_ref mapping", () => {
         await reconcileCommand({
           sessionId,
           sessionsDir: harness.sessionsDir,
+          fs: harness.fs,
           cwd,
-          deps: createReconcileDeps(createSessionGitDeps({ originWorkBranches: [branch] })),
+          deps: createReconcileDeps(createSessionGitDeps({ originWorkBranches: [branch] }), harness.fs),
         }),
       ) as ReconcileFinding[];
       expect(presentFindings).toHaveLength(1);
@@ -48,8 +47,9 @@ describe("session-reconciliation git_ref mapping", () => {
         await reconcileCommand({
           sessionId,
           sessionsDir: harness.sessionsDir,
+          fs: harness.fs,
           cwd,
-          deps: createReconcileDeps(createSessionGitDeps({ originWorkBranches: [] })),
+          deps: createReconcileDeps(createSessionGitDeps({ originWorkBranches: [] }), harness.fs),
         }),
       ) as ReconcileFinding[];
       expect(absentFindings).toHaveLength(1);
@@ -60,8 +60,9 @@ describe("session-reconciliation git_ref mapping", () => {
         await reconcileCommand({
           sessionId,
           sessionsDir: harness.sessionsDir,
+          fs: harness.fs,
           cwd,
-          deps: createReconcileDeps(createFatalGitDeps()),
+          deps: createReconcileDeps(createFatalGitDeps(), harness.fs),
         }),
       ) as ReconcileFinding[];
       expect(fatalFindings).toHaveLength(1);
@@ -78,8 +79,8 @@ describe("session-reconciliation entry mapping", () => {
       );
       const sessionId = sampleLiteralTestValue(arbitrarySessionId());
 
-      await writeReadableEntry(cwd, readablePath);
-      await mkdir(join(cwd, directoryPath), { recursive: true });
+      await harness.writeProductFile(readablePath, readablePath);
+      await harness.fs.mkdir(join(cwd, directoryPath), { recursive: true });
 
       await harness.writeSession(TODO, sessionId, {
         git_ref: "",
@@ -91,8 +92,9 @@ describe("session-reconciliation entry mapping", () => {
         await reconcileCommand({
           sessionId,
           sessionsDir: harness.sessionsDir,
+          fs: harness.fs,
           cwd,
-          deps: createUnreadableEntryReconcileDeps(createFatalGitDeps(), cwd, unreadablePath),
+          deps: createUnreadableEntryReconcileDeps(createFatalGitDeps(), harness.fs, cwd, unreadablePath),
         }),
       ) as ReconcileFinding[];
 

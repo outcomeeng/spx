@@ -29,7 +29,10 @@ A release's deterministic core — the commits since the last tag, the version d
 - ALWAYS: product context is assembled before agent invocation through injected read boundaries and the public spec-tree surface, ordered by product specification, governing decisions, and affected specifications selected from direct spec-tree changes and implementation ownership; repository content is delimited as data and cannot replace the shared standards ([audit])
 - ALWAYS: each agent-produced artifact is read back from disk and validated against its contract — output path and Keep a Changelog structure for release notes; configured documentation set and updated version references for documentation — before the release proceeds ([audit])
 - ALWAYS: release command modules separate pure computation in `src/domains/release/`, process-agnostic handlers in `src/commands/release/`, and the Commander descriptor in `src/interfaces/cli/release.ts` per [`spx/14-cli-composition.adr.md`](spx/14-cli-composition.adr.md) ([audit])
-- NEVER: `vi.mock()`, `jest.mock()`, or filesystem mocking for git, agent invocation, or artifact validation — dependencies are injected and exercised against real temp fixtures ([audit])
 - ALWAYS: release-data computation imports, constructs, and receives no network or model client; its only external collaborator is the guarded git runner over the local working tree ([audit])
 - NEVER: an agent invocation grants tools beyond the file read/write/edit allowlist, or runs in a mode that waits for interactive approval ([audit])
 - NEVER: a producer's self-reported verdict stands in for faithfulness evidence — faithfulness is established by audit of the artifact against its release-data input ([audit])
+
+### Audit: test boundaries
+
+- no-module-substitution: NEVER: `vi.mock()`, `jest.mock()`, or any mechanism that replaces a module stands in for git, the file system, agent invocation, or artifact validation — every such dependency is injected, with an in-memory implementation at level 1 and real temp fixtures at level 2, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)

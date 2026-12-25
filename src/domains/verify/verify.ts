@@ -1,4 +1,4 @@
-import { join, relative, sep } from "node:path";
+import { isAbsolute, join, normalize, relative, sep } from "node:path";
 
 import { digestDescriptorSection } from "@/config/descriptor-digest";
 import type { Result } from "@/config/types";
@@ -13,9 +13,17 @@ import {
   rejectEvidenceRequirement,
   rejectEvidenceRequirementAt,
 } from "@/domains/verify/evidence-rejection";
+import {
+  probeArtifactDigestsMatch,
+  type ProbeCompositePin,
+  validateProbeManifest,
+  verifyProbeManifestSignature,
+} from "@/domains/verify/probe-manifest";
 import type { JournalEvent, JournalEventInput, JsonValue } from "@/lib/agent-run-journal";
 import { RUNTIME_EVENT_NAMESPACE_DEFAULT } from "@/lib/agent-run-journal/config";
-import { branchScopeDir, compareAsciiStrings, runsDir, validateScopeToken } from "@/lib/state-store";
+import { GIT_ADD_STATUS_EXAMPLE } from "@/lib/git/name-status";
+import { parseSpecTreeNodeDirectoryName, SPEC_TREE_CONFIG } from "@/lib/spec-tree";
+import { branchScopeDir, compareAsciiStrings, composeScopeDir, runsDir, validateScopeToken } from "@/lib/state-store";
 import {
   type AvailableContentDigests,
   CONTENT_NORMALIZATION,
@@ -48,6 +56,7 @@ export const VERIFY_VERB = {
   RENDER: "render",
   LIST: "list",
   COMPARE: "compare",
+  BATCH: "batch",
 } as const;
 
 export type VerifyVerb = (typeof VERIFY_VERB)[keyof typeof VERIFY_VERB];
@@ -107,6 +116,7 @@ export const VERIFY_VERIFICATION_TYPE = {
   AUDIT: "audit",
   REVIEW: "review",
   TEST: "test",
+  PROBE: "probe",
 } as const;
 
 export type VerifyVerificationType = (typeof VERIFY_VERIFICATION_TYPE)[keyof typeof VERIFY_VERIFICATION_TYPE];
@@ -448,11 +458,41 @@ function auditProducerIdentityMatches(left: AuditProducerIdentity, right: AuditP
   );
 }
 
+/** The verification standing of one required declared Probe inspected by the close-audit gate. */
+export const AUDIT_PROBE_STATUS = {
+  VERIFIED: "verified",
+  MISSING: "missing",
+  NOT_RUN: "not-run",
+  FAILED: "failed",
+  STALE: "stale",
+  CALLER_ONLY: "caller-only",
+} as const;
+
+export type AuditProbeStatus = (typeof AUDIT_PROBE_STATUS)[keyof typeof AUDIT_PROBE_STATUS];
+
+/** One declared `Probe:` assertion on a Node covered by a close-audit run and its current proof standing. */
+export interface AuditRequiredProbeEvidence {
+  /** Product-relative path of the probe artifact or declaring spec. */
+  readonly path: string;
+  /** Leading slug of the declared `Probe:` assertion row. */
+  readonly slug: string;
+  /** Standing of the Probe's current CI-signed `driveMode: spx` evidence. */
+  readonly status: AuditProbeStatus;
+}
+
 export interface TerminalValidationInput {
   readonly terminalStatus: string;
   readonly metadata?: JsonValue;
   readonly events: readonly JournalEvent[];
   readonly selector: VerifyRunSelector;
+  /** Configured trusted-runner Ed25519 public key (PEM) for verifying signed `driveMode: spx` probe manifests. */
+  readonly probeTrustedPublicKey?: string;
+  /** Checked-out commit SHA override; defaults to `headCommitOf(events)`. */
+  readonly headCommit?: string;
+  /** Observed SHA-256 digests of recorded probe artifact files, keyed by product-relative path. */
+  readonly artifactDigests?: ReadonlyMap<string, string>;
+  /** Required declared `Probe:` assertions evaluated for a close-audit run. */
+  readonly requiredProbes?: readonly AuditRequiredProbeEvidence[];
 }
 
 export const TERMINAL_METADATA_VALIDATION_ERROR = {
@@ -483,6 +523,14 @@ export const TERMINAL_REQUIREMENT = {
   METADATA_MATCHES_EVIDENCE: "the terminal metadata agrees with the run's recorded evidence",
   NO_METADATA_ACCEPTED: "the verification type seals with no terminal metadata",
   PASSED_HAS_NO_FINDINGS: "a run sealing as passed recorded no findings",
+  PROBE_RETAINS_ARTIFACT: "a probe run recorded an artifact unit",
+  PROBE_OBSERVES_ASSERTION: "a probe run recorded an assertion unit",
+  PROBE_SPX_MANIFEST_VERIFIED: "a driveMode spx probe run recorded a verified signed manifest unit",
+  PROBE_MANIFEST_COMMIT_MATCHES_HEAD: "the recorded manifest.commitSha matches the run's checked-out commit",
+  PROBE_MANIFEST_ARTIFACT_DIGEST_MATCHES:
+    "every recorded artifact digest matches the manifest.trajectoryDigests binding",
+  AUDIT_REQUIRED_PROBES_VERIFIED:
+    "every declared Probe on a close-audit run carries a current, passing, CI-signed driveMode spx result",
 } as const;
 
 export type TerminalRequirement = (typeof TERMINAL_REQUIREMENT)[keyof typeof TERMINAL_REQUIREMENT];
@@ -494,6 +542,27 @@ function rejectTerminal(
   requirement: TerminalRequirement,
 ): TerminalMetadataValidationResult {
   return { ok: false, error, reason: `${TERMINAL_REASON_PREFIX}${requirement}` };
+}
+
+const TERMINAL_STATUS_LIST_PREFIX = ": ";
+const TERMINAL_STATUS_LIST_SEPARATOR = ", ";
+
+/**
+ * Refuse a terminal completion naming the terminal statuses the requirement admits, in the order
+ * given. The statuses are product-authored vocabulary, never the caller's supplied status.
+ */
+function rejectTerminalNamingStatuses(
+  error: TerminalMetadataValidationError,
+  requirement: TerminalRequirement,
+  statuses: readonly string[],
+): TerminalMetadataValidationResult {
+  return {
+    ok: false,
+    error,
+    reason: `${TERMINAL_REASON_PREFIX}${requirement}${TERMINAL_STATUS_LIST_PREFIX}${
+      statuses.join(TERMINAL_STATUS_LIST_SEPARATOR)
+    }`,
+  };
 }
 
 function rejectTerminalMetadata(reason: string): TerminalMetadataValidationResult {
@@ -844,6 +913,66 @@ export function verifyInputRecordPath(scope: VerifyRunScope): Result<string> {
   };
 }
 
+/** The path tokens of a run's payload directory beneath its verification type's branch scope. */
+export const VERIFY_PAYLOAD_PATH = {
+  ROOT: "payloads",
+  RUN_DIRECTORY_PREFIX: "run-",
+} as const;
+
+/** The reasons a run-relative payload name is refused. */
+export const VERIFY_PAYLOAD_ERROR = {
+  NAME_REQUIRED: "a run-relative payload name must name a file in the run's payload directory",
+  OUTSIDE_PAYLOAD_DIRECTORY: "the run-relative payload name resolves outside the run's payload directory",
+} as const;
+
+/**
+ * The payload root of one verification type under one branch key —
+ * `.spx/branch/<branch-slug>/<type>/payloads` — which holds the payload directories of that type's runs.
+ */
+export function verifyPayloadRootDir(scope: Omit<VerifyRunScope, "runToken">): Result<string> {
+  const branchScope = branchScopeDir(scope.productDir, scope.branchSlug);
+  if (!branchScope.ok) return branchScope;
+  return composeScopeDir(branchScope.value, scope.type, VERIFY_PAYLOAD_PATH.ROOT);
+}
+
+/**
+ * The payload directory one run owns, `run-<run-token>` inside its type's payload root. The run token is
+ * validated for path safety, so a caller-supplied token cannot escape the payload root.
+ */
+export function verifyPayloadDir(scope: VerifyRunScope): Result<string> {
+  const root = verifyPayloadRootDir(scope);
+  if (!root.ok) return root;
+  const token = validateScopeToken(scope.runToken);
+  if (!token.ok) return token;
+  return { ok: true, value: join(root.value, `${VERIFY_PAYLOAD_PATH.RUN_DIRECTORY_PREFIX}${token.value}`) };
+}
+
+/** The run token a payload directory's name carries, or `undefined` for a name that names no run. */
+export function runTokenOfPayloadDirectoryName(name: string): string | undefined {
+  if (!name.startsWith(VERIFY_PAYLOAD_PATH.RUN_DIRECTORY_PREFIX)) return undefined;
+  const token = name.slice(VERIFY_PAYLOAD_PATH.RUN_DIRECTORY_PREFIX.length);
+  return validateScopeToken(token).ok ? token : undefined;
+}
+
+/**
+ * The path a run-relative payload name addresses inside a payload directory, refused when the name is
+ * blank or climbs outside the directory lexically. Symbolic links are resolved by the caller, which
+ * applies {@link isInsidePayloadDirectory} to the resolved path.
+ */
+export function runRelativePayloadPath(payloadDirectory: string, name: string): Result<string> {
+  if (name.trim().length === 0) return { ok: false, error: VERIFY_PAYLOAD_ERROR.NAME_REQUIRED };
+  const candidate = isAbsolute(name) ? normalize(name) : join(payloadDirectory, name);
+  return isInsidePayloadDirectory(payloadDirectory, candidate)
+    ? { ok: true, value: candidate }
+    : { ok: false, error: VERIFY_PAYLOAD_ERROR.OUTSIDE_PAYLOAD_DIRECTORY };
+}
+
+/** Whether `candidate` lies strictly inside `payloadDirectory`, both read as the same kind of path. */
+export function isInsidePayloadDirectory(payloadDirectory: string, candidate: string): boolean {
+  const path = relative(payloadDirectory, candidate);
+  return path.length > 0 && !isAbsolute(path) && path.split(sep)[0] !== "..";
+}
+
 /** The CloudEvents `attempt` an append event carries; verify records one attempt per idempotent append. */
 export const VERIFY_APPEND_ATTEMPT = 1;
 
@@ -1046,6 +1175,8 @@ export interface EvidenceValidationInput {
   readonly payload: JsonValue;
   readonly events: readonly JournalEvent[];
   readonly selector: VerifyRunSelector;
+  /** Configured trusted-runner Ed25519 public key (PEM) for verifying signed probe `manifest` units. */
+  readonly probeTrustedPublicKey?: string;
 }
 
 export type EvidenceValidator = (input: EvidenceValidationInput) => EvidenceValidationResult<unknown>;
@@ -1795,6 +1926,340 @@ export function validateTestTerminal(input: TerminalValidationInput): TerminalMe
   return { ok: true, value: undefined };
 }
 
+/** The field names the `probe` scope and finding payload schemas declare. */
+export const PROBE_PAYLOAD_FIELD = {
+  UNIT_KIND: "unitKind",
+  SUBJECT: "subject",
+  SLUG: "slug",
+  REASON: "reason",
+  MANIFEST: "manifest",
+  SIGNATURE: "signature",
+  ASSERTION_SUBJECT: "assertionSubject",
+  ARTIFACT_SUBJECT: "artifactSubject",
+  MESSAGE: "message",
+  EVIDENCE: "evidence",
+  OBSERVED: "observed",
+  EXPECTED: "expected",
+} as const;
+
+/** The kinds of unit a `probe` run records as scope evidence. */
+export const PROBE_UNIT_KIND = {
+  /** The `probe.md` protocol the run executes; the run's first unit, equal to its file scope. */
+  PROTOCOL: "protocol",
+  /** An Assertion the run observes, by the row's slug in its subject spec. */
+  ASSERTION: "assertion",
+  /** A retained artifact of the run, a file beside the protocol. */
+  ARTIFACT: "artifact",
+  /** The CI-signed eight-digest trial manifest binding a trusted `driveMode: spx` run. */
+  MANIFEST: "manifest",
+  /** A row or area the run left unexercised, with the reason. */
+  UNEXERCISED: "unexercised",
+} as const;
+
+export type ProbeUnitKind = (typeof PROBE_UNIT_KIND)[keyof typeof PROBE_UNIT_KIND];
+
+/** A validated `manifest` scope unit binding eight composite tuple digests and a trusted-runner signature. */
+export interface ProbeManifestScopeUnit {
+  readonly unitKind: typeof PROBE_UNIT_KIND.MANIFEST;
+  readonly subject: string;
+  readonly manifest: ProbeCompositePin;
+  readonly signature: string;
+}
+
+/** One unit a `probe` run records as scope evidence, owned by the verify domain. */
+export type ProbeScopeUnit =
+  | {
+    readonly unitKind: typeof PROBE_UNIT_KIND.PROTOCOL | typeof PROBE_UNIT_KIND.ARTIFACT;
+    readonly subject: string;
+  }
+  | { readonly unitKind: typeof PROBE_UNIT_KIND.ASSERTION; readonly subject: string; readonly slug: string }
+  | ProbeManifestScopeUnit
+  | { readonly unitKind: typeof PROBE_UNIT_KIND.UNEXERCISED; readonly subject: string; readonly reason: string };
+
+/** One departure a `probe` run records as a finding, owned by the verify domain. */
+export interface ProbeFinding {
+  readonly assertionSubject: string;
+  readonly slug: string;
+  readonly artifactSubject: string;
+  readonly message: string;
+  readonly evidence: { readonly observed: string; readonly expected: string };
+}
+
+const PROBE_PROTOCOL_FILENAME = "probe.md";
+const PROBES_DIRECTORY = "probes";
+const PATH_SEGMENT_SEPARATOR = "/";
+/** A slug: lowercase letters and digits in hyphen-joined groups. */
+const PROBE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** A probe artifact's file name: a slug, a dot, and an extension of letters and digits. */
+const PROBE_ARTIFACT_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[A-Za-z0-9]+$/;
+
+function isProbeUnitKind(value: JsonValue | undefined): value is ProbeUnitKind {
+  return typeof value === "string" && (Object.values(PROBE_UNIT_KIND) as readonly string[]).includes(value);
+}
+
+/** Read a payload field as a product-relative path, normalized; absent or unsafe reads as undefined. */
+function readProbeSubjectPath(payload: { readonly [key: string]: JsonValue }, field: string): string | undefined {
+  const value = readRequiredString(payload, field);
+  return value === undefined ? undefined : normalizeVerificationContextFileSubjectPath(value);
+}
+
+/**
+ * Validate a `probe` scope payload: its `unitKind`, its product-relative `subject`, and the further
+ * field its kind requires — `slug` for an assertion unit, `reason` for an unexercised unit, none for
+ * a protocol or artifact unit.
+ */
+export function validateProbeScope(payload: JsonValue): EvidenceValidationResult<ProbeScopeUnit> {
+  if (!isJsonRecord(payload)) return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.PAYLOAD_IS_OBJECT);
+  const unitKind = payload[PROBE_PAYLOAD_FIELD.UNIT_KIND];
+  if (!isProbeUnitKind(unitKind)) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.UNIT_KIND);
+  const subject = readProbeSubjectPath(payload, PROBE_PAYLOAD_FIELD.SUBJECT);
+  if (subject === undefined) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.SUBJECT);
+  if (unitKind === PROBE_UNIT_KIND.ASSERTION) {
+    const slug = readRequiredString(payload, PROBE_PAYLOAD_FIELD.SLUG);
+    if (slug === undefined || !PROBE_SLUG_PATTERN.test(slug)) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.SLUG);
+    return acceptEvidence({ unitKind, subject, slug });
+  }
+  if (unitKind === PROBE_UNIT_KIND.MANIFEST) {
+    const manifest = validateProbeManifest(payload[PROBE_PAYLOAD_FIELD.MANIFEST], PROBE_PAYLOAD_FIELD.MANIFEST);
+    if (!manifest.ok) return forwardEvidenceRejection(manifest);
+    const signature = readRequiredString(payload, PROBE_PAYLOAD_FIELD.SIGNATURE);
+    if (signature === undefined) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.SIGNATURE);
+    return acceptEvidence({ unitKind, subject, manifest: manifest.value, signature });
+  }
+  if (unitKind === PROBE_UNIT_KIND.UNEXERCISED) {
+    const reason = readRequiredString(payload, PROBE_PAYLOAD_FIELD.REASON);
+    if (reason === undefined) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.REASON);
+    return acceptEvidence({ unitKind, subject, reason });
+  }
+  return acceptEvidence({ unitKind, subject });
+}
+
+/** The segments a protocol path holds after its Node path: `probes/`, the probe directory, `probe.md`. */
+const PROBE_PROTOCOL_TAIL_LENGTH = 3;
+
+/**
+ * Whether a path names a `probe.md` directly inside a directory under a Node's `probes/`: the spec
+ * tree's root directory, one or more Node directories, the last of them an output Node, since a
+ * Product holds no `probes/`, then `probes/<slug>/probe.md`.
+ */
+function isProbeProtocolPath(path: string): boolean {
+  const segments = path.split(PATH_SEGMENT_SEPARATOR);
+  const tail = segments.slice(-PROBE_PROTOCOL_TAIL_LENGTH);
+  const nodePath = segments.slice(1, -PROBE_PROTOCOL_TAIL_LENGTH);
+  const owner = nodePath.length === 0 ? null : parseSpecTreeNodeDirectoryName(nodePath[nodePath.length - 1] ?? "");
+  return (
+    segments[0] === SPEC_TREE_CONFIG.ROOT_DIRECTORY
+    && tail.length === PROBE_PROTOCOL_TAIL_LENGTH
+    && tail[0] === PROBES_DIRECTORY
+    && PROBE_SLUG_PATTERN.test(tail[1] ?? "")
+    && tail[2] === PROBE_PROTOCOL_FILENAME
+    && owner !== null
+    && owner.suffix !== SPEC_TREE_CONFIG.PRODUCT.NODE_SUFFIX
+    && nodePath.every((segment) => parseSpecTreeNodeDirectoryName(segment) !== null)
+  );
+}
+
+/** The directory of a protocol path: every segment but its file name. */
+function protocolDirectoryOf(protocolSubject: string): string {
+  return protocolSubject.slice(0, protocolSubject.lastIndexOf(PATH_SEGMENT_SEPARATOR));
+}
+
+/** Whether an artifact path names a `<slug>.<ext>` file, other than `probe.md`, directly in the directory. */
+function isProbeArtifactPath(path: string, protocolDirectory: string): boolean {
+  const prefix = `${protocolDirectory}${PATH_SEGMENT_SEPARATOR}`;
+  if (!path.startsWith(prefix)) return false;
+  const name = path.slice(prefix.length);
+  return name !== PROBE_PROTOCOL_FILENAME && PROBE_ARTIFACT_NAME_PATTERN.test(name);
+}
+
+export function probeScopeUnitsFromEvents(events: readonly JournalEvent[]): readonly ProbeScopeUnit[] {
+  return events.flatMap((event) => {
+    if (event.type !== VERIFY_APPEND_EVENT_TYPE.SCOPE || !isJsonRecord(event.data)) return [];
+    const scope = validateProbeScope(event.data[VERIFY_APPEND_EVENT_FIELD.PAYLOAD]);
+    return scope.ok ? [scope.value] : [];
+  });
+}
+
+/** The newest validated `manifest` scope unit recorded in a probe run, or `undefined` when none was recorded. */
+export function probeManifestUnitFromEvents(events: readonly JournalEvent[]): ProbeManifestScopeUnit | undefined {
+  const manifests = probeScopeUnitsFromEvents(events).filter(
+    (unit): unit is ProbeManifestScopeUnit => unit.unitKind === PROBE_UNIT_KIND.MANIFEST,
+  );
+  return manifests.at(-1);
+}
+
+/**
+ * Validate a `probe` scope payload against the run: the first unit is the protocol unit equal to the
+ * run's file scope, no later unit is a protocol unit, an artifact unit names a file directly in
+ * the protocol's directory, and a manifest unit carries a signature verified against the configured
+ * trusted-runner public key.
+ */
+function validateProbeScopeForRun(input: EvidenceValidationInput): EvidenceValidationResult<ProbeScopeUnit> {
+  const validated = validateProbeScope(input.payload);
+  if (!validated.ok) return validated;
+  const unit = validated.value;
+  const recorded = probeScopeUnitsFromEvents(input.events);
+  const protocol = recorded.find((candidate) => candidate.unitKind === PROBE_UNIT_KIND.PROTOCOL);
+  if (protocol === undefined) {
+    const roots = unit.unitKind === PROBE_UNIT_KIND.PROTOCOL
+      && input.selector.scopeType === VERIFY_SCOPE_TYPE.FILE
+      && unit.subject === input.selector.scopeIdentity
+      && isProbeProtocolPath(unit.subject);
+    return roots ? validated : rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.PROBE_PROTOCOL_ROOTS_RUN);
+  }
+  if (unit.unitKind === PROBE_UNIT_KIND.PROTOCOL) {
+    return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.PROBE_PROTOCOL_IS_FIRST_UNIT);
+  }
+  if (
+    unit.unitKind === PROBE_UNIT_KIND.ARTIFACT
+    && !isProbeArtifactPath(unit.subject, protocolDirectoryOf(protocol.subject))
+  ) {
+    return rejectEvidenceRequirementAt(EVIDENCE_REQUIREMENT.PROBE_ARTIFACT_IN_PROTOCOL_DIRECTORY, [[
+      PROBE_PAYLOAD_FIELD.SUBJECT,
+    ]]);
+  }
+  if (
+    unit.unitKind === PROBE_UNIT_KIND.MANIFEST
+    && !verifyProbeManifestSignature(unit.manifest, unit.signature, input.probeTrustedPublicKey)
+  ) {
+    return rejectEvidenceRequirementAt(EVIDENCE_REQUIREMENT.PROBE_MANIFEST_SIGNATURE_VERIFIED, [[
+      PROBE_PAYLOAD_FIELD.SIGNATURE,
+    ]]);
+  }
+  return validated;
+}
+
+/** Validate a `probe` finding payload: the assertion and artifact it names, its message, and its evidence. */
+export function validateProbeFinding(payload: JsonValue): EvidenceValidationResult<ProbeFinding> {
+  if (!isJsonRecord(payload)) return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.PAYLOAD_IS_OBJECT);
+  const assertionSubject = readProbeSubjectPath(payload, PROBE_PAYLOAD_FIELD.ASSERTION_SUBJECT);
+  if (assertionSubject === undefined) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.ASSERTION_SUBJECT);
+  const slug = readRequiredString(payload, PROBE_PAYLOAD_FIELD.SLUG);
+  if (slug === undefined || !PROBE_SLUG_PATTERN.test(slug)) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.SLUG);
+  const artifactSubject = readProbeSubjectPath(payload, PROBE_PAYLOAD_FIELD.ARTIFACT_SUBJECT);
+  if (artifactSubject === undefined) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.ARTIFACT_SUBJECT);
+  const message = readRequiredString(payload, PROBE_PAYLOAD_FIELD.MESSAGE);
+  if (message === undefined) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.MESSAGE);
+  const evidence = payload[PROBE_PAYLOAD_FIELD.EVIDENCE];
+  if (!isJsonRecord(evidence)) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.EVIDENCE);
+  const observed = readRequiredString(evidence, PROBE_PAYLOAD_FIELD.OBSERVED);
+  if (observed === undefined) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.EVIDENCE, PROBE_PAYLOAD_FIELD.OBSERVED);
+  const expected = readRequiredString(evidence, PROBE_PAYLOAD_FIELD.EXPECTED);
+  if (expected === undefined) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.EVIDENCE, PROBE_PAYLOAD_FIELD.EXPECTED);
+  return acceptEvidence({ assertionSubject, slug, artifactSubject, message, evidence: { observed, expected } });
+}
+
+/** Validate a `probe` finding against the run: the assertion and artifact units it names are recorded. */
+function validateProbeFindingForRun(input: EvidenceValidationInput): EvidenceValidationResult<ProbeFinding> {
+  const validated = validateProbeFinding(input.payload);
+  if (!validated.ok) return validated;
+  const finding = validated.value;
+  const recorded = probeScopeUnitsFromEvents(input.events);
+  const assertionRecorded = recorded.some((unit) =>
+    unit.unitKind === PROBE_UNIT_KIND.ASSERTION
+    && unit.subject === finding.assertionSubject
+    && unit.slug === finding.slug
+  );
+  if (!assertionRecorded) return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.PROBE_FINDING_ASSERTION_IS_RECORDED);
+  const artifactRecorded = recorded.some((unit) =>
+    unit.unitKind === PROBE_UNIT_KIND.ARTIFACT && unit.subject === finding.artifactSubject
+  );
+  if (!artifactRecorded) return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.PROBE_FINDING_ARTIFACT_IS_RECORDED);
+  return validated;
+}
+
+/** The terminal statuses a `probe` run seals with: the Author's attested verdict. */
+const PROBE_TERMINAL_STATUSES: readonly string[] = [
+  JOURNAL_RUN_STATE_STATUS.PASSED,
+  JOURNAL_RUN_STATE_STATUS.FAILED,
+];
+
+/**
+ * Validate a `probe` run's terminal completion: no terminal metadata, a status of `passed` or
+ * `failed`, an artifact and an assertion unit recorded, and the status the recorded findings require —
+ * `failed` when the run recorded a finding, `passed` when it recorded none.
+ */
+export function validateProbeTerminal(input: TerminalValidationInput): TerminalMetadataValidationResult {
+  if (input.metadata !== undefined) {
+    return rejectTerminal(
+      TERMINAL_METADATA_VALIDATION_ERROR.METADATA_INVALID,
+      TERMINAL_REQUIREMENT.NO_METADATA_ACCEPTED,
+    );
+  }
+  if (!PROBE_TERMINAL_STATUSES.includes(input.terminalStatus)) {
+    return rejectTerminalNamingStatuses(
+      TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
+      TERMINAL_REQUIREMENT.STATUS_IN_TYPE_VOCABULARY,
+      PROBE_TERMINAL_STATUSES,
+    );
+  }
+  const recorded = probeScopeUnitsFromEvents(input.events);
+  if (!recorded.some((unit) => unit.unitKind === PROBE_UNIT_KIND.ARTIFACT)) {
+    return rejectTerminal(
+      TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
+      TERMINAL_REQUIREMENT.PROBE_RETAINS_ARTIFACT,
+    );
+  }
+  if (!recorded.some((unit) => unit.unitKind === PROBE_UNIT_KIND.ASSERTION)) {
+    return rejectTerminal(
+      TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
+      TERMINAL_REQUIREMENT.PROBE_OBSERVES_ASSERTION,
+    );
+  }
+  const required = countVerifyFindings(input.events) > 0
+    ? JOURNAL_RUN_STATE_STATUS.FAILED
+    : JOURNAL_RUN_STATE_STATUS.PASSED;
+  if (input.terminalStatus !== required) {
+    return rejectTerminalNamingStatuses(
+      TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
+      TERMINAL_REQUIREMENT.STATUS_MATCHES_EVIDENCE,
+      [required],
+    );
+  }
+  if (
+    input.terminalStatus === JOURNAL_RUN_STATE_STATUS.PASSED
+    && driveModeOf(input.events) === VERIFY_DRIVE_MODE.SPX
+  ) {
+    return validateSpxProbeManifestAtFinish(input, recorded);
+  }
+  return { ok: true, value: undefined };
+}
+
+function validateSpxProbeManifestAtFinish(
+  input: TerminalValidationInput,
+  recorded: readonly ProbeScopeUnit[],
+): TerminalMetadataValidationResult {
+  const manifestUnit = recorded
+    .filter((unit): unit is ProbeManifestScopeUnit => unit.unitKind === PROBE_UNIT_KIND.MANIFEST)
+    .at(-1);
+  if (
+    manifestUnit === undefined
+    || !verifyProbeManifestSignature(manifestUnit.manifest, manifestUnit.signature, input.probeTrustedPublicKey)
+  ) {
+    return rejectTerminal(
+      TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
+      TERMINAL_REQUIREMENT.PROBE_SPX_MANIFEST_VERIFIED,
+    );
+  }
+  const runHeadCommit = input.headCommit ?? headCommitOf(input.events);
+  if (runHeadCommit === undefined || manifestUnit.manifest.commitSha !== runHeadCommit) {
+    return rejectTerminal(
+      TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
+      TERMINAL_REQUIREMENT.PROBE_MANIFEST_COMMIT_MATCHES_HEAD,
+    );
+  }
+  if (
+    input.artifactDigests !== undefined
+    && !probeArtifactDigestsMatch(manifestUnit.manifest, input.artifactDigests)
+  ) {
+    return rejectTerminal(
+      TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
+      TERMINAL_REQUIREMENT.PROBE_MANIFEST_ARTIFACT_DIGEST_MATCHES,
+    );
+  }
+  return { ok: true, value: undefined };
+}
+
 function auditScopeUnitsFromEvents(events: readonly JournalEvent[]): readonly AuditScopeUnit[] {
   return events.flatMap((event) => {
     if (event.type !== VERIFY_APPEND_EVENT_TYPE.SCOPE || !isJsonRecord(event.data)) return [];
@@ -2059,6 +2524,11 @@ const EVIDENCE_VALIDATORS: Readonly<
     [VERIFY_EVIDENCE_KIND.FINDING]: evidencePayloadValidator(validateTestFinding),
     [VERIFY_EVIDENCE_KIND.TERMINAL_METADATA]: validateTestTerminal,
   },
+  [VERIFY_VERIFICATION_TYPE.PROBE]: {
+    [VERIFY_EVIDENCE_KIND.SCOPE]: scopeEvidenceValidator(validateProbeScopeForRun),
+    [VERIFY_EVIDENCE_KIND.FINDING]: validateProbeFindingForRun,
+    [VERIFY_EVIDENCE_KIND.TERMINAL_METADATA]: validateProbeTerminal,
+  },
 };
 
 export function evidenceValidatorFor(
@@ -2116,15 +2586,39 @@ function auditReviewUnitsRejectRun(scopes: readonly AuditScopeUnit[]): boolean {
   return scopes.filter((scope) => scope.auditKind === AUDIT_KIND.REVIEW_UNIT).length > 1;
 }
 
+const CLOSE_AUDIT_MARKER = "close";
+
+/** Whether recorded audit scope units identify a close-audit run subject to the Probe-existence close gate. */
+export function isCloseAuditRun(scopes: readonly AuditScopeUnit[]): boolean {
+  return scopes.some((scope) =>
+    (scope.auditClass === AUDIT_CLASS.COORDINATION && scope.auditKind === AUDIT_KIND.CHANGE)
+    || scope.priorContext.concernPartition.toLowerCase().startsWith(CLOSE_AUDIT_MARKER)
+    || scope.expectedProducer.invocationRole.toLowerCase().startsWith(CLOSE_AUDIT_MARKER)
+    || scope.expectedProducer.skillName.toLowerCase().includes(CLOSE_AUDIT_MARKER)
+  );
+}
+
+function unverifiedRequiredProbes(
+  probes: readonly AuditRequiredProbeEvidence[] | undefined,
+): readonly AuditRequiredProbeEvidence[] {
+  return (probes ?? []).filter((probe) => probe.status !== AUDIT_PROBE_STATUS.VERIFIED);
+}
+
+function formatUnverifiedProbe(probe: AuditRequiredProbeEvidence): string {
+  return `${probe.path}#${probe.slug} (${probe.status})`;
+}
+
 function expectedAuditTerminalStatus(input: TerminalValidationInput): string {
   const hasFinding = countDefectFindings(input.events) > 0;
   const auditScopes = auditScopeUnitsFromEvents(input.events);
   const hasUncoveredRequiredScope = auditScopes.some(auditCoverageRejectsRun);
+  const hasUnverifiedProbe = unverifiedRequiredProbes(input.requiredProbes).length > 0;
   return hasFinding
       || auditScopes.length === 0
       || hasUncoveredRequiredScope
       || auditReviewUnitsRejectRun(auditScopes)
       || !fileAuditRootMatchesSelector(auditScopes, input.selector)
+      || hasUnverifiedProbe
     ? JOURNAL_RUN_STATE_STATUS.REJECTED
     : JOURNAL_RUN_STATE_STATUS.APPROVED;
 }
@@ -2134,6 +2628,14 @@ export function validateAuditTerminal(input: TerminalValidationInput): TerminalM
     return rejectTerminal(
       TERMINAL_METADATA_VALIDATION_ERROR.METADATA_INVALID,
       TERMINAL_REQUIREMENT.NO_METADATA_ACCEPTED,
+    );
+  }
+  const missingProbes = unverifiedRequiredProbes(input.requiredProbes);
+  if (missingProbes.length > 0 && input.terminalStatus === JOURNAL_RUN_STATE_STATUS.APPROVED) {
+    return rejectTerminalNamingStatuses(
+      TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
+      TERMINAL_REQUIREMENT.AUDIT_REQUIRED_PROBES_VERIFIED,
+      missingProbes.map(formatUnverifiedProbe),
     );
   }
   if (input.terminalStatus !== expectedAuditTerminalStatus(input)) {
@@ -2232,7 +2734,6 @@ export interface VerifyChangeInventoryEntry {
 }
 
 const NAME_STATUS_RECORD_SEPARATOR = "\0";
-const NAME_STATUS_ADDED = "A";
 const NAME_STATUS_DELETED = "D";
 const NAME_STATUS_RENAMED = "R";
 const NAME_STATUS_COPIED = "C";
@@ -2258,7 +2759,7 @@ function inventoryEntriesOfNameStatus(
       { path: first, changeKind: VERIFY_CHANGE_KIND.COPY_SOURCE },
     ];
   }
-  if (status === NAME_STATUS_ADDED) return [{ path: first, changeKind: VERIFY_CHANGE_KIND.ADDED }];
+  if (status === GIT_ADD_STATUS_EXAMPLE) return [{ path: first, changeKind: VERIFY_CHANGE_KIND.ADDED }];
   if (status === NAME_STATUS_DELETED) return [{ path: first, changeKind: VERIFY_CHANGE_KIND.DELETED }];
   return [{ path: first, changeKind: VERIFY_CHANGE_KIND.MODIFIED }];
 }
@@ -2268,17 +2769,25 @@ function inventoryEntriesOfNameStatus(
  * rename and copy detection: an added path is `added`; a modified path and a type change are
  * `modified`; a deleted path is `deleted`; a rename contributes its base-side path as `deleted` and
  * its head-side path as `added`; a copy contributes its head-side path as `added` and its base-side
- * path, which the head still holds, as `copy-source`. Entries are ordered by path, then change kind.
+ * path, which the head still holds, as `copy-source`. A base-side path the inventory also holds as
+ * `deleted`, such as one source a rename and a copy share, is no longer held by the head, so it keeps
+ * its `deleted` entry and carries no `copy-source` entry. Entries are ordered by path, then change kind.
  */
 export function changeInventoryOfNameStatus(stdout: string): readonly VerifyChangeInventoryEntry[] {
   const fields = stdout.split(NAME_STATUS_RECORD_SEPARATOR).filter((field) => field.length > 0);
-  const entries: VerifyChangeInventoryEntry[] = [];
+  const recorded: VerifyChangeInventoryEntry[] = [];
   for (let index = 0; index < fields.length;) {
     const status = fields[index];
     const pathCount = nameStatusIsTwoPath(status) ? 2 : 1;
-    entries.push(...inventoryEntriesOfNameStatus(status, fields.slice(index + 1, index + 1 + pathCount)));
+    recorded.push(...inventoryEntriesOfNameStatus(status, fields.slice(index + 1, index + 1 + pathCount)));
     index += 1 + pathCount;
   }
+  const deletedPaths = new Set(
+    recorded.filter((entry) => entry.changeKind === VERIFY_CHANGE_KIND.DELETED).map((entry) => entry.path),
+  );
+  const entries = recorded.filter((entry) =>
+    !(entry.changeKind === VERIFY_CHANGE_KIND.COPY_SOURCE && deletedPaths.has(entry.path))
+  );
   return entries.sort((left, right) =>
     compareAsciiStrings(left.path, right.path) || compareAsciiStrings(left.changeKind, right.changeKind)
   );

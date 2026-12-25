@@ -6,19 +6,22 @@ import {
   VERIFY_EXPECTATIONS_ERROR,
   VERIFY_EXPECTATIONS_FIELD,
   VERIFY_RUN_CONTEXT_EVENT_FIELD,
-  VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { CHANGE_RUNS_TEST_GENERATOR } from "@testing/generators/verify/change-runs";
-import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
-import { withVerifyFinishRepository } from "@testing/harnesses/verify/repository";
+import {
+  sampleVerifyTestValue,
+  VERIFY_CHANGESET_EVIDENCE_TYPES,
+  VERIFY_TEST_GENERATOR,
+} from "@testing/generators/verify/verify";
+import { withInMemoryVerifyFinishRepository } from "@testing/harnesses/verify/in-memory-repository";
 
 describe("verify finish of a run whose recorded run context carries expectations", () => {
-  describe.each(Object.values(VERIFY_VERIFICATION_TYPE))("%s run", (verificationType) => {
+  describe.each(VERIFY_CHANGESET_EVIDENCE_TYPES)("%s run", (verificationType) => {
     it.each(Object.values(VERIFY_EXPECTATIONS_FIELD))(
       "refuses the first finish when the recorded expectations are malformed on %s, naming the field and recording nothing",
       async (field) => {
-        await withVerifyFinishRepository(async (repository) => {
+        await withInMemoryVerifyFinishRepository(async (repository) => {
           const terminalStatus = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.evidenceFreeTerminalStatuses())[
             verificationType
           ];
@@ -44,7 +47,7 @@ describe("verify finish of a run whose recorded run context carries expectations
     );
 
     it("refuses the first finish when the recorded expectations are not an object, naming the malformed value and recording nothing", async () => {
-      await withVerifyFinishRepository(async (repository) => {
+      await withInMemoryVerifyFinishRepository(async (repository) => {
         const terminalStatus = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.evidenceFreeTerminalStatuses())[
           verificationType
         ];
@@ -69,7 +72,7 @@ describe("verify finish of a run whose recorded run context carries expectations
     });
 
     it("treats a run-context event that carries no expectations value as unbound, so its first finish records terminal completion and seals", async () => {
-      await withVerifyFinishRepository(async (repository) => {
+      await withInMemoryVerifyFinishRepository(async (repository) => {
         const terminalStatus = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.evidenceFreeTerminalStatuses())[
           verificationType
         ];

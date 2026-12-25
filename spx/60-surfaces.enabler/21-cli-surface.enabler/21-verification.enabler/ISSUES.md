@@ -20,8 +20,6 @@ The descriptor contradicts itself: it declares `forbiddenRootCommandName: "verif
 
 **Resolution:** one domain name, `verification`, across the three layers: `git mv src/domains/verify → src/domains/verification`, fold `src/commands/verification-exec/` into `src/commands/verification/`, `git mv src/interfaces/cli/verify.ts → src/interfaces/cli/verification.ts`, and `git mv` the PDR to `13-verification-command-surface.pdr.md`, updating every import and the record-run evidence in the same change. Do this after the layer-name decision in `spx/ISSUES.md` ("CLI source layers carry the pre-surfaces layer names") so the descriptor moves once, not twice.
 
-**Skills:** `/refactor`, `/apply`, `/audit-typescript-code`.
-
 ## CLI source layers carry the pre-surfaces layer names
 
 Product-wide; recorded in [`spx/ISSUES.md`](spx/ISSUES.md). It gates the naming resolution above because that resolution moves files under `src/interfaces/cli/`.
@@ -36,9 +34,7 @@ This node's terminal output path passes values that originated outside the produ
 
 **Impact:** a value carrying an escape byte (`0x1b`) can reposition the cursor, recolor the terminal, or clear the screen; a value carrying a line feed can forge an additional diagnostic line that reads as if spx emitted it. Whoever controls the named origins controls those bytes.
 
-**Resolution:** compose this node's terminal-destined text through `src/lib/terminal-text/`, declaring each interpolated value authored or external at the point of composition; then add the node's own compliance assertion and co-located evidence that a control-byte-bearing value renders escaped. [`spx/54-diagnose.enabler`](spx/54-diagnose.enabler/diagnose.md) carries the migrated shape and its evidence.
-
-**Skills:** `/apply`, `/test-typescript`, `/audit-typescript-code`.
+**Resolution:** compose this node's terminal-destined text through `src/lib/terminal-text/`, declaring each interpolated value authored or external at the point of composition; then add the node's own compliance assertion and co-located evidence that a control-byte-bearing value renders escaped. [`spx/54-diagnose.domain`](spx/54-diagnose.domain/diagnose.spec.md) carries the migrated shape and its evidence.
 
 **Revisit condition:** before the next changeset touching this node's terminal output path.
 
@@ -76,7 +72,7 @@ This node's terminal output path passes values that originated outside the produ
 
 **Impact:** one spec carries the vocabulary boundary and every inspection command path's contract, so each added inspection rule grows a node whose concerns already exceed one coherent declaration, and its evidence and status attribute to the family rather than to the inspection concern.
 
-**Settlement condition:** `/decompose` of `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler` places the inspection command paths in an inspection child node.
+**Settlement condition:** a decomposition of `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler` places the inspection command paths in an inspection child node.
 
 ## Ambiguous run token lacks evidence
 

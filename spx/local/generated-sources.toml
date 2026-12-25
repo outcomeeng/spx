@@ -16,4 +16,4 @@ sources = [
   "testing/**",
 ]
 generator = ["src/lib/node-status/**", "src/commands/spec/status.ts"]
-regenerate = "pnpm run build && tsx src/cli.ts verification test run && tsx src/cli.ts spec status --update"
+regenerate = "pnpm run build && node bin/spx.js verification test run && node bin/spx.js spec status --update"

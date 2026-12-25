@@ -48,18 +48,19 @@ describe("session-reconciliation non-mutation", () => {
             files: scenario.files,
           });
 
-          const storeBefore = await snapshotDirectory(harness.sessionsDir);
-          const cwdBefore = await snapshotDirectory(cwd);
+          const storeBefore = await snapshotDirectory(harness.fs, harness.sessionsDir);
+          const cwdBefore = await snapshotDirectory(harness.fs, cwd);
 
           await reconcileCommand({
             sessionId,
             sessionsDir: harness.sessionsDir,
+            fs: harness.fs,
             cwd,
-            deps: createReconcileDeps(createFatalGitDeps()),
+            deps: createReconcileDeps(createFatalGitDeps(), harness.fs),
           });
 
-          expect(await snapshotDirectory(harness.sessionsDir)).toStrictEqual(storeBefore);
-          expect(await snapshotDirectory(cwd)).toStrictEqual(cwdBefore);
+          expect(await snapshotDirectory(harness.fs, harness.sessionsDir)).toStrictEqual(storeBefore);
+          expect(await snapshotDirectory(harness.fs, cwd)).toStrictEqual(cwdBefore);
         });
       },
       { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },

@@ -115,14 +115,49 @@ export function arbitraryReconcileTotalityScenario(): fc.Arbitrary<ReconcileTota
     }));
 }
 
-/** A store-level scenario: a recorded branch plus entry arrays for a real session file. */
+/** The references one session record carries. */
+export interface RecordedReferences {
+  readonly git_ref: SessionMetadata["git_ref"];
+  readonly specs: SessionMetadata["specs"];
+  readonly files: SessionMetadata["files"];
+}
+
+/** Two session records that together name a held and a gone branch, an existing and an absent file. */
+export interface ReconcileBoundaryScenario {
+  readonly heldBranch: string;
+  readonly goneBranch: string;
+  readonly existingPath: string;
+  readonly absentPath: string;
+  readonly records: readonly RecordedReferences[];
+}
+
+/** A boundary scenario over distinct branches and prefix-free paths. */
+export function arbitraryReconcileBoundaryScenario(): fc.Arbitrary<ReconcileBoundaryScenario> {
+  return fc
+    .tuple(
+      fc.uniqueArray(arbitraryReconcileBranchName(), { minLength: 2, maxLength: 2 }),
+      arbitraryDistinctReconcileEntryPaths(2),
+    )
+    .map(([[heldBranch, goneBranch], [existingPath, absentPath]]) => ({
+      heldBranch,
+      goneBranch,
+      existingPath,
+      absentPath,
+      records: [
+        { git_ref: heldBranch, specs: [existingPath], files: [absentPath] },
+        { git_ref: goneBranch, specs: [absentPath], files: [existingPath] },
+      ],
+    }));
+}
+
+/** A store-level scenario: a recorded branch plus entry arrays for a session file. */
 export interface ReconcileStoreScenario {
   readonly gitRef: string;
   readonly specs: readonly string[];
   readonly files: readonly string[];
 }
 
-/** A session record shape whose reconciliation runs against a real store. */
+/** A session record shape whose reconciliation runs against a session store. */
 export function arbitraryReconcileStoreScenario(): fc.Arbitrary<ReconcileStoreScenario> {
   return fc.record({
     gitRef: arbitraryReconcileBranchName(),

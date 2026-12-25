@@ -8,7 +8,7 @@ The handoff-base checklist enumerates two base prerequisites — a clean working
 
 **Impact:** None to correctness; the diagnostic is accurate and the remedy (detach to the tip or run handoff from the main checkout) is actionable. The open question is whether a future spec revision should surface "HEAD is on a branch" as a distinct prerequisite line for sharper agent diagnostics.
 
-**Resolution:** If sharper on-branch diagnostics are wanted, revise [`spx/36-session.enabler/11-session-frontmatter.pdr.md`](spx/36-session.enabler/11-session-frontmatter.pdr.md) and [`session-cli.md`](session-cli.md) through `/authoring` to enumerate the on-branch prerequisite, then extend the resolver and checklist to render it.
+**Resolution:** If sharper on-branch diagnostics are wanted, revise [`spx/36-session.enabler/11-session-frontmatter.pdr.md`](spx/36-session.enabler/11-session-frontmatter.pdr.md) and [`session-cli.md`](session-cli.md) to enumerate the on-branch prerequisite, then extend the resolver and checklist to render it.
 
 ## Color-choice precedence is duplicated between the session list and the styled-output primitive
 
@@ -33,8 +33,6 @@ This node's terminal output path passes values that originated outside the produ
 
 **Impact:** a value carrying an escape byte (`0x1b`) can reposition the cursor, recolor the terminal, or clear the screen; a value carrying a line feed can forge an additional diagnostic line that reads as if spx emitted it. Whoever controls the named origins controls those bytes.
 
-**Resolution:** compose this node's terminal-destined text through `src/lib/terminal-text/`, declaring each interpolated value authored or external at the point of composition; then add the node's own compliance assertion and co-located evidence that a control-byte-bearing value renders escaped. [`spx/54-diagnose.enabler`](spx/54-diagnose.enabler/diagnose.md) carries the migrated shape and its evidence.
-
-**Skills:** `/apply`, `/test-typescript`, `/audit-typescript-code`.
+**Resolution:** compose this node's terminal-destined text through `src/lib/terminal-text/`, declaring each interpolated value authored or external at the point of composition; then add the node's own compliance assertion and co-located evidence that a control-byte-bearing value renders escaped. [`spx/54-diagnose.domain`](spx/54-diagnose.domain/diagnose.spec.md) carries the migrated shape and its evidence.
 
 **Revisit condition:** before the next changeset touching this node's terminal output path.

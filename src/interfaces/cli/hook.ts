@@ -22,6 +22,9 @@ import {
   resolveHookSessionStartEnvFile,
   resolveHookSessionStartProductDir,
 } from "@/domains/hooks/session-start";
+import type { ControllingProcessEnv } from "@/domains/worktree/controlling-process";
+import type { OccupancyFileSystem } from "@/domains/worktree/occupancy-store";
+import type { ProcessTable } from "@/domains/worktree/process-table";
 import { inferInvokingCodingAgent, resolveInvokingAgent } from "@/interfaces/cli/coding-agent";
 import type { Domain } from "@/interfaces/cli/domain";
 import type { CliInvocation } from "@/interfaces/cli/product-context";
@@ -29,11 +32,16 @@ import {
   ERROR_DETAIL_SEPARATOR,
   HOOK_CONFIG_ERROR_PREFIX,
   type HookCliRunOptions,
+  type HookProcessIo,
   processHookIo,
   runHookCli,
 } from "@/interfaces/hooks/cli-runner";
 import { HOOK_ERROR, HOOK_EVENT, isHookEvent } from "@/interfaces/hooks/registry";
-import { defaultGitDependencies } from "@/lib/git/root";
+import type { HookEnvFileSystem, HookTranscriptFileSystem } from "@/interfaces/hooks/session-start";
+import type { RandomBytes } from "@/lib/atomic-file-write";
+import type { FileTree } from "@/lib/file-system/file-tree";
+import { defaultGitDependencies, type GitDependencies } from "@/lib/git/root";
+import type { MethodologyTreeFileSystem } from "@/lib/methodology";
 import { sanitizeCliArgument } from "@/lib/sanitize-cli-argument";
 import { defaultOccupancyFileSystem } from "@/lib/worktree-occupancy-file-system";
 import { defaultProcessTable } from "@/lib/worktree-process-table";
@@ -46,6 +54,20 @@ export const HOOK_CLI = {
   ENV_FILE_FLAG: "--hook-env-file",
   WORKTREES_DIR_FLAG: "--worktrees-dir",
 } as const;
+
+export interface HookDomainDependencies {
+  readonly env?: HookSessionStartEnv & ControllingProcessEnv;
+  readonly fs?: OccupancyFileSystem;
+  readonly envFileSystem?: HookEnvFileSystem;
+  readonly transcriptFileSystem?: HookTranscriptFileSystem;
+  readonly files?: FileTree;
+  readonly methodologyTreeFs?: MethodologyTreeFileSystem;
+  readonly gitDeps?: GitDependencies;
+  readonly io?: HookProcessIo;
+  readonly processTable?: ProcessTable;
+  readonly claimRandomBytes?: RandomBytes;
+  readonly selfPid?: number;
+}
 
 const HOOK_DOMAIN_DESCRIPTION = "Run host lifecycle hook events";
 
@@ -69,8 +91,12 @@ function resolveHookCliAgent(env: HookSessionStartEnv): Agent {
   return resolveInvokingAgent(env) ?? AGENT.CODEX;
 }
 
-async function resolveHookCliCompactStdout(productDir: string, env: HookSessionStartEnv): Promise<Result<boolean>> {
-  const loaded = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]);
+async function resolveHookCliCompactStdout(
+  productDir: string,
+  env: HookSessionStartEnv,
+  files?: FileTree,
+): Promise<Result<boolean>> {
+  const loaded = await resolveConfig(productDir, [harnessEnvironmentConfigDescriptor], files);
   if (!loaded.ok) return loaded;
   const harnessEnvironment = loaded.value[harnessEnvironmentConfigDescriptor.section] as HarnessEnvironmentConfig;
   return {
@@ -88,12 +114,14 @@ async function resolveHookExecutionContext(
   invocation: CliInvocation,
   event: string,
   options: HookCommandOptions,
+  deps: HookDomainDependencies,
 ): Promise<HookExecutionContext> {
-  const env = process.env;
+  const env = deps.env ?? process.env;
+  const io = deps.io ?? processHookIo;
   const cwd = invocation.resolveEffectiveInvocationDir();
-  const stdinContent = await processHookIo.readStdin();
+  const stdinContent = await io.readStdin();
   const productDir = resolveHookCliConfigProductDir(invocation, event, cwd, stdinContent);
-  const compactStdout = await resolveHookCliCompactStdout(productDir, env);
+  const compactStdout = await resolveHookCliCompactStdout(productDir, env, deps.files);
   return {
     runOptions: {
       compactStdout: compactStdout.ok ? compactStdout.value : defaultHookCliCompactStdout(env),
@@ -102,13 +130,17 @@ async function resolveHookExecutionContext(
       cwd,
       env,
       envFile: resolveHookSessionStartEnvFile(env, options.hookEnvFile),
-      fs: defaultOccupancyFileSystem,
-      gitDeps: defaultGitDependencies,
-      io: processHookIo,
+      fs: deps.fs ?? defaultOccupancyFileSystem,
+      envFileSystem: deps.envFileSystem,
+      transcriptFileSystem: deps.transcriptFileSystem,
+      files: deps.files,
+      methodologyTreeFs: deps.methodologyTreeFs,
+      gitDeps: deps.gitDeps ?? defaultGitDependencies,
+      io,
       onWarning: (warning) => writeInvocationWarning(invocation, warning),
-      processTable: defaultProcessTable,
-      claimRandomBytes: nodeRandomBytes,
-      selfPid: process.pid,
+      processTable: deps.processTable ?? defaultProcessTable,
+      claimRandomBytes: deps.claimRandomBytes ?? nodeRandomBytes,
+      selfPid: deps.selfPid ?? process.pid,
       stdinContent,
       worktreesDir: options.worktreesDir,
     },
@@ -141,7 +173,11 @@ function writeInvocationWarning(invocation: CliInvocation, warning: string | und
   }
 }
 
-function registerHookCommands(hookCmd: Command, invocation: CliInvocation): void {
+function registerHookCommands(
+  hookCmd: Command,
+  invocation: CliInvocation,
+  deps: HookDomainDependencies = {},
+): void {
   hookCmd
     .command(`${HOOK_CLI.RUN} ${HOOK_CLI.EVENT_ARGUMENT}`)
     .description("Run a hook lifecycle event")
@@ -153,7 +189,7 @@ function registerHookCommands(hookCmd: Command, invocation: CliInvocation): void
         invocation.io.exit(1);
         return;
       }
-      const hookContext = await resolveHookExecutionContext(invocation, event, options);
+      const hookContext = await resolveHookExecutionContext(invocation, event, options, deps);
       for (const warning of hookContext.warnings) {
         writeInvocationWarning(invocation, warning);
       }
@@ -165,13 +201,18 @@ function registerHookCommands(hookCmd: Command, invocation: CliInvocation): void
     });
 }
 
-/** Hook CLI — Commander registration descriptor for hook events. */
-export const hookDomain: Domain = {
-  name: HOOK_CLI.COMMAND,
-  description: HOOK_DOMAIN_DESCRIPTION,
-  register: (program: Command, invocation: CliInvocation) => {
-    const hookCmd = program.command(HOOK_CLI.COMMAND).description(HOOK_DOMAIN_DESCRIPTION);
+/** Builds the hook CLI domain with optional injected dependencies for level-1 tests. */
+export function createHookDomain(deps: HookDomainDependencies = {}): Domain {
+  return {
+    name: HOOK_CLI.COMMAND,
+    description: HOOK_DOMAIN_DESCRIPTION,
+    register: (program: Command, invocation: CliInvocation) => {
+      const hookCmd = program.command(HOOK_CLI.COMMAND).description(HOOK_DOMAIN_DESCRIPTION);
 
-    registerHookCommands(hookCmd, invocation);
-  },
-};
+      registerHookCommands(hookCmd, invocation, deps);
+    },
+  };
+}
+
+/** Hook CLI — Commander registration descriptor for hook events. */
+export const hookDomain: Domain = createHookDomain();

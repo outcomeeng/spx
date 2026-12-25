@@ -2,16 +2,21 @@ import { describe, expect, it } from "vitest";
 
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
 import { VERIFY_RECONCILIATION_RESULT_FIELD } from "@/domains/verify/reconciliation";
-import { findTerminalEvent, VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
+import { findTerminalEvent } from "@/domains/verify/verify";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { CHANGE_RUNS_TEST_GENERATOR } from "@testing/generators/verify/change-runs";
-import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
-import { type VerifyFinishRepository, withVerifyFinishRepository } from "@testing/harnesses/verify/repository";
+import {
+  sampleVerifyTestValue,
+  VERIFY_CHANGESET_EVIDENCE_TYPES,
+  VERIFY_TEST_GENERATOR,
+} from "@testing/generators/verify/verify";
+import type { VerifyFinishRepository } from "@testing/harnesses/verify/finish-repository";
+import { withInMemoryVerifyFinishRepository } from "@testing/harnesses/verify/in-memory-repository";
 import { observeFinishAttempt } from "@testing/harnesses/verify/terminal-projection";
 
 describe("verify finish reconciliation of a bound run", () => {
   it.each(
-    Object.values(VERIFY_VERIFICATION_TYPE).flatMap((verificationType) => [
+    VERIFY_CHANGESET_EVIDENCE_TYPES.flatMap((verificationType) => [
       {
         verificationType,
         condition: "whose recorded evidence leaves an inventory entry unaccounted",
@@ -62,7 +67,7 @@ describe("verify finish reconciliation of a bound run", () => {
   )(
     "refuses to finish a bound $verificationType run $condition, recording nothing and reporting the reconciliation result",
     async ({ arrange }) => {
-      await withVerifyFinishRepository(async (repository) => {
+      await withInMemoryVerifyFinishRepository(async (repository) => {
         const { run, terminalStatus } = await arrange(repository);
 
         const attempt = await observeFinishAttempt(repository, run, terminalStatus);
@@ -77,10 +82,10 @@ describe("verify finish reconciliation of a bound run", () => {
     },
   );
 
-  it.each(Object.values(VERIFY_VERIFICATION_TYPE))(
+  it.each(VERIFY_CHANGESET_EVIDENCE_TYPES)(
     "reconciles the final recorded evidence of a bound %s run at finish, so an earlier passing prefix authorizes no sealing",
     async (verificationType) => {
-      await withVerifyFinishRepository(async (repository) => {
+      await withInMemoryVerifyFinishRepository(async (repository) => {
         const run = await repository.startChangesetRun(verificationType, true);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         const accounting = sampleVerifyTestValue(

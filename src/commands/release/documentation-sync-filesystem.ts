@@ -1,7 +1,4 @@
 import { randomBytes } from "node:crypto";
-import { constants, type Stats } from "node:fs";
-import { lstat, mkdir, mkdtemp, open, realpath, rename, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import { normalizeDocumentationPathSeparators, RELEASE_DOCUMENTATION_PATH_SEPARATOR } from "@/domains/release/config";
@@ -19,19 +16,16 @@ import {
   PATH_CONTAINMENT_ROOT_CANDIDATE,
 } from "@/lib/file-system/pathContainment";
 
-export const DOCUMENTATION_TEXT_ENCODING = "utf8";
-const DOCUMENTATION_OPEN_FLAGS = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
+import {
+  PRODUCT_RELEASE_FILES,
+  releaseAtomicWriteFileSystem,
+  type ReleaseFileHandle,
+  type ReleaseFiles,
+  type ReleaseFileStats,
+} from "./release-files";
+
 const DOCUMENTATION_STAGE_DIRECTORY_PREFIX = "spx-documentation-sync-stage-";
 const DOCUMENTATION_ROLLBACK_FAILURE_MESSAGE = "Documentation promotion rollback failed";
-const ATOMIC_WRITE_FILE_SYSTEM: AtomicWriteFileSystem = {
-  writeFile: async (path, data) => {
-    await writeFile(path, data, DOCUMENTATION_TEXT_ENCODING);
-  },
-  rename,
-  rm: async (path, options) => {
-    await rm(path, options);
-  },
-};
 
 export interface DocumentationSyncFilesystem {
   readonly stageDocumentation: DocumentationStager;
@@ -47,16 +41,13 @@ export type DocumentationAtomicWriter = (
   guard: DocumentationReplacementGuard,
 ) => Promise<DocumentationFileIdentity>;
 
-export interface DocumentationFileHandle {
-  readonly stat: () => Promise<Stats>;
-  readonly readText: () => Promise<string>;
-  readonly close: () => Promise<void>;
-}
+export type DocumentationFileHandle = Omit<ReleaseFileHandle, "replaceText">;
 
 export type DocumentationFileOpener = (path: string) => Promise<DocumentationFileHandle>;
 export type DocumentationCanonicalPathResolver = (path: string) => Promise<string>;
 
 export interface DocumentationSyncFilesystemDependencies {
+  readonly files: ReleaseFiles;
   readonly openDocumentationFile: DocumentationFileOpener;
   readonly resolveCanonicalDocumentationPath: DocumentationCanonicalPathResolver;
   readonly writeDocumentAtomic: DocumentationAtomicWriter;
@@ -76,7 +67,7 @@ interface PromotedDocumentation {
 
 interface BoundDocumentationSnapshot {
   readonly content: string;
-  readonly stats: Stats;
+  readonly stats: ReleaseFileStats;
 }
 
 export interface DocumentationPathOperations {
@@ -93,22 +84,21 @@ const DOCUMENTATION_PATH_OPERATIONS: DocumentationPathOperations = {
   sep,
 };
 
-const DEFAULT_DOCUMENTATION_SYNC_FILESYSTEM_DEPENDENCIES: DocumentationSyncFilesystemDependencies = {
-  openDocumentationFile: async (path) => {
-    assertRegularDocumentationPath(path, await lstat(path));
-    const handle = await open(path, DOCUMENTATION_OPEN_FLAGS);
-    return {
-      stat: async () => await handle.stat(),
-      readText: async () => (await handle.readFile()).toString(),
-      close: async () => await handle.close(),
-    };
-  },
-  resolveCanonicalDocumentationPath: async (path) => await realpath(path),
-  writeDocumentAtomic: createDocumentationAtomicWriter(),
-};
+function defaultDocumentationSyncDependencies(files: ReleaseFiles): DocumentationSyncFilesystemDependencies {
+  return {
+    files,
+    openDocumentationFile: async (path) => {
+      assertRegularDocumentationPath(path, await files.lstat(path));
+      return await files.openForReading(path);
+    },
+    resolveCanonicalDocumentationPath: async (path) => await files.realpath(path),
+    writeDocumentAtomic: createDocumentationAtomicWriter(files),
+  };
+}
 
 export function createDocumentationAtomicWriter(
-  fileSystem: AtomicWriteFileSystem = ATOMIC_WRITE_FILE_SYSTEM,
+  files: ReleaseFiles,
+  fileSystem: AtomicWriteFileSystem = releaseAtomicWriteFileSystem(files),
 ): DocumentationAtomicWriter {
   return async (path, content, guard) => {
     let promotedIdentity: DocumentationFileIdentity | undefined;
@@ -117,7 +107,7 @@ export function createDocumentationAtomicWriter(
         ...fileSystem,
         rename: async (from, to) => {
           await guard();
-          promotedIdentity = toDocumentationFileIdentity(await lstat(from));
+          promotedIdentity = toDocumentationFileIdentity(await files.lstat(from));
           await fileSystem.rename(from, to);
         },
       },
@@ -133,7 +123,10 @@ export function createDocumentationAtomicWriter(
 export function createDocumentationSyncFilesystem(
   overrides: Partial<DocumentationSyncFilesystemDependencies> = {},
 ): DocumentationSyncFilesystem {
-  const dependencies = { ...DEFAULT_DOCUMENTATION_SYNC_FILESYSTEM_DEPENDENCIES, ...overrides };
+  const dependencies = {
+    ...defaultDocumentationSyncDependencies(overrides.files ?? PRODUCT_RELEASE_FILES),
+    ...overrides,
+  };
   return {
     stageDocumentation: async (productDir, paths) => await stageDocumentationSet(productDir, paths, dependencies),
     readDocument: async (workingDirectory, path) => await readStagedDocumentation(workingDirectory, path, dependencies),
@@ -151,8 +144,7 @@ async function readStagedDocumentation(
     path,
     canonicalWorkingDirectory,
     false,
-    dependencies.openDocumentationFile,
-    dependencies.resolveCanonicalDocumentationPath,
+    dependencies,
   )).content;
 }
 
@@ -166,7 +158,8 @@ async function stageDocumentationSet(
     paths.map(async (sourcePath) => await verifyDocumentationPath(canonicalProductDir, sourcePath, dependencies)),
   );
   assertUniqueDocumentationTargets(verified);
-  const workingDirectory = await mkdtemp(join(tmpdir(), DOCUMENTATION_STAGE_DIRECTORY_PREFIX));
+  const { files } = dependencies;
+  const workingDirectory = await files.makeStageDirectory(DOCUMENTATION_STAGE_DIRECTORY_PREFIX);
   try {
     const documents = await Promise.all(verified.map(async ({
       sourcePath,
@@ -175,17 +168,17 @@ async function stageDocumentationSet(
       originalContent,
     }) => {
       const stagedPath = join(workingDirectory, normalizeDocumentationPathSeparators(sourcePath));
-      await mkdir(dirname(stagedPath), { recursive: true });
-      await writeFile(stagedPath, originalContent, DOCUMENTATION_TEXT_ENCODING);
+      await files.makeDirectories(dirname(stagedPath));
+      await files.writeText(stagedPath, originalContent);
       return { sourcePath, stagedPath, targetPath, originalIdentity, originalContent };
     }));
     return {
       workingDirectory,
       documents,
-      cleanup: async () => await rm(workingDirectory, { recursive: true, force: true }),
+      cleanup: async () => await files.removeTree(workingDirectory),
     };
   } catch (error) {
-    await rm(workingDirectory, { recursive: true, force: true });
+    await files.removeTree(workingDirectory);
     throw error;
   }
 }
@@ -252,8 +245,7 @@ async function assertDocumentationUnchanged(
     path,
     undefined,
     true,
-    dependencies.openDocumentationFile,
-    dependencies.resolveCanonicalDocumentationPath,
+    dependencies,
   );
   assertDocumentationIdentity(path, originalIdentity, currentSnapshot.stats);
   assertDocumentationContent(path, currentSnapshot.content, originalContent);
@@ -296,8 +288,7 @@ async function verifyDocumentationPath(
     targetPath,
     canonicalProductDir,
     true,
-    dependencies.openDocumentationFile,
-    dependencies.resolveCanonicalDocumentationPath,
+    dependencies,
   );
   return {
     sourcePath,
@@ -337,8 +328,7 @@ async function replaceDocumentation(
     path,
     undefined,
     true,
-    dependencies.openDocumentationFile,
-    dependencies.resolveCanonicalDocumentationPath,
+    dependencies,
   );
   assertDocumentationIdentity(path, expectedIdentity, initialSnapshot.stats);
   assertDocumentationContent(path, initialSnapshot.content, expectedContent);
@@ -347,8 +337,7 @@ async function replaceDocumentation(
       path,
       undefined,
       true,
-      dependencies.openDocumentationFile,
-      dependencies.resolveCanonicalDocumentationPath,
+      dependencies,
     );
     if (!isSameFileIdentity(initialSnapshot.stats, replacementSnapshot.stats)) {
       throw new Error(`Documentation file identity changed before replacement: ${path}`);
@@ -362,15 +351,13 @@ async function readBoundDocumentationSnapshot(
   path: string,
   canonicalRoot: string | undefined,
   requireCanonicalPath: boolean,
-  openDocumentationFile: DocumentationFileOpener,
-  resolveCanonicalDocumentationPath: DocumentationCanonicalPathResolver,
+  dependencies: DocumentationSyncFilesystemDependencies,
 ): Promise<BoundDocumentationSnapshot> {
   return await withBoundDocumentationFile(
     path,
     canonicalRoot,
     requireCanonicalPath,
-    openDocumentationFile,
-    resolveCanonicalDocumentationPath,
+    dependencies,
     async (handle, stats, assertPathStillBound) => {
       const content = await handle.readText();
       await assertPathStillBound();
@@ -383,15 +370,14 @@ async function withBoundDocumentationFile<T>(
   path: string,
   canonicalRoot: string | undefined,
   requireCanonicalPath: boolean,
-  openDocumentationFile: DocumentationFileOpener,
-  resolveCanonicalDocumentationPath: DocumentationCanonicalPathResolver,
+  dependencies: DocumentationSyncFilesystemDependencies,
   consume: (
     handle: DocumentationFileHandle,
-    stats: Stats,
+    stats: ReleaseFileStats,
     assertPathStillBound: DocumentationReplacementGuard,
   ) => Promise<T>,
 ): Promise<T> {
-  const handle = await openDocumentationFile(path);
+  const handle = await dependencies.openDocumentationFile(path);
   try {
     const stats = await handle.stat();
     if (!stats.isFile()) {
@@ -403,7 +389,7 @@ async function withBoundDocumentationFile<T>(
         stats,
         canonicalRoot,
         requireCanonicalPath,
-        resolveCanonicalDocumentationPath,
+        dependencies,
       );
     };
     await assertPathStillBound();
@@ -415,18 +401,18 @@ async function withBoundDocumentationFile<T>(
 
 async function assertDocumentationPathBound(
   path: string,
-  openStats: Stats,
+  openStats: ReleaseFileStats,
   canonicalRoot: string | undefined,
   requireCanonicalPath: boolean,
-  resolveCanonicalDocumentationPath: DocumentationCanonicalPathResolver,
+  { files, resolveCanonicalDocumentationPath }: DocumentationSyncFilesystemDependencies,
 ): Promise<void> {
-  const pathStats = await lstat(path);
+  const pathStats = await files.lstat(path);
   assertRegularDocumentationPath(path, pathStats);
   if (!isSameFileIdentity(openStats, pathStats)) {
     throw new Error(`Documentation file identity changed: ${path}`);
   }
   const canonicalPath = await resolveCanonicalDocumentationPath(path);
-  const canonicalPathStats = await lstat(canonicalPath);
+  const canonicalPathStats = await files.lstat(canonicalPath);
   if (!isSameFileIdentity(openStats, canonicalPathStats)) {
     throw new Error(`Documentation file identity changed during canonical resolution: ${path}`);
   }
@@ -438,7 +424,7 @@ async function assertDocumentationPathBound(
   }
 }
 
-function assertRegularDocumentationPath(path: string, stats: Stats): void {
+function assertRegularDocumentationPath(path: string, stats: ReleaseFileStats): void {
   if (stats.isSymbolicLink()) {
     throw new Error(`Documentation path is a symbolic link: ${path}`);
   }
@@ -447,11 +433,11 @@ function assertRegularDocumentationPath(path: string, stats: Stats): void {
   }
 }
 
-function isSameFileIdentity(left: Stats, right: Stats): boolean {
+function isSameFileIdentity(left: ReleaseFileStats, right: ReleaseFileStats): boolean {
   return left.dev === right.dev && left.ino === right.ino;
 }
 
-function toDocumentationFileIdentity(stats: Stats): DocumentationFileIdentity {
+function toDocumentationFileIdentity(stats: ReleaseFileStats): DocumentationFileIdentity {
   return { device: stats.dev, inode: stats.ino };
 }
 
@@ -465,7 +451,7 @@ function isSameDocumentationIdentity(
 function assertDocumentationIdentity(
   path: string,
   expectedIdentity: DocumentationFileIdentity,
-  actualStats: Stats,
+  actualStats: ReleaseFileStats,
 ): void {
   if (!isSameDocumentationIdentity(expectedIdentity, toDocumentationFileIdentity(actualStats))) {
     throw new Error(`Documentation file identity changed after staging: ${path}`);

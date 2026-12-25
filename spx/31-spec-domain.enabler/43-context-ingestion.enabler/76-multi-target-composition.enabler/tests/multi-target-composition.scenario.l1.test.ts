@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { contextShowEntries, documentAt, entryPaths, withRichContextEnv } from "@testing/harnesses/spec/context";
+import { contextShowEntries, documentAt, entryPaths } from "@testing/harnesses/spec/context";
+import { withInMemoryRichContextEnv } from "@testing/harnesses/spec/in-memory-context";
 
 describe("spec context multi-target composition", () => {
   it("merges the projections of several targets by identity with Full over Digest, each shared entry once, after computing each projection's citation closure", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       // The root node and its nested child share the product spec, the root
       // spec (Full for one, Full as ancestor for the other), and the ancestor
       // decision; the child is a Digest for the root and Full for itself.
       const merged = await contextShowEntries({
+        ...env.collaborators,
         targets: [paths.rootDirectory, paths.targetId],
         cwd: env.productDir,
       });

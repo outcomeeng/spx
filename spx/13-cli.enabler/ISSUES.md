@@ -6,11 +6,9 @@
 
 **Impact:** the invariant is currently enforced by review rather than by the compiler. Until the signature narrows, a new write site can skip composition without any gate objecting.
 
-**Blocked by:** narrowing the signature breaks every unmigrated write site at once. Sixteen nodes still pass raw strings and each carries its own `ISSUES.md` entry naming its sites — among them `spx/41-validation.enabler/21-validation-cli.enabler`, `spx/36-session.enabler/76-session-cli.enabler`, `spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler`, and `spx/46-agent.enabler/21-resume.enabler`. This node cannot close the boundary alone.
+**Blocked by:** narrowing the signature breaks every unmigrated write site at once. Sixteen nodes still pass raw strings and each carries its own `ISSUES.md` entry naming its sites — among them `spx/41-validation.enabler/21-validation-cli.enabler`, `spx/36-session.enabler/76-session-cli.enabler`, `spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler`, and `spx/46-agent.domain/21-resume.capability`. This node cannot close the boundary alone.
 
 **Resolution:** after those nodes migrate to `src/lib/terminal-text/`, narrow both `CliIo` write signatures to `TerminalText`, unwrap once inside `DEFAULT_CLI_IO`, and add the compliance assertion and evidence that no write site accepts an unescaped string.
-
-**Skills:** `/apply`, `/author-typescript-test`, `/audit-typescript-code`.
 
 **Revisit condition:** once the per-node terminal-escaping issues are cleared.
 
@@ -25,9 +23,7 @@
 
 **Impact:** none observable today, because both writes take a plain `string` and reach one stream; the channel a command selects states which of the two claims its output makes, and these sites state the wrong one.
 
-**Resolution:** each owning node migrates its descriptor to select the pass-through channel for the document it relays and the composed-text write for the report it composes — `spx/36-session.enabler/76-session-cli.enabler`, `spx/37-compact.enabler`, `spx/31-spec-domain.enabler/54-spec-cli-commands.enabler`, `spx/46-agent.enabler/21-resume.enabler`, and `spx/46-agent.enabler/32-search.enabler` — under the same per-node migration that clears the write-boundary entry above.
-
-**Skills:** `/apply`, `/audit-typescript-code`.
+**Resolution:** each owning node migrates its descriptor to select the pass-through channel for the document it relays and the composed-text write for the report it composes — `spx/36-session.enabler/76-session-cli.enabler`, `spx/37-compact.enabler`, `spx/31-spec-domain.enabler/54-spec-cli-commands.enabler`, `spx/46-agent.domain/21-resume.capability`, and `spx/46-agent.domain/32-search.capability` — under the same per-node migration that clears the write-boundary entry above.
 
 **Revisit condition:** once the per-node terminal-escaping issues are cleared.
 
@@ -39,32 +35,6 @@ The caught-error branch at `src/interfaces/cli/session.ts:381` composes a litera
 
 **Resolution:** compose the name segment only when it differs from the literal prefix — emit `error.name` when the error is a subclass and omit it for the base class — and compose the caught message as an external segment through `src/lib/terminal-text/`, then cover the composition with evidence under the node's existing Commander-diagnostics compliance assertion, which already governs what these handlers echo to stderr.
 
-**Skills:** `/apply`, `/author-typescript-test`, `/audit-typescript-code`.
-
-## The lifecycle signal-to-exit-code mapping keeps its predicate in the harness: spx/13-cli.enabler/tests/lifecycle.mapping.l1.test.ts, the lifecycle signal-to-exit-code mapping, assertion-seam
-
-`spx/13-cli.enabler/tests/lifecycle.mapping.l1.test.ts` only calls `registerLifecycleMappingEvidence()`. The `describe`/`it` blocks, the `signalCases` table, and every `expect` live in `testing/harnesses/process-lifecycle/mapping.ts`, so the predicate and its cases sit in test infrastructure instead of the linked test.
-
-**Impact:** the executed test file owns no assertion, so the audit cannot judge the predicate from the file the spec links.
-
-**Resolution:** the linked test file declares the cases and every `expect`, and the harness supplies only resources and doubles.
-
-**Skills:** `/apply`, `/author-typescript-test`, `/audit-typescript-test`.
-
-**Revisit condition:** when the node's lifecycle evidence is next changed.
-
-## The managed-subprocess stdio rule keeps its expectations in the harness: spx/13-cli.enabler/tests/lifecycle.compliance.l1.test.ts, managed long-running subprocesses expose parent-piped stdout and stderr, assertion-seam
-
-`spx/13-cli.enabler/tests/lifecycle.compliance.l1.test.ts` only calls `registerLifecycleComplianceEvidence()`. The `expect` calls over the `stdio` value `pipe`, the output chunks, and the diagnostics live in `testing/harnesses/process-lifecycle/compliance.ts`.
-
-**Impact:** the executed test file owns no assertion, so the audit cannot judge the compliance predicate from the file the spec links.
-
-**Resolution:** the linked test file declares the violating fixtures and every `expect`, and the harness supplies only resources and doubles.
-
-**Skills:** `/apply`, `/author-typescript-test`, `/audit-typescript-test`.
-
-**Revisit condition:** when the node's lifecycle evidence is next changed.
-
 ## The registry properties call fast-check directly and own their generator domain: spx/13-cli.enabler/tests/lifecycle.property.l1.test.ts, registry conservation, missing property seed reporting
 
 `spx/13-cli.enabler/tests/lifecycle.property.l1.test.ts` calls `fc.assert` directly and declares `registryOpArbitrary`, `childPoolSize`, `maxOperationCount`, `maxHandlerInvocations`, and `maxSpawnCount` itself. It uses no seed-reporting property harness, so a failing run carries no replay seed. The cleanup-idempotence and spawn-registration properties in the same file share the defect.
@@ -72,8 +42,6 @@ The caught-error branch at `src/interfaces/cli/session.ts:381` composes a litera
 **Impact:** a failing property run cannot be replayed from its output, and the generator domain sits in the assertion file.
 
 **Resolution:** the generator domain moves to `testing/generators/` and each property runs through the seed-reporting property harness with `assertProperty`.
-
-**Skills:** `/apply`, `/author-typescript-test`, `/audit-typescript-test`.
 
 **Revisit condition:** when the node's lifecycle evidence is next changed.
 
@@ -85,8 +53,6 @@ The caught-error branch at `src/interfaces/cli/session.ts:381` composes a litera
 
 **Resolution:** the scenario draws through `sampleGeneratedValue` from `testing/generators/sample.ts`, which owns the seed.
 
-**Skills:** `/apply`, `/author-typescript-test`, `/audit-typescript-test`.
-
 **Revisit condition:** when the node's foreground-handoff evidence is next changed.
 
 ## The guarded-supervision case never reaches the production wiring: `spx/13-cli.enabler/tests/guarded-supervision.scenario.l1.test.ts` `never holds the child in the lifecycle registry` `spx/13-cli.enabler/cli.md`
@@ -96,7 +62,5 @@ The case `never holds the child in the lifecycle registry` samples `lifecycleReg
 **Impact:** the guarded-supervision assertions of [spx/13-cli.enabler/cli.md](spx/13-cli.enabler/cli.md) are unevidenced against the production wiring: registering the child or signalling a single process instead of its group passes the suite.
 
 **Resolution:** exercise the production `guardedSupervisor` and `guardedSpawn` wiring through injected process primitives, so that a registered child or a non-group signal fails the test. Nothing in the suite starts a real process, takes a real lock, or sends a real signal.
-
-**Skills:** `/apply`, `/author-typescript-test`, `/audit-typescript-test`.
 
 **Revisit condition:** when the node's guarded-supervision evidence is next changed.

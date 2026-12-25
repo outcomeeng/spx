@@ -2,7 +2,7 @@
 
 Developer CLI for code validation and session management.
 
-Current release: 0.10.0
+Current release: 0.11.0
 
 ## What is spx?
 
@@ -97,6 +97,21 @@ spx verification run list --change <owner/repo#N>
 spx verification run compare --change <owner/repo#N> --run <token> --run <token>
 ```
 
+Pin a run to the exact bytes of its input:
+
+```bash
+# Report one product file's canonical path and content digests as JSON, before any run exists
+spx verification input inspect <path>
+
+# Open the run only when the input's bytes have this SHA-256 under the named normalization
+spx verification run start ... --expect-content-sha256 <sha256> --content-normalization utf8-universal-newlines
+
+# Compare a file with the digest recorded at start: exit 0 equal, 1 different, 2 unavailable
+spx verification run input ... --run <token> --check-file <file>
+```
+
+Each run owns a payload directory from `start` until it is sealed. `start` reports it as `payloadDirectory`, `scope add`, `finding add` and `finish` read a file inside it through `--run-payload <name>`, and the sealing `finish` removes it.
+
 Operands resolve from the product root using the same vocabulary as `spx test`; a product-root operand selects the whole tree. The run is rooted at the worktree, warns when that root lies outside a repository, and reports a verification type without a runner instead of opening a run.
 
 A run started with `--expectations` is sealed by its first `finish` only when its recorded scope evidence reconciles.
@@ -109,7 +124,7 @@ Run a heavy command under one host-wide slot shared by every repository, worktre
 spx orchestration lock [--run-id <id>] [--wait-seconds <n>] -- <command> [arguments...]
 ```
 
-The command starts once it holds the slot and the host load has stayed quiet through a fresh sampling window. Its standard streams and exit code pass through, and the final standard-error line is a JSON result. When the wait cap expires the command does not start and the exit code is 3. Supported only on macOS arm64 with local storage.
+Waiting commands start in the order in which they arrived, each as soon as the slot is free and the processor has been at least 30% idle for ten seconds. A command's standard streams and exit code pass through, and the final standard-error line is a JSON result. When the wait cap expires the command does not start and the exit code is 3. The lock works on macOS arm64 with local storage; on any other platform the command runs directly, without waiting and without a result line.
 
 ### Session Management
 
@@ -151,26 +166,29 @@ spx session delete <session-id>
 
 Sessions are stored in `.spx/sessions/` with priority-based ordering (high > medium > low) and FIFO within the same priority. Commands output parseable `<PICKUP_ID>`, `<HANDOFF_ID>`, and `<SESSION_FILE>` tags for automation.
 
-### Local Change drafts
+### Local drafts
 
-While you edit and audit a Change draft, keep it local:
+Keep a local working copy, such as a Change draft, in a draft of a kind you name:
 
 ```bash
-# Retain the complete Markdown document and its metadata
-spx change draft create --input stdin < change.md
+# Create one empty draft file of a kind and print its coordinates
+spx draft create --kind change
 
-# List retained drafts
-spx change draft list
+# List retained drafts newest first: the 50 newest by default, or narrow and widen
+spx draft list
+spx draft list --kind change
+spx draft list --limit 10
+spx draft list --all
 
 # When a draft is no longer needed, delete it
-spx change draft delete <draft-id>
+spx draft delete --kind change <draft-id>
 ```
 
-The `create` command returns JSON with `draftId`, an absolute `path`, and a repository-relative `relativePath`. Edit the returned file directly to revise the same draft.
+A kind is a lowercase letter followed by lowercase letters, digits, and hyphens. The `create` command takes no text: it prints JSON with `kind`, `draftId`, and the absolute `path` of an empty file, and you write the draft into that file. Every worktree of the repository shares the drafts under `.spx/drafts/<kind>/`.
 
-Draft operations work offline. File-scoped verification audits support `auditClass: coordination` and `auditKind: change`. Use the returned relative path to identify the candidate.
+Draft operations work offline and never read or change what you write. File-scoped verification audits support `auditClass: coordination` and `auditKind: change`.
 
-Authors use the authoring workflow to publish approved drafts to a remote Change store. The `spx change draft` commands never write to that store.
+Authors use the authoring workflow to publish approved drafts to a remote Change store. The `spx draft` commands never write to that store.
 
 ### Spec Management
 
@@ -261,7 +279,7 @@ The project uses GitHub Actions for continuous integration and publishing:
 - `publish.yml` — Triggered by `v*` tags. Gates on `deterministic-verification.yml` and publishes its verified build via OIDC Trusted Publishing (no stored npm tokens) with Sigstore provenance attestation. Requires manual approval via the `npm-publish` GitHub Environment.
 - `scorecard.yml` — Weekly OpenSSF Scorecard assessment, results published to the GitHub Security tab.
 - `methodology-fetch.yml` — Refreshes the shipped methodology trees from the plugins repository and proposes the refresh as a pull request.
-- `product-tree.yml` — Runs the Product Tree agent on issue, pull request, and review comments, assignments, and review submissions.
+- `outcomeeng.yml` — Runs the Outcome Engineering mention agent (`@outcomeeng`) on issue, pull request, and review comments, assignments, and review submissions.
 
 ### Publishing a Release
 

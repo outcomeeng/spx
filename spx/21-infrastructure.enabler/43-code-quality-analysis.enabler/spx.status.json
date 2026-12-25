@@ -1,14 +1,15 @@
 {
-  "state": "specified",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/eslint-mirror.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "5ef6921514ef676b12896cecaf71471305614598",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           "eslint-rules/import-source.ts",
           "eslint-rules/index.ts",
+          "eslint-rules/level-1-in-memory.ts",
           "eslint-rules/no-async-spawn-outside-lifecycle.ts",
           "eslint-rules/no-bare-string-unions.ts",
           "eslint-rules/no-bdd-try-catch-anti-pattern.ts",
@@ -24,6 +25,7 @@
           "eslint-rules/no-test-owned-domain-constants.ts",
           "eslint-rules/offline-mirror.ts",
           "eslint-rules/restricted-syntax.ts",
+          "eslint-rules/spec-tree-boundary.ts",
           "eslint-rules/test-literal-context.ts",
           "eslint.config.ts",
           "eslint.test-lint-debt-nodes.json",
@@ -69,6 +71,7 @@
           "src/lib/file-inclusion/pipeline.ts",
           "src/lib/file-inclusion/predicates/domain-path-filter.ts",
           "src/lib/file-inclusion/predicates/git-tracking.ts",
+          "src/lib/file-system/file-tree.ts",
           "src/lib/file-system/pathContainment.ts",
           "src/lib/git/environment.ts",
           "src/lib/git/root.ts",
@@ -92,6 +95,7 @@
           "src/lib/spec-tree/evidence-references.ts",
           "src/lib/spec-tree/grammar-selection.ts",
           "src/lib/spec-tree/index.ts",
+          "src/lib/spec-tree/leading-slug.ts",
           "src/lib/spec-tree/link-grammar.ts",
           "src/lib/spec-tree/order.ts",
           "src/lib/spec-tree/path-ownership.ts",
@@ -125,15 +129,15 @@
           "tsconfig.json"
         ]
       },
-      "tests/sonarcloud-project-exclusions.compliance.l1.test.ts": {
+      "tests/sonarcloud-project-exclusions.compliance.l2.test.ts": {
         "verdict": "passed",
-        "commit": "5ef6921514ef676b12896cecaf71471305614598",
+        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
         "read": [
           ".sonarcloud.properties",
           "lefthook.yml",
           "pnpm-lock.yaml",
           "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/code-quality-analysis.md",
-          "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/tests/sonarcloud-project-exclusions.compliance.l1.test.ts",
+          "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/tests/sonarcloud-project-exclusions.compliance.l2.test.ts",
           "src/interfaces/cli/invocation.ts",
           "src/lib/config/cwd.ts",
           "src/lib/precommit/entrypoint.ts",
@@ -142,14 +146,28 @@
           "src/test/languages/read-recorder-setup.ts",
           "src/test/languages/read-recorder.ts",
           "testing/harnesses/precommit/hook-install.ts",
-          "testing/harnesses/validation/sonarcloud-project-exclusions.ts",
-          "testing/harnesses/with-temp-dir.ts"
+          "testing/harnesses/precommit/lefthook-config-rules.ts",
+          "testing/harnesses/validation/sonarcloud-project-exclusions.ts"
         ]
       }
     },
     "evidence": {
       "test": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "60aad06b44cda6d0be4f86f07baa8deeefa53801",
+        "read": [
+          "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/code-quality-analysis.md",
+          "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/tests/eslint-mirror.compliance.l1.test.ts",
+          "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/tests/sonarcloud-project-exclusions.compliance.l2.test.ts",
+          "testing/harnesses/precommit/hook-install.ts",
+          "testing/harnesses/validation/eslint-mirror.ts",
+          "testing/harnesses/validation/sonarcloud-project-exclusions.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-12_06-09-27-210-cb76f2e7dfec"
       }
     }
   }

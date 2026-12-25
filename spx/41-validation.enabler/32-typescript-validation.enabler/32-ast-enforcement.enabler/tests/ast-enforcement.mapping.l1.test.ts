@@ -18,7 +18,7 @@ import {
   runValidationBuiltinRuleTesterRuns,
   runValidationRuleTester,
   runValidationRuleTesterRuns,
-} from "@testing/harnesses/validation/eslint";
+} from "@testing/harnesses/validation/rule-tester";
 
 installValidationRuleTesterHooks();
 

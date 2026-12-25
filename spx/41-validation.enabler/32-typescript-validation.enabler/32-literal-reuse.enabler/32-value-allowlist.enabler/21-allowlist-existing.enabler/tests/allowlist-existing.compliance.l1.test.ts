@@ -21,7 +21,6 @@ import {
   LITERAL_TEST_INDEXES,
   LITERAL_TEXT_LAYOUT,
   LITERAL_YAML_LAYOUT,
-  sampleDistinctDomainLiterals,
   sampleLiteralPair,
   sampleLiteralTestValue,
 } from "@testing/generators/literal/literal";
@@ -32,22 +31,12 @@ import {
   buildConfigWithForeignSection,
   readLiteralAllowlist,
   readProductConfigSections,
+  sampleForeignSection,
   writeProjectConfig,
 } from "@testing/harnesses/literal-reuse/allowlist-existing";
 
 function sampleCommentText(): string {
   return `# ${sampleLiteralTestValue(arbitraryDomainLiteral())}`;
-}
-
-function sampleForeignSection(): { readonly key: string; readonly body: Record<string, unknown> } {
-  const [keySlug, bodyKeySlug, bodyValueSlug] = sampleDistinctDomainLiterals(
-    LITERAL_TEST_GENERATOR_COUNTS.multiFixture,
-  );
-  const key = keySlug === VALIDATION_SECTION ? `${keySlug}-foreign` : keySlug;
-  return {
-    key,
-    body: { [bodyKeySlug]: bodyValueSlug },
-  };
 }
 
 describe("allowlist-existing compliance", () => {
@@ -62,7 +51,7 @@ describe("allowlist-existing compliance", () => {
     await withLiteralFixtureEnv(config, async (env) => {
       await env.writeSourceReuseFixture(fixture);
 
-      const result = await allowlistExisting({ productDir: env.productDir });
+      const result = await allowlistExisting(env.allowlistOptions);
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.OK);
 
       const allowlist = readLiteralAllowlist(await readProductConfigSections(env));
@@ -79,7 +68,7 @@ describe("allowlist-existing compliance", () => {
     await withLiteralFixtureEnv(buildConfigWithForeignSection(foreign.key, foreign.body), async (env) => {
       await env.writeSourceReuseFixture(fixture);
 
-      const result = await allowlistExisting({ productDir: env.productDir });
+      const result = await allowlistExisting(env.allowlistOptions);
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.OK);
 
       const parsed = await readProductConfigSections(env);
@@ -93,11 +82,11 @@ describe("allowlist-existing compliance", () => {
     await withLiteralFixtureEnv(config, async (env) => {
       await env.writeSourceReuseFixture(fixture);
 
-      const first = await allowlistExisting({ productDir: env.productDir });
+      const first = await allowlistExisting(env.allowlistOptions);
       expect(first.exitCode).toBe(LITERAL_EXIT_CODES.OK);
       const allowlistAfterFirst = readLiteralAllowlist(await readProductConfigSections(env));
 
-      const second = await allowlistExisting({ productDir: env.productDir });
+      const second = await allowlistExisting(env.allowlistOptions);
       expect(second.exitCode).toBe(LITERAL_EXIT_CODES.OK);
       const allowlistAfterSecond = readLiteralAllowlist(await readProductConfigSections(env));
 
@@ -114,7 +103,7 @@ describe("allowlist-existing compliance", () => {
     await withLiteralFixtureEnv(config, async (env) => {
       await env.writeSourceReuseFixture(fixture);
 
-      const result = await allowlistExisting({ productDir: env.productDir });
+      const result = await allowlistExisting(env.allowlistOptions);
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.OK);
 
       const allowlist = readLiteralAllowlist(await readProductConfigSections(env));
@@ -131,7 +120,7 @@ describe("allowlist-existing compliance", () => {
     await withLiteralFixtureEnv(config, async (env) => {
       await env.writeSourceReuseFixture(fixture);
 
-      const result = await allowlistExisting({ productDir: env.productDir });
+      const result = await allowlistExisting(env.allowlistOptions);
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.OK);
 
       const allowlist = readLiteralAllowlist(await readProductConfigSections(env));
@@ -150,10 +139,10 @@ describe("allowlist-existing compliance", () => {
         await writeProjectConfig(env, format, config);
         await env.writeSourceReuseFixture(fixture);
 
-        const result = await allowlistExisting({ productDir: env.productDir });
+        const result = await allowlistExisting(env.allowlistOptions);
         expect(result.exitCode).toBe(LITERAL_EXIT_CODES.OK);
 
-        const read = await readProductConfigFile(env.productDir);
+        const read = await readProductConfigFile(env.productDir, env.files);
         expect(read.ok).toBe(true);
         if (!read.ok || read.value.kind !== CONFIG_FILE_READ_KIND.OK) return;
         expect(read.value.file.format).toBe(format);
@@ -193,7 +182,7 @@ describe("allowlist-existing compliance", () => {
       );
       await env.writeSourceReuseFixture(fixture);
 
-      const result = await allowlistExisting({ productDir: env.productDir });
+      const result = await allowlistExisting(env.allowlistOptions);
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.OK);
 
       const rawConfig = await env.readFile(CONFIG_FILENAMES.yaml);

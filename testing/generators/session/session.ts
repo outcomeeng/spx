@@ -146,6 +146,9 @@ const SESSION_FIXTURE_BODY = "# Session body";
 /** Fixed seed for single-value draws so scenario/compliance tests stay deterministic. */
 const SESSION_CONTENT_SAMPLE_SEED = 0x5e5510;
 
+/** Enough draws that a generator which can draw a front-matter shape draws it. */
+const SESSION_CONTENT_SAMPLE_COUNT = 200;
+
 const SESSION_FRONT_MATTER_KEY_SET = new Set<string>(Object.values(SESSION_FRONT_MATTER));
 
 /** The declared content keys a `spx session handoff` session file carries. */
@@ -315,6 +318,14 @@ export function arbitrarySessionContent(): fc.Arbitrary<string> {
  */
 export function sampleSessionContent(seed: number = SESSION_CONTENT_SAMPLE_SEED): string {
   return fc.sample(arbitrarySessionContent(), { numRuns: 1, seed })[0];
+}
+
+/** Draws session content often enough that every front-matter shape the generator can draw appears. */
+export function sampleSessionContents(): readonly string[] {
+  return fc.sample(arbitrarySessionContent(), {
+    numRuns: SESSION_CONTENT_SAMPLE_COUNT,
+    seed: SESSION_CONTENT_SAMPLE_SEED,
+  });
 }
 
 /** Fields a test may override when constructing an in-memory `Session`. */
@@ -643,4 +654,27 @@ export function sampleDistinctSessionIds(count: number, seed: number = SESSION_I
     numRuns: 1,
     seed,
   })[0];
+}
+
+export interface SessionBatchInputs {
+  readonly ids: readonly string[];
+  readonly validIds: readonly string[];
+  readonly invalidIds: readonly string[];
+}
+
+/**
+ * Arbitrary variadic-subcommand batch of `totalCount` distinct session IDs:
+ * `validCount` valid timestamp IDs and `totalCount - validCount` absent IDs,
+ * arranged in an arbitrary argument order.
+ */
+export function arbitraryBatchInputs(totalCount: number, validCount: number): fc.Arbitrary<SessionBatchInputs> {
+  const invalidCount = totalCount - validCount;
+  const invalidIds = Array.from({ length: invalidCount }, (_, index) => `missing-${index}`);
+  return fc.uniqueArray(arbitrarySessionId(), { minLength: validCount, maxLength: validCount }).chain((validIds) =>
+    fc.shuffledSubarray([...validIds, ...invalidIds], { minLength: totalCount, maxLength: totalCount }).map((ids) => ({
+      ids,
+      validIds,
+      invalidIds,
+    }))
+  );
 }

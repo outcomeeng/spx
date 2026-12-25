@@ -1,5 +1,50 @@
 {
   "state": "declared",
   "malleability": "implementation",
-  "verification": {}
+  "verification": {
+    "audit": {
+      "success-paths": {
+        "verdict": "passed",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "read": [
+          "spx/41-validation.enabler/17-validation-test-harness.enabler/validation-test-harness.md",
+          "testing/harnesses/validation/cli-in-memory.ts",
+          "testing/harnesses/validation/cli.ts",
+          "testing/harnesses/validation/configuration-compliance.ts",
+          "testing/harnesses/validation/lint-pipeline.ts",
+          "testing/harnesses/validation/markdown-in-memory.ts",
+          "testing/harnesses/validation/pipeline-in-memory.ts",
+          "testing/harnesses/validation/registry.ts",
+          "testing/harnesses/validation/unused-code.ts",
+          "testing/harnesses/with-validation-env.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-13_21-40-34-810-998fb85f2e67"
+      },
+      "validation-environments": {
+        "verdict": "passed",
+        "commit": "794d3d51c9aae3700e8a89447a16c160673f1cd9",
+        "read": [
+          "spx/41-validation.enabler/17-validation-test-harness.enabler/validation-test-harness.md",
+          "testing/harnesses/validation/cli-in-memory.ts",
+          "testing/harnesses/validation/cli.ts",
+          "testing/harnesses/validation/configuration-compliance.ts",
+          "testing/harnesses/validation/lint-pipeline.ts",
+          "testing/harnesses/validation/markdown-in-memory.ts",
+          "testing/harnesses/validation/pipeline-in-memory.ts",
+          "testing/harnesses/validation/registry.ts",
+          "testing/harnesses/validation/unused-code.ts",
+          "testing/harnesses/with-validation-env.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-13_21-40-34-810-998fb85f2e67"
+      }
+    }
+  }
 }

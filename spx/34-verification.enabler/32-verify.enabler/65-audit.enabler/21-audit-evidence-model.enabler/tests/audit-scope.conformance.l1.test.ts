@@ -1,9 +1,20 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { EVIDENCE_REQUIREMENT } from "@/domains/verify/evidence-rejection";
-import { AUDIT_CLASS, AUDIT_COVERAGE_STATUS, AUDIT_KIND, validateAuditScope } from "@/domains/verify/verify";
+import {
+  AUDIT_CLASS,
+  AUDIT_COVERAGE_REQUIREMENT,
+  AUDIT_COVERAGE_STATUS,
+  AUDIT_KIND,
+  AUDIT_PAYLOAD_FIELD,
+  validateAuditScope,
+} from "@/domains/verify/verify";
+import type { JsonValue } from "@/lib/agent-run-journal";
+import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import {
   arbitraryAuditScopePayload,
+  arbitraryAuditScopeUnit,
   arbitraryChangeAuditScopeUnit,
   auditScopePayload,
   invalidCoveredCoverageGapAuditScopePayloads,
@@ -51,6 +62,28 @@ describe("audit scope payload conformance", () => {
       arbitraryAuditScopePayload(),
       (payload) => {
         expect(validateAuditScope(payload)).toEqual({ ok: true, value: payload });
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+
+  it.each([
+    { field: AUDIT_PAYLOAD_FIELD.AUDIT_CLASS, vocabulary: Object.values<string>(AUDIT_CLASS) },
+    { field: AUDIT_PAYLOAD_FIELD.AUDIT_KIND, vocabulary: Object.values<string>(AUDIT_KIND) },
+    {
+      field: AUDIT_PAYLOAD_FIELD.COVERAGE_REQUIREMENT,
+      vocabulary: Object.values<string>(AUDIT_COVERAGE_REQUIREMENT),
+    },
+    { field: AUDIT_PAYLOAD_FIELD.COVERAGE_STATUS, vocabulary: Object.values<string>(AUDIT_COVERAGE_STATUS) },
+  ])("rejects an audit unit whose $field lies outside its vocabulary, naming the field", ({ field, vocabulary }) => {
+    assertProperty(
+      fc.record({
+        unit: arbitraryAuditScopeUnit(),
+        foreign: STATE_STORE_TEST_GENERATOR.scopeToken().filter((value) => !vocabulary.includes(value)),
+      }),
+      ({ unit, foreign }) => {
+        const result = validateAuditScope({ ...unit, [field]: foreign } as unknown as JsonValue);
+        expect(result.ok ? "" : result.reason).toContain(`"${field}"`);
       },
       { level: PROPERTY_LEVEL.L1 },
     );

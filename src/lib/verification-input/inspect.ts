@@ -1,6 +1,5 @@
-import { readFile, stat } from "node:fs/promises";
-
 import { computeContentDigests, type ContentDigests, decodeStrictUtf8 } from "./digests";
+import { defaultVerificationInputFileAccess, type VerificationInputFileAccess } from "./file-access";
 import {
   type ListProductFiles,
   listProductFilesWithGit,
@@ -36,16 +35,17 @@ function reject(operand: string, reason: VerificationInputRejection): Verificati
 export async function inspectVerificationInput(
   request: OperandRequest,
   listFiles: ListProductFiles = listProductFilesWithGit,
+  files: VerificationInputFileAccess = defaultVerificationInputFileAccess,
 ): Promise<VerificationInputInspection> {
-  const resolution = await resolveOperand(request, listFiles);
+  const resolution = await resolveOperand(request, listFiles, files);
   if (!resolution.ok) return reject(request.operand, resolution.reason);
 
   let bytes: Uint8Array;
   try {
-    if (!(await stat(resolution.absolutePath)).isFile()) {
+    if (!(await files.isRegularFile(resolution.absolutePath))) {
       return reject(request.operand, VERIFICATION_INPUT_REJECTION.NOT_REGULAR_FILE);
     }
-    bytes = await readFile(resolution.absolutePath);
+    bytes = await files.readFile(resolution.absolutePath);
   } catch {
     return reject(request.operand, VERIFICATION_INPUT_REJECTION.UNREADABLE);
   }

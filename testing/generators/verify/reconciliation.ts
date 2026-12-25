@@ -444,6 +444,14 @@ function arbitraryWorkingTreeDirtying(): fc.Arbitrary<readonly ReconciliationWor
   );
 }
 
+/** Every way of dirtying a checkout, each once, in the order the actions are declared. */
+function arbitraryEveryWorkingTreeDirtying(): fc.Arbitrary<readonly ReconciliationWorkingTreeStep[]> {
+  const actions = Object.values(RECONCILIATION_WORKING_TREE_ACTION);
+  return fc
+    .array(fc.string({ maxLength: 40 }), { minLength: actions.length, maxLength: actions.length })
+    .map((contents) => actions.map((action, index) => ({ action, content: contents[index] ?? "" })));
+}
+
 const GIT_FAILURE_MESSAGE_PATTERN = /^[a-z]{16,32}$/;
 
 /** The error text a failing git invocation reports. */
@@ -455,6 +463,7 @@ function arbitraryGitFailureMessage(): fc.Arbitrary<string> {
 export const RECONCILIATION_TEST_GENERATOR = {
   gitFailureMessage: arbitraryGitFailureMessage,
   workingTreeDirtying: arbitraryWorkingTreeDirtying,
+  everyWorkingTreeDirtying: arbitraryEveryWorkingTreeDirtying,
   scenario: arbitraryScenario,
   determinismScenario: arbitraryDeterminismScenario,
   historiesScenario: arbitraryHistoriesScenario,

@@ -2,19 +2,19 @@
  * Unit tests for session store: list, show, handoff (create), and delete CRUD operations.
  *
  * Test Level: 1 (Unit)
- * - Command handlers with real temp directories (fs is Level 1)
+ * - Command handlers over a session store held in memory
  * - Pure functions: formatShowOutput, resolveSessionPaths, resolveDeletePath
  * - Domain error types
  *
  * Spec: 43-session-store.enabler/session-store.md
  */
 
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 
 import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { deleteCommand } from "@/commands/session/delete";
 import { handoffCommand } from "@/commands/session/handoff";
 import { listCommand, SESSION_LIST_EMPTY_TEXT, SESSION_LIST_FORMAT } from "@/commands/session/list";
 import { pickupCommand } from "@/commands/session/pickup";
@@ -87,16 +87,15 @@ import { sampleSpecTreeTestValue, SPEC_TREE_TEST_GENERATOR } from "@testing/gene
 import {
   buildHandoffStdin,
   buildSessionMarkdownBody,
+  createInMemorySessionHarness,
   createSessionGitDeps,
-  createSessionHarness,
   HEAD_SHA,
+  type InMemorySessionHarness,
   ORIGIN_DEFAULT_SHA,
   SESSION_FORBIDDEN_JSON_RECORD_FIELD,
-  SessionHarness,
   WORKTREE_KIND,
 } from "@testing/harnesses/session/harness";
 import { extractSessionFile, extractSessionMarker, parseFrontMatter } from "@testing/harnesses/session/session-store";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
 
 const [TODO, DOING] = SESSION_STATUSES;
 
@@ -159,15 +158,17 @@ function requireHandoffBasePrerequisite(error: SessionHandoffBaseError, label: s
   return prerequisite;
 }
 
+/** The name of every session file the store holds, whatever its status. */
+async function writtenSessions(harness: InMemorySessionHarness): Promise<readonly string[]> {
+  const names = await Promise.all(SESSION_STATUSES.map((status) => harness.fs.readdir(harness.statusDir(status))));
+  return names.flat();
+}
+
 describe("listCommand", () => {
-  let harness: SessionHarness;
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
-  });
-
-  afterEach(async () => {
-    await harness.cleanup();
+    harness = await createInMemorySessionHarness();
   });
 
   // -- Default behavior (no --status) --
@@ -186,7 +187,7 @@ describe("listCommand", () => {
       });
       await harness.writeSession(SESSION_STATUSES[2], "2026-01-09_10-00-00");
 
-      const output = await listCommand({ sessionsDir: harness.sessionsDir });
+      const output = await listCommand({ sessionsDir: harness.sessionsDir, fs: harness.fs });
 
       for (const status of DEFAULT_LIST_STATUSES) {
         expect(output).toContain(`${status.toUpperCase()}:`);
@@ -202,7 +203,7 @@ describe("listCommand", () => {
       await harness.writeSession(SESSION_STATUSES[0], "2026-01-10_10-00-00");
       await harness.writeSession(SESSION_STATUSES[1], "2026-01-11_10-00-00");
 
-      const output = await listCommand({ sessionsDir: harness.sessionsDir });
+      const output = await listCommand({ sessionsDir: harness.sessionsDir, fs: harness.fs });
 
       let lastIndex = -1;
       for (const status of DEFAULT_LIST_STATUSES) {
@@ -211,11 +212,63 @@ describe("listCommand", () => {
         lastIndex = idx;
       }
     });
+
+    it("THEN doing and todo appear in separate groups ordered by descending priority then newest first", async () => {
+      const drawn = sampleDistinctSessionIds(8);
+      const [doingOldest, doingSecond, doingThird, doingNewest] = drawn
+        .slice(0, 4)
+        .sort((left, right) => left.localeCompare(right));
+      const [todoOldest, todoSecond, todoThird, todoNewest] = drawn
+        .slice(4, 8)
+        .sort((left, right) => left.localeCompare(right));
+
+      await harness.writeSession(DOING, doingSecond, { priority: SESSION_PRIORITY.LOW });
+      await harness.writeSession(DOING, doingOldest, { priority: SESSION_PRIORITY.HIGH });
+      await harness.writeSession(DOING, doingThird, { priority: SESSION_PRIORITY.MEDIUM });
+      await harness.writeSession(DOING, doingNewest, { priority: SESSION_PRIORITY.HIGH });
+
+      await harness.writeSession(TODO, todoThird, { priority: SESSION_PRIORITY.LOW });
+      await harness.writeSession(TODO, todoSecond, { priority: SESSION_PRIORITY.MEDIUM });
+      await harness.writeSession(TODO, todoOldest, { priority: SESSION_PRIORITY.HIGH });
+      await harness.writeSession(TODO, todoNewest, { priority: SESSION_PRIORITY.MEDIUM });
+
+      const output = await listCommand({ sessionsDir: harness.sessionsDir, fs: harness.fs });
+      const doingHeader = `${DOING.toUpperCase()}:`;
+      const todoHeader = `${TODO.toUpperCase()}:`;
+      const doingHeaderIndex = output.indexOf(doingHeader);
+      const todoHeaderIndex = output.indexOf(todoHeader);
+      expect(doingHeaderIndex).toBeGreaterThanOrEqual(0);
+      expect(todoHeaderIndex).toBeGreaterThan(doingHeaderIndex);
+
+      const doingSection = output.slice(doingHeaderIndex, todoHeaderIndex);
+      const todoSection = output.slice(todoHeaderIndex);
+
+      const expectedDoingOrder = [doingNewest, doingOldest, doingThird, doingSecond];
+      const expectedTodoOrder = [todoOldest, todoNewest, todoSecond, todoThird];
+
+      const doingLines = doingSection.split("\n");
+      const todoLines = todoSection.split("\n");
+      const lineIn = (lines: string[], id: string): number => lines.findIndex((line) => line.trim().startsWith(id));
+
+      for (const id of expectedDoingOrder) {
+        expect(lineIn(doingLines, id)).toBeGreaterThanOrEqual(0);
+        expect(lineIn(todoLines, id)).toBe(-1);
+      }
+      for (const id of expectedTodoOrder) {
+        expect(lineIn(todoLines, id)).toBeGreaterThanOrEqual(0);
+        expect(lineIn(doingLines, id)).toBe(-1);
+      }
+
+      expect([...expectedDoingOrder].sort((left, right) => lineIn(doingLines, left) - lineIn(doingLines, right)))
+        .toEqual(expectedDoingOrder);
+      expect([...expectedTodoOrder].sort((left, right) => lineIn(todoLines, left) - lineIn(todoLines, right)))
+        .toEqual(expectedTodoOrder);
+    });
   });
 
   describe("GIVEN empty directories WHEN list invoked without --status", () => {
     it("THEN shows DEFAULT_LIST_STATUSES sections with no-sessions message", async () => {
-      const output = await listCommand({ sessionsDir: harness.sessionsDir });
+      const output = await listCommand({ sessionsDir: harness.sessionsDir, fs: harness.fs });
 
       for (const status of DEFAULT_LIST_STATUSES) {
         expect(output).toContain(`${status.toUpperCase()}:`);
@@ -235,9 +288,9 @@ describe("listCommand", () => {
       const content = buildSessionFrontMatterContent([
         `${SESSION_FRONT_MATTER.PRIORITY}: ${SESSION_PRIORITY.HIGH}`,
       ], "# Sparse session");
-      await writeFile(join(harness.statusDir(TODO), `${sessionId}.md`), content);
+      await harness.writeRawSession(TODO, sessionId, content);
 
-      const listed = await listCommand({ status: TODO, sessionsDir: harness.sessionsDir });
+      const listed = await listCommand({ status: TODO, sessionsDir: harness.sessionsDir, fs: harness.fs });
       expect(listed).toContain(sessionId);
       expect(listed).not.toContain(LIST_SUMMARY_SEPARATOR);
 
@@ -245,11 +298,15 @@ describe("listCommand", () => {
       expect(shown).toContain(`${SESSION_SHOW_LABEL.GOAL}: `);
       expect(shown).toContain(`${SESSION_SHOW_LABEL.NEXT_STEP}: `);
 
-      await pickupCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir });
-      expect(await listCommand({ status: DOING, sessionsDir: harness.sessionsDir })).toContain(sessionId);
+      await pickupCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir, fs: harness.fs });
+      expect(await listCommand({ status: DOING, sessionsDir: harness.sessionsDir, fs: harness.fs })).toContain(
+        sessionId,
+      );
 
-      await releaseCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir });
-      expect(await listCommand({ status: TODO, sessionsDir: harness.sessionsDir })).toContain(sessionId);
+      await releaseCommand({ sessionIds: [sessionId], sessionsDir: harness.sessionsDir, fs: harness.fs });
+      expect(await listCommand({ status: TODO, sessionsDir: harness.sessionsDir, fs: harness.fs })).toContain(
+        sessionId,
+      );
     });
   });
 
@@ -262,7 +319,7 @@ describe("listCommand", () => {
       }
 
       for (const targetStatus of SESSION_STATUSES) {
-        const output = await listCommand({ status: targetStatus, sessionsDir: harness.sessionsDir });
+        const output = await listCommand({ status: targetStatus, sessionsDir: harness.sessionsDir, fs: harness.fs });
 
         expect(output).toContain(`${targetStatus.toUpperCase()}:`);
         for (const otherStatus of SESSION_STATUSES) {
@@ -283,7 +340,7 @@ describe("listCommand", () => {
       await harness.writeSession(TODO, newestHighPrioritySessionId, { priority: SESSION_PRIORITY.HIGH });
       await harness.writeSession(TODO, olderHighPrioritySessionId, { priority: SESSION_PRIORITY.HIGH });
 
-      const output = await listCommand({ status: TODO, sessionsDir: harness.sessionsDir });
+      const output = await listCommand({ status: TODO, sessionsDir: harness.sessionsDir, fs: harness.fs });
 
       const lines = output.split("\n").filter((l) => l.trim().startsWith("2026-"));
       expect(lines[0]).toContain(newestHighPrioritySessionId);
@@ -300,7 +357,11 @@ describe("listCommand", () => {
         await harness.writeSession(status, `2026-01-${10 + SESSION_STATUSES.indexOf(status)}_10-00-00`);
       }
 
-      const output = await listCommand({ format: SESSION_LIST_FORMAT.JSON, sessionsDir: harness.sessionsDir });
+      const output = await listCommand({
+        format: SESSION_LIST_FORMAT.JSON,
+        sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
+      });
       const parsed = JSON.parse(output);
 
       for (const status of DEFAULT_LIST_STATUSES) {
@@ -325,6 +386,7 @@ describe("listCommand", () => {
           status: targetStatus,
           format: SESSION_LIST_FORMAT.JSON,
           sessionsDir: harness.sessionsDir,
+          fs: harness.fs,
         });
         const parsed = JSON.parse(output);
 
@@ -343,7 +405,7 @@ describe("listCommand", () => {
   describe("GIVEN valid status values WHEN list invoked", () => {
     it("THEN every member of SESSION_STATUSES is accepted", async () => {
       for (const status of SESSION_STATUSES) {
-        const output = await listCommand({ status, sessionsDir: harness.sessionsDir });
+        const output = await listCommand({ status, sessionsDir: harness.sessionsDir, fs: harness.fs });
         expect(output).toContain(`${status.toUpperCase()}:`);
       }
     });
@@ -357,7 +419,7 @@ describe("listCommand", () => {
           fc.string().filter((s) => !validSet.has(s)),
           async (invalidStatus) => {
             await expect(
-              listCommand({ status: invalidStatus, sessionsDir: harness.sessionsDir }),
+              listCommand({ status: invalidStatus, sessionsDir: harness.sessionsDir, fs: harness.fs }),
             ).rejects.toThrow(new RegExp(SESSION_STATUSES.join(".*")));
           },
         ),
@@ -391,7 +453,7 @@ describe("listCommand", () => {
       await harness.writeSession(TODO, "2026-01-10_10-00-00", { priority, goal, next_step: nextStep });
       await harness.writeSession(TODO, "2026-01-11_10-00-00");
 
-      const output = await listCommand({ status: TODO, sessionsDir: harness.sessionsDir });
+      const output = await listCommand({ status: TODO, sessionsDir: harness.sessionsDir, fs: harness.fs });
 
       expect(output).toContain(`[${priority}]`);
       expect(output).toContain(`${goal}${LIST_SUMMARY_SEPARATOR}${nextStep}`);
@@ -405,7 +467,7 @@ describe("listCommand", () => {
         next_step: "",
       });
 
-      const output = await listCommand({ status: TODO, sessionsDir: harness.sessionsDir });
+      const output = await listCommand({ status: TODO, sessionsDir: harness.sessionsDir, fs: harness.fs });
 
       expect(output).toContain(danglingSessionId);
       expect(output).not.toContain(LIST_SUMMARY_SEPARATOR);
@@ -425,7 +487,7 @@ describe("listCommand", () => {
         next_step: nextStepOnly,
       });
 
-      const output = await listCommand({ status: TODO, sessionsDir: harness.sessionsDir });
+      const output = await listCommand({ status: TODO, sessionsDir: harness.sessionsDir, fs: harness.fs });
 
       expect(output).toContain(goalOnlySessionId);
       expect(output).toContain(nextStepOnlySessionId);
@@ -563,6 +625,19 @@ describe("DEFAULT_SESSION_CONFIG", () => {
 // Delete: resolveDeletePath, error types
 // ============================================================
 
+describe("deleteCommand over the session store", () => {
+  it.each(SESSION_STATUSES)("GIVEN a session in %s WHEN deleted THEN no status directory holds it", async (status) => {
+    const harness = await createInMemorySessionHarness();
+    const id = sampleSessionId();
+    await harness.writeSession(status, id);
+    expect(await writtenSessions(harness)).toHaveLength(1);
+
+    await deleteCommand({ sessionIds: [id], sessionsDir: harness.sessionsDir, fs: harness.fs });
+
+    expect(await writtenSessions(harness)).toEqual([]);
+  });
+});
+
 describe("resolveDeletePath", () => {
   it("GIVEN session ID matching a path WHEN resolved THEN returns that path", () => {
     const existingPaths = ["/sessions/doing/2026-01-13_08-01-05.md"];
@@ -623,15 +698,11 @@ describe("Session error types", () => {
 // Handoff: JSON-prefix input contract
 // ============================================================
 
-describe("handoffCommand with real filesystem", () => {
-  let harness: SessionHarness;
+describe("handoffCommand over the session store", () => {
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
-  });
-
-  afterEach(async () => {
-    await harness.cleanup();
+    harness = await createInMemorySessionHarness();
   });
 
   it("GIVEN JSON header with non-empty goal and next_step WHEN piped THEN creates file in todo with HANDOFF_ID tag", async () => {
@@ -649,6 +720,7 @@ describe("handoffCommand with real filesystem", () => {
     const { output } = await handoffCommand({
       content: stdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: handoffGitDeps,
     });
 
@@ -659,7 +731,7 @@ describe("handoffCommand with real filesystem", () => {
     expect(basename(sessionFile)).toBe(`${handoffId}.md`);
     expect(sessionFile).toBe(join(harness.statusDir(TODO), `${handoffId}.md`));
 
-    const frontMatter = parseFrontMatter(await readFile(sessionFile, SESSION_FILE_ENCODING));
+    const frontMatter = parseFrontMatter(await harness.fs.readFile(sessionFile, SESSION_FILE_ENCODING));
     expect(frontMatter).toHaveProperty(SESSION_FRONT_MATTER.PRIORITY, SESSION_PRIORITY.HIGH);
     expect(frontMatter).toHaveProperty(SESSION_FRONT_MATTER.GIT_REF, handoffGitRef);
     expect(frontMatter).toHaveProperty(SESSION_FRONT_MATTER.GOAL, testGoal);
@@ -673,9 +745,10 @@ describe("handoffCommand with real filesystem", () => {
     const { output } = await handoffCommand({
       content: prefillHandoffStdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps,
     });
-    const metadata = parseSessionMetadata(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const metadata = parseSessionMetadata(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(metadata.git_ref).toBe(gitRef);
   });
@@ -687,9 +760,10 @@ describe("handoffCommand with real filesystem", () => {
     const { output } = await handoffCommand({
       content: stdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: handoffGitDeps,
     });
-    const onDisk = await readFile(extractSessionFile(output), SESSION_FILE_ENCODING);
+    const onDisk = await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING);
 
     expect(onDisk).toContain(`${SESSION_FRONT_MATTER_DELIMITER}\n${body}`);
     expect(onDisk.endsWith(body)).toBe(true);
@@ -706,9 +780,10 @@ describe("handoffCommand with real filesystem", () => {
     const { output } = await handoffCommand({
       content: stdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: handoffGitDeps,
     });
-    const metadata = parseSessionMetadata(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const metadata = parseSessionMetadata(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(metadata.specs).toEqual(specs);
   });
@@ -723,9 +798,10 @@ describe("handoffCommand with real filesystem", () => {
     const { output } = await handoffCommand({
       content: stdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: handoffGitDeps,
     });
-    const metadata = parseSessionMetadata(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const metadata = parseSessionMetadata(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(metadata.files).toEqual(files);
   });
@@ -740,9 +816,10 @@ describe("handoffCommand with real filesystem", () => {
     const { output } = await handoffCommand({
       content: stdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: handoffGitDeps,
     });
-    const metadata = parseSessionMetadata(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const metadata = parseSessionMetadata(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(metadata.specs).toEqual(specs);
   });
@@ -757,148 +834,146 @@ describe("handoffCommand with real filesystem", () => {
     const { output } = await handoffCommand({
       content: stdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: handoffGitDeps,
     });
-    const metadata = parseSessionMetadata(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const metadata = parseSessionMetadata(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(metadata.files).toEqual(files);
   });
 
   it("GIVEN a specs entry resolving to an existing directory WHEN handoff executes THEN rejects with SessionInjectionDirectoryError naming the entry and writes no file", async () => {
-    await withTempDir("spx-handoff-injection-", async (productDir) => {
-      const directoryEntry = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
-      await mkdir(join(productDir, directoryEntry), { recursive: true });
-      const stdin = buildHandoffStdin(
-        { priority: DEFAULT_PRIORITY, goal: testGoal, next_step: testNextStep, specs: [directoryEntry], files: [] },
-        "# Test handoff",
-      );
+    const directoryEntry = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
+    await harness.fs.mkdir(join(harness.productDir, directoryEntry), { recursive: true });
+    const stdin = buildHandoffStdin(
+      { priority: DEFAULT_PRIORITY, goal: testGoal, next_step: testNextStep, specs: [directoryEntry], files: [] },
+      "# Test handoff",
+    );
 
-      let caught: unknown;
-      try {
-        await handoffCommand({
-          content: stdin,
-          sessionsDir: harness.sessionsDir,
-          cwd: productDir,
-          deps: handoffGitDeps,
-        });
-      } catch (error) {
-        caught = error;
-      }
+    let caught: unknown;
+    try {
+      await handoffCommand({
+        content: stdin,
+        sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
+        cwd: harness.productDir,
+        deps: handoffGitDeps,
+      });
+    } catch (error) {
+      caught = error;
+    }
 
-      expect(caught).toBeInstanceOf(SessionInjectionDirectoryError);
-      expect((caught as SessionInjectionDirectoryError).entry).toBe(directoryEntry);
-      expect(await readdir(harness.statusDir(TODO))).toHaveLength(0);
-    });
+    expect(caught).toBeInstanceOf(SessionInjectionDirectoryError);
+    expect((caught as SessionInjectionDirectoryError).entry).toBe(directoryEntry);
+    expect(await harness.fs.readdir(harness.statusDir(TODO))).toHaveLength(0);
   });
 
   it("GIVEN a specs entry that does not exist on disk WHEN handoff executes THEN writes the session and records the entry unchanged", async () => {
-    await withTempDir("spx-handoff-injection-", async (productDir) => {
-      const missingEntry = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
-      const stdin = buildHandoffStdin(
-        { priority: DEFAULT_PRIORITY, goal: testGoal, next_step: testNextStep, specs: [missingEntry], files: [] },
-        "# Test handoff",
-      );
+    const missingEntry = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
+    const stdin = buildHandoffStdin(
+      { priority: DEFAULT_PRIORITY, goal: testGoal, next_step: testNextStep, specs: [missingEntry], files: [] },
+      "# Test handoff",
+    );
 
-      const { output } = await handoffCommand({
-        content: stdin,
-        sessionsDir: harness.sessionsDir,
-        cwd: productDir,
-        deps: handoffGitDeps,
-      });
-      const metadata = parseSessionMetadata(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
-
-      expect(metadata.specs).toEqual([missingEntry]);
+    const { output } = await handoffCommand({
+      content: stdin,
+      sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
+      cwd: harness.productDir,
+      deps: handoffGitDeps,
     });
+    const metadata = parseSessionMetadata(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+
+    expect(metadata.specs).toEqual([missingEntry]);
   });
 
   it("GIVEN a files entry resolving to an existing directory WHEN handoff executes THEN rejects with SessionInjectionDirectoryError naming the entry and writes no file", async () => {
-    await withTempDir("spx-handoff-injection-", async (productDir) => {
-      const directoryEntry = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
-      await mkdir(join(productDir, directoryEntry), { recursive: true });
-      const stdin = buildHandoffStdin(
-        { priority: DEFAULT_PRIORITY, goal: testGoal, next_step: testNextStep, specs: [], files: [directoryEntry] },
-        "# Test handoff",
-      );
+    const directoryEntry = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
+    await harness.fs.mkdir(join(harness.productDir, directoryEntry), { recursive: true });
+    const stdin = buildHandoffStdin(
+      { priority: DEFAULT_PRIORITY, goal: testGoal, next_step: testNextStep, specs: [], files: [directoryEntry] },
+      "# Test handoff",
+    );
 
-      let caught: unknown;
-      try {
-        await handoffCommand({
-          content: stdin,
-          sessionsDir: harness.sessionsDir,
-          cwd: productDir,
-          deps: handoffGitDeps,
-        });
-      } catch (error) {
-        caught = error;
-      }
+    let caught: unknown;
+    try {
+      await handoffCommand({
+        content: stdin,
+        sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
+        cwd: harness.productDir,
+        deps: handoffGitDeps,
+      });
+    } catch (error) {
+      caught = error;
+    }
 
-      expect(caught).toBeInstanceOf(SessionInjectionDirectoryError);
-      expect((caught as SessionInjectionDirectoryError).entry).toBe(directoryEntry);
-      expect(await readdir(harness.statusDir(TODO))).toHaveLength(0);
-    });
+    expect(caught).toBeInstanceOf(SessionInjectionDirectoryError);
+    expect((caught as SessionInjectionDirectoryError).entry).toBe(directoryEntry);
+    expect(await harness.fs.readdir(harness.statusDir(TODO))).toHaveLength(0);
   });
 
   it("GIVEN a files entry that does not exist on disk WHEN handoff executes THEN writes the session and records the entry unchanged", async () => {
-    await withTempDir("spx-handoff-injection-", async (productDir) => {
-      const missingEntry = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
-      const stdin = buildHandoffStdin(
-        { priority: DEFAULT_PRIORITY, goal: testGoal, next_step: testNextStep, specs: [], files: [missingEntry] },
-        "# Test handoff",
-      );
+    const missingEntry = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
+    const stdin = buildHandoffStdin(
+      { priority: DEFAULT_PRIORITY, goal: testGoal, next_step: testNextStep, specs: [], files: [missingEntry] },
+      "# Test handoff",
+    );
 
-      const { output } = await handoffCommand({
-        content: stdin,
-        sessionsDir: harness.sessionsDir,
-        cwd: productDir,
-        deps: handoffGitDeps,
-      });
-      const metadata = parseSessionMetadata(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
-
-      expect(metadata.files).toEqual([missingEntry]);
+    const { output } = await handoffCommand({
+      content: stdin,
+      sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
+      cwd: harness.productDir,
+      deps: handoffGitDeps,
     });
+    const metadata = parseSessionMetadata(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+
+    expect(metadata.files).toEqual([missingEntry]);
   });
 
   it("GIVEN a disallowed git base and a specs entry resolving to a directory WHEN handoff executes THEN the base gate rejects with SessionHandoffBaseError before the directory check", async () => {
-    await withTempDir("spx-handoff-injection-", async (productDir) => {
-      const directoryEntry = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
-      await mkdir(join(productDir, directoryEntry), { recursive: true });
-      const stdin = buildHandoffStdin(
-        { priority: DEFAULT_PRIORITY, goal: testGoal, next_step: testNextStep, specs: [directoryEntry], files: [] },
-        "# Test handoff",
-      );
+    const directoryEntry = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
+    await harness.fs.mkdir(join(harness.productDir, directoryEntry), { recursive: true });
+    const stdin = buildHandoffStdin(
+      { priority: DEFAULT_PRIORITY, goal: testGoal, next_step: testNextStep, specs: [directoryEntry], files: [] },
+      "# Test handoff",
+    );
 
-      let caught: unknown;
-      try {
-        await handoffCommand({
-          content: stdin,
-          sessionsDir: harness.sessionsDir,
-          cwd: productDir,
-          deps: createSessionGitDeps({
-            worktreeKind: WORKTREE_KIND.NON_MAIN,
-            branch: null,
-            clean: false,
-            detachedAtDefaultTip: true,
-          }),
-        });
-      } catch (error) {
-        caught = error;
-      }
+    let caught: unknown;
+    try {
+      await handoffCommand({
+        content: stdin,
+        sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
+        cwd: harness.productDir,
+        deps: createSessionGitDeps({
+          worktreeKind: WORKTREE_KIND.NON_MAIN,
+          branch: null,
+          clean: false,
+          detachedAtDefaultTip: true,
+        }),
+      });
+    } catch (error) {
+      caught = error;
+    }
 
-      expect(caught).toBeInstanceOf(SessionHandoffBaseError);
-      expect(await readdir(harness.statusDir(TODO))).toHaveLength(0);
-    });
+    expect(caught).toBeInstanceOf(SessionHandoffBaseError);
+    expect(await harness.fs.readdir(harness.statusDir(TODO))).toHaveLength(0);
   });
 
   it("GIVEN empty stdin WHEN handoff executes THEN rejects with SessionInvalidContentError before writing", async () => {
     await expect(
-      handoffCommand({ content: "", sessionsDir: harness.sessionsDir, deps: handoffGitDeps }),
+      handoffCommand({ content: "", sessionsDir: harness.sessionsDir, fs: harness.fs, deps: handoffGitDeps }),
     ).rejects.toThrow(SessionInvalidContentError);
+    expect(await writtenSessions(harness)).toEqual([]);
   });
 
   it("GIVEN whitespace-only stdin WHEN handoff executes THEN rejects with SessionInvalidContentError before writing", async () => {
     await expect(
-      handoffCommand({ content: "   \n\t  ", sessionsDir: harness.sessionsDir, deps: handoffGitDeps }),
+      handoffCommand({ content: "   \n\t  ", sessionsDir: harness.sessionsDir, fs: harness.fs, deps: handoffGitDeps }),
     ).rejects.toThrow(SessionInvalidContentError);
+    expect(await writtenSessions(harness)).toEqual([]);
   });
 
   it("GIVEN JSON header with empty goal WHEN piped THEN rejects with SessionInvalidGoalError before writing", async () => {
@@ -908,8 +983,9 @@ describe("handoffCommand with real filesystem", () => {
     );
 
     await expect(
-      handoffCommand({ content: stdin, sessionsDir: harness.sessionsDir, deps: handoffGitDeps }),
+      handoffCommand({ content: stdin, sessionsDir: harness.sessionsDir, fs: harness.fs, deps: handoffGitDeps }),
     ).rejects.toThrow(SessionInvalidGoalError);
+    expect(await writtenSessions(harness)).toEqual([]);
   });
 
   it("GIVEN JSON header with empty next_step WHEN piped THEN rejects with SessionInvalidNextStepError before writing", async () => {
@@ -919,24 +995,37 @@ describe("handoffCommand with real filesystem", () => {
     );
 
     await expect(
-      handoffCommand({ content: stdin, sessionsDir: harness.sessionsDir, deps: handoffGitDeps }),
+      handoffCommand({ content: stdin, sessionsDir: harness.sessionsDir, fs: harness.fs, deps: handoffGitDeps }),
     ).rejects.toThrow(SessionInvalidNextStepError);
+    expect(await writtenSessions(harness)).toEqual([]);
   });
 
   it("GIVEN stdin opening with the YAML-frontmatter delimiter WHEN handoff executes THEN rejects with SessionLegacyFrontmatterInputError", async () => {
     const legacyYamlStdin = "---\npriority: high\ngoal: Legacy shape\nnext_step: Should reject\n---\n# Body";
 
     await expect(
-      handoffCommand({ content: legacyYamlStdin, sessionsDir: harness.sessionsDir, deps: handoffGitDeps }),
+      handoffCommand({
+        content: legacyYamlStdin,
+        sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
+        deps: handoffGitDeps,
+      }),
     ).rejects.toThrow(SessionLegacyFrontmatterInputError);
+    expect(await writtenSessions(harness)).toEqual([]);
   });
 
   it("GIVEN JSON header that opens with `{` but is not parseable WHEN handoff executes THEN rejects with SessionInvalidJsonHeaderError", async () => {
     const malformedJsonStdin = `{"priority":"high","goal":"oops"`;
 
     await expect(
-      handoffCommand({ content: malformedJsonStdin, sessionsDir: harness.sessionsDir, deps: handoffGitDeps }),
+      handoffCommand({
+        content: malformedJsonStdin,
+        sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
+        deps: handoffGitDeps,
+      }),
     ).rejects.toThrow(SessionInvalidJsonHeaderError);
+    expect(await writtenSessions(harness)).toEqual([]);
   });
 
   // -- Bug-report regressions: caller content containing YAML-significant characters --
@@ -951,9 +1040,10 @@ describe("handoffCommand with real filesystem", () => {
     const { output } = await handoffCommand({
       content: stdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: handoffGitDeps,
     });
-    const metadata = parseSessionMetadata(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const metadata = parseSessionMetadata(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(metadata.goal).toBe(goalWithHash);
   });
@@ -968,9 +1058,10 @@ describe("handoffCommand with real filesystem", () => {
     const { output } = await handoffCommand({
       content: stdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: handoffGitDeps,
     });
-    const metadata = parseSessionMetadata(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const metadata = parseSessionMetadata(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(metadata.next_step).toBe(nextStepWithHash);
   });
@@ -985,9 +1076,10 @@ describe("handoffCommand with real filesystem", () => {
     const { output } = await handoffCommand({
       content: stdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: handoffGitDeps,
     });
-    const metadata = parseSessionMetadata(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const metadata = parseSessionMetadata(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(metadata.next_step).toBe(nextStepWithColon);
   });
@@ -1034,17 +1126,16 @@ describe("sortSessions with unparsable IDs", () => {
 // ============================================================
 
 describe("handoffCommand — created_at and agent_session_id pre-fill", () => {
-  let harness: SessionHarness;
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
+    harness = await createInMemorySessionHarness();
     for (const key of envKeys) {
       delete process.env[key];
     }
   });
 
   afterEach(async () => {
-    await harness.cleanup();
     for (const key of envKeys) {
       delete process.env[key];
     }
@@ -1054,9 +1145,10 @@ describe("handoffCommand — created_at and agent_session_id pre-fill", () => {
     const { output } = await handoffCommand({
       content: prefillHandoffStdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: handoffGitDeps,
     });
-    const frontMatter = parseFrontMatter(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const frontMatter = parseFrontMatter(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(frontMatter).toHaveProperty(SESSION_FRONT_MATTER.CREATED_AT);
     expect(frontMatter[SESSION_FRONT_MATTER.CREATED_AT]).toEqual(expect.any(String));
@@ -1069,9 +1161,10 @@ describe("handoffCommand — created_at and agent_session_id pre-fill", () => {
     const { output } = await handoffCommand({
       content: prefillHandoffStdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: handoffGitDeps,
     });
-    const frontMatter = parseFrontMatter(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const frontMatter = parseFrontMatter(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(frontMatter).toHaveProperty(SESSION_FRONT_MATTER.AGENT_SESSION_ID, agentSessionId);
   });
@@ -1083,9 +1176,10 @@ describe("handoffCommand — created_at and agent_session_id pre-fill", () => {
     const { output } = await handoffCommand({
       content: prefillHandoffStdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: handoffGitDeps,
     });
-    const frontMatter = parseFrontMatter(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const frontMatter = parseFrontMatter(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(frontMatter).toHaveProperty(SESSION_FRONT_MATTER.AGENT_SESSION_ID, threadId);
   });
@@ -1094,32 +1188,30 @@ describe("handoffCommand — created_at and agent_session_id pre-fill", () => {
     const { output } = await handoffCommand({
       content: prefillHandoffStdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: handoffGitDeps,
     });
-    const frontMatter = parseFrontMatter(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const frontMatter = parseFrontMatter(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(frontMatter).not.toHaveProperty(SESSION_FRONT_MATTER.AGENT_SESSION_ID);
   });
 });
 
 describe("handoffCommand — handoff-base gate", () => {
-  let harness: SessionHarness;
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
-  });
-
-  afterEach(async () => {
-    await harness.cleanup();
+    harness = await createInMemorySessionHarness();
   });
 
   it("GIVEN the main checkout with a detached HEAD WHEN handoff executes THEN git_ref is the HEAD commit SHA", async () => {
     const { output } = await handoffCommand({
       content: prefillHandoffStdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: createSessionGitDeps({ branch: null }),
     });
-    const metadata = parseSessionMetadata(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const metadata = parseSessionMetadata(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(metadata.git_ref).toBe(HEAD_SHA);
   });
@@ -1128,6 +1220,7 @@ describe("handoffCommand — handoff-base gate", () => {
     const { output } = await handoffCommand({
       content: prefillHandoffStdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: createSessionGitDeps({
         worktreeKind: WORKTREE_KIND.NON_MAIN,
         branch: null,
@@ -1135,7 +1228,7 @@ describe("handoffCommand — handoff-base gate", () => {
         detachedAtDefaultTip: true,
       }),
     });
-    const metadata = parseSessionMetadata(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const metadata = parseSessionMetadata(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(metadata.git_ref).toBe(ORIGIN_DEFAULT_SHA);
   });
@@ -1145,6 +1238,7 @@ describe("handoffCommand — handoff-base gate", () => {
       handoffCommand({
         content: prefillHandoffStdin,
         sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
         deps: createSessionGitDeps({
           worktreeKind: WORKTREE_KIND.NON_MAIN,
           branch: null,
@@ -1158,7 +1252,7 @@ describe("handoffCommand — handoff-base gate", () => {
       HANDOFF_BASE_PREREQUISITE_LABEL.CLEAN_WORKING_TREE,
     );
 
-    expect(await readdir(harness.statusDir(TODO))).toHaveLength(0);
+    expect(await harness.fs.readdir(harness.statusDir(TODO))).toHaveLength(0);
     expect(cleanPrerequisite.met).toBe(false);
     expect(cleanPrerequisite.remedy).toBe(HANDOFF_BASE_REMEDY.COMMIT_BEFORE_HANDOFF);
     expect(cleanPrerequisite.remedy).not.toBe(HANDOFF_BASE_REMEDY.MAIN_CHECKOUT_ONLY);
@@ -1170,6 +1264,7 @@ describe("handoffCommand — handoff-base gate", () => {
       handoffCommand({
         content: prefillHandoffStdin,
         sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
         deps: createSessionGitDeps({ worktreeKind: WORKTREE_KIND.NON_MAIN, branch: "feature/local", clean: true }),
       }),
     ).rejects.toBeInstanceOf(SessionHandoffBaseError);
@@ -1180,6 +1275,7 @@ describe("handoffCommand — handoff-base gate", () => {
       handoffCommand({
         content: prefillHandoffStdin,
         sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
         deps: createSessionGitDeps({
           worktreeKind: WORKTREE_KIND.NON_MAIN,
           branch: null,
@@ -1193,7 +1289,7 @@ describe("handoffCommand — handoff-base gate", () => {
       HANDOFF_BASE_PREREQUISITE_LABEL.DETACHED_AT_DEFAULT_TIP,
     );
 
-    expect(await readdir(harness.statusDir(TODO))).toHaveLength(0);
+    expect(await harness.fs.readdir(harness.statusDir(TODO))).toHaveLength(0);
     expect(detachedAtTipPrerequisite.met).toBe(false);
     expect(detachedAtTipPrerequisite.remedy).toBe(HANDOFF_BASE_REMEDY.DETACH_TO_TIP_OR_MAIN_CHECKOUT);
   });
@@ -1225,27 +1321,24 @@ describe("resolveWorkBranchGitRef (explicit work-branch ref)", () => {
 
 describe("handoffCommand — explicit work-branch ref", () => {
   const WORK_BRANCH = "feat/explicit-work-branch-ref";
-  let harness: SessionHarness;
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
-  });
-
-  afterEach(async () => {
-    await harness.cleanup();
+    harness = await createInMemorySessionHarness();
   });
 
   async function todoFileCount(): Promise<number> {
-    return (await readdir(harness.statusDir(TODO))).length;
+    return (await harness.fs.readdir(harness.statusDir(TODO))).length;
   }
 
   it("GIVEN a header git_ref that exists on origin from a permitted base WHEN handoff executes THEN git_ref is the supplied work-branch ref, overriding the derived base", async () => {
     const { output } = await handoffCommand({
       content: handoffStdinWithGitRef(WORK_BRANCH),
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: createSessionGitDeps({ originWorkBranches: [WORK_BRANCH] }),
     });
-    const metadata = parseSessionMetadata(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const metadata = parseSessionMetadata(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(metadata.git_ref).toBe(WORK_BRANCH);
   });
@@ -1259,9 +1352,10 @@ describe("handoffCommand — explicit work-branch ref", () => {
     const { output } = await handoffCommand({
       content: handoffStdinWithGitRef(""),
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: createSessionGitDeps({ branch: gateBranch }),
     });
-    const metadata = parseSessionMetadata(await readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
+    const metadata = parseSessionMetadata(await harness.fs.readFile(extractSessionFile(output), SESSION_FILE_ENCODING));
 
     expect(metadata.git_ref).toBe(gateBranch);
   });
@@ -1271,6 +1365,7 @@ describe("handoffCommand — explicit work-branch ref", () => {
       handoffCommand({
         content: handoffStdinWithGitRef(WORK_BRANCH),
         sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
         deps: createSessionGitDeps({ originWorkBranches: [] }),
       }),
     ).rejects.toBeInstanceOf(SessionWorkBranchNotOnOriginError);
@@ -1285,6 +1380,7 @@ describe("handoffCommand — explicit work-branch ref", () => {
       handoffCommand({
         content: handoffStdinWithGitRef(`${WORK_BRANCH}~1`),
         sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
         deps: createSessionGitDeps({ originWorkBranches: [WORK_BRANCH] }),
       }),
     ).rejects.toBeInstanceOf(SessionWorkBranchNotOnOriginError);
@@ -1299,6 +1395,7 @@ describe("handoffCommand — explicit work-branch ref", () => {
       handoffCommand({
         content: handoffStdinWithGitRef(GIT_ROOT_COMMAND.HEAD),
         sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
         deps: createSessionGitDeps(),
       }),
     ).rejects.toBeInstanceOf(SessionWorkBranchNotOnOriginError);
@@ -1310,6 +1407,7 @@ describe("handoffCommand — explicit work-branch ref", () => {
       handoffCommand({
         content: handoffStdinWithGitRef(WORK_BRANCH),
         sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
         deps: createSessionGitDeps({
           worktreeKind: WORKTREE_KIND.NON_MAIN,
           branch: null,
@@ -1528,17 +1626,16 @@ describe("parseFieldSelection", () => {
 });
 
 describe("listCommand JSON records and field projection", () => {
-  let harness: SessionHarness;
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
+    harness = await createInMemorySessionHarness();
     for (const key of envKeys) {
       delete process.env[key];
     }
   });
 
   afterEach(async () => {
-    await harness.cleanup();
     for (const key of envKeys) {
       delete process.env[key];
     }
@@ -1553,6 +1650,7 @@ describe("listCommand JSON records and field projection", () => {
     const output = await listCommand({
       format: SESSION_LIST_FORMAT.JSON,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
     });
     const parsed = JSON.parse(output) as Record<string, Array<Record<string, unknown>>>;
 
@@ -1587,6 +1685,7 @@ describe("listCommand JSON records and field projection", () => {
     const { output: handoffOutput } = await handoffCommand({
       content: prefillHandoffStdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: handoffGitDeps,
     });
     const carriedId = extractSessionFile(handoffOutput).split("/").pop()!.replace(".md", "");
@@ -1598,6 +1697,7 @@ describe("listCommand JSON records and field projection", () => {
       status: TODO,
       format: SESSION_LIST_FORMAT.JSON,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
     });
     const records = (JSON.parse(output) as Record<string, Array<Record<string, unknown>>>)[TODO];
     const carried = records.find((record) => record.id === carriedId);
@@ -1627,6 +1727,7 @@ describe("listCommand JSON records and field projection", () => {
       status: TODO,
       fields: selection.join(","),
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
     });
     const parsed = JSON.parse(output) as Record<string, Array<Record<string, unknown>>>;
 
@@ -1638,23 +1739,23 @@ describe("listCommand JSON records and field projection", () => {
       listCommand({
         fields: sampleSessionId(),
         sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
       }),
     ).rejects.toBeInstanceOf(SessionInvalidFieldError);
   });
 });
 
 describe("showCommand JSON output", () => {
-  let harness: SessionHarness;
+  let harness: InMemorySessionHarness;
 
   beforeEach(async () => {
-    harness = await createSessionHarness();
+    harness = await createInMemorySessionHarness();
     for (const key of envKeys) {
       delete process.env[key];
     }
   });
 
   afterEach(async () => {
-    await harness.cleanup();
     for (const key of envKeys) {
       delete process.env[key];
     }
@@ -1681,6 +1782,7 @@ describe("showCommand JSON output", () => {
     const output = await showCommand({
       sessionIds: [id],
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       format: SESSION_LIST_FORMAT.JSON,
     });
     const parsed = JSON.parse(output) as Record<string, unknown>;
@@ -1700,6 +1802,7 @@ describe("showCommand JSON output", () => {
     const output = await showCommand({
       sessionIds: ids,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       format: SESSION_LIST_FORMAT.JSON,
     });
     const parsed = JSON.parse(output) as Array<Record<string, unknown>>;
@@ -1717,6 +1820,7 @@ describe("showCommand JSON output", () => {
     const { output: handoffOutput } = await handoffCommand({
       content: prefillHandoffStdin,
       sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
       deps: handoffGitDeps,
     });
     const carriedId = extractSessionFile(handoffOutput).split("/").pop()!.replace(".md", "");
@@ -1728,11 +1832,17 @@ describe("showCommand JSON output", () => {
       await showCommand({
         sessionIds: [carriedId],
         sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
         format: SESSION_LIST_FORMAT.JSON,
       }),
     ) as Record<string, unknown>;
     const bare = JSON.parse(
-      await showCommand({ sessionIds: [bareId], sessionsDir: harness.sessionsDir, format: SESSION_LIST_FORMAT.JSON }),
+      await showCommand({
+        sessionIds: [bareId],
+        sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
+        format: SESSION_LIST_FORMAT.JSON,
+      }),
     ) as Record<string, unknown>;
 
     expect(carried[SESSION_RECORD_FIELD.AGENT_SESSION_ID]).toBe(agentSessionId);
@@ -1748,6 +1858,7 @@ describe("showCommand JSON output", () => {
       showCommand({
         sessionIds: [absentId],
         sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
         format: SESSION_LIST_FORMAT.JSON,
       }),
     ).rejects.toThrow(absentId);
@@ -1766,6 +1877,7 @@ describe("showCommand JSON output", () => {
       showCommand({
         sessionIds: [presentId, absentId],
         sessionsDir: harness.sessionsDir,
+        fs: harness.fs,
         format: SESSION_LIST_FORMAT.JSON,
       }),
     ).rejects.toThrow(absentId);

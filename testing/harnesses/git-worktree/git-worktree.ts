@@ -1,7 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-import { GIT_CEILING_DIRECTORIES_KEY, GIT_ENVIRONMENT_PREFIX } from "@/lib/git/environment";
 import {
   GIT_TEST_CONFIG,
   GIT_TEST_FLAGS,
@@ -9,6 +8,7 @@ import {
   readGit,
   runGit,
 } from "@testing/harnesses/git-test-constants";
+import { withStrippedProcessGitEnv } from "@testing/harnesses/git-worktree/process-git-env";
 import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
 
 const TEMP_DIR_PREFIX = "spx-git-worktree-";
@@ -35,35 +35,33 @@ export type GitWorktreeEnv = {
   runGit(args: readonly string[]): Promise<string>;
 };
 
-type CapturedGitEnv = ReadonlyMap<string, string | undefined>;
-
 export async function withGitWorktreeEnv(
   callback: (env: GitWorktreeEnv) => Promise<void>,
 ): Promise<void> {
   const productDir = await createTempDir(TEMP_DIR_PREFIX);
 
   const innerRepoTempDirs: string[] = [];
-  const captured = captureAndStripProcessGitEnv();
 
   let callbackError: unknown;
   let callbackThrew = false;
   let cleanupError: unknown;
   let cleanupFailed = false;
   try {
-    await runGit(productDir, [GIT_TEST_SUBCOMMANDS.INIT]);
-    await runGit(productDir, [GIT_TEST_SUBCOMMANDS.CONFIG, GIT_TEST_CONFIG.EMAIL_KEY, GIT_TEST_CONFIG.EMAIL]);
-    await runGit(
-      productDir,
-      [GIT_TEST_SUBCOMMANDS.CONFIG, GIT_TEST_CONFIG.USER_NAME_KEY, GIT_TEST_CONFIG.USER_NAME],
-    );
+    await withStrippedProcessGitEnv(async () => {
+      await runGit(productDir, [GIT_TEST_SUBCOMMANDS.INIT]);
+      await runGit(productDir, [GIT_TEST_SUBCOMMANDS.CONFIG, GIT_TEST_CONFIG.EMAIL_KEY, GIT_TEST_CONFIG.EMAIL]);
+      await runGit(
+        productDir,
+        [GIT_TEST_SUBCOMMANDS.CONFIG, GIT_TEST_CONFIG.USER_NAME_KEY, GIT_TEST_CONFIG.USER_NAME],
+      );
 
-    const env: GitWorktreeEnv = buildEnv(productDir, innerRepoTempDirs);
-    await callback(env);
+      const env: GitWorktreeEnv = buildEnv(productDir, innerRepoTempDirs);
+      await callback(env);
+    });
   } catch (error) {
     callbackError = error;
     callbackThrew = true;
   } finally {
-    restoreProcessGitEnv(captured);
     for (const dir of [productDir, ...innerRepoTempDirs]) {
       try {
         await removeTempDir(dir);
@@ -160,25 +158,4 @@ async function addLocalSubmodule(
       relativePath,
     ],
   );
-}
-
-function captureAndStripProcessGitEnv(): CapturedGitEnv {
-  const captured = new Map<string, string | undefined>();
-  for (const key of Object.keys(process.env)) {
-    if (key.startsWith(GIT_ENVIRONMENT_PREFIX) && key !== GIT_CEILING_DIRECTORIES_KEY) {
-      captured.set(key, process.env[key]);
-      delete process.env[key];
-    }
-  }
-  return captured;
-}
-
-function restoreProcessGitEnv(captured: CapturedGitEnv): void {
-  for (const [key, value] of captured) {
-    if (value === undefined) {
-      delete process.env[key];
-    } else {
-      process.env[key] = value;
-    }
-  }
 }

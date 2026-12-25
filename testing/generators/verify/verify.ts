@@ -23,6 +23,8 @@ import {
   type FindingDispositionEvidence,
   ISSUES_ENTRY_FIELD,
   type IssuesEntryReference,
+  PROBE_PAYLOAD_FIELD,
+  PROBE_UNIT_KIND,
   REVIEW_ANCHOR_SIDE,
   REVIEW_FINDING_DISPOSITION,
   REVIEW_PAYLOAD_FIELD,
@@ -49,13 +51,14 @@ import {
   type VerifyScopeType,
   type VerifyVerificationType,
 } from "@/domains/verify/verify";
-import { VERIFICATION_RUN_CLI_SURFACE, VERIFY_CLI } from "@/interfaces/cli/verify";
+import { VERIFICATION_RUN_CLI_SURFACE } from "@/interfaces/cli/verify";
 import type { JsonValue } from "@/lib/agent-run-journal";
 import { GIT_MODIFY_STATUS_EXAMPLE, GIT_NULL_RECORD_SEPARATOR } from "@/lib/git/name-status";
 import { GIT_ROOT_COMMAND } from "@/lib/git/root";
-import { SPEC_TREE_GRAMMAR } from "@/lib/spec-tree/config";
+import { SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
 import { arbitrarySourceFilePath, arbitraryTestFilePath } from "@testing/generators/literal/literal";
 import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
+import { PROBE_TEST_GENERATOR } from "@testing/generators/verify/probe";
 
 const VERIFY_VERIFICATION_TYPES: readonly string[] = Object.values(VERIFY_VERIFICATION_TYPE);
 const VERIFY_SCOPE_TYPES = Object.values(VERIFY_SCOPE_TYPE);
@@ -708,6 +711,19 @@ export function arbitraryArgvSafeToken(): fc.Arbitrary<string> {
   return STATE_STORE_TEST_GENERATOR.scopeToken().filter((value) => !value.startsWith(ARGV_OPTION_PREFIX));
 }
 
+/**
+ * An option by which a caller might try to select the drive mode of a run it starts. The caller
+ * command surface declares no drive-mode option, so `start` must reject each as an unknown option.
+ */
+export function arbitraryDriveModeOverrideOption(): fc.Arbitrary<string> {
+  return fc.constantFrom("--drive-mode", "--driveMode", "--drive");
+}
+
+/** Code-unit order, independent of the host's locale collation. */
+function compareCodeUnits(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 function idempotencyKeyPair(
   key: fc.Arbitrary<string>,
 ): fc.Arbitrary<{ readonly first: string; readonly second: string }> {
@@ -767,13 +783,6 @@ export type VerifyScopeMappingCase =
 
 export interface VerifyNonNounLocalEvidenceCase {
   readonly rejectedCommandName: (typeof VERIFICATION_RUN_CLI_SURFACE.forbiddenRunCommandNames)[number];
-}
-
-export interface VerifyEvidenceRequiredOptionCase {
-  readonly resourceCommandName:
-    | typeof VERIFICATION_RUN_CLI_SURFACE.scopeResourceCommandName
-    | typeof VERIFICATION_RUN_CLI_SURFACE.findingResourceCommandName;
-  readonly omittedOption: typeof VERIFY_CLI.payloadOption | typeof VERIFY_CLI.idempotencyKeyOption;
 }
 
 export function arbitrarySafeFileScopeIdentity(): fc.Arbitrary<string> {
@@ -878,18 +887,6 @@ export function verifyNonNounLocalEvidenceCases(): readonly VerifyNonNounLocalEv
   }));
 }
 
-export function verifyEvidenceRequiredOptionCases(): readonly VerifyEvidenceRequiredOptionCase[] {
-  return [
-    VERIFICATION_RUN_CLI_SURFACE.scopeResourceCommandName,
-    VERIFICATION_RUN_CLI_SURFACE.findingResourceCommandName,
-  ].flatMap((resourceCommandName) =>
-    [VERIFY_CLI.payloadOption, VERIFY_CLI.idempotencyKeyOption].map((omittedOption) => ({
-      resourceCommandName,
-      omittedOption,
-    }))
-  );
-}
-
 export function arbitraryUnsafeFileScopeIdentity(): fc.Arbitrary<string> {
   return fc.oneof(
     arbitraryBlankArgument(),
@@ -933,6 +930,58 @@ export function formatNameStatusZ(paths: readonly string[]): string {
   return paths.flatMap((path) => [GIT_MODIFY_STATUS_EXAMPLE, path]).join(GIT_NULL_RECORD_SEPARATOR);
 }
 
+/** One base-side path and the two head-side paths a rename and a copy of it produce. */
+export interface VerifyNameStatusPaths {
+  readonly sourcePath: string;
+  readonly renamedPath: string;
+  readonly copiedPath: string;
+}
+
+/** The four paths of a changeset that adds one, renames one to another, and deletes one. */
+export interface VerifyMixedChangesetPaths {
+  readonly added: string;
+  readonly renamedFrom: string;
+  readonly renamedTo: string;
+  readonly deleted: string;
+}
+
+/** A name-status record of a rename or a copy: its status, then its base-side and head-side paths. */
+export interface VerifyNameStatusTwoPathRecord {
+  readonly status: string;
+  readonly sourcePath: string;
+  readonly targetPath: string;
+}
+
+/**
+ * The null-delimited `--name-status` output of two-path records, as `git diff -z` with rename and copy
+ * detection prints it. The rename and copy statuses come from `@/lib/git/name-status`; the paths are
+ * the generated domain the test explores.
+ */
+export function formatTwoPathNameStatusZ(records: readonly VerifyNameStatusTwoPathRecord[]): string {
+  return records
+    .flatMap((record) => [record.status, record.sourcePath, record.targetPath])
+    .map((field) => `${field}${GIT_NULL_RECORD_SEPARATOR}`)
+    .join("");
+}
+
+/**
+ * The verification types whose evidence a changeset-scoped run records: every type but `probe`, whose
+ * protocol-root rule admits a first scope unit only in a file-scoped run on a `probe.md`.
+ */
+export type ChangesetEvidenceType = Exclude<VerifyVerificationType, typeof VERIFY_VERIFICATION_TYPE.PROBE>;
+
+export const VERIFY_CHANGESET_EVIDENCE_TYPES: readonly ChangesetEvidenceType[] = Object.values(
+  VERIFY_VERIFICATION_TYPE,
+).filter((verificationType): verificationType is ChangesetEvidenceType =>
+  verificationType !== VERIFY_VERIFICATION_TYPE.PROBE
+);
+
+/**
+ * The verification types whose run `finish` seals with no scope or finding evidence: every type but
+ * `probe`, which `finish` seals only once the run recorded an artifact and an assertion unit.
+ */
+export const VERIFY_EVIDENCE_FREE_SEALING_TYPES: readonly ChangesetEvidenceType[] = VERIFY_CHANGESET_EVIDENCE_TYPES;
+
 /**
  * A valid scope unit of each verification type that a run may record as its first unit, given the
  * run's scope identity: a parentless, required audit unit whose subject is the run's scope identity
@@ -949,6 +998,11 @@ const RUN_FIRST_SCOPE_UNIT: {
     })),
   [VERIFY_VERIFICATION_TYPE.REVIEW]: () => arbitraryReviewScopeUnit(),
   [VERIFY_VERIFICATION_TYPE.TEST]: () => fc.record({ [TEST_PAYLOAD_FIELD.MODULE_ID]: arbitraryTestFilePath() }),
+  [VERIFY_VERIFICATION_TYPE.PROBE]: (scopeIdentity) =>
+    fc.constant({
+      [PROBE_PAYLOAD_FIELD.UNIT_KIND]: PROBE_UNIT_KIND.PROTOCOL,
+      [PROBE_PAYLOAD_FIELD.SUBJECT]: scopeIdentity,
+    }),
 };
 
 /**
@@ -1159,11 +1213,13 @@ function arbitraryJudgedEvidenceTerminalCase(
     ),
     [VERIFY_VERIFICATION_TYPE.REVIEW]: RUN_FIRST_SCOPE_UNIT[VERIFY_VERIFICATION_TYPE.REVIEW](scopeIdentity),
     [VERIFY_VERIFICATION_TYPE.TEST]: RUN_FIRST_SCOPE_UNIT[VERIFY_VERIFICATION_TYPE.TEST](scopeIdentity),
+    [VERIFY_VERIFICATION_TYPE.PROBE]: RUN_FIRST_SCOPE_UNIT[VERIFY_VERIFICATION_TYPE.PROBE](scopeIdentity),
   };
   const terminalStatus: Readonly<Record<VerifyVerificationType, string>> = {
     [VERIFY_VERIFICATION_TYPE.AUDIT]: JOURNAL_RUN_STATE_STATUS.REJECTED,
     [VERIFY_VERIFICATION_TYPE.REVIEW]: JOURNAL_RUN_STATE_STATUS.REJECTED,
     [VERIFY_VERIFICATION_TYPE.TEST]: JOURNAL_RUN_STATE_STATUS.FAILED,
+    [VERIFY_VERIFICATION_TYPE.PROBE]: JOURNAL_RUN_STATE_STATUS.FAILED,
   };
   return unit[verificationType].map((drawn) => ({
     payload: scopeUnitWithJudgedPaths(drawn, judgedPaths),
@@ -1328,12 +1384,13 @@ export const VERIFY_TEST_GENERATOR = {
   /**
    * The layout of a real repository whose changeset head is named by a branch rather than a commit:
    * the branch name, drawn from the changeset revision domain minus the `HEAD` name Git reserves,
-   * and the product-relative file the head commit adds.
+   * and the product-relative file the head commit adds: a probe protocol path, so a file-scoped run of
+   * every verification type, `probe` included, takes that file as its scope.
    */
   headCommitRepository: (): fc.Arbitrary<{ readonly headBranch: string; readonly filePath: string }> =>
     fc.record({
       headBranch: VERIFY_TEST_GENERATOR.changesetRef().filter((ref) => ref !== GIT_ROOT_COMMAND.HEAD),
-      filePath: arbitrarySourceFilePath(),
+      filePath: PROBE_TEST_GENERATOR.protocolPath(),
     }),
   /** The layout of a real repository for one change operation: the head branch and two distinct product-relative paths. */
   changeOperationPaths: (): fc.Arbitrary<VerifyChangeOperationPaths> =>
@@ -1342,6 +1399,16 @@ export const VERIFY_TEST_GENERATOR = {
       sourcePath: arbitrarySourceFilePath(),
       targetPath: arbitrarySourceFilePath(),
     }).filter(({ sourcePath, targetPath }) => sourcePath !== targetPath),
+  /** Three distinct product-relative paths: one base-side path and the two head-side paths a rename and a copy of it produce. */
+  nameStatusPaths: (): fc.Arbitrary<VerifyNameStatusPaths> =>
+    fc.uniqueArray(arbitrarySourceFilePath(), { minLength: 3, maxLength: 3 }).map((
+      [sourcePath, renamedPath, copiedPath],
+    ) => ({ sourcePath, renamedPath, copiedPath })),
+  /** Four distinct product-relative paths of a changeset that adds one, renames one to another, and deletes one. */
+  mixedChangesetPaths: (): fc.Arbitrary<VerifyMixedChangesetPaths> =>
+    fc.uniqueArray(arbitrarySourceFilePath(), { minLength: 4, maxLength: 4 }).map((
+      [added, renamedFrom, renamedTo, deleted],
+    ) => ({ added, renamedFrom, renamedTo, deleted })),
   /**
    * The layout of a real repository for finish reconciliation: the head branch and three distinct
    * product-relative paths — the one the changeset changes, one both commits hold unchanged, and one
@@ -1468,7 +1535,7 @@ export const VERIFY_TEST_GENERATOR = {
     }).map(({ range, changedPaths }) => ({
       range,
       changedPaths,
-      resolvedPaths: [...changedPaths].sort((left, right) => left.localeCompare(right)),
+      resolvedPaths: [...changedPaths].sort(compareCodeUnits),
     })),
   distinctChangesetRanges: (): fc.Arbitrary<{
     readonly first: { readonly base: string; readonly head: string };
@@ -1519,7 +1586,7 @@ export const VERIFY_TEST_GENERATOR = {
         fc.uniqueArray(arbitrarySourceFilePath(), { minLength: CHANGED_PATH_MIN, maxLength: CHANGED_PATH_MAX }),
       )
       .filter(([first, second]) =>
-        [...first].sort((a, b) => a.localeCompare(b)).join() !== [...second].sort((a, b) => a.localeCompare(b)).join()
+        [...first].sort(compareCodeUnits).join() !== [...second].sort(compareCodeUnits).join()
       )
       .map(([first, second]) => ({ first, second })),
   changesetChangedPathsPair: (): fc.Arbitrary<{

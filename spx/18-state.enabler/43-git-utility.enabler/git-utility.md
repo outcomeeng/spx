@@ -23,3 +23,10 @@ CAN resolve net changed product paths without duplicating git command constructi
 ### Compliance
 
 - NEVER: testing, verification, infrastructure, session, diagnose, or worktree command handlers parse changed-path git output directly when this provider covers the requested path set ([audit])
+
+### Test.Scenario: real boundary
+
+- [agrees-with-real-git](tests/git-utility.scenario.l2.test.ts):
+  - Given a repository with a committed range, a staged change, an unstaged change, a rename and an untracked path whose name holds a space, once as the recording git runner's scripted answers and once as a temporary git repository
+  - When the committed-range, worktree, staged, dirty-worktree and untracked paths are read from each
+  - Then both reads return the same product paths

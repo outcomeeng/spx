@@ -408,6 +408,30 @@ export function arbitraryPublicationCommandExitCode(): fc.Arbitrary<number> {
   return fc.integer({ min: 0, max: MAX_PROCESS_EXIT_CODE });
 }
 
+/** A publication workflow that keeps every rule: one gate job, other read-only jobs, and the publish job. */
+export function arbitraryConformingPublicationWorkflow(): fc.Arbitrary<ReleasePublicationWorkflowSnapshot> {
+  const { JOB, PERMISSION, DEPENDENCY_INSTALL } = RELEASE_PUBLICATION_WORKFLOW;
+  const reservedJobs: readonly string[] = Object.values(JOB);
+  const readOnlyJob = (id: string) => ({
+    id,
+    needs: [],
+    permissions: { [PERMISSION.CONTENTS]: PERMISSION.READ },
+    commands: [],
+  });
+  return fc.uniqueArray(arbitraryPathSegment().filter((id) => !reservedJobs.includes(id)), { maxLength: 2 })
+    .map((otherJobs) => ({
+      jobs: [
+        ...[JOB.DETERMINISTIC, ...otherJobs].map(readOnlyJob),
+        {
+          id: JOB.PUBLISH,
+          needs: [JOB.DETERMINISTIC],
+          permissions: { [PERMISSION.CONTENTS]: PERMISSION.WRITE, [PERMISSION.ID_TOKEN]: PERMISSION.WRITE },
+          commands: [DEPENDENCY_INSTALL, RELEASE_PUBLISH_INVOCATION],
+        },
+      ],
+    }));
+}
+
 export function arbitraryPublicationWorkflowViolation(
   snapshot: ReleasePublicationWorkflowSnapshot,
 ): fc.Arbitrary<PublicationWorkflowViolationScenario> {

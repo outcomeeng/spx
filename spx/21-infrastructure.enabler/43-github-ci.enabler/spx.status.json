@@ -1,5 +1,65 @@
 {
   "state": "declared",
   "malleability": "implementation",
-  "verification": {}
+  "verification": {
+    "audit": {
+      "github-journal-boundary": {
+        "verdict": "not-run"
+      },
+      "journal-port-consumption": {
+        "verdict": "not-run"
+      },
+      "just-check-parity": {
+        "verdict": "passed",
+        "commit": "bf775f78c67dc954d6f823f4b98a52b1d0453ae9",
+        "read": [
+          ".github/workflows/deterministic-verification.yml",
+          "justfile",
+          "scripts/check.sh",
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-25_05-16-20-715-db245c6dce18"
+      },
+      "light-run": {
+        "verdict": "passed",
+        "commit": "bf775f78c67dc954d6f823f4b98a52b1d0453ae9",
+        "read": [
+          ".github/workflows/deterministic-verification.yml",
+          "justfile",
+          "scripts/check.sh",
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-25_05-16-22-596-5a00f9a967f1"
+      },
+      "non-verification-build-labels": {
+        "verdict": "not-run"
+      },
+      "sharded-test-and-projection-integrity": {
+        "verdict": "passed",
+        "commit": "bf775f78c67dc954d6f823f4b98a52b1d0453ae9",
+        "read": [
+          ".github/workflows/deterministic-verification.yml",
+          "justfile",
+          "scripts/check.sh",
+          "spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-25_05-16-21-749-d3ce16bd3240"
+      },
+      "verdict-mode-workflow-names": {
+        "verdict": "not-run"
+      }
+    }
+  }
 }

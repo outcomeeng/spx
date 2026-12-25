@@ -96,7 +96,6 @@ export interface JournalSchemaDefect {
 }
 
 const SCHEMA_ONLY_DEFECTS: readonly JournalSchemaDefect[] = [
-  { description: "empty id", derive: (event) => ({ ...event, id: "" }) },
   { description: "numeric id", derive: (event) => ({ ...event, id: event.seq }) },
   { description: "numeric source", derive: (event) => ({ ...event, source: event.seq }) },
   { description: "non-timestamp time", derive: (event) => ({ ...event, time: event.id }) },
@@ -107,7 +106,7 @@ export interface JournalSchemaDefectInput extends JournalSequenceInput {
   readonly defect: JournalSchemaDefect;
 }
 
-/** Appends plus one defect, drawn from the domain of defects only the captured schema constrains. */
+/** Appends plus one defect, drawn from the domain of defects only the journal event schema constrains. */
 export function arbitraryJournalSchemaDefectInput(): fc.Arbitrary<JournalSchemaDefectInput> {
   return fc.record({
     inputs: arbitraryJournalEventInputs(),

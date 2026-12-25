@@ -12,11 +12,11 @@ import {
   observeProductSuppliedVitestRun,
   observeProductsWithoutNodeApi,
   observeRunnerlessStreamingRun,
-} from "@testing/harnesses/testing/journal-reporter";
+} from "@testing/harnesses/testing/journal-reporter-memory";
 import {
   consumerInstalledPackageNames,
   readProductRuntimeDependencyNames,
-} from "@testing/harnesses/testing/typescript-runner";
+} from "@testing/harnesses/testing/typescript-recording-runner";
 
 describe("journal-streaming run resolves the Vitest Node API from the product under test", () => {
   it("resolves against the request's product directory and imports the specifier that resolution returned", async () => {

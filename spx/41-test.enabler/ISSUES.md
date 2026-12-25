@@ -47,13 +47,13 @@ than only the descriptor validator and JSON helper path.
 
 `readCoveredContents` (`src/commands/test/run-command.ts`) reads each covered test file with a serial `await` in a `for` loop. For a full-suite run over a large spec tree this is O(n) sequential I/O; concurrent reads would cut wall-clock time.
 
-**Resolution:** read the covered files concurrently (e.g. `Promise.all` over the mapped reads) when the file count justifies it, benchmarked against a realistic tree; weigh against the product's <100ms CLI-latency target in `spx/spx.product.md`.
+**Resolution:** read the covered files concurrently (e.g. `Promise.all` over the mapped reads) when the file count justifies it, benchmarked against a realistic tree; weigh against the product's <100ms CLI-latency target in `spx/spx.spec.md`.
 
 **Evidence:** local changes review on PR-2c; `src/commands/test/run-command.ts` `readCoveredContents`.
 
 ## FOLLOW-UP: the recording command runner is declared once per language harness
 
-`createRecordingCommandRunner` and an interface named `RecordingCommandRunner` are declared in both `testing/harnesses/testing/python-runner.ts` and `testing/harnesses/testing/typescript-runner.ts`, and `testing/harnesses/testing/recording-command-runner.ts` declares a third `RecordingCommandRunner` interface for the shared drive. Each language copy records the commands its runner constructs and returns a configured exit code over the shared `TestingLanguageDescriptor` contract (`src/test/languages/types.ts`), so the structure is identical across languages. With two language runners the parallel structure is the cheaper choice; a third runner makes the duplication worth extracting and risks silent divergence.
+`createRecordingCommandRunner` and an interface named `RecordingCommandRunner` are declared in both `testing/harnesses/testing/python-runner.ts` and `testing/harnesses/testing/typescript-recording-runner.ts`, and `testing/harnesses/testing/recording-command-runner.ts` declares a third `RecordingCommandRunner` interface for the shared drive. Each language copy records the commands its runner constructs and returns a configured exit code over the shared `TestingLanguageDescriptor` contract (`src/test/languages/types.ts`), so the structure is identical across languages. With two language runners the parallel structure is the cheaper choice; a third runner makes the duplication worth extracting and risks silent divergence.
 
 The consumers import the factory from the language harness that matches their subject:
 
@@ -66,7 +66,7 @@ The consumers import the factory from the language harness that matches their su
 
 **Recording-runner observation already shared:** the parallel recording-runner *drive* is extracted to `testing/harnesses/testing/recording-command-runner.ts` (`observeRecordingCommandRunner`) with its invocation domain in `testing/generators/testing/recording-command-runner.ts`, consumed by the python and typescript runner test-harness nodes whose linked property tests own the predicates over that observation. Only the shared drive was lifted, parametrized by each language's factory and source-owned generators; the two `createRecordingCommandRunner` source copies stay parallel.
 
-**Evidence:** `testing/harnesses/testing/python-runner.ts`, `testing/harnesses/testing/typescript-runner.ts`, and `testing/harnesses/testing/recording-command-runner.ts`; `testing/generators/testing/runner-paths.ts`; `testing/harnesses/testing/simulated-report.ts`; the shared contract `src/test/languages/types.ts` both runners conform to.
+**Evidence:** `testing/harnesses/testing/python-runner.ts`, `testing/harnesses/testing/typescript-runner.ts`, `testing/harnesses/testing/typescript-recording-runner.ts`, and `testing/harnesses/testing/recording-command-runner.ts`; `testing/generators/testing/runner-paths.ts`; `testing/harnesses/testing/simulated-report.ts`; the shared contract `src/test/languages/types.ts` both runners conform to.
 
 ## FOLLOW-UP: pnpm script gates can enter dependency repair before the requested command
 
@@ -136,11 +136,6 @@ feature work on June 17, 2026.
 `spx/21-infrastructure.enabler/43-precommit.enabler/precommit.md`; `lefthook.yml`
 `post-checkout` command; `src/lib/precommit/deps-install-gate.ts`.
 
-**Skills:** `spec-tree:contextualize`, `spec-tree:apply`,
-`typescript:code-typescript`, `typescript:test-typescript`,
-`typescript:audit-typescript-tests`, and
-`typescript:audit-typescript`.
-
 ## RESOLVED: `spx test` owns focused and changed-set verification
 
 Agents expect focused verification through the product CLI, for example:
@@ -197,11 +192,6 @@ during PR push loops. A second agent review called out the absent
 **Tracking classification:** Resolved for focused local verification. The
 full-suite package script remains a deliberate broad gate.
 
-**Skills:** `spec-tree:contextualize`, `spec-tree:apply`,
-`typescript:code-typescript`, `typescript:test-typescript`,
-`typescript:audit-typescript-tests`, and
-`typescript:audit-typescript`.
-
 ## Three test files register their cases from harness modules instead of owning the assertion flow
 
 `tests/test.scenario.l1.test.ts` and `tests/test.property.l1.test.ts` each contain one `registerHarnessTestCases(...)` call and no `describe`, `it`, or `expect`. `tests/execution-recording.scenario.l1.test.ts` makes the same call for the cases of its spec scenarios beside one executed `describe` block. The cases, with their predicates, expected values, and fixtures, live in `testing/harnesses/testing/test-scenarios.ts`, `testing/harnesses/testing/test-properties.ts`, and `testing/harnesses/testing/execution-recording-scenarios.ts`. This is the class [`spx/ISSUES.md`](spx/ISSUES.md) records under "Test assertion flow lives in harnesses instead of executed test files", which [`spx/12-test-infrastructure.adr.md`](spx/12-test-infrastructure.adr.md) rules out.
@@ -243,3 +233,11 @@ The output named `reusedRun: .../run-2026-10-25_12-32-51-037-eaa1a5e7c7e5.jsonl`
 **Settlement condition:** a request that sets `SPX_PROPERTY_SEED` executes the selected tests with that seed or is refused with a diagnostic, and never reports a `reusedRun`. The record named above states the rule, and a scenario in `tests/recorded-run-reuse.scenario.l1.test.ts` proves it with a passed recorded run covering the selected node.
 
 **Evidence:** `src/commands/test/run-tests-command.ts` `runTestsCommand` and `reuseRecordedRun`; `src/commands/test/run-command.ts` `ReusedTestRun`; `src/interfaces/cli/test-agent-output.ts` `reusedRun`; `testing/harnesses/property/property.ts` `SPX_PROPERTY_SEED_ENV`; recorded run `run-2026-10-25_12-32-51-037-eaa1a5e7c7e5.jsonl`.
+
+## The language runner test harnesses depend on a higher-Index test harness
+
+**Evidence:** `spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler` and `spx/41-test.enabler/21-typescript-test.enabler/32-test-harness.enabler` drive their recording runners through `observeRecordingCommandRunner`, which `spx/41-test.enabler/26-test-harness.enabler` governs. Their specs name it, and their `tests/test-harness.property.l1.test.ts` files import it. `26-test-harness` sits at Index 26, above their ancestors `21-python-test.enabler` and `21-typescript-test.enabler`, so each consumer precedes its provider. `17-test-generators.enabler` is the sibling below 21 that `26-test-harness` consumes.
+
+**Impact:** The Index order states that both language runners precede the harness their test harnesses need. A reader of the Walk at either runner Node finds no lower-Index provider for `observeRecordingCommandRunner`.
+
+**Settlement condition:** `26-test-harness.enabler` sits at an Index above 17 and below 21, so that it precedes both language runner Nodes and follows `17-test-generators.enabler`.

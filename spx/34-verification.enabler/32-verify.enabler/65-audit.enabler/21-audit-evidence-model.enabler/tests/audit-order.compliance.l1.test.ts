@@ -6,12 +6,13 @@ import {
   VERIFY_SCOPE_TYPE,
   VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
+import { AUDIT_FIXTURE } from "@testing/fixtures/verify/audit";
 import {
   arbitraryAuditChangesetProjectionScenario,
   arbitraryFileAuditScopeScenario,
 } from "@testing/generators/verify/audit";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
-import { AUDIT_FIXTURE, withVerificationFixtureRun } from "@testing/harnesses/verify/audit-fixtures";
+import { withVerificationFixtureRun } from "@testing/harnesses/verify/audit-fixtures";
 
 describe("audit scope append order", () => {
   it("enforces root and parent ordering when complete payload files reach the append command", async () => {

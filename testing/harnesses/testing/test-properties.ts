@@ -13,7 +13,7 @@ import { compareAsciiStrings } from "@/lib/state-store";
 import { testingRegistry } from "@/test/registry";
 import { TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
-import { withTestingTempProductDir, writeTestFileFixture } from "@testing/harnesses/testing/harness";
+import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 
 export function registerTestPropertyTests(): void {
   describe("spx test exit-code aggregation", () => {
@@ -57,13 +57,13 @@ export function registerTestPropertyTests(): void {
       await assertProperty(
         fc.uniqueArray(TEST_DISPATCH_GENERATOR.testFilePath(), { minLength: 1, maxLength: 6 }),
         async (testFiles) => {
-          await withTestingTempProductDir(async (productDir) => {
+          await withInMemoryTestingProduct(async (product) => {
             for (const testFile of testFiles) {
-              await writeTestFileFixture(productDir, testFile);
+              await product.writeTestFile(testFile);
             }
 
-            const first = await discoverTestFiles(productDir);
-            const second = await discoverTestFiles(productDir);
+            const first = await discoverTestFiles(product.productDir, product.files);
+            const second = await discoverTestFiles(product.productDir, product.files);
 
             expect([...second].sort(compareAsciiStrings)).toEqual([...first].sort(compareAsciiStrings));
             expect(groupTestFiles(second, testingRegistry.languages)).toEqual(

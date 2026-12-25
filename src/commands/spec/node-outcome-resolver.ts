@@ -1,5 +1,6 @@
 import { currentStalenessInputs, discoverTestFiles } from "@/commands/test";
 import { buildEvidenceResults, foldEvidenceVerdict } from "@/domains/test";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import {
   NODE_STATUS_EVIDENCE_OUTCOME,
   type NodeOutcomeResolver,
@@ -27,6 +28,8 @@ export interface NodeOutcomeResolverDependencies {
   readonly productDir: string;
   readonly registry: TestingRegistry;
   readonly fs?: TestRunStateFileSystem;
+  /** The files of the product; the real file system when absent. */
+  readonly files?: FileTree;
 }
 
 // The product-wide inputs the per-node freshness check reads, gathered once per
@@ -89,7 +92,7 @@ function coveredPathCollectionKey(coveredPaths: readonly string[]): string {
 // --update pass. A failed run-state read yields no terminal runs, so every
 // reference reports not-run.
 async function loadResolverEvidence(deps: NodeOutcomeResolverDependencies): Promise<ResolverEvidence> {
-  const discoveredTestPaths = await discoverTestFiles(deps.productDir);
+  const discoveredTestPaths = await discoverTestFiles(deps.productDir, deps.files);
   const runs = await readTestingRuns(deps.productDir, deps);
   return { discoveredTestPaths, terminalRuns: runs.ok ? runs.value.terminalRuns : [] };
 }

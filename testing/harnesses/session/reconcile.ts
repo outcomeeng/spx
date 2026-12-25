@@ -11,14 +11,14 @@
  * @module testing/harnesses/session/reconcile
  */
 
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join, relative, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 
+import type { SessionFileSystem } from "@/commands/session/file-system";
 import type { ReconcileDependencies } from "@/commands/session/reconcile";
 import { SESSION_FILE_ENCODING } from "@/domains/session/types";
 import type { GitDependencies } from "@/lib/git/root";
-import { withTempDir } from "../with-temp-dir";
-import { createSessionHarness, type SessionHarness } from "./harness";
+import { compareAsciiStrings } from "@/lib/state-store";
+import { createInMemorySessionHarness, type InMemorySessionHarness } from "@testing/harnesses/session/harness";
 
 /** Git's documented fatal exit status — a lookup git cannot answer. */
 export const GIT_FATAL_EXIT_CODE = 128;
@@ -43,88 +43,66 @@ export function createFatalGitDeps(): GitDependencies {
 }
 
 /**
- * Reconcile read boundaries that read entries from the real filesystem, except
- * the named path, whose read fails with a permission error — the
- * failure-simulation double for an entry unreadable for a reason other than
- * absence or being a directory.
+ * Reconcile read boundaries that read entries through `fs`, except the named
+ * path, whose read fails with a permission error — the failure-simulation
+ * double for an entry unreadable for a reason other than absence or being a
+ * directory.
  */
 export function createUnreadableEntryReconcileDeps(
   git: GitDependencies,
+  fs: SessionFileSystem,
   cwd: string,
   unreadablePath: string,
 ): ReconcileDependencies {
   const unreadableAbsolute = resolve(cwd, unreadablePath);
   return {
     git,
-    readFile: (path: string, encoding: BufferEncoding) => {
+    readFile: async (path, encoding) => {
       if (path === unreadableAbsolute) {
-        return Promise.reject(
-          Object.assign(new Error(`${ENTRY_PERMISSION_ERROR_CODE}: permission denied, open '${path}'`), {
-            code: ENTRY_PERMISSION_ERROR_CODE,
-          }),
-        );
+        throw Object.assign(new Error(`${ENTRY_PERMISSION_ERROR_CODE}: permission denied, open '${path}'`), {
+          code: ENTRY_PERMISSION_ERROR_CODE,
+        });
       }
-      return readFile(path, encoding);
+      return fs.readFile(path, encoding);
     },
   };
 }
 
-/** Reconcile read boundaries over the real filesystem with the supplied git runner. */
-export function createReconcileDeps(git: GitDependencies): ReconcileDependencies {
-  return { git, readFile };
-}
-
-/** Materializes `entryPath` under `root` as a readable file, creating its parent directories. */
-export async function writeReadableEntry(root: string, entryPath: string): Promise<void> {
-  const absolute = join(root, entryPath);
-  await mkdir(dirname(absolute), { recursive: true });
-  await writeFile(absolute, `content of ${entryPath}`);
+/** Reconcile read boundaries that read entries through `fs`, with the supplied git runner. */
+export function createReconcileDeps(git: GitDependencies, fs: SessionFileSystem): ReconcileDependencies {
+  return { git, readFile: async (path, encoding) => fs.readFile(path, encoding) };
 }
 
 /** The session store and working directory one reconcile case runs against. */
 export interface ReconcileStoreContext {
-  readonly harness: SessionHarness;
+  readonly harness: InMemorySessionHarness;
   readonly cwd: string;
 }
 
-/**
- * Runs `callback` against a fresh session store and a fresh temp working
- * directory, removing both on the return and throw paths — the shared
- * arrangement lifecycle for every reconcile case.
- */
+/** Runs `callback` against a fresh session store and an empty working directory, both held in memory. */
 export async function withReconcileStore<T>(
   callback: (context: ReconcileStoreContext) => Promise<T>,
 ): Promise<T> {
-  const harness = await createSessionHarness();
-  try {
-    return await withTempDir("spx-reconcile-", (cwd) => callback({ harness, cwd }));
-  } finally {
-    await harness.cleanup();
-  }
+  const harness = await createInMemorySessionHarness();
+  return callback({ harness, cwd: harness.productDir });
 }
 
 /**
- * A byte-level observation of a directory tree: every file's path relative to
- * `root`, mapped to its content, sorted by path.
+ * A byte-level observation of a directory tree in `fs`: every file's path
+ * relative to `root`, mapped to its content, sorted by path.
  */
-export async function snapshotDirectory(root: string): Promise<ReadonlyArray<readonly [string, string]>> {
-  const entries: Array<readonly [string, string]> = [];
-  await collectFiles(root, root, entries);
-  return entries.sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
-}
-
-async function collectFiles(
+export async function snapshotDirectory(
+  fs: SessionFileSystem,
   root: string,
-  directory: string,
-  entries: Array<readonly [string, string]>,
-): Promise<void> {
-  const dirents = await readdir(directory, { withFileTypes: true });
-  for (const dirent of dirents) {
-    const entryPath = join(directory, dirent.name);
-    if (dirent.isDirectory()) {
-      await collectFiles(root, entryPath, entries);
-    } else if (dirent.isFile()) {
-      entries.push([relative(root, entryPath), await readFile(entryPath, SESSION_FILE_ENCODING)]);
+): Promise<ReadonlyArray<readonly [string, string]>> {
+  const entries: Array<readonly [string, string]> = [];
+  const collect = async (directory: string): Promise<void> => {
+    for (const name of await fs.readdir(directory)) {
+      const path = join(directory, name);
+      if ((await fs.stat(path)).isDirectory()) await collect(path);
+      else entries.push([relative(root, path), await fs.readFile(path, SESSION_FILE_ENCODING)]);
     }
-  }
+  };
+  await collect(root);
+  return entries.sort(([left], [right]) => compareAsciiStrings(left, right));
 }

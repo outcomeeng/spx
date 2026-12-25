@@ -4,13 +4,14 @@
  * Runs dependency-cruiser to detect circular dependencies.
  */
 import { resolveConfig } from "@/config/index";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import {
   VALIDATION_PATH_TOOL_SUBSECTIONS,
   type ValidationConfig,
   validationConfigDescriptor,
 } from "@/validation/config/descriptor";
 import { validationPathFilterForTool } from "@/validation/config/path-filter";
-import { resolveTypeScriptValidationScope } from "@/validation/config/scope";
+import { resolveTypeScriptValidationScope, type ScopeDeps } from "@/validation/config/scope";
 import { detectTypeScript } from "@/validation/discovery/index";
 import { validateCircularDependencies } from "@/validation/steps/circular";
 import { VALIDATION_SCOPES } from "@/validation/types";
@@ -36,6 +37,9 @@ export const CIRCULAR_DEPENDENCY_OUTPUT = {
 
 export interface CircularCommandDeps {
   readonly validateCircularDependencies: typeof validateCircularDependencies;
+  readonly detectTypeScript?: typeof detectTypeScript;
+  readonly files?: FileTree;
+  readonly scopeDeps?: ScopeDeps;
 }
 
 export const defaultCircularCommandDeps: CircularCommandDeps = {
@@ -87,7 +91,7 @@ export async function circularCommand(
   const startTime = Date.now();
 
   // Gate 1: language detection. No TypeScript = skip cleanly.
-  const tsDetection = detectTypeScript(cwd);
+  const tsDetection = (deps.detectTypeScript ?? detectTypeScript)(cwd);
   if (!tsDetection.present) {
     return {
       exitCode: 0,
@@ -96,7 +100,7 @@ export async function circularCommand(
     };
   }
 
-  const loaded = await resolveConfig(cwd, [validationConfigDescriptor]);
+  const loaded = await resolveConfig(cwd, [validationConfigDescriptor], deps.files);
   if (!loaded.ok) {
     return {
       exitCode: 1,
@@ -113,7 +117,7 @@ export async function circularCommand(
       validationConfig.paths,
       VALIDATION_PATH_TOOL_SUBSECTIONS.CIRCULAR,
     ),
-  });
+  }, deps.scopeDeps);
   const noTargetsMessage = formatValidationScopeNoTargetsSkipMessage(
     VALIDATION_STAGE_DISPLAY_NAMES.CIRCULAR,
     effectiveScopeConfig,

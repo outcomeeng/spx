@@ -21,12 +21,35 @@ export type ReleasePublicationRunner = (
 
 const INCOMPLETE_RUN_REASON = "the subprocess produced no exit code";
 
+/** What a subprocess left behind; one that could not be spawned or was terminated by a signal has no exit code. */
+export interface ReleasePublicationProcessOutcome {
+  readonly exitCode?: number;
+  readonly stdout?: unknown;
+  readonly stderr?: unknown;
+  readonly shortMessage?: unknown;
+}
+
 /**
- * Runs one package-registry or repository-host command and reports its own exit code.
- * A command that could not be spawned or was terminated by a signal never completes, so it
- * has no exit code to report; that outcome fails the publication instead of resembling a
- * successful run.
+ * The result of a command that completed, with its own exit code. A command that never completed
+ * has none to report; that outcome fails the publication instead of resembling a successful run.
  */
+export function completedReleasePublicationRun(
+  command: string,
+  outcome: ReleasePublicationProcessOutcome,
+): ReleasePublicationRunResult {
+  if (outcome.exitCode === undefined) {
+    throw new ReleasePublicationError(
+      `${command} did not complete: ${incompleteRunReason(outcome.shortMessage)}`,
+    );
+  }
+  return {
+    exitCode: outcome.exitCode,
+    stdout: typeof outcome.stdout === "string" ? outcome.stdout : String(outcome.stdout),
+    stderr: typeof outcome.stderr === "string" ? outcome.stderr : String(outcome.stderr),
+  };
+}
+
+/** Runs one package-registry or repository-host command and reports its own exit code. */
 export const runReleasePublicationCommand: ReleasePublicationRunner = async (
   command,
   args,
@@ -37,16 +60,7 @@ export const runReleasePublicationCommand: ReleasePublicationRunner = async (
     reject: false,
     ...(options.input === undefined ? {} : { input: options.input }),
   });
-  if (result.exitCode === undefined) {
-    throw new ReleasePublicationError(
-      `${command} did not complete: ${incompleteRunReason(result.shortMessage)}`,
-    );
-  }
-  return {
-    exitCode: result.exitCode,
-    stdout: typeof result.stdout === "string" ? result.stdout : String(result.stdout),
-    stderr: typeof result.stderr === "string" ? result.stderr : String(result.stderr),
-  };
+  return completedReleasePublicationRun(command, result);
 };
 
 function incompleteRunReason(shortMessage: unknown): string {

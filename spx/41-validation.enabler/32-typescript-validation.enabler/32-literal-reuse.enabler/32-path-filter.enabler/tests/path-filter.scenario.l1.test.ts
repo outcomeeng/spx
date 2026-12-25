@@ -22,7 +22,7 @@ describe("path-filter — scenarios", () => {
       const result = await validateLiteralReuse({
         productDir: env.productDir,
         pathConfig: { exclude: ["legacy"] },
-      });
+      }, env.validateLiteralReuseDeps);
 
       const indexedValues = new Set<string>();
       for (const occurrences of result.indexedOccurrencesByFile.values()) {
@@ -45,7 +45,7 @@ describe("path-filter — scenarios", () => {
       const result = await validateLiteralReuse({
         productDir: env.productDir,
         pathConfig: { include: [includedPrefix] },
-      });
+      }, env.validateLiteralReuseDeps);
 
       const indexedValues = new Set<string>();
       for (const occurrences of result.indexedOccurrencesByFile.values()) {
@@ -63,7 +63,7 @@ describe("path-filter — scenarios", () => {
       await env.writeRaw("spx/EXCLUDE", "21-deferred.enabler\n");
       await env.writeSourceFile("spx/21-deferred.enabler/source.ts", literal);
 
-      const result = await validateLiteralReuse({ productDir: env.productDir });
+      const result = await validateLiteralReuse({ productDir: env.productDir }, env.validateLiteralReuseDeps);
 
       const indexedValues = new Set<string>();
       for (const occurrences of result.indexedOccurrencesByFile.values()) {
@@ -81,7 +81,7 @@ describe("path-filter — scenarios", () => {
       await env.writeSourceFile(sourceFilePath, literal);
       await env.writeTestFile(testFilePath, literal);
 
-      const result = await literalCommand({ cwd: env.productDir, files: ["src"], json: true });
+      const result = await literalCommand({ cwd: env.productDir, files: ["src"], json: true }, env.literalCommandDeps);
       const findings = JSON.parse(result.output) as { srcReuse: readonly { value: string }[] };
 
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.FINDINGS);
@@ -101,7 +101,10 @@ describe("path-filter — scenarios", () => {
       await env.writeSourceFile(sourceFilePath, literal);
       await env.writeTestFile(testFilePath, literal);
 
-      const result = await literalCommand({ cwd: env.productDir, files: [explicitDirectory], json: true });
+      const result = await literalCommand(
+        { cwd: env.productDir, files: [explicitDirectory], json: true },
+        env.literalCommandDeps,
+      );
       const findings = JSON.parse(result.output) as { srcReuse: readonly { value: string }[] };
 
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.FINDINGS);
@@ -120,7 +123,10 @@ describe("path-filter — scenarios", () => {
       await env.writeSourceFile(sourceFilePath, literal);
       await env.writeTestFile(testFilePath, literal);
 
-      const result = await literalCommand({ cwd: env.productDir, files: [explicitDirectory], json: true });
+      const result = await literalCommand(
+        { cwd: env.productDir, files: [explicitDirectory], json: true },
+        env.literalCommandDeps,
+      );
       const findings = JSON.parse(result.output) as { srcReuse: readonly { value: string }[] };
 
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.FINDINGS);
@@ -140,7 +146,7 @@ describe("path-filter — scenarios", () => {
         cwd: env.productDir,
         pathConfig: { include: [outsideTypeScriptScopeDirectory] },
         json: true,
-      });
+      }, env.literalCommandDeps);
       const findings = JSON.parse(result.output) as { srcReuse: readonly { value: string }[] };
 
       expect(result.exitCode).toBe(LITERAL_EXIT_CODES.FINDINGS);
@@ -157,7 +163,7 @@ describe("path-filter — scenarios", () => {
       await env.writeSourceFile("ignored/file.ts", ignoredLiteral);
       await env.writeSourceFile(activePath, activeLiteral);
 
-      const result = await validateLiteralReuse({ productDir: env.productDir });
+      const result = await validateLiteralReuse({ productDir: env.productDir }, env.validateLiteralReuseDeps);
 
       const indexedValues = new Set<string>();
       for (const occurrences of result.indexedOccurrencesByFile.values()) {
@@ -174,7 +180,7 @@ describe("path-filter — scenarios", () => {
 
       await env.writeSourceFile(".github/workflows/check.ts", literal);
 
-      const result = await validateLiteralReuse({ productDir: env.productDir });
+      const result = await validateLiteralReuse({ productDir: env.productDir }, env.validateLiteralReuseDeps);
 
       const indexedValues = new Set<string>();
       for (const occurrences of result.indexedOccurrencesByFile.values()) {

@@ -24,3 +24,10 @@ CAN report observed results and staleness without invoking test runners
 - NEVER: taking a result from a recorded run adds, rewrites, or removes a run file under `.spx/worktree/test/runs/` ([test](tests/recorded-run-reuse.compliance.l1.test.ts))
 - ALWAYS: deleting persisted testing state changes only fast-status availability, never passing-scope policy ([test](tests/passing-scope.compliance.l1.test.ts))
 - NEVER: infer passing scope from persisted testing state — passing scope resolves from the testing config descriptor, and the last-run state module exposes no passing-scope resolution ([audit])
+
+### Test.Scenario: real boundary
+
+- agrees-with-real-repository ([test](tests/last-run-evidence.scenario.l2.test.ts)):
+  - Given a terminal test run over two test files, once in memory with scripted git answers and once in a temporary git repository
+  - When its state is persisted, read back, and read again after one of the files changes
+  - Then both read back the same recorded fields, and both report the evidence fresh before the change and stale after it

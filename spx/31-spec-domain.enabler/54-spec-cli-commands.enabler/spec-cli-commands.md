@@ -15,7 +15,7 @@ CAN inspect node state, select the next non-passing node, discover relevant subt
 - Given `--methodology` and `--coding-agent <name>`, when `spx spec context show` runs, then it accepts both options
 - Given `list` or `show`, when `--json` is supplied, then only the representation changes
 - NEVER: `spx spec context show` or `spx spec context list` registers a `--content` or `--understand` option
-- Given the packaged executable and a tracked node with linked evidence, when `spx spec status --update` runs through the process boundary, then its output reports the same rollup that a subsequent `spx spec status` invocation renders
+- Given the packaged executable and a tracked node with linked evidence, when `spx spec status --update` runs through the process boundary, then its output reports the same rollup that a subsequent `spx spec status` invocation renders ([test](tests/spec-cli-commands.scenario.l2.test.ts))
 
 ### Scenarios
 
@@ -28,7 +28,7 @@ CAN inspect node state, select the next non-passing node, discover relevant subt
 - Given a tracked node has linked evidence, when the `spx spec status --update` handler writes its projection, then the handler reports the same rollup that a subsequent `spx spec status` read renders ([test](tests/spec-cli-commands.scenario.l1.test.ts))
 - Given a git repository whose `spx/` tree holds both a git-tracked node directory and an untracked, node-shaped directory, when `spx spec status` runs without `--update`, then both are reported as nodes ([test](tests/spec-cli-commands.scenario.l1.test.ts))
 - Given a tracked node carries a committed claim, when `spx spec status --json` runs, then it reports per node the claim's shape and state, and per result its verdict, pin, actor and run and whether the pin is current against the checkout ([test](tests/spec-cli-commands.scenario.l1.test.ts))
-- Given a checkout whose committed claims differ from the projection `spx spec status --update` would write, when `spx spec status --update --check` runs, then it writes nothing, reports each node whose state and each entry whose verdict or read set differs, and exits non-zero, while a checkout whose claims differ only in pin commits reports nothing and exits zero ([test](tests/spec-cli-commands.scenario.l1.test.ts), [test](tests/spec-cli-commands.scenario.l2.test.ts))
+- Given a checkout whose committed claims differ from the projection `spx spec status --update` would write, when `spx spec status --update --check` runs, then it writes nothing, reports each node whose state and each entry whose verdict or read set differs, and exits non-zero, while a checkout whose claims differ only in pin commits reports nothing and exits zero ([test](tests/spec-cli-commands.scenario.l1.test.ts))
 - Given a sealed `test` run journal that records a finding naming a linked reference's module, when `spx spec status --update` resolves that reference for a language whose adapter supplies read paths, then its verdict is `failed` ([test](tests/status-journal-evidence.scenario.l1.test.ts))
 - Given a sealed `test` run journal whose terminal status is `passed` and that records a linked reference's module with no finding naming it, when the reference is resolved for such a language, then its verdict is `passed` ([test](tests/status-journal-evidence.scenario.l1.test.ts))
 - Given a sealed `test` run journal whose terminal status is `failed` or `interrupted` and that records a linked reference's module with no finding naming it, when the reference is resolved for such a language, then its verdict is `not-run` ([test](tests/status-journal-evidence.scenario.l1.test.ts))
@@ -37,11 +37,25 @@ CAN inspect node state, select the next non-passing node, discover relevant subt
 - Given two sealed `test` run journals that cover one linked reference, when the reference is resolved, then its verdict and its read paths both come from the newer journal ([test](tests/status-journal-evidence.scenario.l1.test.ts))
 - Given a sealed `test` run journal whose module read a path git does not track, when the reference is resolved, then its read paths omit that path and keep every tracked path ([test](tests/status-journal-evidence.scenario.l1.test.ts))
 - Given a sealed `test` run journal that recorded the paths a module read, when a commit changes none of those paths, the module's test file, or the node's spec, then the reference resolves from the journal, and when a commit changes one of them, then exactly the references whose read set holds that path stay unresolved ([test](tests/status-journal-evidence.scenario.l1.test.ts))
-- Given a real run over one module that fails to load and one that passes, sealed as a `test` run journal, when both references are resolved, then each is `not-run` ([test](tests/status-journal-evidence.scenario.l2.test.ts))
+- Given a real run over one module that fails to load and one that passes, sealed as a `test` run journal, when both references are resolved, then each is `not-run` ([test](tests/spec-cli-commands.scenario.l2.test.ts))
 
 ### Mappings
 
 - Recorded test evidence maps to each linked reference as follows: a fresh covering outcome maps the reference to its own test file's recorded verdict (`passed`, `failed`, or `not-run`), independent of the verdict of every other file the same run covered; a covered stale outcome keeps the committed entry with its pin; and an uncovered reference maps to `not-run` ([test](tests/spec-status-fold.mapping.l1.test.ts))
+
+### Test.Mapping: [evidence-attribution](tests/evidence-attribution.mapping.l1.test.ts)
+
+A unit of a sealed audit run backs an `evidence` entry only of the Node nearest its subject: the Node whose directory holds the subject while no descendant Node's directory holds it. Each other Node, every ancestor included, takes nothing from that unit, so a Node takes its `evidence` entries from units over its own directory alone. The unit's audit kind names the entry it backs, a tests audit the `test` entry and an eval-evidence audit the `eval` entry, so its subject, the Node's own spec included, names only the Node.
+
+| Case                  | Subject of the tests audit unit                | Node folded     | `evidence` entry |
+| --------------------- | ---------------------------------------------- | --------------- | ---------------- |
+| own-tests             | a test file under the Node's own `tests/`      | that Node       | `test`           |
+| child-tests           | a test file under a child Node's `tests/`      | the child       | `test`           |
+| parent-of-child-tests | a test file under a child Node's `tests/`      | the parent      | none             |
+| grandchild-tests      | a test file under a grandchild Node's `tests/` | the grandparent | none             |
+| node-directory        | the Node's own directory                       | that Node       | `test`           |
+| child-directory       | a child Node's directory                       | the parent      | none             |
+| own-spec              | the Node's own spec                            | that Node       | `test`           |
 
 ### Compliance
 

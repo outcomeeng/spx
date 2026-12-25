@@ -6,7 +6,7 @@ import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/prop
 import {
   observeAsyncSinkAppendTiming,
   observeInterleavedSinkAppends,
-} from "@testing/harnesses/testing/journal-reporter";
+} from "@testing/harnesses/testing/journal-reporter-memory";
 
 describe("journal reporter recording evidence sink", () => {
   it("records every scope and finding append in invocation order", () => {

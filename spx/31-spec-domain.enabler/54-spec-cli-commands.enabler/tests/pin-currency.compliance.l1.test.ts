@@ -1,16 +1,14 @@
-import { existsSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
-import { testingRunsDir } from "@/test/run-state";
 import { NODE_STATUS_TEST_GENERATOR, PIN_CHECKOUT_EDIT } from "@testing/generators/node-status/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
-  readNodeStatusFileBytes,
+  readNodeStatusFiles,
   readSpecTreeWorkingChanges,
   withPinCurrencyCheckout,
 } from "@testing/harnesses/node-status/node-status";
-import { readStatusJsonNode } from "@testing/harnesses/spec-tree/spec-cli-commands";
+import { holdsTestingRuns } from "@testing/harnesses/spec-tree/spec-cli-commands";
+import { readStatusJsonNode } from "@testing/harnesses/spec-tree/status-json";
 
 describe("spec status pin currency reporting", () => {
   it("ALWAYS: reporting pin currency executes no verification and writes nothing", async () => {
@@ -22,18 +20,18 @@ describe("spec status pin currency reporting", () => {
     for (const edit of Object.values(PIN_CHECKOUT_EDIT)) {
       const checkout = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinCurrencyCheckout(edit));
       await withPinCurrencyCheckout(checkout, async (repository) => {
-        const productDir = repository.env.productDir;
-        const claimsBefore = await readNodeStatusFileBytes(productDir);
-        const changesBefore = await readSpecTreeWorkingChanges(productDir);
+        const { productDir, files } = repository.env;
+        const claimsBefore = await readNodeStatusFiles(repository.env);
+        const changesBefore = await readSpecTreeWorkingChanges(repository.target);
 
-        const node = await readStatusJsonNode(productDir, repository.nodeId, repository.git);
+        const node = await readStatusJsonNode(productDir, repository.nodeId, repository.git, files);
 
         // The report reached the recorded pin, so the no-op observations below
         // judge a report that performed real currency work.
         expect(node?.claim?.results.map((result) => result.currency), checkout.edit).toEqual([checkout.currency]);
-        expect(existsSync(testingRunsDir(productDir)), checkout.edit).toBe(false);
-        expect(await readNodeStatusFileBytes(productDir), checkout.edit).toEqual(claimsBefore);
-        expect(await readSpecTreeWorkingChanges(productDir), checkout.edit).toEqual(changesBefore);
+        expect(await holdsTestingRuns(repository), checkout.edit).toBe(false);
+        expect(await readNodeStatusFiles(repository.env), checkout.edit).toEqual(claimsBefore);
+        expect(await readSpecTreeWorkingChanges(repository.target), checkout.edit).toEqual(changesBefore);
       });
     }
   });

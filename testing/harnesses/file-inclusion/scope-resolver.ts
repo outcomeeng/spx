@@ -1,21 +1,31 @@
-import type { Config } from "@testing/harnesses/spec-tree/spec-tree";
+import { join } from "node:path";
 
 import { DEFAULT_IGNORE_SOURCE_OVERRIDES, EMPTY_INCLUDED_SET_IGNORE_READER } from "@/lib/file-inclusion/ignore-source";
-import type { ScopeResolverConfig, ScopeResolverState } from "@/lib/file-inclusion/pipeline";
+import {
+  GITDIR_POINTER_PREFIX,
+  type ScopeResolverConfig,
+  type ScopeResolverDependencies,
+  type ScopeResolverState,
+} from "@/lib/file-inclusion/pipeline";
 import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
 import { MINIMAL_SPEC_TREE_CONFIG } from "@testing/generators/config/config";
+import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generators/config/descriptors";
 import { GIT_WORKTREE_TEST_GENERATOR, sampleGitWorktreeTestValue } from "@testing/generators/git-worktree/git-worktree";
+import {
+  createScriptedWorktreeIgnoreSource,
+  type ScriptedWorktreeIgnoreModel,
+} from "@testing/harnesses/file-inclusion/ignore-source";
 import {
   differentPrefixPath,
   distinctUntrackedPaths,
   nestedTrackedPath,
   pathPrefix,
 } from "@testing/harnesses/file-inclusion/path-predicates";
-import type { GitWorktreeEnv } from "@testing/harnesses/git-worktree/git-worktree";
+import { createInMemoryFileTree, type InMemoryFileTree } from "@testing/harnesses/test-environment/in-memory-file-tree";
 
 export { PROPERTY_NUM_RUNS } from "@testing/harnesses/spec-tree/generators";
 
-export const integrationConfig: Config = MINIMAL_SPEC_TREE_CONFIG;
+export const integrationConfig = MINIMAL_SPEC_TREE_CONFIG;
 
 export const resolverConfig: ScopeResolverConfig = {};
 
@@ -65,17 +75,86 @@ export function distinctPrefixedTrackedPaths(count: number): readonly string[] {
   return [...paths.values()];
 }
 
-export async function writeScopeResolverFixture(
-  env: GitWorktreeEnv,
+export type InMemoryScopeResolverEnv = {
+  readonly productDir: string;
+  readonly tree: InMemoryFileTree;
+  readonly deps: ScopeResolverDependencies;
+};
+
+export async function createInMemoryScopeResolverEnv(
+  model: Omit<ScriptedWorktreeIgnoreModel, "productDir"> & {
+    readonly productDir?: string;
+    readonly extraFiles?: Readonly<Record<string, string>>;
+  },
+): Promise<InMemoryScopeResolverEnv> {
+  const productDir = model.productDir ?? sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
+  const tree = createInMemoryFileTree();
+  tree.writeDirectory(productDir);
+  const content = sampleGitWorktreeTestValue(GIT_WORKTREE_TEST_GENERATOR.fileContent());
+  const allFiles = [
+    ...(model.tracked ?? []),
+    ...(model.untracked ?? []),
+    ...(model.gitignored ?? []),
+    ...(model.infoExcluded ?? []),
+    ...(model.globalExcluded ?? []),
+    ...(model.ignoreFileExcluded ?? []),
+  ];
+  const extraEntries = Object.entries(model.extraFiles ?? {});
+  const allPaths = [...allFiles, ...extraEntries.map(([path]) => path)];
+  for (const relativePath of allFiles) {
+    const hasChild = allPaths.some((candidate) => candidate.startsWith(`${relativePath}/`));
+    if (hasChild) {
+      tree.writeDirectory(join(productDir, relativePath));
+    } else {
+      await tree.writeText(join(productDir, relativePath), content);
+    }
+  }
+  for (const [relativePath, text] of extraEntries) {
+    await tree.writeText(join(productDir, relativePath), text);
+  }
+  const { deps: ignoreSource } = createScriptedWorktreeIgnoreSource({
+    ...model,
+    productDir,
+  });
+  return {
+    productDir,
+    tree,
+    deps: {
+      fileTree: tree,
+      ignoreSource,
+    },
+  };
+}
+
+export async function writeInMemoryScopeResolverFixture(
   fixture: ScopeResolverFixture,
-): Promise<void> {
-  await env.writeTracked(fixture.trackedFilePath, fixture.fileContent);
-  await env.writeTracked(fixture.domainExcludedPath, fixture.fileContent);
-  await env.writeTracked(fixture.domainIncludedPath, fixture.fileContent);
-  await env.writeUntracked(fixture.untrackedFilePath, fixture.fileContent);
-  await env.writeUntracked(fixture.domainIncludeMissPath, fixture.fileContent);
-  await env.writeGitignore(".", `${fixture.ignoredPattern}\n`);
-  await env.writeUntracked(fixture.ignoredFilePath, fixture.fileContent);
+  extra: Omit<ScriptedWorktreeIgnoreModel, "productDir"> & {
+    readonly extraFiles?: Readonly<Record<string, string>>;
+  } = {},
+): Promise<InMemoryScopeResolverEnv> {
+  return createInMemoryScopeResolverEnv({
+    ...extra,
+    tracked: [
+      fixture.trackedFilePath,
+      fixture.domainExcludedPath,
+      fixture.domainIncludedPath,
+      ...(extra.tracked ?? []),
+    ],
+    untracked: [
+      fixture.untrackedFilePath,
+      fixture.domainIncludeMissPath,
+      ...(extra.untracked ?? []),
+    ],
+    gitignored: [fixture.ignoredFilePath, ...(extra.gitignored ?? [])],
+    extraFiles: {
+      ".gitignore": `${fixture.ignoredPattern}\n`,
+      ...extra.extraFiles,
+    },
+  });
+}
+
+export function gitdirPointerContent(target: string): string {
+  return `${GITDIR_POINTER_PREFIX} ${target}\n`;
 }
 
 export function makeResolverState(

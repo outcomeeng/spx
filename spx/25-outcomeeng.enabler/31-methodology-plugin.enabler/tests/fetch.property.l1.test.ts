@@ -3,15 +3,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { METHODOLOGY_TREE_ROOT, PLUGINS_REPOSITORY, runMethodologyFetch } from "@/lib/methodology";
-import { arbitraryMethodologyVersion, arbitraryPluginsContent } from "@testing/generators/methodology/tree";
-import { readDirectoryTree, withPluginsRepository } from "@testing/harnesses/methodology/plugins-repository";
-import {
-  assertProperty,
-  PROPERTY_LEVEL,
-  PROPERTY_RUN_COUNTS,
-  PROPERTY_SIZE,
-  PROPERTY_TIMEOUTS_MS,
-} from "@testing/harnesses/property/property";
+import { arbitraryPluginsContent } from "@testing/generators/methodology/plugin";
+import { arbitraryMethodologyVersion } from "@testing/generators/methodology/tree";
+import { withInMemoryPluginsRepository } from "@testing/harnesses/methodology/in-memory-plugins-repository";
+import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
 
 describe("methodology fetch determinism", () => {
   it("produces byte-identical line content and source record for the same revision and line", async () => {
@@ -20,7 +15,7 @@ describe("methodology fetch determinism", () => {
         arbitraryPluginsContent(version.text).map((content) => ({ line: version.line, content }))
       ),
       async ({ line, content }) => {
-        await withPluginsRepository(content, async (repository) => {
+        await withInMemoryPluginsRepository(content, async (repository) => {
           await repository.seedMigration(line);
           const fetchOnce = async (): Promise<ReadonlyMap<string, string>> => {
             const outcome = await runMethodologyFetch({
@@ -31,7 +26,7 @@ describe("methodology fetch determinism", () => {
               dependencies: repository.dependencies,
             });
             expect(outcome.ok).toBe(true);
-            return readDirectoryTree(join(repository.packageRoot, METHODOLOGY_TREE_ROOT));
+            return repository.readTree(join(repository.packageRoot, METHODOLOGY_TREE_ROOT));
           };
           const first = await fetchOnce();
           const second = await fetchOnce();
@@ -41,5 +36,5 @@ describe("methodology fetch determinism", () => {
       },
       { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
     );
-  }, PROPERTY_RUN_COUNTS[PROPERTY_SIZE.SMALL] * PROPERTY_TIMEOUTS_MS[PROPERTY_LEVEL.L1]);
+  });
 });

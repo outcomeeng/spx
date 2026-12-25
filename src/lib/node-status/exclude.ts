@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { type FileTree, nodeFileTree } from "@/lib/file-system/file-tree";
 import { SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
 
 export const NODE_STATUS_EXCLUDE_PATH_GRAMMAR = {
@@ -61,10 +61,13 @@ export function nodeStatusInvalidExcludeEntryMessage(entry: string): string {
   return `Invalid ${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${SPEC_TREE_GRAMMAR.EXCLUSION_REGISTRY_FILENAME} entry: ${entry}`;
 }
 
-export function createNodeStatusExcludeReader(productDir: string): NodeStatusExcludeReader {
+export function createNodeStatusExcludeReader(
+  productDir: string,
+  files: FileTree = nodeFileTree,
+): NodeStatusExcludeReader {
   let content: string;
   try {
-    content = readFileSync(excludePath(productDir), "utf8");
+    content = files.readTextSync(excludePath(productDir));
   } catch (err) {
     if (isNodeError(err) && err.code === "ENOENT") {
       content = "";

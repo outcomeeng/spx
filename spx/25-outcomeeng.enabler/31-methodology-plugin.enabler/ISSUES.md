@@ -24,7 +24,7 @@ diagnose check compare the declaration against them per
 `3.2.0` on the assumption that the provider of the declared version supports
 the version migrated from.
 
-## The codex tree's foundation skill names Claude as the acting agent
+## The codex tree's foundation file names Claude as the acting agent
 
 **Evidence:** `methodology/4.0/codex/spec-tree/skills/understand/SKILL.md`
 carries six sentences naming Claude as the agent that acts — lines 352, 356,
@@ -38,7 +38,7 @@ repository publishes for the codex plugin at revision
 **Impact:** a Codex session loading the foundation reads that it is Claude,
 contradicting the harness identity the same file establishes.
 
-**Settlement condition:** the codex plugin's `understand` skill is built with
+**Settlement condition:** the codex plugin's foundation file is built with
 agent-appropriate wording at its source in `outcomeeng/plugins`, and a later
 `pnpm run methodology:fetch` at that revision replaces the tree here. The
 conformance assertion holds each `methodology/{MAJOR.MINOR}/{coding-agent}/spec-tree/`

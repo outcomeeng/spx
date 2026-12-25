@@ -33,10 +33,13 @@ Rejected: both predicates in a single `predicates/index.ts` (obscures per-predic
 - ALWAYS: the git-tracking predicate delegates to `state.reader.isInIncludedSet(path)` and reports `matched: true` when the reader reports the path is not in the included set, performing no filesystem or subprocess I/O ([audit])
 - ALWAYS: the domain-path-filter predicate evaluates the path against `state.include` and `state.exclude` and reports `matched: true` for exclude matches and for paths outside every include pattern when `state.include` is non-empty ([audit])
 - ALWAYS: the domain-path-filter predicate's matched decisions carry the matched exclude pattern, or the complete configured include-prefix set when no include pattern matches, in `detail`; the git-tracking predicate omits `detail` because git's included-set enumeration exposes membership rather than the responsible ignore source ([audit])
-- ALWAYS: tests exercise each predicate against in-memory state values, and the git-tracking predicate's tests construct a real `IgnoreSourceReader` via `spx/22-test-environment.enabler/` against real git worktrees ([audit])
 - NEVER: perform filesystem or subprocess I/O inside any predicate — all I/O belongs at construction time in the `IgnoreSourceReader` ([audit])
 - NEVER: import one predicate module from another — predicates are independent, and cross-predicate imports create coupling without providing composition ([audit])
 - NEVER: hardcode pattern values or git-plumbing arguments in predicate modules — those values arrive through the state parameter ([audit])
 - NEVER: define an artifact-directory predicate, a hidden-prefix predicate, or any other default-exclusion predicate — [spx/17-file-inclusion.enabler/11-ignore-defaults.pdr.md](spx/17-file-inclusion.enabler/11-ignore-defaults.pdr.md) declares git-tracking as the single default scope source and dot-prefixed entries as included by default ([audit])
 - NEVER: return a `LayerDecision` without a `layer` string — the layer name is mandatory and identifies the predicate's position in the pipeline decision trail ([audit])
-- NEVER: `vi.mock()`, `jest.mock()`, `memfs`, or any filesystem-mocking mechanism — tests inject in-memory state and, for git-tracking predicate tests, construct real readers against tmpdir git worktrees via `spx/22-test-environment.enabler/` ([audit])
+
+### Audit: test fixtures
+
+- in-memory-predicate-state: ALWAYS: tests exercise each predicate against in-memory state values, and the git-tracking predicate's level-1 tests construct an `IgnoreSourceReader` over the recording git runner, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)
+- no-module-substitution: NEVER: `vi.mock()`, `jest.mock()`, `memfs`, or any mechanism that replaces a filesystem module — tests inject in-memory state, and git-tracking predicate tests construct readers through the reader's injected `deps`

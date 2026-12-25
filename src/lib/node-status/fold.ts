@@ -1,5 +1,11 @@
 import { posix } from "node:path";
 
+import {
+  PROBE_DRIVE_MODE,
+  type ProbeCompositePin,
+  type ProbeDriveMode,
+  sameOptionalProbeCompositePin,
+} from "@/domains/verify/probe-manifest";
 import { GIT_ROOT_COMMAND, type GitDependencies } from "@/lib/git/root";
 import { SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR, SPEC_TREE_NODE_STATE } from "@/lib/spec-tree";
 import { compareAsciiStrings } from "@/lib/state-store";
@@ -17,6 +23,7 @@ import {
 import { type ClaimHistoryReader, classifyNodeClaim, governingDeclarationPaths } from "./claim-state";
 import { NODE_STATUS_EVIDENCE_OUTCOME, type NodeStatusEvidenceOutcome } from "./classify";
 import { NODE_STATUS_CURRENCY, type PinChangeReader, resultCurrency } from "./currency";
+import { withoutLockfile } from "./lockfile";
 import { NODE_STATUS_FILENAME } from "./read";
 import type { NodeSpecDeclaration } from "./spec-declaration";
 
@@ -25,6 +32,7 @@ const ROOT_PREFIX = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}${PATH_SEPARATOR}`;
 const GIT_REV_PARSE = "rev-parse";
 const GIT_HEAD = "HEAD";
 const GIT_SUCCESS = 0;
+const NO_LOCKFILE_NAMES: readonly string[] = [];
 
 /** Who produced a result and in which run. */
 export interface NodeAttribution {
@@ -37,6 +45,21 @@ export interface NodeAttributedResult extends NodeAttribution {
   readonly verdict: NodeStatusEvidenceOutcome;
   readonly read: readonly string[];
 }
+
+/** A recorded Probe run result evaluated for folding into a 4.0 `probe` claim entry. */
+export interface NodeProbeResult extends NodeAttribution {
+  readonly verdict: NodeStatusEvidenceOutcome;
+  readonly driveMode: ProbeDriveMode;
+  readonly manifestVerified: boolean;
+  readonly compositePin?: ProbeCompositePin;
+  readonly read: readonly string[];
+}
+
+/** Resolves recorded Probe run results keyed by product-relative probe evidence path. */
+export type NodeProbeResultResolver = (
+  nodeId: string,
+  probeEvidencePaths: readonly string[],
+) => Promise<Readonly<Partial<Record<string, NodeProbeResult>>>>;
 
 /** What the audit and evidence results a node's claim requires are asked for, and what recorded runs answer. */
 export interface NodeAttributedRequest {
@@ -77,6 +100,9 @@ export interface NodeClaimFoldInput {
   readonly history: ClaimHistoryReader;
   readonly resolveReadPaths?: NodeReadPathResolver;
   readonly resolveAttributedResults?: NodeAttributedResultResolver;
+  readonly resolveProbeResults?: NodeProbeResultResolver;
+  /** The dependency lockfile names an Agentic result's pin strips from its read set; none strips nothing. */
+  readonly lockfileNames?: readonly string[];
 }
 
 /**
@@ -98,11 +124,30 @@ export async function foldNodeClaim(input: NodeClaimFoldInput): Promise<NodeStat
     key: string,
     candidate: PinCandidate | undefined,
     coverage: ReferenceCoverage,
-  ) => foldEntry({ section, committed: input.committed[section]?.[key], candidate, coverage, head, input });
+  ) => foldEntry({ section, key, committed: input.committed[section]?.[key], candidate, coverage, head, input });
 
-  for (const evidencePath of [...input.evidencePaths].sort(compareAsciiStrings)) {
+  const sortedEvidencePaths = [...input.evidencePaths].sort(compareAsciiStrings);
+  const probeEvidencePaths = sortedEvidencePaths.filter(
+    (evidencePath) => sectionOfEvidence(evidencePath) === NODE_STATUS_CLAIM_SECTION.PROBE,
+  );
+  const probeResults = input.resolveProbeResults === undefined || probeEvidencePaths.length === 0
+    ? undefined
+    : await input.resolveProbeResults(input.nodeId, probeEvidencePaths);
+
+  for (const evidencePath of sortedEvidencePaths) {
     const section = sectionOfEvidence(evidencePath);
     const key = posix.relative(nodePath, evidencePath);
+    if (section === NODE_STATUS_CLAIM_SECTION.PROBE) {
+      const { candidate, coverage } = probeCoverage(
+        probeResults?.[evidencePath],
+        input.declaration.specPath,
+        evidencePath,
+        input.trackedPaths,
+        head,
+      );
+      place(section, key, await fold(section, key, candidate, coverage));
+      continue;
+    }
     const outcome = input.outcomes[evidencePath];
     const read = outcome === undefined || outcome === NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN
       ? undefined
@@ -122,22 +167,28 @@ export async function foldNodeClaim(input: NodeClaimFoldInput): Promise<NodeStat
   const evidenceKinds = input.declaration.malleability === NODE_STATUS_MALLEABILITY.IMPLEMENTATION
     ? linkedEvidenceKinds(input.evidencePaths)
     : [];
+  // Every Audit Assertion takes an entry, a 3.x audit tag and a 4.0 Audit row alike; one no run yields reads not-run.
+  const auditKeys = [...new Set([...input.declaration.auditRuleSlugs, ...input.declaration.auditRowSlugs])];
   const attributed = input.resolveAttributedResults === undefined
-      || (input.declaration.auditRuleSlugs.length === 0 && evidenceKinds.length === 0)
+      || (auditKeys.length === 0 && evidenceKinds.length === 0)
     ? {}
     : await input.resolveAttributedResults(input.nodeId, {
-      auditRuleSlugs: input.declaration.auditRuleSlugs,
+      auditRuleSlugs: auditKeys,
       evidenceKinds,
     });
   const attributedRequirements: readonly [NodeStatusClaimSection, readonly string[]][] = [
-    [NODE_STATUS_CLAIM_SECTION.AUDIT, input.declaration.auditRuleSlugs],
+    [NODE_STATUS_CLAIM_SECTION.AUDIT, auditKeys],
     [NODE_STATUS_CLAIM_SECTION.EVIDENCE, evidenceKinds],
   ];
   for (const [section, keys] of attributedRequirements) {
     const recorded = section === NODE_STATUS_CLAIM_SECTION.AUDIT ? attributed.audit : attributed.evidence;
     for (const key of keys) {
       const result = recorded?.[key];
-      const { candidate, coverage } = attributedCoverage(result, input.declaration.specPath);
+      const { candidate, coverage } = attributedCoverage(
+        result,
+        input.declaration.specPath,
+        input.lockfileNames ?? NO_LOCKFILE_NAMES,
+      );
       place(section, key, await fold(section, key, candidate, coverage));
     }
   }
@@ -145,9 +196,9 @@ export async function foldNodeClaim(input: NodeClaimFoldInput): Promise<NodeStat
   const verification = sortedVerification(sections);
   const results = await Promise.all(
     Object.entries(verification).flatMap(([section, entries]) =>
-      Object.values(entries).map(async (entry) => ({
+      Object.entries(entries).map(async ([key, entry]) => ({
         verdict: entry[NODE_STATUS_CLAIM_FIELD.VERDICT],
-        currency: await resultCurrency(section as NodeStatusClaimSection, entry, input.pinChanges),
+        currency: await resultCurrency(section as NodeStatusClaimSection, entry, input.pinChanges, key),
       }))
     ),
   );
@@ -176,6 +227,7 @@ type PinCandidate = {
   readonly verdict: NodeStatusEvidenceOutcome;
   readonly read: readonly string[];
   readonly attribution?: NodeAttribution;
+  readonly compositePin?: ProbeCompositePin;
 };
 
 /** A passed or failed result with the paths it read, plus the declaration and artifact the fold always adds. */
@@ -184,6 +236,7 @@ function candidateOf(
   reported: readonly string[] | undefined,
   declared: readonly string[],
   attribution?: NodeAttribution,
+  compositePin?: ProbeCompositePin,
 ): PinCandidate | undefined {
   if (verdict === undefined || verdict === NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN) return undefined;
   const subject = (reported ?? []).filter((path) => !declared.includes(path));
@@ -192,6 +245,47 @@ function candidateOf(
     verdict,
     read: [...new Set([...declared, ...subject])].sort(compareAsciiStrings),
     ...(attribution === undefined ? {} : { attribution }),
+    ...(compositePin === undefined ? {} : { compositePin }),
+  };
+}
+
+const PROBE_PROTOCOL_SUFFIX = `${PATH_SEPARATOR}probe.md`;
+
+/** Every tracked file in a probe's directory, plus the evidence path itself. */
+function probeArtifactPaths(evidencePath: string, trackedPaths: ReadonlySet<string>): readonly string[] {
+  const probeDirectory = evidencePath.endsWith(PROBE_PROTOCOL_SUFFIX)
+    ? posix.dirname(evidencePath)
+    : evidencePath;
+  const prefix = `${probeDirectory}${PATH_SEPARATOR}`;
+  const directoryFiles = [...trackedPaths].filter((path) => path.startsWith(prefix));
+  return [...new Set([evidencePath, ...directoryFiles])].sort(compareAsciiStrings);
+}
+
+/**
+ * Fold a probe result: only a `driveMode: spx` run carrying a verified signed `manifest` whose
+ * `commitSha` matches the checkout HEAD yields a pinned candidate; any `driveMode: caller` or
+ * unverified probe run folds to `not-run` with no pin.
+ */
+function probeCoverage(
+  result: NodeProbeResult | undefined,
+  specPath: string,
+  evidencePath: string,
+  trackedPaths: ReadonlySet<string>,
+  head: string | undefined,
+): { readonly candidate: PinCandidate | undefined; readonly coverage: ReferenceCoverage } {
+  if (result === undefined || result.driveMode !== PROBE_DRIVE_MODE.SPX) {
+    return { candidate: undefined, coverage: REFERENCE_COVERAGE.UNCOVERED };
+  }
+  if (!result.manifestVerified || result.compositePin === undefined) {
+    return { candidate: undefined, coverage: REFERENCE_COVERAGE.RECORDED };
+  }
+  if (head === undefined || result.compositePin.commitSha !== head) {
+    return { candidate: undefined, coverage: REFERENCE_COVERAGE.UNCOVERED };
+  }
+  const declared = [specPath, ...probeArtifactPaths(evidencePath, trackedPaths)];
+  return {
+    candidate: candidateOf(result.verdict, result.read, declared, result, result.compositePin),
+    coverage: REFERENCE_COVERAGE.RECORDED,
   };
 }
 
@@ -207,10 +301,11 @@ type ReferenceCoverage = (typeof REFERENCE_COVERAGE)[keyof typeof REFERENCE_COVE
 function attributedCoverage(
   result: NodeAttributedResult | undefined,
   specPath: string,
+  lockfileNames: readonly string[],
 ): { readonly candidate: PinCandidate | undefined; readonly coverage: ReferenceCoverage } {
   if (result === undefined) return { candidate: undefined, coverage: REFERENCE_COVERAGE.UNCOVERED };
   return {
-    candidate: candidateOf(result.verdict, result.read, [specPath], result),
+    candidate: candidateOf(result.verdict, withoutLockfile(result.read, lockfileNames), [specPath], result),
     coverage: REFERENCE_COVERAGE.RECORDED,
   };
 }
@@ -224,6 +319,7 @@ function coverageOfOutcome(outcome: NodeStatusEvidenceOutcome | undefined): Refe
 
 type FoldEntryInput = {
   readonly section: NodeStatusClaimSection;
+  readonly key: string;
   readonly committed: NodeStatusClaimEntry | undefined;
   readonly candidate: PinCandidate | undefined;
   readonly coverage: ReferenceCoverage;
@@ -232,7 +328,7 @@ type FoldEntryInput = {
 };
 
 async function foldEntry(
-  { section, committed, candidate, coverage, head, input }: FoldEntryInput,
+  { section, key, committed, candidate, coverage, head, input }: FoldEntryInput,
 ): Promise<NodeStatusClaimEntry> {
   const notRun: NodeStatusClaimEntry = { [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN };
   if (coverage === REFERENCE_COVERAGE.STALE) return committed ?? notRun;
@@ -240,7 +336,7 @@ async function foldEntry(
     coverage === REFERENCE_COVERAGE.UNCOVERED
     && section !== NODE_STATUS_CLAIM_SECTION.TEST
     && committed !== undefined
-    && await resultCurrency(section, committed, input.pinChanges) === NODE_STATUS_CURRENCY.CURRENT
+    && await resultCurrency(section, committed, input.pinChanges, key) === NODE_STATUS_CURRENCY.CURRENT
   ) {
     return committed;
   }
@@ -251,7 +347,8 @@ async function foldEntry(
     committed !== undefined
     && committed[NODE_STATUS_CLAIM_FIELD.VERDICT] === candidate.verdict
     && sameSet(committed[NODE_STATUS_CLAIM_FIELD.READ], candidate.read)
-    && await resultCurrency(section, committed, input.pinChanges) === NODE_STATUS_CURRENCY.CURRENT
+    && sameOptionalProbeCompositePin(committed[NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN], candidate.compositePin)
+    && await resultCurrency(section, committed, input.pinChanges, key) === NODE_STATUS_CURRENCY.CURRENT
   ) {
     return committed;
   }
@@ -259,6 +356,9 @@ async function foldEntry(
     [NODE_STATUS_CLAIM_FIELD.VERDICT]: candidate.verdict,
     [NODE_STATUS_CLAIM_FIELD.COMMIT]: head,
     [NODE_STATUS_CLAIM_FIELD.READ]: candidate.read,
+    ...(candidate.compositePin === undefined
+      ? {}
+      : { [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: candidate.compositePin }),
     ...(candidate.attribution === undefined
       ? {}
       : {

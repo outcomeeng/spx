@@ -1,5 +1,3 @@
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { agentHomeDirsFromHomeDir } from "@/domains/agent/home";
@@ -7,7 +5,6 @@ import {
   AGENT_RESUME_LIMITS,
   AGENT_SESSION_JSON_FIELDS,
   AGENT_SESSION_ROW_TYPE,
-  AGENT_SESSION_STORE,
   CODEX_TRANSCRIPT_ITEM_TYPE,
 } from "@/domains/agent/protocol";
 import {
@@ -18,6 +15,7 @@ import {
   worktreeResumeScope,
 } from "@/domains/agent/resume";
 import { firstString } from "@/domains/agent/transcript-json";
+import capturedRecordsFixture from "@testing/fixtures/agent/codex-working-dir-records.json";
 import {
   arbitraryAgentResumeNowMs,
   arbitraryAgentResumeRecentOffsetMs,
@@ -62,10 +60,6 @@ const RECORD_SCOPE_SAMPLE = {
 
 const TAIL_FILLER_CHAR = "x";
 const TAIL_FILLER_MULTIPLIER = 2;
-// Anonymized rows captured from a real Codex rollout transcript, so record
-// parsing is proven against the agent's actual wire format rather than rows
-// rebuilt from the parser's own discriminator constants.
-const CAPTURED_RECORDS_FIXTURE_PATH = resolve(__dirname, "../../fixtures/agent/codex-working-dir-records.json");
 
 interface CodexCapturedRecordsFixture {
   readonly rows: readonly Record<string, unknown>[];
@@ -204,9 +198,7 @@ export interface CodexCapturedRecordEvidence {
 export async function withCodexCapturedRecordEvidence(
   assert: (evidence: CodexCapturedRecordEvidence) => void,
 ): Promise<void> {
-  const fixture = JSON.parse(
-    await readFile(CAPTURED_RECORDS_FIXTURE_PATH, AGENT_SESSION_STORE.TEXT_ENCODING),
-  ) as CodexCapturedRecordsFixture;
+  const fixture = capturedRecordsFixture as CodexCapturedRecordsFixture;
   const slice = fixture.rows.map((row) => JSON.stringify(row)).join("\n");
   const rowValues = (path: readonly string[]): string[] =>
     fixture.rows.map((row) => firstString(row, [path])).filter((value): value is string => value !== null);

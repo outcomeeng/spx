@@ -72,7 +72,7 @@ const LINE_STATEMENT: Readonly<Partial<Record<SpecTreeMethodologyLine, LineState
   },
   [SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO]: {
     nodeSuffixes: [".product", ".substrate", ".capability", ".domain", ".interface", ".surface", ".variant"],
-    productSuffix: ".spec.md",
+    productSuffix: ".product.md",
     specFileSuffix: ".spec.md",
     notes: ["ISSUES.md"],
     rejectedNotes: ["PLAN.md"],

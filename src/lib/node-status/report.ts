@@ -1,6 +1,7 @@
-import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
+import type { ProbeCompositePin } from "@/domains/verify/probe-manifest";
+import { type FileTree, nodeFileTree } from "@/lib/file-system/file-tree";
 import { defaultGitDependencies, type GitDependencies } from "@/lib/git/root";
 import { SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR, type SpecTreeNodeState } from "@/lib/spec-tree";
 
@@ -13,7 +14,13 @@ import {
   type NodeStatusClaimShape,
 } from "./claim";
 import { NODE_STATUS_FIELD, type NodeStatusEvidenceOutcome } from "./classify";
-import { createPinChangeReader, NODE_STATUS_CURRENCY, type NodeStatusCurrency, resultCurrency } from "./currency";
+import {
+  type ActiveProbeCompositePinSource,
+  createPinChangeReader,
+  NODE_STATUS_CURRENCY,
+  type NodeStatusCurrency,
+  resultCurrency,
+} from "./currency";
 import { parseNodeStatusFile } from "./read";
 import { collectNodeStatusFiles } from "./status-files";
 
@@ -24,6 +31,7 @@ export type NodeStatusEntryFields = {
   readonly [NODE_STATUS_CLAIM_FIELD.VERDICT]: NodeStatusEvidenceOutcome;
   readonly [NODE_STATUS_CLAIM_FIELD.COMMIT]?: string;
   readonly [NODE_STATUS_CLAIM_FIELD.READ]?: readonly string[];
+  readonly [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]?: ProbeCompositePin;
   readonly [NODE_STATUS_CLAIM_FIELD.ACTOR]?: NodeStatusActor;
   readonly [NODE_STATUS_CLAIM_FIELD.RUN]?: string;
 };
@@ -45,6 +53,10 @@ export interface NodeStatusClaimReport {
 
 export interface ReadNodeStatusReportsOptions {
   readonly gitDependencies?: GitDependencies;
+  /** The files of the product; the real file system when absent. */
+  readonly files?: FileTree;
+  /** Active composite probe tuple for checking committed `probe` entry currency. */
+  readonly activeCompositePin?: ActiveProbeCompositePinSource;
 }
 
 /**
@@ -55,28 +67,21 @@ export async function readNodeStatusReports(
   productDir: string,
   options: ReadNodeStatusReportsOptions = {},
 ): Promise<ReadonlyMap<string, NodeStatusClaimReport>> {
-  const { gitDependencies = defaultGitDependencies } = options;
-  const pinChanges = createPinChangeReader({ productDir, git: gitDependencies });
+  const { gitDependencies = defaultGitDependencies, files = nodeFileTree, activeCompositePin } = options;
+  const pinChanges = createPinChangeReader({
+    productDir,
+    git: gitDependencies,
+    files,
+    ...(activeCompositePin === undefined ? {} : { activeCompositePin }),
+  });
   const treeRoot = join(productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY);
   const reports = new Map<string, NodeStatusClaimReport>();
 
-  for (const statusPath of await collectNodeStatusFiles(treeRoot)) {
+  for (const statusPath of await collectNodeStatusFiles(treeRoot, files)) {
     const nodeId = relative(treeRoot, dirname(statusPath)).split(/[\\/]/).join(PATH_SEPARATOR);
-    const read = parseNodeStatusFile(JSON.parse(readFileSync(statusPath, "utf8")), statusPath);
+    const read = parseNodeStatusFile(JSON.parse(files.readTextSync(statusPath)), statusPath);
     if (read.shape === NODE_STATUS_CLAIM_SHAPE.VERSION_1) {
-      const results: NodeStatusResultReport[] = [];
-      for (const [section, record] of Object.entries(read.claim.verification)) {
-        for (const [key, verdict] of Object.entries(record)) {
-          if (key === NODE_STATUS_FIELD.OVERALL) continue;
-          results.push({
-            section,
-            key,
-            [NODE_STATUS_CLAIM_FIELD.VERDICT]: verdict as NodeStatusEvidenceOutcome,
-            currency: NODE_STATUS_CURRENCY.UNPINNED,
-          });
-        }
-      }
-      reports.set(nodeId, { shape: NODE_STATUS_CLAIM_SHAPE.VERSION_1, results });
+      reports.set(nodeId, buildVersionOneReport(read.claim.verification));
       continue;
     }
     const results = await Promise.all(
@@ -84,7 +89,7 @@ export async function readNodeStatusReports(
         section,
         key,
         ...entryFields(entry),
-        currency: await resultCurrency(section, entry, pinChanges),
+        currency: await resultCurrency(section, entry, pinChanges, key),
       })),
     );
     reports.set(nodeId, {
@@ -97,6 +102,24 @@ export async function readNodeStatusReports(
   return reports;
 }
 
+function buildVersionOneReport(
+  verification: Readonly<Record<string, Readonly<Record<string, string>>>>,
+): NodeStatusClaimReport {
+  const results: NodeStatusResultReport[] = [];
+  for (const [section, record] of Object.entries(verification)) {
+    for (const [key, verdict] of Object.entries(record)) {
+      if (key === NODE_STATUS_FIELD.OVERALL) continue;
+      results.push({
+        section,
+        key,
+        [NODE_STATUS_CLAIM_FIELD.VERDICT]: verdict as NodeStatusEvidenceOutcome,
+        currency: NODE_STATUS_CURRENCY.UNPINNED,
+      });
+    }
+  }
+  return { shape: NODE_STATUS_CLAIM_SHAPE.VERSION_1, results };
+}
+
 function entryFields(entry: NodeStatusClaimEntry): NodeStatusEntryFields {
   return {
     [NODE_STATUS_CLAIM_FIELD.VERDICT]: entry[NODE_STATUS_CLAIM_FIELD.VERDICT],
@@ -106,6 +129,9 @@ function entryFields(entry: NodeStatusClaimEntry): NodeStatusEntryFields {
     ...(entry[NODE_STATUS_CLAIM_FIELD.READ] === undefined
       ? {}
       : { [NODE_STATUS_CLAIM_FIELD.READ]: entry[NODE_STATUS_CLAIM_FIELD.READ] }),
+    ...(entry[NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN] === undefined
+      ? {}
+      : { [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: entry[NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN] }),
     ...(entry[NODE_STATUS_CLAIM_FIELD.ACTOR] === undefined
       ? {}
       : { [NODE_STATUS_CLAIM_FIELD.ACTOR]: entry[NODE_STATUS_CLAIM_FIELD.ACTOR] }),

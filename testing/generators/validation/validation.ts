@@ -3,17 +3,13 @@ import { resolve } from "node:path";
 
 import { CIRCULAR_DEPENDENCY_OUTPUT } from "@/commands/validation/circular";
 import { VALIDATION_SUMMARY_STATUS } from "@/commands/validation/format";
-import { NO_PROBLEMS_MESSAGE } from "@/commands/validation/literal";
 import {
-  formatTypeScriptAbsentSkipMessage,
   formatValidationStageSkipJsonOutput,
-  VALIDATION_COMMAND_OUTPUT,
   VALIDATION_EXIT_CODES,
   VALIDATION_STAGE_DISPLAY_NAMES,
   VALIDATION_STEP_DURATION_PATTERN,
   VALIDATION_STEP_LINE_PATTERN,
 } from "@/commands/validation/messages";
-import { VALIDATION_RUNTIME_ANTI_MARKERS } from "@/commands/validation/runtime-diagnostics";
 import { LITERAL_PROBLEM_KIND } from "@/domains/validation/literal-problem-kind";
 import { validationAllOverrideCliOptions } from "@/interfaces/cli/validation";
 import {
@@ -163,19 +159,6 @@ function validationStageParticipation(stageName: string): ValidationStagePartici
   return participation;
 }
 
-export interface ValidationSubprocessScenario {
-  readonly title: string;
-  readonly kind: ValidationSubprocessScenarioKind;
-  readonly args: readonly string[];
-  readonly expectedExitCode?: number;
-  readonly unexpectedExitCode?: number;
-  readonly stdoutIncludes: readonly string[];
-  readonly combinedIncludes: readonly string[];
-  readonly stdoutExcludes: readonly string[];
-  readonly stderrExcludes: readonly string[];
-  readonly combinedExcludes: readonly string[];
-}
-
 export interface ExtensionSpecificExcludeScenario {
   readonly excludePattern: string;
   readonly sourceFileName: string;
@@ -218,15 +201,6 @@ export interface ValidationPipelineScenario {
   readonly title: string;
   readonly kind: ValidationPipelineScenarioKind;
 }
-
-export const VALIDATION_SUBPROCESS_SCENARIO_KIND = {
-  ALL_CLEAN_PROJECT: "allCleanProject",
-  ALL_TYPE_ERROR_PROJECT: "allTypeErrorProject",
-  ALL_PYTHON_PROJECT: "allPythonProject",
-} as const;
-
-export type ValidationSubprocessScenarioKind =
-  (typeof VALIDATION_SUBPROCESS_SCENARIO_KIND)[keyof typeof VALIDATION_SUBPROCESS_SCENARIO_KIND];
 
 const EXTENSION_SPECIFIC_EXCLUDE_SCENARIOS: readonly ExtensionSpecificExcludeScenario[] = [
   {
@@ -488,65 +462,6 @@ export function validationCliSuccessExitCodeUpperBound(): number {
 
 export function validationCliPackagedExecutablePath(): string {
   return resolve(CONFIG_PROCESS_CWD.read(), PACKAGED_CLI_DIRECTORY, PACKAGED_CLI_FILENAME);
-}
-
-export function validationAllTypeScriptSubprocessScenarios(): ValidationSubprocessScenario[] {
-  const args = [validationCliDefinition.subcommands.all.commandName];
-  const runtimeAntiMarkers = Object.values(VALIDATION_RUNTIME_ANTI_MARKERS);
-
-  return [
-    {
-      title: "clean TypeScript fixture runs every validation stage",
-      kind: VALIDATION_SUBPROCESS_SCENARIO_KIND.ALL_CLEAN_PROJECT,
-      args,
-      expectedExitCode: VALIDATION_EXIT_CODES.SUCCESS,
-      stdoutIncludes: [
-        VALIDATION_COMMAND_OUTPUT.ESLINT_SUCCESS,
-        VALIDATION_COMMAND_OUTPUT.KNIP_DISABLED,
-        VALIDATION_COMMAND_OUTPUT.TYPESCRIPT_SUCCESS,
-        VALIDATION_COMMAND_OUTPUT.CIRCULAR_NONE_FOUND,
-        NO_PROBLEMS_MESSAGE,
-      ],
-      combinedIncludes: [],
-      stdoutExcludes: runtimeAntiMarkers,
-      stderrExcludes: runtimeAntiMarkers,
-      combinedExcludes: runtimeAntiMarkers,
-    },
-    {
-      title: "TypeScript fixture with a type error reports every validation stage",
-      kind: VALIDATION_SUBPROCESS_SCENARIO_KIND.ALL_TYPE_ERROR_PROJECT,
-      args,
-      expectedExitCode: VALIDATION_EXIT_CODES.FAILURE,
-      stdoutIncludes: [
-        VALIDATION_STAGE_DISPLAY_NAMES.ESLINT,
-        VALIDATION_STAGE_DISPLAY_NAMES.KNIP,
-        VALIDATION_STAGE_DISPLAY_NAMES.TYPESCRIPT,
-        VALIDATION_STAGE_DISPLAY_NAMES.CIRCULAR,
-        VALIDATION_STAGE_DISPLAY_NAMES.LITERAL,
-      ],
-      combinedIncludes: [],
-      stdoutExcludes: runtimeAntiMarkers,
-      stderrExcludes: runtimeAntiMarkers,
-      combinedExcludes: runtimeAntiMarkers,
-    },
-    {
-      title: "Python fixture skips TypeScript validation stages",
-      kind: VALIDATION_SUBPROCESS_SCENARIO_KIND.ALL_PYTHON_PROJECT,
-      args,
-      expectedExitCode: VALIDATION_EXIT_CODES.SUCCESS,
-      stdoutIncludes: [
-        formatTypeScriptAbsentSkipMessage(VALIDATION_STAGE_DISPLAY_NAMES.ESLINT),
-        formatTypeScriptAbsentSkipMessage(VALIDATION_STAGE_DISPLAY_NAMES.KNIP),
-        formatTypeScriptAbsentSkipMessage(VALIDATION_STAGE_DISPLAY_NAMES.TYPESCRIPT),
-        formatTypeScriptAbsentSkipMessage(VALIDATION_STAGE_DISPLAY_NAMES.CIRCULAR),
-        formatTypeScriptAbsentSkipMessage(VALIDATION_STAGE_DISPLAY_NAMES.LITERAL),
-      ],
-      combinedIncludes: [],
-      stdoutExcludes: runtimeAntiMarkers,
-      stderrExcludes: runtimeAntiMarkers,
-      combinedExcludes: runtimeAntiMarkers,
-    },
-  ];
 }
 
 export function validationPipelineScenarios(): ValidationPipelineScenario[] {

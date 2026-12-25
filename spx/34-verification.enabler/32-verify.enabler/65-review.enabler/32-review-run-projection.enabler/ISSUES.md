@@ -35,3 +35,17 @@ assertions prove without a change to the tests.
 in its own callback, the four `assert*` functions leave `testing/harnesses/verify/harness.ts` or
 reduce to observation and resource APIs that return values, and the node's test-evidence audit
 returns no `assertion-seam` finding for these tests.
+
+## A review run without any reviewed unit seals as approved
+
+**Evidence:** `validateReviewTerminal` (`src/domains/verify/verify.ts`) reads the recorded findings,
+the finding coverage states and the review state, and requires no recorded reviewed unit. The harness
+function `assertReviewTerminalMetadataStateMapsTerminalStatus` (`testing/harnesses/verify/harness.ts`)
+starts a review run, records no scope evidence, finishes it with terminal status `approved`, and
+expects success. A run bound to expectations is reconciled before it seals; an unbound run is not.
+
+**Impact:** an unbound review run in which no file was reviewed yields the same sealed `approved`
+verdict as a run that reviewed every file.
+
+**Settlement condition:** the review specs state whether a run without a reviewed unit may seal, and
+a linked test shows that `finish` behaves as stated.

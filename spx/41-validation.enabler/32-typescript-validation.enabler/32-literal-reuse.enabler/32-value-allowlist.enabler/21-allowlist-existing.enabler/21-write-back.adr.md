@@ -6,7 +6,7 @@ The `spx validation literal --allowlist-existing` helper persists allowlist entr
 
 A bulk-silence helper writes the product's main configuration file, so the write path must match the read path and remain crash-safe. Reusing config-module detection gives the helper one source of truth for the target file and makes ambiguity handling identical to normal config resolution. Round-tripping through `src/config/` preserves the selected config syntax without downstream JSON, YAML, or TOML parsing logic.
 
-Atomic replacement prevents a concurrent reader, power loss, or process termination from observing a partial config file. The production writer routes through [`spx/21-infrastructure.enabler/11-atomic-file-write.enabler/21-atomic-file-write.adr.md`](spx/21-infrastructure.enabler/11-atomic-file-write.enabler/21-atomic-file-write.adr.md), so the temp file is a random-suffixed sibling of the destination and the final `rename` stays on the destination filesystem. Reader and writer dependency injection keeps the helper verifiable with real temp directories and controlled boundary implementations rather than module replacement.
+Atomic replacement prevents a concurrent reader, power loss, or process termination from observing a partial config file. The production writer routes through [`spx/21-infrastructure.enabler/11-atomic-file-write.enabler/21-atomic-file-write.adr.md`](spx/21-infrastructure.enabler/11-atomic-file-write.enabler/21-atomic-file-write.adr.md), so the temp file is a random-suffixed sibling of the destination and the final `rename` stays on the destination filesystem. Reader and writer dependency injection keeps the helper verifiable in memory at level 1 and over real temp directories at level 2 rather than through module replacement.
 
 ## Invariants
 
@@ -31,5 +31,8 @@ Atomic replacement prevents a concurrent reader, power loss, or process terminat
 - NEVER: write directly to `spx.config.*` without atomic replacement ([audit])
 - NEVER: translate the file's format on write ([audit])
 - NEVER: re-implement product-directory config-file detection inside the helper ([audit])
-- NEVER: replace helper filesystem boundaries through framework-level module replacement; tests inject real reader and writer adapters over temp directories ([audit])
 - NEVER: cast the resolved-config result to `any` to bypass the typed return shape from config resolution ([audit])
+
+### Audit: test boundaries
+
+- no-module-substitution: NEVER: framework-level module replacement stands in for the helper's filesystem boundaries — a level-1 test injects an in-memory reader and writer, and a level-2 test runs the real reader and writer adapters over a temp directory, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)

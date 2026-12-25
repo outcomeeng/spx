@@ -15,6 +15,7 @@ import {
   filterExplicitTypeScriptScopeTargets,
   getTypeScriptScope,
   resolveTypeScriptValidationScope,
+  type ScopeDeps,
 } from "@/validation/config/scope";
 import { detectTypeScript, discoverTool, formatSkipMessage } from "@/validation/discovery/index";
 import { validateESLint } from "@/validation/steps/eslint";
@@ -35,6 +36,7 @@ export interface LintCommandDeps {
   readonly discoverTool: typeof discoverTool;
   readonly resolveConfig: typeof resolveConfig;
   readonly validateESLint: typeof validateESLint;
+  readonly scopeDeps?: ScopeDeps;
 }
 
 export const defaultLintCommandDeps: LintCommandDeps = {
@@ -115,15 +117,15 @@ export async function lintCommand(
     paths: files,
     validationPathFilter,
     markExplicitPathsAsValidationFilter: explicitMode,
-  });
+  }, deps.scopeDeps);
   const explicitTargets = explicitMode
     ? filterExplicitTypeScriptScopeTargets({
       paths: files,
       productDir: cwd,
       validationPathFilter,
-      scopeConfig: getTypeScriptScope(scope, cwd),
+      scopeConfig: getTypeScriptScope(scope, cwd, deps.scopeDeps),
       bypassValidationPathFilter: true,
-    })
+    }, deps.scopeDeps)
     : undefined;
   const validatedFiles = explicitTargets?.every((target) => target.kind === EXPLICIT_TYPESCRIPT_SCOPE_TARGET_KIND.FILE)
     ? explicitTargets.map((target) => formatLintValidationOperand(toProductRelativeValidationPath(cwd, target.path)))

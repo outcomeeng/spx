@@ -1,12 +1,18 @@
-import { mkdir, realpath } from "node:fs/promises";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 
-import { resolveProductDir } from "@/domains/config/root";
+import { gitToplevelReader, type ResolvedProductDir, resolveProductDir } from "@/domains/config/root";
 import { type CliIo, createCliInvocation } from "@/interfaces/cli/product-context";
+import { GIT_SHOW_TOPLEVEL_ARGS } from "@/lib/git/root";
 import type { TerminalText } from "@/lib/terminal-text/terminal-text";
 import { CONFIG_TEST_GENERATOR, sampleConfigTestValue } from "@testing/generators/config/descriptors";
-import { GIT_TEST_FLAGS, GIT_TEST_SUBCOMMANDS, runGit } from "@testing/harnesses/git-test-constants";
-import { withTempDir } from "@testing/harnesses/with-temp-dir";
+import {
+  createRecordingGitRunner,
+  type GitRepositoryState,
+  type RecordingGitRunner,
+} from "@testing/harnesses/test-environment/recording-git-runner";
+
+const GIT_SUCCESS_EXIT_CODE = 0;
+const GIT_NOT_A_REPOSITORY_EXIT_CODE = 128;
 
 const TEST_IO: CliIo = {
   writeStdout: () => undefined,
@@ -19,16 +25,51 @@ const TEST_IO: CliIo = {
   },
 };
 
-async function withGitProduct(callback: (productDir: string) => Promise<void>): Promise<void> {
-  await withTempDir(sampleConfigTestValue(CONFIG_TEST_GENERATOR.tempPrefix()), async (productDir) => {
-    await runGit(productDir, [GIT_TEST_SUBCOMMANDS.INIT, GIT_TEST_FLAGS.QUIET]);
-    await callback(productDir);
-  });
+/** A repository state whose `git rev-parse --show-toplevel` names the worktree root. */
+export function worktreeRootState(worktreeRoot: string): GitRepositoryState {
+  return {
+    commands: [{
+      args: [...GIT_SHOW_TOPLEVEL_ARGS],
+      exitCode: GIT_SUCCESS_EXIT_CODE,
+      stdout: worktreeRoot,
+      stderr: "",
+    }],
+  };
+}
+
+/** A repository state in which `git rev-parse --show-toplevel` fails, as it does outside a worktree. */
+function outsideWorktreeState(): GitRepositoryState {
+  return {
+    commands: [{
+      args: [...GIT_SHOW_TOPLEVEL_ARGS],
+      exitCode: GIT_NOT_A_REPOSITORY_EXIT_CODE,
+      stdout: "",
+      stderr: "",
+    }],
+  };
+}
+
+/** A worktree root and a subdirectory two levels below it. */
+export function generatedWorktree(): { readonly root: string; readonly subdirectory: string } {
+  const root = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
+  const subdirectory = join(
+    root,
+    sampleConfigTestValue(CONFIG_TEST_GENERATOR.key()),
+    sampleConfigTestValue(CONFIG_TEST_GENERATOR.key()),
+  );
+  return { root, subdirectory };
+}
+
+/** Resolves the product directory from the invocation directory through the recording git runner. */
+export function resolveProductDirThrough(git: RecordingGitRunner, invocationDir: string): ResolvedProductDir {
+  return resolveProductDir(invocationDir, { readGitToplevel: gitToplevelReader(git) });
 }
 
 export type ProductRootObservation = {
   readonly actualProductDir: string;
   readonly expectedProductDir: string;
+  readonly invocationDir: string;
+  readonly receivedCwd: string | undefined;
   readonly warning: TerminalText | undefined;
 };
 
@@ -40,34 +81,29 @@ export type InvocationRootObservation = {
 };
 
 type SyncObservationConsumer<T> = (observation: T) => void;
-type AsyncObservationConsumer<T> = (observation: T) => void | Promise<void>;
 
-export async function withProductDirectoryRootObservation(
-  consume: AsyncObservationConsumer<ProductRootObservation>,
-): Promise<void> {
-  await withGitProduct(async (productDir) => {
-    const resolved = resolveProductDir(productDir);
-    await consume({
-      actualProductDir: await realpath(resolved.productDir),
-      expectedProductDir: await realpath(productDir),
-      warning: resolved.warning,
-    });
-  });
+function observeRootFrom(
+  invocationDir: (worktree: ReturnType<typeof generatedWorktree>) => string,
+): ProductRootObservation {
+  const worktree = generatedWorktree();
+  const git = createRecordingGitRunner(worktreeRootState(worktree.root));
+  const from = invocationDir(worktree);
+  const resolved = resolveProductDirThrough(git, from);
+  return {
+    actualProductDir: resolved.productDir,
+    expectedProductDir: worktree.root,
+    invocationDir: from,
+    receivedCwd: git.received[0]?.cwd,
+    warning: resolved.warning,
+  };
 }
 
-export async function withSubdirectoryRootObservation(
-  consume: AsyncObservationConsumer<ProductRootObservation>,
-): Promise<void> {
-  await withGitProduct(async (productDir) => {
-    const subdirectory = resolve(productDir, "nested", "deep");
-    await mkdir(subdirectory, { recursive: true });
-    const resolved = resolveProductDir(subdirectory);
-    await consume({
-      actualProductDir: await realpath(resolved.productDir),
-      expectedProductDir: await realpath(productDir),
-      warning: resolved.warning,
-    });
-  });
+export function withProductDirectoryRootObservation(consume: SyncObservationConsumer<ProductRootObservation>): void {
+  consume(observeRootFrom((worktree) => worktree.root));
+}
+
+export function withSubdirectoryRootObservation(consume: SyncObservationConsumer<ProductRootObservation>): void {
+  consume(observeRootFrom((worktree) => worktree.subdirectory));
 }
 
 export function withDirectoryOptionObservation(consume: SyncObservationConsumer<InvocationRootObservation>): void {
@@ -118,26 +154,25 @@ export function withInvocationDirectoryObservation(
   });
 }
 
-export async function withNonWorktreeRootObservation(
-  consume: AsyncObservationConsumer<InvocationRootObservation>,
-): Promise<void> {
-  await withTempDir(sampleConfigTestValue(CONFIG_TEST_GENERATOR.tempPrefix()), async (invocationDirectory) => {
-    let writtenWarning: TerminalText | undefined;
-    const invocation = createCliInvocation({
-      readDirectoryOption: () => undefined,
-      processCwd: () => invocationDirectory,
-      writeWarning: (warning) => {
-        writtenWarning = warning;
-      },
-      io: TEST_IO,
-    });
+export function withNonWorktreeRootObservation(consume: SyncObservationConsumer<InvocationRootObservation>): void {
+  const invocationDirectory = sampleConfigTestValue(CONFIG_TEST_GENERATOR.productDir());
+  const git = createRecordingGitRunner(outsideWorktreeState());
+  let writtenWarning: TerminalText | undefined;
+  const invocation = createCliInvocation({
+    readDirectoryOption: () => undefined,
+    processCwd: () => invocationDirectory,
+    resolveProductDir: (effectiveInvocationDir) => resolveProductDirThrough(git, effectiveInvocationDir),
+    writeWarning: (warning) => {
+      writtenWarning = warning;
+    },
+    io: TEST_IO,
+  });
 
-    const context = invocation.resolveProductContext();
-    await consume({
-      context,
-      expectedInvocationDir: invocationDirectory,
-      observedInvocationDir: context.effectiveInvocationDir,
-      writtenWarning,
-    });
+  const context = invocation.resolveProductContext();
+  consume({
+    context,
+    expectedInvocationDir: invocationDirectory,
+    observedInvocationDir: context.effectiveInvocationDir,
+    writtenWarning,
   });
 }

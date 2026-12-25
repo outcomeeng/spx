@@ -1,21 +1,31 @@
-import { dirname, isAbsolute } from "node:path";
+import { isAbsolute, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { CLI_PATH, CLI_TIMEOUTS_MS, NODE_EXECUTABLE, PRODUCT_ROOT, VERSION_FLAG } from "@testing/harnesses/constants";
+import { CLI_TIMEOUTS_MS, cliPathFor, NODE_EXECUTABLE, PRODUCT_ROOT, VERSION_FLAG } from "@testing/harnesses/constants";
+import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
 describe("CLI subprocess test harness mapping", () => {
-  it("maps CLI subprocess constants to product-rooted executable and timing contracts", () => {
+  it("maps cli-path to the packaged executable `bin/spx.js` under the product root", () => {
     expect(isAbsolute(PRODUCT_ROOT)).toBe(true);
-    expect(isAbsolute(CLI_PATH)).toBe(true);
-    expect(dirname(dirname(CLI_PATH))).toBe(PRODUCT_ROOT);
-    expect(CLI_PATH).toMatch(/bin\/spx\.js$/u);
-    expect(NODE_EXECUTABLE).toMatch(/^node$/u);
-    expect(VERSION_FLAG).toMatch(/^--version$/u);
+    const cliPath = cliPathFor(PRODUCT_ROOT);
+    expect(isAbsolute(cliPath)).toBe(true);
+    expect(relative(PRODUCT_ROOT, cliPath)).toMatch(/^bin\/spx\.js$/u);
+  });
 
-    expect(CLI_TIMEOUTS_MS.PROCESS_START).toBeLessThan(CLI_TIMEOUTS_MS.E2E);
-    expect(CLI_TIMEOUTS_MS.E2E).toBeLessThan(CLI_TIMEOUTS_MS.E2E_BATCH);
-    expect(CLI_TIMEOUTS_MS.E2E_BATCH).toBeLessThan(CLI_TIMEOUTS_MS.E2E_LONG_BATCH);
+  it("maps node-executable to `node`", () => {
+    expect(NODE_EXECUTABLE).toMatch(/^node$/u);
+  });
+
+  it("maps version-flag to `--version`", () => {
+    expect(VERSION_FLAG).toMatch(/^--version$/u);
+  });
+
+  it("maps timeout-tiers to the status-check average below process start, below end-to-end, and none above VITEST_TEST_TIMEOUT", () => {
     expect(CLI_TIMEOUTS_MS.STATUS_CHECK_AVG).toBeLessThan(CLI_TIMEOUTS_MS.PROCESS_START);
+    expect(CLI_TIMEOUTS_MS.PROCESS_START).toBeLessThan(CLI_TIMEOUTS_MS.E2E);
+    for (const tier of Object.values(CLI_TIMEOUTS_MS)) {
+      expect(tier).toBeLessThanOrEqual(VITEST_TEST_TIMEOUT);
+    }
   });
 });

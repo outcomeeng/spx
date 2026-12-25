@@ -1,4 +1,3 @@
-import { readReleaseProductContext } from "@/commands/release/product-context";
 import { DEFAULT_RELEASE_DOCUMENTATION_PATHS } from "@/domains/release/config";
 import { RELEASE_SOURCE_DATA_BLOCK_CLOSE } from "@/domains/release/product-context";
 import {
@@ -18,7 +17,6 @@ import {
 } from "@/domains/release/release-notes";
 import { RELEASE_NOTES_STANDARDS } from "@/domains/release/release-notes-standards";
 import { isPathContained } from "@/lib/file-system/pathContainment";
-import { GIT_ROOT_COMMAND } from "@/lib/git/root";
 import { sampleNonConformantReleaseNotesChangelogCases } from "@testing/generators/release/changelog";
 import { sampleReleaseContextScenario } from "@testing/generators/release/product-context";
 import { RELEASE_TEST_GENERATOR, sampleReleaseTestValue } from "@testing/generators/release/release";
@@ -43,23 +41,21 @@ import {
   sampleReleaseNotesPromptInput,
   sampleSymlinkRootReleaseNotesInput,
 } from "@testing/generators/release/release-notes";
-import { GIT_TEST_SUBCOMMANDS } from "@testing/harnesses/git-test-constants";
-import { withGitWorktreeEnv } from "@testing/harnesses/git-worktree/git-worktree";
 import { observeIndependentVersionSection } from "@testing/harnesses/release/keep-a-changelog-oracle";
+import { readReleaseRangeContext } from "@testing/harnesses/release/product-context";
 import {
   observeAbsoluteInTreeReleaseNotesPath,
   observeConfiguredReleaseNotesPathRejection,
   observeExistingReleaseNotesSection,
   observeReleaseContextReadFailure,
   observeReleaseNotesCommitScopeFixture,
-  observeReleaseNotesEscapingPathFixture,
   observeReleaseNotesFaithfulness,
   observeReleaseNotesMutation,
-  observeReleaseNotesPartialWriteFixture,
+  observeReleaseNotesPartialWriteFailure,
   observeReleaseNotesPath,
   observeReleaseNotesPrompt,
   observeReleaseNotesSymlinkToRootPath,
-  RELEASE_NOTES_COMPLIANCE_FIXTURE_PATH,
+  RELEASE_NOTES_COMPLIANCE_FIXTURE,
 } from "@testing/harnesses/release/release-notes-compliance";
 import {
   composeEveryReleaseNotesCase,
@@ -76,57 +72,39 @@ it("does not invoke an agent after selected context reading fails", async () => 
 });
 
 it("reads product truth even when every changed declaration has a spec commit label", async () => {
-  await withGitWorktreeEnv(async (env) => {
-    const scenario = sampleReleaseContextScenario();
-    await env.writeTracked(scenario.methodologyDeclaration.path, scenario.methodologyDeclaration.content);
-    for (const document of scenario.documents) {
-      await env.writeTracked(document.path, document.content);
-    }
-    await env.commit(scenario.subject);
-    const releaseRef = await env.runGit([GIT_TEST_SUBCOMMANDS.REV_PARSE, GIT_ROOT_COMMAND.HEAD]);
-    await expect(readReleaseProductContext(
-      env.productDir,
-      { ...scenario.releaseData, releaseRef, previousTag: null },
-    ))
-      .resolves.toEqual(scenario.documents);
-  });
+  const { documents, methodologyDeclaration, releaseData } = sampleReleaseContextScenario();
+  await expect(readReleaseRangeContext({
+    endpoints: [{ ref: releaseData.releaseRef, files: [methodologyDeclaration, ...documents] }],
+    releaseData: { ...releaseData, previousTag: null },
+  })).resolves.toEqual(documents);
 });
 
 it("permits a product without a spec tree", async () => {
-  await withGitWorktreeEnv(async (env) => {
-    const scenario = sampleReleaseContextScenario();
-    await env.writeTracked(DEFAULT_RELEASE_DOCUMENTATION_PATHS[0], scenario.product.content);
-    await env.commit(scenario.subject);
-    const releaseRef = await env.runGit([GIT_TEST_SUBCOMMANDS.REV_PARSE, GIT_ROOT_COMMAND.HEAD]);
-    await expect(readReleaseProductContext(
-      env.productDir,
-      {
-        ...sampleReleaseTestValue(RELEASE_TEST_GENERATOR.releaseDataWithoutPreviousTag()),
-        releaseRef,
-        changedPaths: [],
-      },
-    ))
-      .resolves.toEqual([]);
-  });
+  const { product } = sampleReleaseContextScenario();
+  const releaseData = sampleReleaseTestValue(RELEASE_TEST_GENERATOR.releaseDataWithoutPreviousTag());
+  await expect(readReleaseRangeContext({
+    endpoints: [{
+      ref: releaseData.releaseRef,
+      files: [{ path: DEFAULT_RELEASE_DOCUMENTATION_PATHS[0], content: product.content }],
+    }],
+    releaseData: { ...releaseData, changedPaths: [] },
+  })).resolves.toEqual([]);
 });
 
 it("rejects selected nodes whose specification cannot be read", async () => {
-  await withGitWorktreeEnv(async (env) => {
-    const scenario = sampleReleaseContextScenario();
-    await env.writeTracked(scenario.methodologyDeclaration.path, scenario.methodologyDeclaration.content);
-    await env.writeTracked(scenario.product.path, scenario.product.content);
-    await env.writeTracked(
-      scenario.missingSpecificationPath,
-      scenario.specification.content,
-    );
-    await env.commit(scenario.subject);
-    const releaseRef = await env.runGit([GIT_TEST_SUBCOMMANDS.REV_PARSE, GIT_ROOT_COMMAND.HEAD]);
-    await expect(readReleaseProductContext(
-      env.productDir,
-      { ...scenario.releaseData, releaseRef, previousTag: null },
-    ))
-      .rejects.toThrow(scenario.specification.path);
-  });
+  const { methodologyDeclaration, missingSpecificationPath, product, releaseData, specification } =
+    sampleReleaseContextScenario();
+  await expect(readReleaseRangeContext({
+    endpoints: [{
+      ref: releaseData.releaseRef,
+      files: [
+        methodologyDeclaration,
+        product,
+        { path: missingSpecificationPath, content: specification.content },
+      ],
+    }],
+    releaseData: { ...releaseData, previousTag: null },
+  })).rejects.toThrow(specification.path);
 });
 
 it("carries the complete shared standards in the producer and audit prompts", async () => {
@@ -616,13 +594,11 @@ describe("composeReleaseNotes keeps the changelog path within the product workin
   });
 
   it("preserves the existing changelog when atomic promotion cannot finish its temporary write", async () => {
-    await observeReleaseNotesPartialWriteFixture(RELEASE_NOTES_COMPLIANCE_FIXTURE_PATH.PARTIAL_WRITE).then(
-      ({ fixture, observation }) => {
-        expect(observation.error).toBeInstanceOf(ReleaseNotesError);
-        expect(observation.finalContent).toBe(fixture.existingContent);
-        expect(observation.directoryEntries).toEqual([DEFAULT_CHANGELOG_PATH]);
-      },
-    );
+    const fixture = RELEASE_NOTES_COMPLIANCE_FIXTURE.PARTIAL_WRITE;
+    const observation = await observeReleaseNotesPartialWriteFailure(fixture);
+    expect(observation.error).toBeInstanceOf(ReleaseNotesError);
+    expect(observation.finalContent).toBe(fixture.existingContent);
+    expect(observation.directoryEntries).toEqual([DEFAULT_CHANGELOG_PATH]);
   });
 
   it("rejects a checked canonical path swapped to a final symlink before accepting promotion", async () => {
@@ -706,12 +682,9 @@ describe("composeReleaseNotes keeps the changelog path within the product workin
   });
 
   it("rejects a configured changelog path that escapes the working tree without invoking the agent", async () => {
-    await observeReleaseNotesEscapingPathFixture(RELEASE_NOTES_COMPLIANCE_FIXTURE_PATH.ESCAPING_PATH).then(
-      ({ observation }) => {
-        expect(observation.error).toBeInstanceOf(ReleaseNotesError);
-        expect(observation.agentRequestCount).toBe(0);
-      },
-    );
+    const observation = await observeReleaseNotesPath(RELEASE_NOTES_COMPLIANCE_FIXTURE.ESCAPING_PATH);
+    expect(observation.error).toBeInstanceOf(ReleaseNotesError);
+    expect(observation.agentRequestCount).toBe(0);
   });
 
   it("rejects a configured changelog path through a symlink that escapes the working tree", async () => {
@@ -798,7 +771,7 @@ describe("isPathContained verifies release path containment edge cases directly"
 
 describe("release-notes prompts preserve release inputs regardless of commit type", () => {
   it("retains declaration and maintenance commits from a whole release payload", async () => {
-    await observeReleaseNotesCommitScopeFixture(RELEASE_NOTES_COMPLIANCE_FIXTURE_PATH.COMMIT_SCOPE).then(
+    await observeReleaseNotesCommitScopeFixture(RELEASE_NOTES_COMPLIANCE_FIXTURE.COMMIT_SCOPE).then(
       (observation) => {
         expect(JSON.parse(observation.producerSource.data)).toEqual({
           productContext: [],

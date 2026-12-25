@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 
 import { type Command, Option } from "commander";
 
-import { diagnoseCommand } from "@/commands/diagnose";
+import { diagnoseCommand, type ManifestFileSystem } from "@/commands/diagnose";
 import {
   createMethodologyContextProbe,
   createWorktreePoolSnapshotProvider,
@@ -29,6 +29,7 @@ import { CHECK_NAME } from "@/domains/diagnose/manifest";
 import { DIAGNOSE_FORMAT, type DiagnoseFormat } from "@/domains/diagnose/report";
 import type { Domain } from "@/interfaces/cli/domain";
 import type { CliInvocation, CliIo } from "@/interfaces/cli/product-context";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import { resolveColorChoice } from "@/lib/styled-output/styled-output";
 import { externalToken, renderTerminalText, terminal } from "@/lib/terminal-text/terminal-text";
 
@@ -67,46 +68,63 @@ function handleError(error: string, io: CliIo): never {
   return io.exit(1);
 }
 
+/** Collaborators injectable into the diagnose CLI descriptor; production defaults apply when omitted. */
+export interface DiagnoseDomainDependencies {
+  readonly registry?: (productDir: string, methodologyTreeRoot: string | undefined) => CheckRegistry;
+  readonly fs?: ManifestFileSystem;
+  readonly configFiles?: FileTree;
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly isStdoutTty?: () => boolean;
+}
+
+/**
+ * Creates the Commander registration descriptor for the `spx diagnose` command.
+ */
+export function createDiagnoseDomain(deps: DiagnoseDomainDependencies = {}): Domain {
+  return {
+    name: DIAGNOSE_CLI.COMMAND,
+    description: DIAGNOSE_DOMAIN_DESCRIPTION,
+    register: (program: Command, invocation: CliInvocation) => {
+      program
+        .command(DIAGNOSE_CLI.COMMAND)
+        .description(DIAGNOSE_DOMAIN_DESCRIPTION)
+        .option(
+          `${DIAGNOSE_CLI.MANIFEST_FLAG} <path>`,
+          "Path to a declarative diagnose manifest that fully instruments the diagnosis",
+        )
+        .addOption(
+          new Option(`${DIAGNOSE_CLI.FORMAT_FLAG} <format>`, "Output format")
+            .choices([DIAGNOSE_FORMAT.TEXT, DIAGNOSE_FORMAT.JSON])
+            .default(DIAGNOSE_FORMAT.TEXT),
+        )
+        .addOption(new Option(`${DIAGNOSE_CLI.COLOR_FLAG}`, "Force colored output"))
+        .addOption(new Option(`${DIAGNOSE_CLI.NO_COLOR_FLAG}`, "Disable colored output"))
+        .action(async (options: { manifest?: string; format: DiagnoseFormat; color?: boolean }) => {
+          const { productDir } = invocation.resolveProductContext();
+          const result = await diagnoseCommand({
+            manifestPath: options.manifest,
+            productDir,
+            format: options.format,
+            color: resolveColorChoice({
+              flag: options.color,
+              noColor: (deps.env ?? process.env).NO_COLOR,
+              isTty: deps.isStdoutTty ? deps.isStdoutTty() : Boolean(process.stdout.isTTY),
+            }),
+            registry: (deps.registry ?? defaultRegistry)(productDir, invocation.methodologyTreeRoot),
+            fs: deps.fs ?? { readFile: (path) => readFile(path, "utf8") },
+            ...(deps.configFiles === undefined ? {} : { configFiles: deps.configFiles }),
+          });
+          if (!result.ok) {
+            handleError(result.error, invocation.io);
+          }
+          invocation.io.writeStdout(renderTerminalText(terminal`${result.value.output}\n`));
+          invocation.io.setExitCode(result.value.exitCode);
+        });
+    },
+  };
+}
+
 /**
  * Diagnose CLI — Commander registration descriptor for the `spx diagnose` command.
  */
-export const diagnoseDomain: Domain = {
-  name: DIAGNOSE_CLI.COMMAND,
-  description: DIAGNOSE_DOMAIN_DESCRIPTION,
-  register: (program: Command, invocation: CliInvocation) => {
-    program
-      .command(DIAGNOSE_CLI.COMMAND)
-      .description(DIAGNOSE_DOMAIN_DESCRIPTION)
-      .option(
-        `${DIAGNOSE_CLI.MANIFEST_FLAG} <path>`,
-        "Path to a declarative diagnose manifest that fully instruments the diagnosis",
-      )
-      .addOption(
-        new Option(`${DIAGNOSE_CLI.FORMAT_FLAG} <format>`, "Output format")
-          .choices([DIAGNOSE_FORMAT.TEXT, DIAGNOSE_FORMAT.JSON])
-          .default(DIAGNOSE_FORMAT.TEXT),
-      )
-      .addOption(new Option(`${DIAGNOSE_CLI.COLOR_FLAG}`, "Force colored output"))
-      .addOption(new Option(`${DIAGNOSE_CLI.NO_COLOR_FLAG}`, "Disable colored output"))
-      .action(async (options: { manifest?: string; format: DiagnoseFormat; color?: boolean }) => {
-        const { productDir } = invocation.resolveProductContext();
-        const result = await diagnoseCommand({
-          manifestPath: options.manifest,
-          productDir,
-          format: options.format,
-          color: resolveColorChoice({
-            flag: options.color,
-            noColor: process.env.NO_COLOR,
-            isTty: Boolean(process.stdout.isTTY),
-          }),
-          registry: defaultRegistry(productDir, invocation.methodologyTreeRoot),
-          fs: { readFile: (path) => readFile(path, "utf8") },
-        });
-        if (!result.ok) {
-          handleError(result.error, invocation.io);
-        }
-        invocation.io.writeStdout(renderTerminalText(terminal`${result.value.output}\n`));
-        invocation.io.setExitCode(result.value.exitCode);
-      });
-  },
-};
+export const diagnoseDomain: Domain = createDiagnoseDomain();

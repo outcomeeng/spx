@@ -18,3 +18,10 @@ CAN publish a rendered result to where consumers watch for it — a local surfac
 - ALWAYS: a first delivery for a marker creates the backend surface, and a later delivery for that marker updates it in place ([test](tests/upsert.compliance.l1.test.ts))
 - NEVER: the library holds a backend API or CLI call of its own — backend I/O routes through the injected backend ([audit])
 - NEVER: the library references a verification type or result kind — the body and marker are opaque ([audit])
+
+### Test.Scenario: real boundary
+
+- [agrees-with-real-file-system](tests/result-delivery.scenario.l2.test.ts):
+  - Given two deliveries for one marker through the local backend, once in the in-memory file system and once in a temporary directory on the real file system
+  - When the second delivery completes in each
+  - Then each holds one surface for the marker, carrying the second body

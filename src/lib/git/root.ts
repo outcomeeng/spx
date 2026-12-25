@@ -70,8 +70,14 @@ export interface GitDependencies {
   execa: (
     command: string,
     args: string[],
-    options?: { cwd?: string; reject?: boolean; stripFinalNewline?: boolean },
+    options?: { cwd?: string; reject?: boolean; stripFinalNewline?: boolean; env?: NodeJS.ProcessEnv },
   ) => Promise<ExecResult>;
+}
+
+// The synchronous counterpart of `GitDependencies`, for a caller that cannot await, such as the
+// product-directory resolution every CLI invocation runs before it dispatches.
+export interface SyncGitDependencies {
+  execaSync: (command: string, args: string[], options?: { cwd?: string }) => ExecResult;
 }
 
 // Default dependencies using real execa.
@@ -79,7 +85,7 @@ export const defaultGitDependencies: GitDependencies = {
   execa: async (command, args, options) => {
     const result = await execa(command, args, {
       ...options,
-      env: withoutGitEnvironment(process.env),
+      env: options?.env ?? withoutGitEnvironment(process.env),
       extendEnv: false,
     });
     return {

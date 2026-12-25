@@ -1,0 +1,33 @@
+{
+  "state": "declared",
+  "malleability": "implementation",
+  "verification": {
+    "audit": {
+      "no-agent-named": {
+        "verdict": "passed",
+        "commit": "c86efa4c22059a992505514d4bbb897cc28b35d5",
+        "read": [
+          "spx/33-harness-environment.substrate/54-plugin-bootstrap.substrate/plugin-bootstrap.spec.md",
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/agents/claude-code.ts",
+          "src/lib/agent-environment/agents/codex.ts",
+          "src/lib/agent-environment/index.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_02-37-01-966-259739fcf265"
+      },
+      "no-cross-agent-translation": {
+        "verdict": "not-run"
+      },
+      "no-silent-offline-network-install": {
+        "verdict": "not-run"
+      },
+      "typed-capability-distinction": {
+        "verdict": "not-run"
+      }
+    }
+  }
+}

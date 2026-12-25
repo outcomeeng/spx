@@ -8,20 +8,26 @@ import {
   VERIFY_SCOPE_TYPE,
   VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
-import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import { GIT_SUCCESS_EXIT_CODE } from "@/lib/git/tracked-paths";
 import {
-  withVerifyHeadCommitRepository,
-  withVerifyOutsideRepositoryDirectory,
-} from "@testing/harnesses/verify/repository";
+  sampleVerifyTestValue,
+  VERIFY_CHANGESET_EVIDENCE_TYPES,
+  VERIFY_TEST_GENERATOR,
+} from "@testing/generators/verify/verify";
+import {
+  withInMemoryVerifyCommitlessDirectory,
+  withInMemoryVerifyHeadCommitRepository,
+} from "@testing/harnesses/verify/in-memory-run-repositories";
+import { VERIFY_COMMITLESS_DIRECTORY } from "@testing/harnesses/verify/run-repositories";
 
 // The repository's checkout is detached at an empty base commit while a branch names the head commit
 // that adds `filePath`. A changeset run ending at that branch judges the head commit, which holds
 // `filePath`; a file-scope run judges the checkout's HEAD, the base commit, which holds no file.
 describe("verify scope judged paths", () => {
-  it.each(Object.values(VERIFY_VERIFICATION_TYPE))(
+  it.each(VERIFY_CHANGESET_EVIDENCE_TYPES)(
     "records each judged file a %s run's head commit holds by its product-relative path",
     async (verificationType) => {
-      await withVerifyHeadCommitRepository(async (repository) => {
+      await withInMemoryVerifyHeadCommitRepository(async (repository) => {
         const run = await repository.startRun(VERIFY_SCOPE_TYPE.CHANGESET, verificationType);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         const judged = sampleVerifyTestValue(
@@ -38,10 +44,10 @@ describe("verify scope judged paths", () => {
     },
   );
 
-  it.each(Object.values(VERIFY_VERIFICATION_TYPE))(
+  it.each(VERIFY_CHANGESET_EVIDENCE_TYPES)(
     "rejects a judged file the %s run's head commit does not hold, though the checkout carries it, and appends nothing",
     async (verificationType) => {
-      await withVerifyHeadCommitRepository(async (repository) => {
+      await withInMemoryVerifyHeadCommitRepository(async (repository) => {
         const run = await repository.startRun(VERIFY_SCOPE_TYPE.CHANGESET, verificationType);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         const judged = sampleVerifyTestValue(
@@ -68,7 +74,7 @@ describe("verify scope judged paths", () => {
   it.each(Object.values(VERIFY_VERIFICATION_TYPE))(
     "rejects, for a %s file-scope run, the file only a changeset run's head commit holds, and appends nothing",
     async (verificationType) => {
-      await withVerifyHeadCommitRepository(async (repository) => {
+      await withInMemoryVerifyHeadCommitRepository(async (repository) => {
         const run = await repository.startRun(VERIFY_SCOPE_TYPE.FILE, verificationType);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         const judged = sampleVerifyTestValue(
@@ -94,8 +100,8 @@ describe("verify scope judged paths", () => {
   it.each(Object.values(VERIFY_VERIFICATION_TYPE))(
     "rejects every judged path in a %s run that recorded no head commit, appends nothing, and records scope evidence naming no judged file",
     async (verificationType) => {
-      await withVerifyOutsideRepositoryDirectory(async (directory) => {
-        expect(directory.gitEntries).toEqual([]);
+      await withInMemoryVerifyCommitlessDirectory(VERIFY_COMMITLESS_DIRECTORY.OUTSIDE_REPOSITORY, async (directory) => {
+        expect(directory.gitExitCode).not.toBe(GIT_SUCCESS_EXIT_CODE);
         const run = await directory.startFileRun(verificationType);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         expect(run.runContextData).toHaveLength(1);

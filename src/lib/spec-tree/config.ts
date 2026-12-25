@@ -296,6 +296,8 @@ export type NamingSchemaVersion = {
   readonly nodeSuffixes: readonly string[];
   readonly decisionSuffixes: readonly string[];
   readonly productSuffix: string;
+  /** Migration-compatible product-root suffixes accepted alongside `productSuffix` while consumer repositories migrate. */
+  readonly productCompatSuffixes?: readonly string[];
   readonly evidence: SpecTreeEvidenceGrammar;
   readonly runners: readonly string[];
   readonly order: SpecTreeOrderGrammar;
@@ -358,8 +360,9 @@ export const SPEC_TREE_NAMING_SCHEMA_VERSIONS: readonly NamingSchemaVersion[] = 
 ];
 
 /**
- * The 4.0 grammar: output-node directories, `{slug}.spec.md` specs, and a root spec
- * that declares the product kind in its front matter.
+ * The 4.0 grammar: output-node directories, `{slug}.spec.md` specs, nested `.product`
+ * directories with `{slug}.product.md` Product Vision files, and a root `<name>.product.md`
+ * (or migration-compatible `<name>.spec.md`) declaring the product kind in its front matter.
  */
 export const SPEC_TREE_OUTPUT_NAMING_SCHEMA_VERSION: NamingSchemaVersion = {
   ...namingSchemaVersion(
@@ -369,7 +372,7 @@ export const SPEC_TREE_OUTPUT_NAMING_SCHEMA_VERSION: NamingSchemaVersion = {
     SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX,
     SPEC_TREE_GRAMMAR.ORDER_FORMS.TWO_DIGIT,
   ),
-  productSuffix: SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX,
+  productCompatSuffixes: [SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX],
   coordinationNotes: [SPEC_TREE_COORDINATION_NOTE.ISSUES],
   knowledge: SPEC_TREE_GRAMMAR.KNOWLEDGE,
   probe: SPEC_TREE_GRAMMAR.PROBE,

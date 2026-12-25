@@ -12,11 +12,11 @@ import {
 import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
-import { withVerifyHeadCommitRepository } from "@testing/harnesses/verify/repository";
+import { withInMemoryVerifyHeadCommitRepository } from "@testing/harnesses/verify/in-memory-run-repositories";
 
 describe("test scope read paths", () => {
   it("rejects read paths that are not product-relative before any journal event appends, naming the failing field path", async () => {
-    await withVerifyHeadCommitRepository(async (repository) => {
+    await withInMemoryVerifyHeadCommitRepository(async (repository) => {
       const run = await repository.startRun(VERIFY_SCOPE_TYPE.CHANGESET, VERIFY_VERIFICATION_TYPE.TEST);
       expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
       const rejected = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.testReadPathsRejectedCase());
@@ -51,7 +51,7 @@ describe("test scope read paths", () => {
   });
 
   it("records product-relative read paths in canonical form beside the module identifier", async () => {
-    await withVerifyHeadCommitRepository(async (repository) => {
+    await withInMemoryVerifyHeadCommitRepository(async (repository) => {
       const run = await repository.startRun(VERIFY_SCOPE_TYPE.CHANGESET, VERIFY_VERIFICATION_TYPE.TEST);
       expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
       const accepted = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.testReadPathsAcceptedCase());

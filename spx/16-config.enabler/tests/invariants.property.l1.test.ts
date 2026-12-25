@@ -1,22 +1,19 @@
-import { readdir } from "node:fs/promises";
-
 import { describe, expect, it } from "vitest";
 
-import { resolveConfig } from "@/config/index";
 import { compareAsciiStrings } from "@/lib/state-store";
 import { CONFIG_TEST_GENERATOR } from "@testing/generators/config/descriptors";
+import { withInMemoryConfig } from "@testing/harnesses/config/in-memory-config";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
 
 describe("resolveConfig — side-effect freedom (property)", () => {
-  it("leaves the project directory unchanged across any config drawn over generated descriptors", async () => {
+  it("leaves the product directory unchanged across any config drawn over generated descriptors", async () => {
     await assertProperty(
       CONFIG_TEST_GENERATOR.descriptorSet(),
       async ({ config, descriptors }) => {
-        await withTestEnv(config, async ({ productDir }) => {
-          const before = await readdir(productDir);
-          await resolveConfig(productDir, descriptors);
-          const after = await readdir(productDir);
+        await withInMemoryConfig(config, async ({ productDir, tree, resolveConfig }) => {
+          const before = (await tree.readDirectory(productDir)).map((entry) => entry.name);
+          await resolveConfig(descriptors);
+          const after = (await tree.readDirectory(productDir)).map((entry) => entry.name);
 
           expect(after.sort(compareAsciiStrings)).toEqual(before.sort(compareAsciiStrings));
         });
@@ -31,8 +28,8 @@ describe("resolveConfig — side-effect freedom (property)", () => {
       async ({ descriptorSet, sentinel }) => {
         process.env[sentinel.key] = sentinel.value;
         try {
-          await withTestEnv(descriptorSet.config, async ({ productDir }) => {
-            await resolveConfig(productDir, descriptorSet.descriptors);
+          await withInMemoryConfig(descriptorSet.config, async ({ resolveConfig }) => {
+            await resolveConfig(descriptorSet.descriptors);
             expect(process.env[sentinel.key]).toBe(sentinel.value);
           });
         } finally {
@@ -48,8 +45,8 @@ describe("resolveConfig — side-effect freedom (property)", () => {
       CONFIG_TEST_GENERATOR.descriptorSet(),
       async ({ config, descriptors }) => {
         const before = process.cwd();
-        await withTestEnv(config, async ({ productDir }) => {
-          await resolveConfig(productDir, descriptors);
+        await withInMemoryConfig(config, async ({ resolveConfig }) => {
+          await resolveConfig(descriptors);
         });
         expect(process.cwd()).toBe(before);
       },

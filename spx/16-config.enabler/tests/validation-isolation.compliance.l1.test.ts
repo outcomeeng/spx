@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveConfig } from "@/config/index";
-import type { ConfigDescriptor, Result } from "@/config/types";
+import type { Config, ConfigDescriptor, Result } from "@/config/types";
 import {
   CONFIG_TEST_FIELDS,
   CONFIG_TEST_GENERATOR,
   sampleConfigTestValue,
 } from "@testing/generators/config/descriptors";
-import type { Config } from "@testing/harnesses/spec-tree/spec-tree";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withInMemoryConfig } from "@testing/harnesses/config/in-memory-config";
 
 type SpyDescriptorConfig = { readonly [CONFIG_TEST_FIELDS.TOKEN]: string };
 
@@ -55,8 +53,8 @@ describe("resolveConfig — per-descriptor validation isolation (C2)", () => {
       [probeB.descriptor.section]: { [CONFIG_TEST_FIELDS.TOKEN]: tokenB },
     };
 
-    await withTestEnv(projectConfig, async ({ productDir }) => {
-      await resolveConfig(productDir, [probeA.descriptor, probeB.descriptor]);
+    await withInMemoryConfig(projectConfig, async ({ resolveConfig }) => {
+      await resolveConfig([probeA.descriptor, probeB.descriptor]);
 
       expect(probeA.seen).toEqual([{ [CONFIG_TEST_FIELDS.TOKEN]: tokenA }]);
       expect(probeB.seen).toEqual([{ [CONFIG_TEST_FIELDS.TOKEN]: tokenB }]);
@@ -72,8 +70,8 @@ describe("resolveConfig — per-descriptor validation isolation (C2)", () => {
       [probe.descriptor.section]: { [CONFIG_TEST_FIELDS.TOKEN]: token },
     };
 
-    await withTestEnv(projectConfig, async ({ productDir }) => {
-      await resolveConfig(productDir, [other.descriptor, probe.descriptor]);
+    await withInMemoryConfig(projectConfig, async ({ resolveConfig }) => {
+      await resolveConfig([other.descriptor, probe.descriptor]);
 
       expect(probe.seen).toEqual([{ [CONFIG_TEST_FIELDS.TOKEN]: token }]);
       for (const observation of probe.seen) {
@@ -85,8 +83,8 @@ describe("resolveConfig — per-descriptor validation isolation (C2)", () => {
   it("does not invoke the validator when config content omits the section — defaults are trusted and returned as-is", async () => {
     const probe = spyDescriptor(sampleConfigTestValue(CONFIG_TEST_GENERATOR.key()));
 
-    await withTestEnv({}, async ({ productDir }) => {
-      const result = await resolveConfig(productDir, [probe.descriptor]);
+    await withInMemoryConfig({}, async ({ resolveConfig }) => {
+      const result = await resolveConfig([probe.descriptor]);
 
       expect(probe.seen).toEqual([]);
       expect(result.ok).toBe(true);

@@ -3,12 +3,15 @@
   "marketplaces": {
     "outcomeeng": {
       "source": "outcomeeng/plugins"
+    },
+    "ekar-is": {
+      "source": "ekar-is/okf-skills"
     }
   },
   "plugins": {
-    "product-tree@outcomeeng": {},
-    "instructions@outcomeeng": {},
-    "prose@outcomeeng": {},
-    "typescript@outcomeeng": {}
+    "product-graph@outcomeeng": {},
+    "change-graph@outcomeeng": {},
+    "skill@outcomeeng": {},
+    "okf-skills@ekar-is": {}
   }
 }

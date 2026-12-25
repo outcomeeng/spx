@@ -1,7 +1,8 @@
 import { CONFIG_PROCESS_CWD } from "@/lib/config/cwd";
+import { type FileTree, nodeFileTree } from "@/lib/file-system/file-tree";
 import type { GitDependencies } from "@/lib/git/root";
+import { createNodeStatusTreeSource } from "@/lib/node-status";
 import {
-  createFilesystemSpecTreeSource,
   findNextSpecTreeNode,
   readSpecTree,
   type SpecTreeNode,
@@ -32,6 +33,8 @@ const INDENT = "  ";
 export interface NextOptions {
   cwd?: string;
   gitDependencies?: GitDependencies;
+  /** The files of the product; the real file system when absent. */
+  files?: FileTree;
   onWarning?: SpecProductDirWarningHandler;
   source?: SpecTreeSource;
 }
@@ -48,7 +51,7 @@ export async function nextCommand(options: NextOptions = {}): Promise<TerminalTe
     options.gitDependencies,
     options.onWarning,
   );
-  const source = createFilesystemSpecTreeSource({ productDir });
+  const source = createNodeStatusTreeSource(productDir, options.files ?? nodeFileTree);
   const snapshot = await readSpecTree({ source });
 
   return formatNextSpecTreeNode(snapshot);

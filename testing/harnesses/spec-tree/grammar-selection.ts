@@ -1,40 +1,33 @@
 /**
  * Harness for reading a product tree whose grammar its methodology declaration selects.
  *
- * Copies an inert fixture tree into a temporary product directory, writes the product
- * configuration that carries the declaration, and hands the test a handle that reads the
- * tree through the filesystem source `createFilesystemSpecTreeSource({ productDir })`
- * creates. The harness returns observations and judges nothing; the linked test states the
+ * Writes an inert fixture tree and the product configuration that carries the declaration into an
+ * in-memory product directory, and hands the test a handle that reads the tree through the
+ * filesystem source over that directory. The harness returns observations and judges nothing; the linked test states the
  * expected classification of the fixture's names.
  *
  * @module harnesses/spec-tree/grammar-selection
  */
 
-import { cp, readdir } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 
 import { METHODOLOGY_CONFIG_FIELDS, METHODOLOGY_SECTION } from "@/config/methodology";
 import {
-  createFilesystemSpecTreeSource,
   readSpecTree,
+  renderSpecTreeRootFrontMatter,
   SPEC_TREE_CONFIG,
   SPEC_TREE_GRAMMAR,
+  SPEC_TREE_METHODOLOGY_LINE,
   type SpecTreeMethodologyLine,
   type SpecTreeSnapshot,
 } from "@/lib/spec-tree";
+import { GRAMMAR_SELECTION_TREE, type GrammarSelectionTree } from "@testing/fixtures/spec-tree/grammar-selection";
 import type { RepresentativeSpecTreeFixture } from "@testing/generators/spec-tree/spec-tree";
-import { withSpecTreeEnv, withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withInMemorySpecTreeEnv, withInMemoryTestEnv } from "@testing/harnesses/spec-tree/in-memory-spec-tree";
 
-export const GRAMMAR_SELECTION_FIXTURE = {
-  FOUR_LINE: "four-line",
-  THREE_LINE: "three-line",
-  MIGRATING: "migrating",
-  TWO_ROOTS: "two-roots",
-  ROOT_WITHOUT_KIND: "root-without-kind",
-  MALFORMED_ROOT_FRONT_MATTER: "malformed-root-front-matter",
-} as const;
+export const GRAMMAR_SELECTION_FIXTURE = GRAMMAR_SELECTION_TREE;
 
-export type GrammarSelectionFixture = (typeof GRAMMAR_SELECTION_FIXTURE)[keyof typeof GRAMMAR_SELECTION_FIXTURE];
+export type GrammarSelectionFixture = GrammarSelectionTree;
 
 export const GRAMMAR_SELECTION_DECLARATION_FIELD = {
   VERSION: METHODOLOGY_CONFIG_FIELDS.VERSION,
@@ -51,24 +44,28 @@ export type GrammarSelectionEnv = {
   read(): Promise<SpecTreeSnapshot>;
   /** The product-relative paths of the files directly under the tree root directory. */
   rootFilePaths(): Promise<readonly string[]>;
+  /** Reads the UTF-8 text of one product-relative file in the fixture tree. */
+  readFile(relativePath: string): Promise<string>;
+  /** Every product-relative file path materialized in the fixture tree. */
+  filePaths(): ReadonlySet<string>;
 };
-
-const FIXTURE_ROOT = resolve(__dirname, "../../fixtures/spec-tree/grammar-selection");
-const FIXTURE_TREE_DIRECTORY = "tree";
 
 export async function withGrammarSelectionEnv<T>(
   fixture: GrammarSelectionFixture,
   declaration: GrammarSelectionDeclaration,
   callback: (env: GrammarSelectionEnv) => Promise<T>,
 ): Promise<T> {
-  return withTestEnv({ [METHODOLOGY_SECTION]: declaration }, async (env) => {
-    await cp(join(FIXTURE_ROOT, fixture, FIXTURE_TREE_DIRECTORY), env.productDir, { recursive: true });
+  return withInMemoryTestEnv({ [METHODOLOGY_SECTION]: declaration }, async (env) => {
+    for (const [path, text] of Object.entries(fixture)) await env.writeRaw(path, text);
+    const paths = new Set(Object.keys(fixture));
     return callback({
-      read: () => readSpecTree({ source: createFilesystemSpecTreeSource({ productDir: env.productDir }) }),
+      read: () => readSpecTree({ source: env.treeSource() }),
       rootFilePaths: async () =>
-        (await readdir(join(env.productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY), { withFileTypes: true }))
-          .filter((entry) => entry.isFile())
+        (await env.files.readDirectory(join(env.productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY)))
+          .filter((entry) => entry.isFile)
           .map((entry) => [SPEC_TREE_CONFIG.ROOT_DIRECTORY, entry.name].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR)),
+      readFile: (relativePath) => env.files.readText(join(env.productDir, relativePath)),
+      filePaths: () => paths,
     });
   });
 }
@@ -83,8 +80,16 @@ export async function readFixtureUnderDeclaredLine(
 ): Promise<SpecTreeSnapshot> {
   const declaration: GrammarSelectionDeclaration = { [GRAMMAR_SELECTION_DECLARATION_FIELD.VERSION]: line };
   let snapshot: SpecTreeSnapshot | undefined;
-  await withSpecTreeEnv({ [METHODOLOGY_SECTION]: declaration }, async (env) => {
+  await withInMemorySpecTreeEnv({ [METHODOLOGY_SECTION]: declaration }, async (env) => {
     await env.materialize();
+    if (line === SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO) {
+      await env.writeRaw(
+        [SPEC_TREE_CONFIG.ROOT_DIRECTORY, `${fixture.product.title}${SPEC_TREE_CONFIG.PRODUCT.SUFFIX}`].join(
+          SPEC_TREE_GRAMMAR.PATH_SEPARATOR,
+        ),
+        `${renderSpecTreeRootFrontMatter()}\n# ${fixture.product.title}\n`,
+      );
+    }
     snapshot = await env.readFilesystemSnapshot();
   }, { fixture });
   if (snapshot === undefined) throw new Error("Expected the callback to read a snapshot");

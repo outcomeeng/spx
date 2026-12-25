@@ -37,6 +37,16 @@ export interface DocumentationSyncCommandDependencies {
 
 const documentationSyncFilesystem = createDocumentationSyncFilesystem();
 
+/** Resolves the documentation section of the product's configuration, read through `readConfig`. */
+export async function resolveDocumentationConfig(
+  productDir: string,
+  readConfig: typeof resolveConfig = resolveConfig,
+): Promise<DocumentationSyncConfig> {
+  const loaded = await readConfig(productDir, [releaseConfigDescriptor]);
+  if (!loaded.ok) throw new Error(loaded.error);
+  return (loaded.value[RELEASE_SECTION] as ReleaseConfig).documentation;
+}
+
 export const DEFAULT_DOCUMENTATION_SYNC_COMMAND_DEPENDENCIES: DocumentationSyncCommandDependencies = {
   readProductContext: readReleaseProductContext,
   resolveReleaseData: async (productDir) =>
@@ -44,11 +54,7 @@ export const DEFAULT_DOCUMENTATION_SYNC_COMMAND_DEPENDENCIES: DocumentationSyncC
       productDir,
       packageVersion: await readPackageVersion(productDir),
     }),
-  resolveDocumentationConfig: async (productDir) => {
-    const loaded = await resolveConfig(productDir, [releaseConfigDescriptor]);
-    if (!loaded.ok) throw new Error(loaded.error);
-    return (loaded.value[RELEASE_SECTION] as ReleaseConfig).documentation;
-  },
+  resolveDocumentationConfig: async (productDir) => await resolveDocumentationConfig(productDir),
   stageDocumentation: documentationSyncFilesystem.stageDocumentation,
   readDocument: documentationSyncFilesystem.readDocument,
   promoteDocumentation: documentationSyncFilesystem.promoteDocumentation,

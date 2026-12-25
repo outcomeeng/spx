@@ -32,8 +32,11 @@ A static "expensive node" list or precommit-ownership rule is rejected: selectio
 ### Audit
 
 - ALWAYS: the changed-path partition is a pure function under `src/domains/test/` taking the changed path set and returning operands plus the source files to route, with no git, filesystem, or process access — so it verifies in isolation ([audit])
-- ALWAYS: the planner orchestration lives under `src/commands/test/`, accepts an injected git runner and the testing registry, and returns its result for the descriptor to surface — so it verifies against temporary fixtures without the process boundary ([audit])
 - ALWAYS: the related-test capability resolves source files to test file paths through injected file reads over candidate test files, and base-ref resolution reuses `resolveDefaultBranch` and `resolveRefSha` over the injected git runner — never a second default-branch implementation ([audit])
 - ALWAYS: the resolved test-file set feeds the `spx/41-test.enabler/90-targeted-execution.enabler` selection unchanged, so `--changed` alters only the selected set while runner adapters, runner environment, passing-scope policy, agent output, and last-run recording stay identical to a full run ([audit])
-- NEVER: substitute the git runner, command runner, or filesystem boundary through framework-level module replacement or in-memory filesystem replacement — tests inject controlled implementations and exercise the real code paths ([audit])
 - NEVER: a static expensive-node list, precommit-ownership rule, or any per-node special-casing governs which changed nodes are selected — selection is uniform across every node ([audit])
+
+### Audit: test boundaries
+
+- injected-planner: ALWAYS: the planner orchestration lives under `src/commands/test/`, accepts an injected git runner and the testing registry, and returns its result for the descriptor to surface, so it verifies without the process boundary, in memory at level 1 and against real fixtures in a Node's one level-2 test, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)
+- no-module-substitution: NEVER: a framework-level module replacement stands in for the git runner, command runner, or filesystem boundary — tests inject implementations, in memory at level 1, and exercise the real code paths

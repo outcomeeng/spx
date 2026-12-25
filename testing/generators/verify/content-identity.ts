@@ -181,32 +181,36 @@ export interface CheckFileScenario {
  * non-line-ending characters appended differs under both.
  */
 export function arbitraryCheckFileScenario(relation: CheckFileRelation): fc.Arbitrary<CheckFileScenario> {
-  const edit = fc
-    .string({ unit: "grapheme", minLength: 1, maxLength: MAX_EDIT_LENGTH })
-    .filter((suffix) => !LINE_TERMINATOR.test(suffix));
+  if (relation === CHECK_FILE_RELATION.EDITED) {
+    const edit = fc
+      .string({ unit: "grapheme", minLength: 1, maxLength: MAX_EDIT_LENGTH })
+      .filter((suffix) => !LINE_TERMINATOR.test(suffix));
+    return fc
+      .tuple(arbitraryLineEndingVariants(), edit, arbitraryProductRelativePath())
+      .map(([variants, suffix, path]) => {
+        const recorded = { bytes: encodeUtf8(variants.first), canonicalText: variants.canonical };
+        return {
+          relation,
+          path,
+          recorded,
+          checked: { bytes: encodeUtf8(variants.first + suffix), canonicalText: variants.canonical + suffix },
+        };
+      });
+  }
   return fc
-    .tuple(arbitraryLineEndingVariants(), edit, arbitraryProductRelativePath())
+    .tuple(arbitraryLineEndingVariants(), arbitraryProductRelativePath())
     .filter(([variants]) => relation !== CHECK_FILE_RELATION.LINE_ENDING_VARIANT || variants.first !== variants.second)
-    .map(([variants, suffix, path]) => {
+    .map(([variants, path]) => {
       const recorded = { bytes: encodeUtf8(variants.first), canonicalText: variants.canonical };
-      switch (relation) {
-        case CHECK_FILE_RELATION.IDENTICAL:
-          return { relation, path, recorded, checked: recorded };
-        case CHECK_FILE_RELATION.LINE_ENDING_VARIANT:
-          return {
-            relation,
-            path,
-            recorded,
-            checked: { bytes: encodeUtf8(variants.second), canonicalText: variants.canonical },
-          };
-        case CHECK_FILE_RELATION.EDITED:
-          return {
-            relation,
-            path,
-            recorded,
-            checked: { bytes: encodeUtf8(variants.first + suffix), canonicalText: variants.canonical + suffix },
-          };
+      if (relation === CHECK_FILE_RELATION.LINE_ENDING_VARIANT) {
+        return {
+          relation,
+          path,
+          recorded,
+          checked: { bytes: encodeUtf8(variants.second), canonicalText: variants.canonical },
+        };
       }
+      return { relation, path, recorded, checked: recorded };
     });
 }
 

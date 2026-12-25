@@ -44,6 +44,13 @@ export interface ContextShowOptions extends ContextInputOptions {
   readonly methodologyFileSystem?: MethodologyTreeFileSystem;
 }
 
+/** What a host hands the context commands to read through, in place of the real file system and git. */
+export interface ContextCollaborators {
+  readonly fileSystem?: ContextShowOptions["fileSystem"];
+  readonly gitDependencies?: ContextShowOptions["gitDependencies"];
+  readonly methodologyFileSystem?: ContextShowOptions["methodologyFileSystem"];
+}
+
 export type ContextShowResult =
   | { readonly ok: true; readonly entries: readonly SpecContextEntry[] }
   | { readonly ok: false; readonly failure: SpecContextTargetFailure };

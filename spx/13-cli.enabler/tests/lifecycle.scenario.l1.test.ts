@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  createHandlers,
-  createRegistry,
-  SIGINT_EXIT_CODE,
-  SIGINT_NAME,
-  SIGTERM_EXIT_CODE,
-  SIGTERM_NAME,
-} from "@/lib/process-lifecycle";
+import { createHandlers, createRegistry, SIGINT_EXIT_CODE, SIGTERM_EXIT_CODE } from "@/lib/process-lifecycle";
 import { RecordingChild, RecordingExitController } from "@testing/harnesses/process-lifecycle/lifecycle";
 
 describe("Scenario: SIGINT with one tracked child", () => {
@@ -20,7 +13,7 @@ describe("Scenario: SIGINT with one tracked child", () => {
 
     handlers.onSigint();
 
-    expect(child.killCalls).toEqual([SIGINT_NAME]);
+    expect(child.killCalls).toEqual(["SIGINT"]);
     expect(exitController.exits).toEqual([SIGINT_EXIT_CODE]);
   });
 });
@@ -37,7 +30,7 @@ describe("Scenario: SIGTERM with multiple tracked children", () => {
     handlers.onSigterm();
 
     for (const child of children) {
-      expect(child.killCalls).toEqual([SIGTERM_NAME]);
+      expect(child.killCalls).toEqual(["SIGTERM"]);
     }
     expect(exitController.exits).toEqual([SIGTERM_EXIT_CODE]);
   });

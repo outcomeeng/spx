@@ -1,5 +1,3 @@
-import { expect } from "vitest";
-
 import {
   GIT_TEST_EXECUTABLE,
   GIT_TEST_OUTPUT,
@@ -7,11 +5,12 @@ import {
 } from "@testing/harnesses/git-test-constants";
 import { withGitEnv } from "@testing/harnesses/with-git-env";
 
-export async function assertGitHarnessStripsGithubActionsReporterEnv(): Promise<void> {
+export async function observeGitHarnessGithubActionsEnv(): Promise<string> {
   const priorValue = process.env[GITHUB_ACTIONS_REPORTER_TRIGGER_KEY];
   process.env[GITHUB_ACTIONS_REPORTER_TRIGGER_KEY] = priorValue ?? "intentional sentinel";
 
   try {
+    let observed = "";
     await withGitEnv(async ({ exec }) => {
       const result = await exec([
         GIT_TEST_EXECUTABLE.NODE,
@@ -20,9 +19,9 @@ export async function assertGitHarnessStripsGithubActionsReporterEnv(): Promise<
           JSON.stringify(GIT_TEST_OUTPUT.MISSING_ENV_VALUE)
         })`,
       ]);
-
-      expect(result.stdout).toBe(GIT_TEST_OUTPUT.MISSING_ENV_VALUE);
+      observed = result.stdout;
     });
+    return observed;
   } finally {
     if (priorValue === undefined) {
       delete process.env[GITHUB_ACTIONS_REPORTER_TRIGGER_KEY];

@@ -1,4 +1,3 @@
-import { realpath } from "node:fs/promises";
 import { dirname, join, sep } from "node:path";
 
 import {
@@ -43,7 +42,12 @@ import { AGENT_CLI, type AgentSinceDiagnostic, createAgentDomain } from "@/inter
 import { SPX_COMMANDER_PARSE_SOURCE } from "@/interfaces/cli/product-context";
 import { createCliProgram } from "@/interfaces/cli/program";
 import {
+  GIT_COMMON_DIR_ARGS,
+  GIT_CORE_BARE_ARGS,
+  GIT_CORE_BARE_TRUE,
   GIT_ROOT_COMMAND,
+  GIT_SHOW_TOPLEVEL_ARGS,
+  GIT_URL_SUFFIX,
   GIT_WORKTREE_LIST_PORCELAIN_ARGS,
   GIT_WORKTREE_PORCELAIN_BARE_LINE,
   GIT_WORKTREE_PORCELAIN_BRANCH_PREFIX,
@@ -84,7 +88,7 @@ import {
   arbitraryBarePoolLayoutCase,
   sampleMainCheckoutTestValue,
 } from "@testing/generators/main-checkout/main-checkout";
-import { withWorktreeLayoutEnv } from "@testing/harnesses/worktree-layout/worktree-layout";
+import { createRecordingGitRunner } from "@testing/harnesses/test-environment/recording-git-runner";
 
 import { MemoryTranscriptLocator } from "./locator";
 import { piTranscript, piTranscriptPath } from "./pi-resume";
@@ -326,6 +330,33 @@ function searchFixture(sampleOffset: number = SEARCH_SAMPLE.PRODUCT_SCOPE_ROOT):
  * scope from inside one of its worktrees. A scripted git double cannot supply this
  * evidence: it would have to encode which root the resolver is expected to read.
  */
+function scriptBarePoolGitDependencies(
+  productRoot: string,
+  bareDirName: string,
+  worktrees: ReadonlyArray<{ readonly path: string; readonly branch?: string }>,
+  invocationWorktree: string,
+): GitDependencies {
+  const bareDir = join(productRoot, bareDirName);
+  const porcelainBlocks = [
+    `${GIT_WORKTREE_PORCELAIN_ROOT_PREFIX}${bareDir}\n${GIT_WORKTREE_PORCELAIN_BARE_LINE}`,
+    ...worktrees.map((wt) =>
+      wt.branch === undefined
+        ? `${GIT_WORKTREE_PORCELAIN_ROOT_PREFIX}${wt.path}`
+        : `${GIT_WORKTREE_PORCELAIN_ROOT_PREFIX}${wt.path}\n${GIT_WORKTREE_PORCELAIN_BRANCH_PREFIX}${wt.branch}`
+    ),
+  ];
+  const porcelain = `${porcelainBlocks.join("\n\n")}\n`;
+  const succeed = (args: readonly string[], stdout: string) => ({ args, exitCode: 0, stdout, stderr: "" });
+  return createRecordingGitRunner({
+    commands: [
+      succeed(GIT_SHOW_TOPLEVEL_ARGS, invocationWorktree),
+      succeed(GIT_COMMON_DIR_ARGS, bareDir),
+      succeed(GIT_CORE_BARE_ARGS, GIT_CORE_BARE_TRUE),
+      succeed(GIT_WORKTREE_LIST_PORCELAIN_ARGS, porcelain),
+    ],
+  });
+}
+
 export async function withAgentSearchProductScopeEvidence(
   callback: (evidence: {
     readonly resolvedRoot: string;
@@ -335,23 +366,26 @@ export async function withAgentSearchProductScopeEvidence(
   }) => void | Promise<void>,
 ): Promise<void> {
   const layoutCase = sampleMainCheckoutTestValue(arbitraryBarePoolLayoutCase());
-  await withWorktreeLayoutEnv(layoutCase.spec, async (env) => {
-    const worktreeRoot = await realpath(env.worktree(layoutCase.mainCheckoutName));
-    const roots = await resolveAgentSearchProductScopeRoot(worktreeRoot, worktreeRoot);
-    await callback({
-      resolvedRoot: roots.productScopeRoot,
-      resolvedWorktreeRoot: roots.worktreeRoot,
-      productRoot: dirname(worktreeRoot),
-      worktreeRoot,
-    });
+  const productRoot = join("/in-memory-bare-pool", layoutCase.mainCheckoutName);
+  const worktreeRoot = join(productRoot, layoutCase.mainCheckoutName);
+  const gitDeps = scriptBarePoolGitDependencies(
+    productRoot,
+    `${layoutCase.mainCheckoutName}${GIT_URL_SUFFIX}`,
+    [{ path: worktreeRoot, branch: layoutCase.spec.worktrees[0].branch }],
+    worktreeRoot,
+  );
+  const roots = await resolveAgentSearchProductScopeRoot(worktreeRoot, worktreeRoot, gitDeps);
+  await callback({
+    resolvedRoot: roots.productScopeRoot,
+    resolvedWorktreeRoot: roots.worktreeRoot,
+    productRoot: dirname(worktreeRoot),
+    worktreeRoot,
   });
 }
 
 /**
  * Records a session inside a sibling pool worktree whose transcript carries no branch
- * identity, then runs `--branch` for that worktree's branch through the real resolvers.
- * Only the same-product worktree-root association can match it, so the case fails if
- * `git worktree list` is run from a directory that is not a git working directory.
+ * identity, then runs `--branch` for that worktree's branch through the scripted bare-pool git runner.
  */
 export async function withAgentSearchPoolBranchWorktreeEvidence(
   callback: (evidence: {
@@ -361,49 +395,58 @@ export async function withAgentSearchPoolBranchWorktreeEvidence(
   }) => void | Promise<void>,
 ): Promise<void> {
   const layoutCase = sampleMainCheckoutTestValue(arbitraryBarePoolLayoutCase());
-  await withWorktreeLayoutEnv(layoutCase.spec, async (env) => {
-    const invocationWorktree = await realpath(env.worktree(layoutCase.mainCheckoutName));
-    const siblingWorktree = await realpath(env.worktree(layoutCase.otherNames[0]));
-    const siblingBranch = layoutCase.spec.worktrees[1].branch;
-    if (siblingBranch === undefined) {
-      throw new Error("bare-pool layout fixture must check the sibling worktree out on a branch");
-    }
-    const fs = new MemoryAgentSessionFileSystem();
-    const homeDir = sampleAgentResumeValue(arbitraryAgentWorktreeRoot(), SEARCH_SAMPLE.POOL_BRANCH_HOME_DIR);
-    const nowMs = sampleAgentResumeValue(arbitraryAgentResumeNowMs(), SEARCH_SAMPLE.POOL_BRANCH_NOW_MS);
-    const sessionId = sampleAgentResumeValue(arbitraryAgentSessionId(), SEARCH_SAMPLE.POOL_BRANCH_SESSION_ID);
+  const productRoot = join("/in-memory-bare-pool", layoutCase.mainCheckoutName);
+  const invocationWorktree = join(productRoot, layoutCase.mainCheckoutName);
+  const siblingWorktree = join(productRoot, layoutCase.otherNames[0]);
+  const siblingBranch = layoutCase.spec.worktrees[1].branch;
+  if (siblingBranch === undefined) {
+    throw new Error("bare-pool layout fixture must check the sibling worktree out on a branch");
+  }
+  const gitDeps = scriptBarePoolGitDependencies(
+    productRoot,
+    `${layoutCase.mainCheckoutName}${GIT_URL_SUFFIX}`,
+    [
+      { path: invocationWorktree, branch: layoutCase.spec.worktrees[0].branch },
+      { path: siblingWorktree, branch: siblingBranch },
+    ],
+    invocationWorktree,
+  );
+  const fs = new MemoryAgentSessionFileSystem();
+  const homeDir = sampleAgentResumeValue(arbitraryAgentWorktreeRoot(), SEARCH_SAMPLE.POOL_BRANCH_HOME_DIR);
+  const nowMs = sampleAgentResumeValue(arbitraryAgentResumeNowMs(), SEARCH_SAMPLE.POOL_BRANCH_NOW_MS);
+  const sessionId = sampleAgentResumeValue(arbitraryAgentSessionId(), SEARCH_SAMPLE.POOL_BRANCH_SESSION_ID);
 
-    writeCodexTranscriptFile(fs, homeDir, {
-      sessionId,
-      cwd: sampleAgentResumeValue(arbitraryAgentSessionCwd(siblingWorktree), SEARCH_SAMPLE.POOL_BRANCH_CWD),
-      timestamp: new Date(nowMs).toISOString(),
-      modifiedAtMs: nowMs,
-    });
+  writeCodexTranscriptFile(fs, homeDir, {
+    sessionId,
+    cwd: sampleAgentResumeValue(arbitraryAgentSessionCwd(siblingWorktree), SEARCH_SAMPLE.POOL_BRANCH_CWD),
+    timestamp: new Date(nowMs).toISOString(),
+    modifiedAtMs: nowMs,
+  });
 
-    await callback({
-      results: await loadAgentSearchResults({
-        cwd: invocationWorktree,
-        fallbackProductScopeRoot: invocationWorktree,
-        query: agentSearchQueryFromOptions({ branch: siblingBranch }),
-        deps: {
-          fs,
-          locator: new MemoryTranscriptLocator(fs),
-          agentHomeDirs: () => agentHomeDirsFromHomeDir(homeDir),
-          nowMs: () => nowMs,
-          resolveProductScopeRoot: resolveAgentSearchProductScopeRoot,
-          resolveBranchAssociatedWorktreeRoots: resolveAgentSearchBranchAssociatedWorktreeRoots,
-        },
-      }),
-      sessionId,
-      branchReason: AGENT_SEARCH_MATCH_REASON.BRANCH,
-    });
+  await callback({
+    results: await loadAgentSearchResults({
+      cwd: invocationWorktree,
+      fallbackProductScopeRoot: invocationWorktree,
+      query: agentSearchQueryFromOptions({ branch: siblingBranch }),
+      deps: {
+        fs,
+        locator: new MemoryTranscriptLocator(fs),
+        agentHomeDirs: () => agentHomeDirsFromHomeDir(homeDir),
+        nowMs: () => nowMs,
+        resolveProductScopeRoot: (cwd, fallback) => resolveAgentSearchProductScopeRoot(cwd, fallback, gitDeps),
+        resolveBranchAssociatedWorktreeRoots: (cwd, branch) =>
+          resolveAgentSearchBranchAssociatedWorktreeRoots(cwd, branch, gitDeps),
+      },
+    }),
+    sessionId,
+    branchReason: AGENT_SEARCH_MATCH_REASON.BRANCH,
   });
 }
 
 /**
  * Records one top-level session per scope — the invocation worktree, a sibling worktree
  * of the same pool, and an unrelated product — then runs each non-branch selector through
- * the real scope resolver. Distinct modification times fix the result order.
+ * the scripted bare-pool git runner. Distinct modification times fix the result order.
  */
 export async function withAgentSearchProductWideSelectorEvidence(
   callback: (evidence: {
@@ -420,117 +463,126 @@ export async function withAgentSearchProductWideSelectorEvidence(
   }) => void | Promise<void>,
 ): Promise<void> {
   const layoutCase = sampleMainCheckoutTestValue(arbitraryBarePoolLayoutCase());
-  await withWorktreeLayoutEnv(layoutCase.spec, async (env) => {
-    const invocationWorktree = await realpath(env.worktree(layoutCase.mainCheckoutName));
-    const siblingWorktree = await realpath(env.worktree(layoutCase.otherNames[0]));
-    const fs = new MemoryAgentSessionFileSystem();
-    const homeDir = sampleAgentResumeValue(arbitraryAgentWorktreeRoot(), SEARCH_SAMPLE.PRODUCT_WIDE_HOME_DIR);
-    const foreignProductRoot = sampleAgentResumeValue(
-      arbitraryAgentWorktreeRoot(),
-      SEARCH_SAMPLE.PRODUCT_WIDE_FOREIGN_ROOT,
-    );
-    const nowMs = sampleAgentResumeValue(arbitraryAgentResumeNowMs(), SEARCH_SAMPLE.PRODUCT_WIDE_NOW_MS);
-    const timestamp = new Date(nowMs).toISOString();
-    const pickupId = sampleAgentResumeValue(arbitraryDomainLiteral(), SEARCH_SAMPLE.PRODUCT_WIDE_PICKUP_ID);
-    const marker = pickupIdSearchLiteral(pickupId);
-    const invocationSessionId = sampleAgentResumeValue(
-      arbitraryAgentSessionId(),
-      SEARCH_SAMPLE.PRODUCT_WIDE_INVOCATION_SESSION_ID,
-    );
-    const siblingSessionId = sampleAgentResumeValue(
-      arbitraryAgentSessionId(),
-      SEARCH_SAMPLE.PRODUCT_WIDE_SIBLING_SESSION_ID,
-    );
-    const foreignSessionId = sampleAgentResumeValue(
-      arbitraryAgentSessionId(),
-      SEARCH_SAMPLE.PRODUCT_WIDE_FOREIGN_SESSION_ID,
-    );
+  const productRoot = join("/in-memory-bare-pool", layoutCase.mainCheckoutName);
+  const invocationWorktree = join(productRoot, layoutCase.mainCheckoutName);
+  const siblingWorktree = join(productRoot, layoutCase.otherNames[0]);
+  const gitDeps = scriptBarePoolGitDependencies(
+    productRoot,
+    `${layoutCase.mainCheckoutName}${GIT_URL_SUFFIX}`,
+    [
+      { path: invocationWorktree, branch: layoutCase.spec.worktrees[0].branch },
+      { path: siblingWorktree, branch: layoutCase.spec.worktrees[1].branch },
+    ],
+    invocationWorktree,
+  );
+  const fs = new MemoryAgentSessionFileSystem();
+  const homeDir = sampleAgentResumeValue(arbitraryAgentWorktreeRoot(), SEARCH_SAMPLE.PRODUCT_WIDE_HOME_DIR);
+  const foreignProductRoot = sampleAgentResumeValue(
+    arbitraryAgentWorktreeRoot(),
+    SEARCH_SAMPLE.PRODUCT_WIDE_FOREIGN_ROOT,
+  );
+  const nowMs = sampleAgentResumeValue(arbitraryAgentResumeNowMs(), SEARCH_SAMPLE.PRODUCT_WIDE_NOW_MS);
+  const timestamp = new Date(nowMs).toISOString();
+  const pickupId = sampleAgentResumeValue(arbitraryDomainLiteral(), SEARCH_SAMPLE.PRODUCT_WIDE_PICKUP_ID);
+  const marker = pickupIdSearchLiteral(pickupId);
+  const invocationSessionId = sampleAgentResumeValue(
+    arbitraryAgentSessionId(),
+    SEARCH_SAMPLE.PRODUCT_WIDE_INVOCATION_SESSION_ID,
+  );
+  const siblingSessionId = sampleAgentResumeValue(
+    arbitraryAgentSessionId(),
+    SEARCH_SAMPLE.PRODUCT_WIDE_SIBLING_SESSION_ID,
+  );
+  const foreignSessionId = sampleAgentResumeValue(
+    arbitraryAgentSessionId(),
+    SEARCH_SAMPLE.PRODUCT_WIDE_FOREIGN_SESSION_ID,
+  );
 
-    writeCodexTranscriptFile(fs, homeDir, {
-      sessionId: invocationSessionId,
-      cwd: sampleAgentResumeValue(
-        arbitraryAgentSessionCwd(invocationWorktree),
-        SEARCH_SAMPLE.PRODUCT_WIDE_INVOCATION_CWD,
-      ),
-      timestamp,
-      marker,
-      modifiedAtMs: nowMs,
-    });
-    writeCodexTranscriptFile(fs, homeDir, {
-      sessionId: siblingSessionId,
-      cwd: sampleAgentResumeValue(
-        arbitraryAgentSessionCwd(siblingWorktree),
-        SEARCH_SAMPLE.PRODUCT_WIDE_SIBLING_CWD,
-      ),
-      timestamp,
-      marker,
-      modifiedAtMs: nowMs - 1,
-    });
-    writeCodexTranscriptFile(fs, homeDir, {
-      sessionId: foreignSessionId,
-      cwd: sampleAgentResumeValue(
-        arbitraryAgentSessionCwd(foreignProductRoot),
-        SEARCH_SAMPLE.PRODUCT_WIDE_FOREIGN_CWD,
-      ),
-      timestamp,
-      marker,
-      modifiedAtMs: nowMs - 2,
-    });
-
-    // A record-reading adapter whose opening record sits in another product and whose later
-    // record sits in this one: exclusion here is decided from the recorded sequence, not the
-    // opening value.
-    const relocatedSessionId = sampleAgentResumeValue(
-      arbitraryAgentSessionId(),
-      SEARCH_SAMPLE.PRODUCT_WIDE_RELOCATED_SESSION_ID,
-    );
-    const relocatedCwd = sampleAgentResumeValue(
+  writeCodexTranscriptFile(fs, homeDir, {
+    sessionId: invocationSessionId,
+    cwd: sampleAgentResumeValue(
       arbitraryAgentSessionCwd(invocationWorktree),
-      SEARCH_SAMPLE.PRODUCT_WIDE_RELOCATED_CWD,
-    );
-    writeClaudeMultiRecordTranscriptFile(fs, homeDir, {
-      sessionId: relocatedSessionId,
-      records: [
-        {
-          cwd: sampleAgentResumeValue(
-            arbitraryAgentSessionCwd(foreignProductRoot),
-            SEARCH_SAMPLE.PRODUCT_WIDE_RELOCATED_OPENING_CWD,
-          ),
-          timestamp,
-        },
-        { cwd: relocatedCwd, timestamp },
-      ],
-      marker,
-      modifiedAtMs: nowMs - 3,
+      SEARCH_SAMPLE.PRODUCT_WIDE_INVOCATION_CWD,
+    ),
+    timestamp,
+    marker,
+    modifiedAtMs: nowMs,
+  });
+  writeCodexTranscriptFile(fs, homeDir, {
+    sessionId: siblingSessionId,
+    cwd: sampleAgentResumeValue(
+      arbitraryAgentSessionCwd(siblingWorktree),
+      SEARCH_SAMPLE.PRODUCT_WIDE_SIBLING_CWD,
+    ),
+    timestamp,
+    marker,
+    modifiedAtMs: nowMs - 1,
+  });
+  writeCodexTranscriptFile(fs, homeDir, {
+    sessionId: foreignSessionId,
+    cwd: sampleAgentResumeValue(
+      arbitraryAgentSessionCwd(foreignProductRoot),
+      SEARCH_SAMPLE.PRODUCT_WIDE_FOREIGN_CWD,
+    ),
+    timestamp,
+    marker,
+    modifiedAtMs: nowMs - 2,
+  });
+
+  // A record-reading adapter whose opening record sits in another product and whose later
+  // record sits in this one: exclusion here is decided from the recorded sequence, not the
+  // opening value.
+  const relocatedSessionId = sampleAgentResumeValue(
+    arbitraryAgentSessionId(),
+    SEARCH_SAMPLE.PRODUCT_WIDE_RELOCATED_SESSION_ID,
+  );
+  const relocatedCwd = sampleAgentResumeValue(
+    arbitraryAgentSessionCwd(invocationWorktree),
+    SEARCH_SAMPLE.PRODUCT_WIDE_RELOCATED_CWD,
+  );
+  writeClaudeMultiRecordTranscriptFile(fs, homeDir, {
+    sessionId: relocatedSessionId,
+    records: [
+      {
+        cwd: sampleAgentResumeValue(
+          arbitraryAgentSessionCwd(foreignProductRoot),
+          SEARCH_SAMPLE.PRODUCT_WIDE_RELOCATED_OPENING_CWD,
+        ),
+        timestamp,
+      },
+      { cwd: relocatedCwd, timestamp },
+    ],
+    marker,
+    modifiedAtMs: nowMs - 3,
+  });
+
+  const productWideResults = async (options: AgentSearchQueryOptions): Promise<AgentSearchResult[]> =>
+    loadAgentSearchResults({
+      cwd: invocationWorktree,
+      fallbackProductScopeRoot: invocationWorktree,
+      query: agentSearchQueryFromOptions(options),
+      deps: {
+        fs,
+        locator: new MemoryTranscriptLocator(fs),
+        agentHomeDirs: () => agentHomeDirsFromHomeDir(homeDir),
+        nowMs: () => nowMs,
+        resolveProductScopeRoot: (cwd, fallback) => resolveAgentSearchProductScopeRoot(cwd, fallback, gitDeps),
+        resolveBranchAssociatedWorktreeRoots: (cwd, branch) =>
+          resolveAgentSearchBranchAssociatedWorktreeRoots(cwd, branch, gitDeps),
+      },
     });
 
-    const productWideResults = async (options: AgentSearchQueryOptions): Promise<AgentSearchResult[]> =>
-      loadAgentSearchResults({
-        cwd: invocationWorktree,
-        fallbackProductScopeRoot: invocationWorktree,
-        query: agentSearchQueryFromOptions(options),
-        deps: {
-          fs,
-          locator: new MemoryTranscriptLocator(fs),
-          agentHomeDirs: () => agentHomeDirsFromHomeDir(homeDir),
-          nowMs: () => nowMs,
-          resolveProductScopeRoot: resolveAgentSearchProductScopeRoot,
-          resolveBranchAssociatedWorktreeRoots: resolveAgentSearchBranchAssociatedWorktreeRoots,
-        },
-      });
-
-    await callback({
-      pickupResults: await productWideResults({ pickupId }),
-      containsResults: await productWideResults({ contains: marker }),
-      agentResults: await productWideResults({ agent: AGENT_SESSION_KIND.CODEX }),
-      siblingSessionIdResults: await productWideResults({ sessionId: siblingSessionId }),
-      foreignSessionIdResults: await productWideResults({ sessionId: foreignSessionId }),
-      invocationSessionId,
-      siblingSessionId,
-      foreignSessionId,
-      relocatedSessionId,
-      relocatedCwd,
-    });
+  await callback({
+    pickupResults: await productWideResults({ pickupId }),
+    containsResults: await productWideResults({ contains: marker }),
+    agentResults: await productWideResults({ agent: AGENT_SESSION_KIND.CODEX }),
+    siblingSessionIdResults: await productWideResults({ sessionId: siblingSessionId }),
+    foreignSessionIdResults: await productWideResults({ sessionId: foreignSessionId }),
+    invocationSessionId,
+    siblingSessionId,
+    foreignSessionId,
+    relocatedSessionId,
+    relocatedCwd,
   });
 }
 

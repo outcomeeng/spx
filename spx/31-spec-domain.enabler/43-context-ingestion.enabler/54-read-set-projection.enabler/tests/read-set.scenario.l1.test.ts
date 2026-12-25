@@ -12,13 +12,13 @@ import {
   entryPaths,
   manifestEntryAt,
   referencePaths,
-  withRichContextEnv,
 } from "@testing/harnesses/spec/context";
+import { withInMemoryRichContextEnv } from "@testing/harnesses/spec/in-memory-context";
 
 describe("spec context read-set selection", () => {
   it("renders the targetless discovery set: product in Full, nodes at depths one and two and decisions at depths zero through two in Digest, issue notes as references", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      const entries = await contextShowEntries({ targets: [], cwd: env.productDir });
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const entries = await contextShowEntries({ ...env.collaborators, targets: [], cwd: env.productDir });
       expect(documentAt(entries, paths.productPath)?.content).toBe(paths.sourceText[paths.productPath]);
       for (
         const digest of [
@@ -48,8 +48,12 @@ describe("spec context read-set selection", () => {
   });
 
   it("renders a targeted projection: target and ancestors in Full, path siblings and immediate children in Digest, the target's decisions and the ancestors' path-governing decisions in Full", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      const entries = await contextShowEntries({ targets: [paths.targetId], cwd: env.productDir });
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const entries = await contextShowEntries({
+        ...env.collaborators,
+        targets: [paths.targetId],
+        cwd: env.productDir,
+      });
       for (
         const full of [
           paths.productPath,
@@ -75,7 +79,11 @@ describe("spec context read-set selection", () => {
       }
       // Targeting the root node makes its child an immediate child in Digest
       // and the higher-index sibling's decision unselected.
-      const rootEntries = await contextShowEntries({ targets: [paths.rootDirectory], cwd: env.productDir });
+      const rootEntries = await contextShowEntries({
+        ...env.collaborators,
+        targets: [paths.rootDirectory],
+        cwd: env.productDir,
+      });
       expect(documentAt(rootEntries, paths.rootSpecPath)?.content).toBe(paths.sourceText[paths.rootSpecPath]);
       expect(documentAt(rootEntries, paths.targetSpecPath)?.content).toBe(paths.openingText[paths.targetSpecPath]);
       expect(documentPaths(rootEntries)).not.toContain(paths.targetOutcomePath);
@@ -89,9 +97,17 @@ describe("spec context read-set selection", () => {
   });
 
   it("selects the same path-governing decisions in Full in list's entries and in show's decision documents for a targeted target", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      const manifest = await contextListManifest({ targets: [paths.targetId], cwd: env.productDir });
-      const entries = await contextShowEntries({ targets: [paths.targetId], cwd: env.productDir });
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const manifest = await contextListManifest({
+        ...env.collaborators,
+        targets: [paths.targetId],
+        cwd: env.productDir,
+      });
+      const entries = await contextShowEntries({
+        ...env.collaborators,
+        targets: [paths.targetId],
+        cwd: env.productDir,
+      });
       const snapshot = await env.readFilesystemSnapshot();
       // Every decision directly contained by the product root, the ancestor,
       // or the target — the containers along the target path — whether or not
@@ -113,8 +129,12 @@ describe("spec context read-set selection", () => {
   });
 
   it("renders an explicit product-root target as the product and its decisions in Full, its immediate children in Digest, and its knowledge index reference, unlike targetless discovery", async () => {
-    await withRichContextEnv(async (env, paths) => {
-      const entries = await contextShowEntries({ targets: [SPEC_CONTEXT_PRODUCT_ROOT_TARGET], cwd: env.productDir });
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const entries = await contextShowEntries({
+        ...env.collaborators,
+        targets: [SPEC_CONTEXT_PRODUCT_ROOT_TARGET],
+        cwd: env.productDir,
+      });
       expect(documentAt(entries, paths.productPath)?.content).toBe(paths.sourceText[paths.productPath]);
       expect(documentAt(entries, paths.higherProductDecisionPath)?.content).toBe(
         paths.sourceText[paths.higherProductDecisionPath],
@@ -127,7 +147,7 @@ describe("spec context read-set selection", () => {
       // target; targetless discovery includes them.
       expect(entryPaths(entries)).not.toContain(paths.targetSpecPath);
       expect(entryPaths(entries)).not.toContain(paths.ancestorDecisionPath);
-      const discovery = await contextShowEntries({ targets: [], cwd: env.productDir });
+      const discovery = await contextShowEntries({ ...env.collaborators, targets: [], cwd: env.productDir });
       expect(entryPaths(discovery)).toContain(paths.targetSpecPath);
       expect(entryPaths(discovery)).not.toContain(paths.rootKnowledgeIndexPath);
     });
@@ -136,8 +156,16 @@ describe("spec context read-set selection", () => {
   for (const governance of segmentOrderGovernanceCases()) {
     it(`selects the decision at the lower index as governing the node at the higher index and not the reverse, ${governance.title}`, async () => {
       await withSegmentOrderGovernanceEnv(governance, async (env) => {
-        const higherEntries = await contextShowEntries({ targets: [governance.higherTarget], cwd: env.productDir });
-        const higherManifest = await contextListManifest({ targets: [governance.higherTarget], cwd: env.productDir });
+        const higherEntries = await contextShowEntries({
+          ...env.collaborators,
+          targets: [governance.higherTarget],
+          cwd: env.productDir,
+        });
+        const higherManifest = await contextListManifest({
+          ...env.collaborators,
+          targets: [governance.higherTarget],
+          cwd: env.productDir,
+        });
         // The lower-index decision precedes the higher-index target and governs it in Full.
         expect(documentAt(higherEntries, governance.lowerDecisionPath)?.content).toBe(
           governance.files[governance.lowerDecisionPath],
@@ -149,8 +177,16 @@ describe("spec context read-set selection", () => {
         expect(entryPaths(higherEntries)).not.toContain(governance.higherDecisionPath);
         expect(allManifestPaths(higherManifest)).not.toContain(governance.higherDecisionPath);
 
-        const lowerEntries = await contextShowEntries({ targets: [governance.lowerTarget], cwd: env.productDir });
-        const lowerManifest = await contextListManifest({ targets: [governance.lowerTarget], cwd: env.productDir });
+        const lowerEntries = await contextShowEntries({
+          ...env.collaborators,
+          targets: [governance.lowerTarget],
+          cwd: env.productDir,
+        });
+        const lowerManifest = await contextListManifest({
+          ...env.collaborators,
+          targets: [governance.lowerTarget],
+          cwd: env.productDir,
+        });
         // Neither the decision at the lower target's own index nor the one above it governs the lower target.
         for (const unselected of [governance.lowerDecisionPath, governance.higherDecisionPath]) {
           expect(entryPaths(lowerEntries), unselected).not.toContain(unselected);
@@ -161,12 +197,21 @@ describe("spec context read-set selection", () => {
 
     it(`delivers the sibling at the other index in Digest for either target, ${governance.title}`, async () => {
       await withSegmentOrderGovernanceEnv(governance, async (env) => {
-        const higherEntries = await contextShowEntries({ targets: [governance.higherTarget], cwd: env.productDir });
-        const lowerEntries = await contextShowEntries({ targets: [governance.lowerTarget], cwd: env.productDir });
+        const higherEntries = await contextShowEntries({
+          ...env.collaborators,
+          targets: [governance.higherTarget],
+          cwd: env.productDir,
+        });
+        const lowerEntries = await contextShowEntries({
+          ...env.collaborators,
+          targets: [governance.lowerTarget],
+          cwd: env.productDir,
+        });
         expect(documentAt(higherEntries, governance.lowerSpecPath)?.content).toBeDefined();
         expect(documentAt(lowerEntries, governance.higherSpecPath)?.content).toBeDefined();
-        const lowerSibling = (await contextListManifest({ targets: [governance.higherTarget], cwd: env.productDir }))
-          .entries.find((entry) => entry.path === governance.lowerSpecPath);
+        const lowerSibling =
+          (await contextListManifest({ ...env.collaborators, targets: [governance.higherTarget], cwd: env.productDir }))
+            .entries.find((entry) => entry.path === governance.lowerSpecPath);
         expect(lowerSibling?.mode).toBe(SPEC_CONTEXT_MODE_NAME[SPEC_CONTEXT_MODE.DIGEST]);
       });
     });

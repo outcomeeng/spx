@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import { resolveMethodologyConfig } from "@/config/methodology-resolution";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import { withoutGitEnvironment } from "@/lib/git/environment";
 import {
   NODE_SUFFIXES,
@@ -12,6 +14,48 @@ import {
   type SpecTreeGrammarSelection,
 } from "@/lib/spec-tree";
 import { LINT_POLICY_BASE_REFS, LINT_POLICY_MANIFESTS, parseLintPolicyManifest } from "./lint-policy-constants";
+
+export interface LintPolicyDeps {
+  readonly files?: FileTree;
+  readonly existsSync?: (path: string) => boolean;
+  readonly isDirectory?: (path: string) => boolean;
+  readonly readdirSync?: (path: string) => ReadonlyArray<{ readonly name: string; isDirectory(): boolean }>;
+  readonly readFileSync?: (path: string) => string;
+  readonly execGitSync?: (
+    args: readonly string[],
+    options: { readonly cwd: string; readonly env: NodeJS.ProcessEnv },
+  ) => string;
+  readonly env?: NodeJS.ProcessEnv;
+}
+
+const defaultLintPolicyDeps: Required<Omit<LintPolicyDeps, "files">> = {
+  existsSync: (path) => existsSync(path),
+  isDirectory: (path) => existsSync(path) && statSync(path).isDirectory(),
+  readdirSync: (path) => readdirSync(path, { withFileTypes: true }),
+  readFileSync: (path) => readFileSync(path, "utf-8"),
+  execGitSync: (args, options) =>
+    execFileSync("git", [...args], {
+      cwd: options.cwd,
+      encoding: "utf-8",
+      env: options.env,
+      stdio: ["ignore", "pipe", "ignore"],
+    }),
+  env: process.env,
+};
+
+function resolveLintPolicyDeps(
+  deps?: LintPolicyDeps,
+): Required<Omit<LintPolicyDeps, "files">> & { readonly files?: FileTree } {
+  return {
+    existsSync: deps?.existsSync ?? defaultLintPolicyDeps.existsSync,
+    isDirectory: deps?.isDirectory ?? defaultLintPolicyDeps.isDirectory,
+    readdirSync: deps?.readdirSync ?? defaultLintPolicyDeps.readdirSync,
+    readFileSync: deps?.readFileSync ?? defaultLintPolicyDeps.readFileSync,
+    execGitSync: deps?.execGitSync ?? defaultLintPolicyDeps.execGitSync,
+    env: deps?.env ?? defaultLintPolicyDeps.env,
+    files: deps?.files,
+  };
+}
 
 const TEST_LINT_DEBT_NODE_MANIFEST_FILE = LINT_POLICY_MANIFESTS.TEST_LINT_DEBT_NODES.file;
 const TEST_LINT_DEBT_NODE_MANIFEST_KEY = LINT_POLICY_MANIFESTS.TEST_LINT_DEBT_NODES.key;
@@ -28,23 +72,36 @@ export type LintPolicyResult =
   | { readonly ok: true }
   | { readonly ok: false; readonly error: string };
 
-function readManifest(productDir: string, file: string, key: string): string[] {
+function readManifest(
+  productDir: string,
+  file: string,
+  key: string,
+  deps: Required<Omit<LintPolicyDeps, "files">>,
+): string[] {
   return parseLintPolicyManifest(
-    readFileSync(join(productDir, file), "utf-8"),
+    deps.readFileSync(join(productDir, file)),
     file,
     key,
   );
 }
 
-function manifestExists(productDir: string, file: string): boolean {
-  return existsSync(join(productDir, file));
+function manifestExists(
+  productDir: string,
+  file: string,
+  deps: Required<Omit<LintPolicyDeps, "files">>,
+): boolean {
+  return deps.existsSync(join(productDir, file));
 }
 
-function findDeprecatedSpecNodePath(productDir: string, selection: SpecTreeGrammarSelection): string | undefined {
+function findDeprecatedSpecNodePath(
+  productDir: string,
+  selection: SpecTreeGrammarSelection,
+  deps: Required<Omit<LintPolicyDeps, "files">>,
+): string | undefined {
   const supersededSuffixes = selectedSupersededNodeSuffixes(selection);
   function visit(relativeDirectory: string): string | undefined {
     const absoluteDirectory = join(productDir, relativeDirectory);
-    for (const entry of readdirSync(absoluteDirectory, { withFileTypes: true })) {
+    for (const entry of deps.readdirSync(absoluteDirectory)) {
       if (!entry.isDirectory()) {
         continue;
       }
@@ -73,6 +130,7 @@ function assertManifestEntries(
   entries: string[],
   suffixPredicate: (entry: string) => boolean,
   suffixDescription: string,
+  deps: Required<Omit<LintPolicyDeps, "files">>,
 ): void {
   const duplicates = entries.filter((entry, index) => entries.indexOf(entry) !== index);
 
@@ -100,25 +158,28 @@ function assertManifestEntries(
     }
 
     const absoluteEntry = join(productDir, entry);
-    if (!existsSync(absoluteEntry) || !statSync(absoluteEntry).isDirectory()) {
+    if (!deps.isDirectory(absoluteEntry)) {
       throw new Error(`${file} entry does not exist as a directory: ${entry}`);
     }
   }
 }
 
-function readBaselineManifest(productDir: string, file: string, key: string): string[] | undefined {
-  const baselineRef = readBaselineRef(productDir);
+function readBaselineManifest(
+  productDir: string,
+  file: string,
+  key: string,
+  deps: Required<Omit<LintPolicyDeps, "files">>,
+): string[] | undefined {
+  const baselineRef = readBaselineRef(productDir, deps);
   if (baselineRef === undefined) {
     return undefined;
   }
 
   let content: string;
   try {
-    content = execFileSync("git", ["show", `${baselineRef}:${file}`], {
+    content = deps.execGitSync(["show", `${baselineRef}:${file}`], {
       cwd: productDir,
-      encoding: "utf-8",
-      env: withoutGitEnvironment(process.env),
-      stdio: ["ignore", "pipe", "ignore"],
+      env: withoutGitEnvironment(deps.env),
     });
   } catch {
     return undefined;
@@ -131,14 +192,17 @@ function readBaselineManifest(productDir: string, file: string, key: string): st
   );
 }
 
-function readBaselineRef(productDir: string): string | undefined {
-  const mergeCommitFirstParent = readMergeCommitFirstParent(productDir);
+function readBaselineRef(
+  productDir: string,
+  deps: Required<Omit<LintPolicyDeps, "files">>,
+): string | undefined {
+  const mergeCommitFirstParent = readMergeCommitFirstParent(productDir, deps);
   if (mergeCommitFirstParent !== undefined) {
     return mergeCommitFirstParent;
   }
 
   for (const baseBranchRef of BASE_BRANCH_REFS) {
-    const mergeBase = readMergeBase(productDir, baseBranchRef);
+    const mergeBase = readMergeBase(productDir, baseBranchRef, deps);
     if (mergeBase !== undefined) {
       return mergeBase;
     }
@@ -147,25 +211,34 @@ function readBaselineRef(productDir: string): string | undefined {
   return undefined;
 }
 
-function readMergeCommitFirstParent(productDir: string): string | undefined {
-  const secondParent = readGitRef(productDir, ["rev-parse", "--verify", "HEAD^2"]);
+function readMergeCommitFirstParent(
+  productDir: string,
+  deps: Required<Omit<LintPolicyDeps, "files">>,
+): string | undefined {
+  const secondParent = readGitRef(productDir, ["rev-parse", "--verify", "HEAD^2"], deps);
   if (secondParent === undefined) {
     return undefined;
   }
-  return readGitRef(productDir, ["rev-parse", "--verify", "HEAD^1"]);
+  return readGitRef(productDir, ["rev-parse", "--verify", "HEAD^1"], deps);
 }
 
-function readMergeBase(productDir: string, baseBranchRef: string): string | undefined {
-  return readGitRef(productDir, ["merge-base", "HEAD", baseBranchRef]);
+function readMergeBase(
+  productDir: string,
+  baseBranchRef: string,
+  deps: Required<Omit<LintPolicyDeps, "files">>,
+): string | undefined {
+  return readGitRef(productDir, ["merge-base", "HEAD", baseBranchRef], deps);
 }
 
-function readGitRef(productDir: string, args: readonly string[]): string | undefined {
+function readGitRef(
+  productDir: string,
+  args: readonly string[],
+  deps: Required<Omit<LintPolicyDeps, "files">>,
+): string | undefined {
   try {
-    const output = execFileSync("git", [...args], {
+    const output = deps.execGitSync(args, {
       cwd: productDir,
-      encoding: "utf-8",
-      env: withoutGitEnvironment(process.env),
-      stdio: ["ignore", "pipe", "ignore"],
+      env: withoutGitEnvironment(deps.env),
     });
     return output.trim() || undefined;
   } catch {
@@ -178,8 +251,9 @@ function assertManifestDoesNotGrow(
   file: string,
   key: string,
   entries: string[],
+  deps: Required<Omit<LintPolicyDeps, "files">>,
 ): void {
-  const baselineEntries = readBaselineManifest(productDir, file, key);
+  const baselineEntries = readBaselineManifest(productDir, file, key, deps);
 
   if (baselineEntries === undefined) {
     return;
@@ -195,12 +269,18 @@ function assertManifestDoesNotGrow(
   }
 }
 
-async function rejectDeprecatedSpecNodeSuffixes(productDir: string): Promise<void> {
-  if (!existsSync(join(productDir, SPEC_TREE_ROOT))) {
+async function rejectDeprecatedSpecNodeSuffixes(
+  productDir: string,
+  deps: Required<Omit<LintPolicyDeps, "files">> & { readonly files?: FileTree },
+): Promise<void> {
+  if (!deps.existsSync(join(productDir, SPEC_TREE_ROOT))) {
     return;
   }
-  const selection = await resolveSpecTreeGrammarSelection(productDir);
-  const deprecatedSpecNodePath = findDeprecatedSpecNodePath(productDir, selection);
+  const selection = await resolveSpecTreeGrammarSelection(
+    productDir,
+    deps.files === undefined ? undefined : (dir) => resolveMethodologyConfig(dir, deps.files),
+  );
+  const deprecatedSpecNodePath = findDeprecatedSpecNodePath(productDir, selection, deps);
   if (deprecatedSpecNodePath !== undefined) {
     throw new Error(
       `Spec Tree nodes must use current suffixes only: ${deprecatedSpecNodePath}`,
@@ -208,35 +288,47 @@ async function rejectDeprecatedSpecNodeSuffixes(productDir: string): Promise<voi
   }
 }
 
-function validateTestLintDebtNodeManifest(productDir: string, entries: string[]): void {
+function validateTestLintDebtNodeManifest(
+  productDir: string,
+  entries: string[],
+  deps: Required<Omit<LintPolicyDeps, "files">>,
+): void {
   assertManifestEntries(
     productDir,
     TEST_LINT_DEBT_NODE_MANIFEST_FILE,
     entries,
     isSpecTreeNodePath,
     "be a Spec Tree node path",
+    deps,
   );
   assertManifestDoesNotGrow(
     productDir,
     TEST_LINT_DEBT_NODE_MANIFEST_FILE,
     TEST_LINT_DEBT_NODE_MANIFEST_KEY,
     entries,
+    deps,
   );
 }
 
-function validateTestOwnedConstantDebtNodeManifest(productDir: string, entries: string[]): void {
+function validateTestOwnedConstantDebtNodeManifest(
+  productDir: string,
+  entries: string[],
+  deps: Required<Omit<LintPolicyDeps, "files">>,
+): void {
   assertManifestEntries(
     productDir,
     TEST_OWNED_CONSTANT_DEBT_NODE_MANIFEST_FILE,
     entries,
     isSpecTreeNodePath,
     "be a Spec Tree node path",
+    deps,
   );
   assertManifestDoesNotGrow(
     productDir,
     TEST_OWNED_CONSTANT_DEBT_NODE_MANIFEST_FILE,
     TEST_OWNED_CONSTANT_DEBT_NODE_MANIFEST_KEY,
     entries,
+    deps,
   );
 }
 
@@ -245,13 +337,17 @@ function validateTestOwnedConstantDebtNodeManifest(productDir: string, entries: 
  * grammar selection, and a node directory suffix is deprecated when that selection leaves it to a
  * version ordered before the declared target. A product without a spec tree needs no selection.
  */
-export async function validateLintPolicy(productDir: string): Promise<LintPolicyResult> {
+export async function validateLintPolicy(
+  productDir: string,
+  deps?: LintPolicyDeps,
+): Promise<LintPolicyResult> {
+  const resolvedDeps = resolveLintPolicyDeps(deps);
   try {
-    await rejectDeprecatedSpecNodeSuffixes(productDir);
+    await rejectDeprecatedSpecNodeSuffixes(productDir, resolvedDeps);
 
     const manifestExistence = [
-      manifestExists(productDir, TEST_LINT_DEBT_NODE_MANIFEST_FILE),
-      manifestExists(productDir, TEST_OWNED_CONSTANT_DEBT_NODE_MANIFEST_FILE),
+      manifestExists(productDir, TEST_LINT_DEBT_NODE_MANIFEST_FILE, resolvedDeps),
+      manifestExists(productDir, TEST_OWNED_CONSTANT_DEBT_NODE_MANIFEST_FILE, resolvedDeps),
     ];
     if (manifestExistence.every((exists) => !exists)) {
       return { ok: true };
@@ -265,7 +361,8 @@ export async function validateLintPolicy(productDir: string): Promise<LintPolicy
 
     validateTestLintDebtNodeManifest(
       productDir,
-      readManifest(productDir, TEST_LINT_DEBT_NODE_MANIFEST_FILE, TEST_LINT_DEBT_NODE_MANIFEST_KEY),
+      readManifest(productDir, TEST_LINT_DEBT_NODE_MANIFEST_FILE, TEST_LINT_DEBT_NODE_MANIFEST_KEY, resolvedDeps),
+      resolvedDeps,
     );
     validateTestOwnedConstantDebtNodeManifest(
       productDir,
@@ -273,7 +370,9 @@ export async function validateLintPolicy(productDir: string): Promise<LintPolicy
         productDir,
         TEST_OWNED_CONSTANT_DEBT_NODE_MANIFEST_FILE,
         TEST_OWNED_CONSTANT_DEBT_NODE_MANIFEST_KEY,
+        resolvedDeps,
       ),
+      resolvedDeps,
     );
     return { ok: true };
   } catch (error) {

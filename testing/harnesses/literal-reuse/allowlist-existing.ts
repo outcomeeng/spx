@@ -1,6 +1,3 @@
-import { rm } from "node:fs/promises";
-import { join } from "node:path";
-
 import * as fc from "fast-check";
 
 import {
@@ -12,6 +9,7 @@ import {
   readProductConfigFile,
   serializeConfigFileSections,
 } from "@/config/index";
+import type { FileTree } from "@/lib/file-system/file-tree";
 import {
   VALIDATION_LITERAL_SUBSECTION,
   VALIDATION_LITERAL_VALUES_SUBSECTION,
@@ -25,14 +23,21 @@ import {
   literalConfigDescriptor,
   type LiteralValueAllowlistConfig,
 } from "@/validation/literal/config";
-import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
+import {
+  arbitraryDomainLiteral,
+  LITERAL_TEST_GENERATOR_COUNTS,
+  sampleDistinctDomainLiterals,
+} from "@testing/generators/literal/literal";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
-import type { Config } from "@testing/harnesses/spec-tree/spec-tree";
 import { collectHarnessTestCases, expect, it } from "@testing/harnesses/vitest-registration";
+
+type Config = Record<string, unknown>;
 
 interface ConfigFixtureEnv {
   readonly productDir: string;
+  readonly files?: FileTree;
   readFile(relativePath: string): Promise<string>;
+  removeFile(relativePath: string): Promise<void>;
   writeRaw(relativePath: string, content: string): Promise<void>;
 }
 
@@ -68,6 +73,17 @@ export function buildConfigWithValidationPaths(
   };
 }
 
+export function sampleForeignSection(): { readonly key: string; readonly body: Record<string, unknown> } {
+  const [keySlug, bodyKeySlug, bodyValueSlug] = sampleDistinctDomainLiterals(
+    LITERAL_TEST_GENERATOR_COUNTS.multiFixture,
+  );
+  const key = keySlug === VALIDATION_SECTION ? `${keySlug}-foreign` : keySlug;
+  return {
+    key,
+    body: { [bodyKeySlug]: bodyValueSlug },
+  };
+}
+
 export function buildConfigWithForeignSection(
   foreignKey: string,
   foreignBody: Record<string, unknown>,
@@ -84,10 +100,7 @@ export async function writeProjectConfig(
   config: Config,
 ): Promise<void> {
   for (const registeredFormat of CONFIG_FILE_FORMAT_ORDER) {
-    await rm(
-      join(env.productDir, CONFIG_FILE_DEFINITIONS[registeredFormat].filename),
-      { force: true },
-    );
+    await env.removeFile(CONFIG_FILE_DEFINITIONS[registeredFormat].filename);
   }
 
   const serialized = serializeConfigFileSections(format, config);
@@ -99,7 +112,7 @@ export async function writeProjectConfig(
 }
 
 export async function readProductConfigSections(env: ConfigFixtureEnv): Promise<Record<string, unknown>> {
-  const read = await readProductConfigFile(env.productDir);
+  const read = await readProductConfigFile(env.productDir, env.files);
   if (!read.ok) {
     throw new Error(read.error);
   }

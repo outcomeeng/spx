@@ -1,29 +1,41 @@
 /**
- * Diagnose CLI test harness — owns the temp-dir prefix and manifest filenames the
- * l2 CLI scenarios write, so the scenario and compliance tests share one source
- * of those values instead of duplicating them.
+ * Diagnose CLI test harness — builds one shared temporary workspace holding the
+ * manifest and config directory the L2 CLI boundary scenarios read, and invokes
+ * the built `spx diagnose` CLI subprocess against them.
  *
  * @module testing/harnesses/diagnose/cli
  */
 
 import fc from "fast-check";
-import { mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { execa } from "execa";
 
-import { DEFAULT_METHODOLOGY_SOURCE } from "@/config/methodology";
+import { DEFAULT_CONFIG_FILENAME } from "@/config/index";
+import { DIAGNOSE_CONFIG_FIELDS, DIAGNOSE_SECTION } from "@/domains/diagnose/config";
 import { CHECK_NAME } from "@/domains/diagnose/manifest";
 import { DIAGNOSE_CLI } from "@/interfaces/cli/diagnose";
-import { arbitraryManifestFacts, arbitrarySpxFloor, manifestJson } from "@testing/generators/diagnose/manifest";
+import { arbitrarySpxFloor } from "@testing/generators/diagnose/manifest";
 import { CLI_PATH, NODE_EXECUTABLE } from "@testing/harnesses/constants";
-import { METHODOLOGY_FIXTURE_VERSION } from "@testing/harnesses/spec/context";
+import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
 
 export interface DiagnoseCliRun {
   readonly stdout: string;
+  readonly stderr: string;
   readonly exitCode: number;
 }
+
+export interface SharedDiagnoseWorkspace {
+  readonly spxReachabilityManifest: string;
+  readonly spxFloor: string;
+  readonly configuredDir: string;
+  readonly configuredFloor: string;
+  dispose(): Promise<void>;
+}
+
+const DIAGNOSE_TEMP_PREFIX = "diagnose-cli-";
+const CONFIGURED_FLOOR = "0.0.0";
 
 export async function runDiagnoseCli(
   args: readonly string[],
@@ -35,67 +47,42 @@ export async function runDiagnoseCli(
     env: options?.env,
     cwd: options?.cwd,
   });
-  return { stdout: result.stdout, exitCode: result.exitCode ?? 1 };
+  return { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode ?? 1 };
 }
 
-export function isolatedDiagnoseEnvironment(home: string): NodeJS.ProcessEnv {
-  return {
-    HOME: home,
-    PATH: process.env.PATH,
-  };
-}
+/** Builds one shared temporary workspace containing the manifest and config fixtures needed by the diagnose L2 boundary suite. */
+export async function createSharedDiagnoseWorkspace(): Promise<SharedDiagnoseWorkspace> {
+  const root = await createTempDir(DIAGNOSE_TEMP_PREFIX);
+  try {
+    const [spxFloor] = fc.sample(arbitrarySpxFloor(), { numRuns: 1, seed: 7 });
+    const spxReachabilityManifest = join(root, "spx-reachability.json");
+    const configuredDir = join(root, "configured");
 
-export interface SpxReachabilityManifestFixture {
-  readonly manifestPath: string;
-  readonly spxFloor: string;
-}
+    await mkdir(configuredDir, { recursive: true });
 
-async function diagnoseTempDir(): Promise<string> {
-  return mkdtemp(join(tmpdir(), "diagnose-cli-"));
-}
+    const configuredConfig = [
+      `${DIAGNOSE_SECTION}:`,
+      `  ${DIAGNOSE_CONFIG_FIELDS.SPX_FLOOR}: "${CONFIGURED_FLOOR}"`,
+      `  ${DIAGNOSE_CONFIG_FIELDS.CHECKS}: ["${CHECK_NAME.SPX_REACHABILITY}"]`,
+    ].join("\n");
 
-/** Writes a minimal spx-reachability manifest to a fresh temp dir and returns its path and generated facts. */
-export async function writeSpxReachabilityManifestFixture(): Promise<SpxReachabilityManifestFixture> {
-  const [floor] = fc.sample(arbitrarySpxFloor(), { numRuns: 1, seed: 7 });
-  const dir = await diagnoseTempDir();
-  const manifestPath = join(dir, "diagnose.json");
-  await writeFile(manifestPath, JSON.stringify({ checks: [CHECK_NAME.SPX_REACHABILITY], spx_floor: floor }));
-  return { manifestPath, spxFloor: floor };
-}
+    await Promise.all([
+      writeFile(
+        spxReachabilityManifest,
+        JSON.stringify({ checks: [CHECK_NAME.SPX_REACHABILITY], spx_floor: spxFloor }),
+      ),
+      writeFile(join(configuredDir, DEFAULT_CONFIG_FILENAME), `${configuredConfig}\n`),
+    ]);
 
-/** Writes a minimal spx-reachability manifest to a fresh temp dir and returns its path. */
-export async function writeSpxReachabilityManifest(): Promise<string> {
-  const { manifestPath } = await writeSpxReachabilityManifestFixture();
-  return manifestPath;
-}
-
-/** Writes a manifest selecting every known check, with the consumer facts each check requires. */
-export async function writeAllChecksManifest(): Promise<string> {
-  const [facts] = fc.sample(arbitraryManifestFacts(), { numRuns: 1, seed: 7 });
-  const dir = await diagnoseTempDir();
-  const manifestPath = join(dir, "diagnose.json");
-  await writeFile(
-    manifestPath,
-    manifestJson({
-      ...facts,
-      checks: Object.values(CHECK_NAME),
-      methodologySource: DEFAULT_METHODOLOGY_SOURCE,
-      methodologyVersion: METHODOLOGY_FIXTURE_VERSION,
-    }),
-  );
-  return manifestPath;
-}
-
-/** Returns a path to a manifest that does not exist, with the given infix spliced into the filename. */
-export async function absentManifestPath(infix: string): Promise<string> {
-  const dir = await diagnoseTempDir();
-  return join(dir, `manifest${infix}.json`);
-}
-
-/** Writes a manifest whose check set is the single given name to a fresh temp dir and returns its path. */
-export async function writeManifestNamingCheck(checkName: string): Promise<string> {
-  const dir = await diagnoseTempDir();
-  const manifestPath = join(dir, "diagnose.json");
-  await writeFile(manifestPath, JSON.stringify({ checks: [checkName] }));
-  return manifestPath;
+    return {
+      spxReachabilityManifest,
+      spxFloor,
+      configuredDir,
+      configuredFloor: CONFIGURED_FLOOR,
+      dispose: () => removeTempDir(root),
+    };
+  } catch (error) {
+    await removeTempDir(root);
+    throw error;
+  }
 }

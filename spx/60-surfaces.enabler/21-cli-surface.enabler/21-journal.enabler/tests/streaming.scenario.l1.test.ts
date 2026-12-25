@@ -1,4 +1,3 @@
-import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -17,7 +16,7 @@ import type { JournalEvent } from "@/lib/agent-run-journal";
 import { STATE_STORE_TEXT_ENCODING } from "@/lib/state-store";
 import { arbitraryJournalEventInput, sampleAgentRunJournalValue } from "@testing/generators/agent-run-journal";
 import { sampleStateStoreTestValue, STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
-import { RecordingJournalStreamSink, withJournalHarness } from "@testing/harnesses/journal/harness";
+import { RecordingJournalStreamSink, withJournalHarness, withSymlinkPath } from "@testing/harnesses/journal/harness";
 
 /** A streaming sink that always fails, exercising the best-effort emit path through DI. */
 class FailingJournalStreamSink implements JournalStreamSink {
@@ -32,15 +31,15 @@ describe("journal append streaming", () => {
     const type = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.scopeToken());
     const input = sampleAgentRunJournalValue(arbitraryJournalEventInput());
 
-    await withJournalHarness(async (productDir) => {
+    await withJournalHarness(async (productDir, fs) => {
       const sink = new RecordingJournalStreamSink();
 
-      const opened = await openJournalRun({ productDir, branchSlug, type });
+      const opened = await openJournalRun({ productDir, branchSlug, type }, { fs });
       expect(opened.ok).toBe(true);
       if (!opened.ok) return;
       const { ref } = opened.value;
 
-      const appended = await appendJournalEvent(ref, input, sink);
+      const appended = await appendJournalEvent(ref, input, sink, { fs });
       expect(appended.ok).toBe(true);
       if (!appended.ok) return;
 
@@ -48,7 +47,7 @@ describe("journal append streaming", () => {
       expect(sink.emitted).toEqual([appended.value]);
 
       // persisted to the run journal
-      const persisted = await renderJournalRun<readonly JournalEvent[]>(ref, (events) => [...events]);
+      const persisted = await renderJournalRun<readonly JournalEvent[]>(ref, (events) => [...events], { fs });
       expect(persisted).toEqual({ ok: true, value: [appended.value] });
     });
   });
@@ -58,18 +57,18 @@ describe("journal append streaming", () => {
     const type = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.scopeToken());
     const input = sampleAgentRunJournalValue(arbitraryJournalEventInput());
 
-    await withJournalHarness(async (productDir) => {
-      const opened = await openJournalRun({ productDir, branchSlug, type });
+    await withJournalHarness(async (productDir, fs) => {
+      const opened = await openJournalRun({ productDir, branchSlug, type }, { fs });
       expect(opened.ok).toBe(true);
       if (!opened.ok) return;
       const { ref } = opened.value;
 
-      const appended = await appendJournalEvent(ref, input, new FailingJournalStreamSink());
+      const appended = await appendJournalEvent(ref, input, new FailingJournalStreamSink(), { fs });
 
       // The streaming emit threw, but the event is durably recorded, so the verb
       // reports success — the caller does not retry and cannot duplicate the fact.
       expect(appended.ok).toBe(true);
-      const persisted = await renderJournalRun<readonly JournalEvent[]>(ref, (events) => [...events]);
+      const persisted = await renderJournalRun<readonly JournalEvent[]>(ref, (events) => [...events], { fs });
       expect(persisted.ok).toBe(true);
       if (!persisted.ok) return;
       expect(persisted.value).toHaveLength(1);
@@ -84,19 +83,19 @@ describe("journal run preconditions", () => {
     const runToken = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.runToken());
     const input = sampleAgentRunJournalValue(arbitraryJournalEventInput());
 
-    await withJournalHarness(async (productDir) => {
+    await withJournalHarness(async (productDir, fs) => {
       const ref = { productDir, branchSlug, type, runToken };
 
-      const appended = await appendJournalEvent(ref, input, new RecordingJournalStreamSink());
+      const appended = await appendJournalEvent(ref, input, new RecordingJournalStreamSink(), { fs });
       expect(appended).toEqual({ ok: false, error: JOURNAL_RUNTIME_ERROR.RUN_NOT_FOUND });
 
-      const read = await readJournalEvents(ref, 1);
+      const read = await readJournalEvents(ref, 1, { fs });
       expect(read).toEqual({ ok: false, error: JOURNAL_RUNTIME_ERROR.RUN_NOT_FOUND });
 
-      const sealed = await sealJournalRun(ref);
+      const sealed = await sealJournalRun(ref, { fs });
       expect(sealed).toEqual({ ok: false, error: JOURNAL_RUNTIME_ERROR.RUN_NOT_FOUND });
 
-      const rendered = await renderJournalRun(ref, (events) => events.length);
+      const rendered = await renderJournalRun(ref, (events) => events.length, { fs });
       expect(rendered).toEqual({ ok: false, error: JOURNAL_RUNTIME_ERROR.RUN_NOT_FOUND });
     });
   });
@@ -107,7 +106,7 @@ describe("journal run preconditions", () => {
     const runToken = sampleStateStoreTestValue(STATE_STORE_TEST_GENERATOR.runToken());
     const input = sampleAgentRunJournalValue(arbitraryJournalEventInput());
 
-    await withJournalHarness(async (productDir) => {
+    await withJournalHarness(async (productDir, baseFs) => {
       const ref = { productDir, branchSlug, type, runToken };
 
       // Plant a symbolic link at the run-file path pointing at a real, readable
@@ -120,24 +119,24 @@ describe("journal run preconditions", () => {
       if (!runFilePath.ok) return;
       const redirectTarget = join(productDir, "journal-redirect-target.jsonl");
       const targetContent = `${JSON.stringify({ planted: true })}\n`;
-      await writeFile(redirectTarget, targetContent, STATE_STORE_TEXT_ENCODING);
-      await mkdir(dirname(runFilePath.value), { recursive: true });
-      await symlink(redirectTarget, runFilePath.value);
+      await baseFs.writeFile(redirectTarget, targetContent);
+      await baseFs.mkdir(dirname(runFilePath.value), { recursive: true });
+      const fs = withSymlinkPath(baseFs, runFilePath.value);
 
-      const appended = await appendJournalEvent(ref, input, new RecordingJournalStreamSink());
+      const appended = await appendJournalEvent(ref, input, new RecordingJournalStreamSink(), { fs });
       expect(appended).toEqual({ ok: false, error: JOURNAL_RUNTIME_ERROR.RUN_NOT_FOUND });
 
-      const read = await readJournalEvents(ref, 1);
+      const read = await readJournalEvents(ref, 1, { fs });
       expect(read).toEqual({ ok: false, error: JOURNAL_RUNTIME_ERROR.RUN_NOT_FOUND });
 
-      const sealed = await sealJournalRun(ref);
+      const sealed = await sealJournalRun(ref, { fs });
       expect(sealed).toEqual({ ok: false, error: JOURNAL_RUNTIME_ERROR.RUN_NOT_FOUND });
 
-      const rendered = await renderJournalRun(ref, (events) => events.length);
+      const rendered = await renderJournalRun(ref, (events) => events.length, { fs });
       expect(rendered).toEqual({ ok: false, error: JOURNAL_RUNTIME_ERROR.RUN_NOT_FOUND });
 
       // The link target is untouched — append never followed the link to write through it.
-      await expect(readFile(redirectTarget, STATE_STORE_TEXT_ENCODING)).resolves.toBe(targetContent);
+      await expect(baseFs.readFile(redirectTarget, STATE_STORE_TEXT_ENCODING)).resolves.toBe(targetContent);
     });
   });
 });

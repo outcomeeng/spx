@@ -16,6 +16,7 @@ export const GIT_WORKTREE_TEST_GENERATOR = {
   submodulePath: arbitrarySubmodulePath,
   fileContent: arbitraryFileContent,
   gitignorePattern: arbitraryGitignorePattern,
+  distinctIgnorePatterns: arbitraryDistinctIgnorePatterns,
   bogusGitDir: arbitraryBogusGitDir,
   ceilingDirectory: arbitraryCeilingDirectory,
   environmentValues: arbitraryEnvironmentValues,
@@ -62,6 +63,18 @@ function arbitraryFileContent(): fc.Arbitrary<string> {
 
 function arbitraryGitignorePattern(): fc.Arbitrary<string> {
   return arbitraryPathSegment().map((slug) => `${slug}.ignored`);
+}
+
+/** Four patterns, no two alike, one for each ignore source git reads. */
+function arbitraryDistinctIgnorePatterns(): fc.Arbitrary<readonly [string, string, string, string]> {
+  return fc
+    .tuple(
+      arbitraryGitignorePattern(),
+      arbitraryGitignorePattern(),
+      arbitraryGitignorePattern(),
+      arbitraryGitignorePattern(),
+    )
+    .filter((patterns) => new Set(patterns).size === patterns.length);
 }
 
 function arbitraryBogusGitDir(): fc.Arbitrary<string> {

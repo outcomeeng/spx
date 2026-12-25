@@ -1,6 +1,6 @@
 /**
  * Vocabulary of the host command lock: environment variable names, path segments, file modes, and
- * the load window limits. Each value has one owner here; tests and consumers import it.
+ * the limits of the idle check and the order of arrival. Each value has one owner here; tests and consumers import it.
  *
  * @module lib/host-command-lock/constants
  */
@@ -31,21 +31,28 @@ export const NODE_MAJOR = 24;
 
 const MS_PER_SECOND = 1_000;
 
-/** The load window every admission passes before the command starts. */
-export const LOAD_WINDOW = {
-  MIN_SAMPLES: 7,
-  SAMPLE_INTERVAL_MS: 5 * MS_PER_SECOND,
-  MIN_SPAN_MS: 30 * MS_PER_SECOND,
+/** The readings of the processor that admit a waiting command. */
+export const IDLE_CHECK = {
+  MIN_IDLE_SHARE: 0.3,
+  READING_INTERVAL_MS: 5 * MS_PER_SECOND,
+  MIN_SPAN_MS: 10 * MS_PER_SECOND,
   MAX_GAP_MS: 10 * MS_PER_SECOND,
-  ONE_MINUTE_FACTOR: 0.8,
-  FIVE_MINUTE_FACTOR: 1,
-  RISE_FACTOR: 0.05,
 } as const;
 
-/** One monotonic wait cap bounds slot contention and the load window together. */
+/** The tickets that keep waiting commands in the order of their arrival. */
+export const ARRIVAL_ORDER = {
+  /** Appended to the path of the lock file to name its ticket directory. */
+  DIRECTORY_SUFFIX: ".tickets",
+  /** How long an earlier ticket must stay unrenewed before a later command passes over it. */
+  NO_SIGN_OF_WAITING_MS: 15 * MS_PER_SECOND,
+  /** A longer gap between two looks of one command makes it forget what it has seen. */
+  MAX_LOOK_GAP_MS: 10 * MS_PER_SECOND,
+} as const;
+
+/** One monotonic wait cap bounds the wait for the turn, the slot, and an idle processor together. */
 export const DEFAULT_WAIT_SECONDS = 14_400;
 
-/** The base delay before a busy lock is tried again; the randomized delay is added to it. */
+/** The base delay before a waiting command looks again; the randomized delay is added to it. */
 export const BUSY_RETRY_BASE_MS = 1_000;
 export const BUSY_RETRY_JITTER_MS = 500;
 

@@ -6,7 +6,7 @@ import { RECORDING_COMMAND_RUNNER_GENERATOR } from "@testing/generators/testing/
 import { TYPESCRIPT_RUNNER_TEST_GENERATOR } from "@testing/generators/testing/typescript-runner";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
 import { observeRecordingCommandRunner } from "@testing/harnesses/testing/recording-command-runner";
-import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-runner";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 describe("typescript recording command runner", () => {
   it("reports configured presence, records each Vitest invocation in order, and returns the configured exit code", async () => {

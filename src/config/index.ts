@@ -4,6 +4,7 @@ import { stringify as stringifyToml } from "smol-toml";
 import { parseDocument as parseYamlDocument, stringify as stringifyYaml } from "yaml";
 
 import { toMessage } from "@/lib/error-message";
+import type { FileTree } from "@/lib/file-system/file-tree";
 
 import { CONFIG_FILE_DEFINITIONS, CONFIG_FILE_FORMAT, DEFAULT_CONFIG_FILE_FORMAT } from "./filenames";
 import type { ConfigFileFormat } from "./filenames";
@@ -45,8 +46,9 @@ const JSON_INDENT = 2;
 export async function resolveConfig(
   productDir: string,
   descriptors: readonly ConfigDescriptor<unknown>[] = productionRegistry,
+  files?: FileTree,
 ): Promise<Result<Config>> {
-  const detectedResult = await readProductConfigFile(productDir);
+  const detectedResult = await readProductConfigFile(productDir, files);
   if (!detectedResult.ok) return detectedResult;
 
   return resolveConfigFromReadResult(detectedResult.value, descriptors);

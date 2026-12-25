@@ -1,7 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { defaultContextFileSystem } from "@/commands/spec/context-input";
 import { METHODOLOGY_SECTION } from "@/config/methodology";
 import {
   DECISION_KINDS,
@@ -32,17 +31,12 @@ import {
   singleSegmentOrder,
   SPEC_TREE_TEST_GENERATOR,
 } from "@testing/generators/spec-tree/spec-tree";
-import { withSpecTreeEnv } from "@testing/harnesses/spec-tree/spec-tree";
-import {
-  contextShowEntries,
-  documentAt,
-  methodologyDeclaredConfig,
-  withRichContextEnv,
-} from "@testing/harnesses/spec/context";
+import { contextShowEntries, documentAt, methodologyDeclaredConfig } from "@testing/harnesses/spec/context";
+import { withInMemoryContextEnv, withInMemoryRichContextEnv } from "@testing/harnesses/spec/in-memory-context";
 
 describe("spec context Digest paragraphs", () => {
   it.each(NODE_KINDS)("maps a %s node to the paragraph its kind registry's opening keyword opens", async (kind) => {
-    await withSpecTreeEnv(methodologyDeclaredConfig(), async (env) => {
+    await withInMemoryContextEnv(methodologyDeclaredConfig(), async (env) => {
       await env.materialize();
       const slug = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
       const specPath = freeNodeSpecPath(env.fixture, kind, slug);
@@ -59,7 +53,7 @@ describe("spec context Digest paragraphs", () => {
           [...otherOpenings, decisionStatementParagraph(slug), opening].join("\n")
         }\nA later paragraph.\n`,
       );
-      const entries = await contextShowEntries({ targets: [], cwd: env.productDir });
+      const entries = await contextShowEntries({ ...env.collaborators, targets: [], cwd: env.productDir });
       expect(documentAt(entries, specPath)?.content).toBe(opening);
     });
   });
@@ -67,7 +61,7 @@ describe("spec context Digest paragraphs", () => {
   it.each(NODE_KINDS)(
     "maps a %s node to the paragraph the given kind registry's keyword opens, not the static registry's",
     async (kind) => {
-      await withSpecTreeEnv(methodologyDeclaredConfig(), async (env) => {
+      await withInMemoryContextEnv(methodologyDeclaredConfig(), async (env) => {
         await env.materialize();
         // The given registry rotates the openings across node kinds, so each
         // kind resolves another kind's keyword and the static keyword for this
@@ -99,9 +93,13 @@ describe("spec context Digest paragraphs", () => {
           .map((other) => openingParagraph(other, slug));
         await env.writeRaw(specPath, `# ${slug}\n\n${[...otherOpenings, opening].join("\n")}`);
         const entries = await contextShowEntries({
+          ...env.collaborators,
           targets: [],
           cwd: env.productDir,
-          fileSystem: { ...defaultContextFileSystem, resolveKindRegistry: async () => ({ ok: true, value: registry }) },
+          fileSystem: {
+            ...env.collaborators.fileSystem,
+            resolveKindRegistry: async () => ({ ok: true, value: registry }),
+          },
         });
         expect(documentAt(entries, specPath)?.content).toBe(opening);
       });
@@ -173,27 +171,30 @@ describe("spec context Digest paragraphs", () => {
         generatedMigratingMethodology(arbitraryFixtureAuthoredLine()).section,
       ];
       for (const section of sections) {
-        await withSpecTreeEnv({ ...methodologyDeclaredConfig(), [METHODOLOGY_SECTION]: section }, async (env) => {
-          await env.materialize();
-          const slug = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
-          const decisionPath = freeDecisionPath(env.fixture, kind, slug);
-          const statement = decisionStatementParagraph(slug);
-          await env.writeRaw(decisionPath, `# ${slug}\n\n${statement}\n## Rationale\n\nBecause.\n`);
-          const entries = await contextShowEntries({ targets: [], cwd: env.productDir });
-          expect(documentAt(entries, decisionPath)?.content, JSON.stringify(section)).toBe(statement);
-        });
+        await withInMemoryContextEnv(
+          { ...methodologyDeclaredConfig(), [METHODOLOGY_SECTION]: section },
+          async (env) => {
+            await env.materialize();
+            const slug = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
+            const decisionPath = freeDecisionPath(env.fixture, kind, slug);
+            const statement = decisionStatementParagraph(slug);
+            await env.writeRaw(decisionPath, `# ${slug}\n\n${statement}\n## Rationale\n\nBecause.\n`);
+            const entries = await contextShowEntries({ ...env.collaborators, targets: [], cwd: env.productDir });
+            expect(documentAt(entries, decisionPath)?.content, JSON.stringify(section)).toBe(statement);
+          },
+        );
       }
     },
   );
 
   it("maps a projected product document to Full wherever it is projected and never to a Digest", async () => {
-    await withRichContextEnv(async (env, paths) => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
       // Wherever the product is projected it carries its complete source; no
       // call renders it as an opening paragraph.
       for (
         const targets of [[], [paths.targetId], [paths.rootDirectory]]
       ) {
-        const entries = await contextShowEntries({ targets, cwd: env.productDir });
+        const entries = await contextShowEntries({ ...env.collaborators, targets, cwd: env.productDir });
         expect(documentAt(entries, paths.productPath)?.content, JSON.stringify(targets))
           .toBe(paths.sourceText[paths.productPath]);
       }

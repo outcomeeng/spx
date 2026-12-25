@@ -12,10 +12,12 @@ import { join, posix } from "node:path";
 import ts from "typescript";
 
 import { TEST_RELEVANT_SOURCE_ROOT_PREFIXES } from "@/config/source-roots";
+import { DEFAULT_SHARD_STRATUM } from "@/domains/verification-exec/sharding";
 import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
 import { domainDir, generateRunId, STATE_STORE_DOMAIN, worktreeScopeDir } from "@/lib/state-store";
 import {
   createVitestRunStarter,
+  LOCKFILE_NAMES,
   productVitestNodeApiLoader,
   runTestsStreaming as reporterRunTestsStreaming,
   type VitestRunStarter,
@@ -42,7 +44,7 @@ export const TYPESCRIPT_TEST_FILE_PATTERNS: readonly string[] = TYPESCRIPT_TEST_
 );
 const TYPESCRIPT_PRODUCT_INPUT_PATHS = [
   "package.json",
-  "pnpm-lock.yaml",
+  LOCKFILE_NAMES[0],
   TYPESCRIPT_MARKER,
   "vitest.config.js",
   "vitest.config.mjs",
@@ -95,6 +97,18 @@ interface TypeScriptPathMapping {
 
 function matchesTestFile(filePath: string): boolean {
   return TYPESCRIPT_TEST_FILE_SUFFIXES.some((suffix) => filePath.endsWith(suffix));
+}
+
+const L1_SHARD_STRATUM = "l1";
+const L2_SHARD_STRATUM = "l2";
+const L1_TEST_FILE_PATTERN = /\.l1\.test\.tsx?$/;
+const L2_TEST_FILE_PATTERN = /\.l2\.test\.tsx?$/;
+
+/** Classify a TypeScript test file into its shard stratum (`l1`, `l2`, or `default`). */
+export function shardStratum(filePath: string): string {
+  if (L1_TEST_FILE_PATTERN.test(filePath)) return L1_SHARD_STRATUM;
+  if (L2_TEST_FILE_PATTERN.test(filePath)) return L2_SHARD_STRATUM;
+  return DEFAULT_SHARD_STRATUM;
 }
 
 function excludeFlag(nodePath: string): string {
@@ -170,9 +184,12 @@ function pathVerdictsFromReport(
 }
 
 /** The product directory as supplied and as the filesystem resolves it, the spellings Vitest may report. */
-async function reportedProductRoots(productDir: string): Promise<readonly string[]> {
+async function reportedProductRoots(
+  productDir: string,
+  deps: Pick<TestRunnerDependencies, "resolveRealPath">,
+): Promise<readonly string[]> {
   try {
-    const resolved = await realpath(productDir);
+    const resolved = await (deps.resolveRealPath ?? realpath)(productDir);
     return resolved === productDir ? [productDir] : [productDir, resolved];
   } catch {
     return [productDir];
@@ -210,7 +227,7 @@ async function runTests(request: TestRunRequest, deps: TestRunnerDependencies): 
   const result = await deps.runCommand(PACKAGE_MANAGER_COMMAND, args);
   const pathVerdicts = pathVerdictsFromReport(
     await readReportText(reportPath, deps),
-    await reportedProductRoots(request.productDir),
+    await reportedProductRoots(request.productDir, deps),
     request.testPaths,
   );
   await (deps.removeReport ?? ((path) => rm(path, { force: true })))(reportPath);
@@ -533,7 +550,12 @@ async function relatedTestPaths(
  */
 export async function runTestsStreaming(
   request: JournalRunRequest,
-  deps: JournalStreamRunDependencies & { readonly starter?: VitestRunStarter },
+  deps: JournalStreamRunDependencies & {
+    readonly starter?: VitestRunStarter;
+    readonly findLockfile?: (productDir: string) => string | undefined;
+    readonly findVitestEntry?: (productDir: string) => string | undefined;
+    readonly resolveRealRoot?: (productRoot: string) => string;
+  },
 ): Promise<JournalRunInvocation> {
   if (!detect(request.productDir, deps)) {
     return { invoked: false };
@@ -541,6 +563,9 @@ export async function runTestsStreaming(
   const outcome = await reporterRunTestsStreaming(request, {
     sink: deps.sink,
     starter: deps.starter ?? createVitestRunStarter(productVitestNodeApiLoader),
+    ...(deps.findLockfile === undefined ? {} : { findLockfile: deps.findLockfile }),
+    ...(deps.findVitestEntry === undefined ? {} : { findVitestEntry: deps.findVitestEntry }),
+    ...(deps.resolveRealRoot === undefined ? {} : { resolveRealRoot: deps.resolveRealRoot }),
   });
   if (!outcome.started) {
     return { invoked: false, unresolvedRunner: { productDir: outcome.unresolvedProductDir } };
@@ -553,7 +578,9 @@ export const typescriptTestingLanguage: TestingLanguageDescriptor = {
   testFilePatterns: TYPESCRIPT_TEST_FILE_PATTERNS,
   suppliesReadPaths: true,
   productInputPaths: TYPESCRIPT_PRODUCT_INPUT_PATHS,
+  lockfileNames: LOCKFILE_NAMES,
   matchesTestFile,
+  shardStratum,
   excludeFlag,
   detect,
   runTests,

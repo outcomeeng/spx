@@ -32,3 +32,10 @@ CAN operate on one accurate, reproducible description of what a release contains
 ### Compliance
 
 - NEVER: perform network access or invoke an LLM to compute release data — every requested external operation outside the required local git operations is rejected before execution ([test](tests/release-data.compliance.l1.test.ts))
+
+### Test.Scenario: real boundary
+
+- [agrees-with-real-git](tests/release-data.scenario.l2.test.ts):
+  - Given a repository with two release tags, a merge commit between them that introduces a path beyond either parent, and commits after the later tag, once as scripted git answers and once as a temporary git repository
+  - When release data is computed for the later tag of each
+  - Then both computations return the same release data

@@ -431,38 +431,52 @@ function restoreWrittenHref(
 }
 
 /**
+ * Builds the markdownlint custom rule enforcing the spec-tree link grammar,
+ * injecting the relative-links check (defaulting to `markdownlint-rule-relative-links`)
+ * so level-1 tests can verify presented links without reading link targets from disk.
+ */
+export function createMarkdownLinkShapeRule(
+  relativeLinksCheck: Pick<MarkdownlintCustomRule, "function"> = relativeLinksRule as unknown as Pick<
+    MarkdownlintCustomRule,
+    "function"
+  >,
+): MarkdownlintCustomRule {
+  return {
+    names: [MARKDOWN_LINK_SHAPE_RULE_NAME],
+    description: "Spec-tree links should be node-local or tree-absolute and should exist",
+    tags: ["links"],
+    parser: "markdownit",
+    function: (params, onError) => {
+      const anchoredHrefs = new Map<string, string>();
+      const trackedScope = trackedTargetScope(params);
+      const grammar = linkGrammarOf(params);
+      const presentedTokens = params.parsers.markdownit.tokens.map((token) => {
+        reportRawTextBlockDecisionPaths(token, trackedScope, grammar, onError);
+        if (token.type !== LINK_TOKEN_TYPE.INLINE) return token;
+        reportShapeAndTextViolations(token, trackedScope, grammar, onError);
+        return {
+          ...token,
+          children: presentAdmittedLinks(token.children ?? [], anchoredHrefs, trackedScope, grammar, onError),
+        };
+      });
+
+      relativeLinksCheck.function(
+        {
+          ...params,
+          parsers: { ...params.parsers, markdownit: { ...params.parsers.markdownit, tokens: presentedTokens } },
+        },
+        (error: MarkdownlintRuleError) => {
+          onError({ ...error, detail: restoreWrittenHref(error.detail, anchoredHrefs) });
+        },
+      );
+    },
+  };
+}
+
+/**
  * The markdownlint custom rule enforcing the spec-tree link grammar. Its rule
  * configuration carries the product root as `root_path`, which the composed
  * relative-links check uses to resolve tree-absolute hrefs, and, inside a git
  * repository, the tracked product-relative paths as `tracked_paths`.
  */
-export const markdownLinkShapeRule: MarkdownlintCustomRule = {
-  names: [MARKDOWN_LINK_SHAPE_RULE_NAME],
-  description: "Spec-tree links should be node-local or tree-absolute and should exist",
-  tags: ["links"],
-  parser: "markdownit",
-  function: (params, onError) => {
-    const anchoredHrefs = new Map<string, string>();
-    const trackedScope = trackedTargetScope(params);
-    const grammar = linkGrammarOf(params);
-    const presentedTokens = params.parsers.markdownit.tokens.map((token) => {
-      reportRawTextBlockDecisionPaths(token, trackedScope, grammar, onError);
-      if (token.type !== LINK_TOKEN_TYPE.INLINE) return token;
-      reportShapeAndTextViolations(token, trackedScope, grammar, onError);
-      return {
-        ...token,
-        children: presentAdmittedLinks(token.children ?? [], anchoredHrefs, trackedScope, grammar, onError),
-      };
-    });
-
-    relativeLinksRule.function(
-      {
-        ...params,
-        parsers: { ...params.parsers, markdownit: { ...params.parsers.markdownit, tokens: presentedTokens } },
-      } as Parameters<typeof relativeLinksRule.function>[0],
-      (error: MarkdownlintRuleError) => {
-        onError({ ...error, detail: restoreWrittenHref(error.detail, anchoredHrefs) });
-      },
-    );
-  },
-};
+export const markdownLinkShapeRule: MarkdownlintCustomRule = createMarkdownLinkShapeRule();

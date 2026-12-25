@@ -14,7 +14,7 @@ import {
 import { LITERAL_TEST_GENERATOR_COUNTS } from "@testing/generators/literal/literal";
 import { TEST_RUN_STATE_TEST_GENERATOR } from "@testing/generators/testing/run-state";
 import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
-import { withTestingTempProductDir } from "@testing/harnesses/testing/harness";
+import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 
 interface TerminalRunPool {
   readonly nodeTestPaths: readonly string[];
@@ -171,17 +171,18 @@ function compareStrings(left: string, right: string): number {
 
 describe("testing last-run state record fidelity", () => {
   it("round-trips every recorded field through write and read", async () => {
-    await withTestingTempProductDir(async (productDir) => {
+    await withInMemoryTestingProduct(async (product) => {
+      const { productDir, fs } = product;
       await assertProperty(
         TEST_RUN_STATE_TEST_GENERATOR.testRunState(),
         async (state) => {
-          const created = await createTestRunFile(productDir);
+          const created = await createTestRunFile(productDir, { fs });
           if (!created.ok) throw new Error(created.error);
 
-          const written = await writeTerminalTestRunState(created.value.runFilePath, state);
+          const written = await writeTerminalTestRunState(created.value.runFilePath, state, { fs });
           if (!written.ok) throw new Error(written.error);
 
-          const runs = await readTestingRuns(productDir);
+          const runs = await readTestingRuns(productDir, { fs });
           if (!runs.ok) throw new Error(runs.error);
 
           const persisted = runs.value.terminalRuns.find(

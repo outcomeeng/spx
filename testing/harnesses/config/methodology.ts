@@ -3,7 +3,6 @@ import {
   CONFIG_FILE_READ_KIND,
   configFileForFormat,
   type ConfigFileFormat,
-  resolveConfig,
   resolveConfigFromReadResult,
   serializeConfigFileSections,
 } from "@/config/index";
@@ -13,7 +12,7 @@ import {
   type MethodologyConfig,
   methodologyConfigDescriptor,
 } from "@/config/methodology";
-import { resolveMethodologyConfig } from "@/config/methodology-resolution";
+import { resolveMethodologyConfigFromReadResult } from "@/config/methodology-resolution";
 import { productionRegistry } from "@/config/registry";
 import type { Config, Result } from "@/config/types";
 import { harnessEnvironmentConfigDescriptor } from "@/domains/agent-environment/config";
@@ -31,7 +30,13 @@ import {
   generatedNonExactMigrationSourceSection,
   generatedSimilarHarnessMethodologyFieldConfig,
 } from "@testing/generators/config/descriptors";
-import { withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { type InMemoryConfigEnv, withInMemoryConfig } from "@testing/harnesses/config/in-memory-config";
+
+async function resolveMethodologyInMemory({ readConfigFile }: InMemoryConfigEnv): Promise<Result<MethodologyConfig>> {
+  const detected = await readConfigFile();
+  if (!detected.ok) return detected;
+  return resolveMethodologyConfigFromReadResult(detected.value);
+}
 
 export interface MethodologyResolutionObservation {
   readonly methodology: Record<string, unknown>;
@@ -81,14 +86,14 @@ export interface MethodologyVersionFormsObservation {
 }
 
 export async function observeMethodologyDefaultsResolveFromProductionRegistry(): Promise<Result<Config>> {
-  return withTestEnv({}, ({ productDir }) => resolveConfig(productDir, productionRegistry));
+  return withInMemoryConfig({}, ({ resolveConfig }) => resolveConfig(productionRegistry));
 }
 
 export async function observeExplicitMethodologyConfigResolves(): Promise<MethodologyResolutionObservation> {
   const methodology = generatedMethodologySection();
-  const result = await withTestEnv(
+  const result = await withInMemoryConfig(
     { [METHODOLOGY_SECTION]: methodology },
-    ({ productDir }) => resolveConfig(productDir, [methodologyConfigDescriptor]),
+    ({ resolveConfig }) => resolveConfig([methodologyConfigDescriptor]),
   );
   return { methodology, result };
 }
@@ -112,9 +117,9 @@ export function observeMethodologyConfigFormatsResolveEquivalently(): Methodolog
 export async function observeMalformedMethodologyConfigRejections(): Promise<readonly InvalidMethodologyObservation[]> {
   const observations: InvalidMethodologyObservation[] = [];
   for (const scenario of generatedInvalidMethodologyConfigs()) {
-    const result = await withTestEnv(
+    const result = await withInMemoryConfig(
       scenario.config,
-      ({ productDir }) => resolveConfig(productDir, [methodologyConfigDescriptor]),
+      ({ resolveConfig }) => resolveConfig([methodologyConfigDescriptor]),
     );
     observations.push({ field: scenario.field, result });
   }
@@ -122,29 +127,29 @@ export async function observeMalformedMethodologyConfigRejections(): Promise<rea
 }
 
 export async function observeHarnessEnvironmentMethodologyRejection(): Promise<Result<Config>> {
-  return withTestEnv(
+  return withInMemoryConfig(
     generatedHarnessMethodologyConfig(),
-    ({ productDir }) => resolveConfig(productDir, [harnessEnvironmentConfigDescriptor]),
+    ({ resolveConfig }) => resolveConfig([harnessEnvironmentConfigDescriptor]),
   );
 }
 
 export async function observeMethodologyResolverHarnessUnknownFieldRejection(): Promise<Result<MethodologyConfig>> {
-  return withTestEnv(
+  return withInMemoryConfig(
     generatedHarnessMethodologyWithUnknownFieldsConfig(),
-    ({ productDir }) => resolveMethodologyConfig(productDir),
+    resolveMethodologyInMemory,
   );
 }
 
 export async function observeUndeclaredMethodologyVersionResolution(): Promise<MethodologyVersionObservation> {
-  const result = await withTestEnv({}, ({ productDir }) => resolveMethodologyConfig(productDir));
+  const result = await withInMemoryConfig({}, resolveMethodologyInMemory);
   return { declared: undefined, result };
 }
 
 export async function observeDeclaredMethodologyVersionResolution(): Promise<MethodologyVersionObservation> {
   const methodology = generatedMethodologySection();
-  const result = await withTestEnv(
+  const result = await withInMemoryConfig(
     { [METHODOLOGY_SECTION]: methodology },
-    ({ productDir }) => resolveMethodologyConfig(productDir),
+    resolveMethodologyInMemory,
   );
   return { declared: methodology[METHODOLOGY_CONFIG_FIELDS.VERSION] as string, result };
 }
@@ -152,9 +157,9 @@ export async function observeDeclaredMethodologyVersionResolution(): Promise<Met
 /** Resolves a section declaring its version in the `MAJOR.MINOR` form. */
 export async function observeLineFormMethodologyVersionResolution(): Promise<MethodologyVersionObservation> {
   const methodology = generatedLineFormMethodologySection();
-  const result = await withTestEnv(
+  const result = await withInMemoryConfig(
     { [METHODOLOGY_SECTION]: methodology },
-    ({ productDir }) => resolveMethodologyConfig(productDir),
+    resolveMethodologyInMemory,
   );
   return { declared: methodology[METHODOLOGY_CONFIG_FIELDS.VERSION] as string, result };
 }
@@ -162,9 +167,9 @@ export async function observeLineFormMethodologyVersionResolution(): Promise<Met
 /** Resolves a migrating section whose migration source is declared in the `MAJOR.MINOR` form. */
 export async function observeLineFormMigrationSourceResolution(): Promise<LineFormMigrationObservation> {
   const { section, forms } = generatedLineFormMigratingMethodologySection();
-  const result = await withTestEnv(
+  const result = await withInMemoryConfig(
     { [METHODOLOGY_SECTION]: section },
-    ({ productDir }) => resolveMethodologyConfig(productDir),
+    resolveMethodologyInMemory,
   );
   return {
     declared: {
@@ -181,9 +186,9 @@ export async function observeMethodologyVersionFormsResolution(): Promise<Method
   const { forms, sections } = generatedMethodologyVersionFormSections();
   const observations: MethodologyVersionFormObservation[] = [];
   for (const [form, methodology] of Object.entries(sections)) {
-    const result = await withTestEnv(
+    const result = await withInMemoryConfig(
       { [METHODOLOGY_SECTION]: methodology },
-      ({ productDir }) => resolveMethodologyConfig(productDir),
+      resolveMethodologyInMemory,
     );
     observations.push({ form, declared: methodology[METHODOLOGY_CONFIG_FIELDS.VERSION] as string, result });
   }
@@ -191,18 +196,18 @@ export async function observeMethodologyVersionFormsResolution(): Promise<Method
 }
 
 export async function observeMethodologyResolverSimilarHarnessField(): Promise<Result<MethodologyConfig>> {
-  return withTestEnv(
+  return withInMemoryConfig(
     generatedSimilarHarnessMethodologyFieldConfig(),
-    ({ productDir }) => resolveMethodologyConfig(productDir),
+    resolveMethodologyInMemory,
   );
 }
 
 /** Resolves a section declaring both the target version and the version the product migrates from. */
 export async function observeMigratingMethodologyResolution(): Promise<MethodologyResolutionObservation> {
   const methodology = generatedMigratingMethodologySection();
-  const result = await withTestEnv(
+  const result = await withInMemoryConfig(
     { [METHODOLOGY_SECTION]: methodology },
-    ({ productDir }) => resolveConfig(productDir, [methodologyConfigDescriptor]),
+    ({ resolveConfig }) => resolveConfig([methodologyConfigDescriptor]),
   );
   return { methodology, result };
 }
@@ -210,9 +215,9 @@ export async function observeMigratingMethodologyResolution(): Promise<Methodolo
 /** Resolves a section whose version is malformed text, not an exact version in either accepted form. */
 export async function observeNonExactMethodologyVersionResolution(): Promise<MethodologyResolutionObservation> {
   const methodology = generatedNonExactMethodologySection();
-  const result = await withTestEnv(
+  const result = await withInMemoryConfig(
     { [METHODOLOGY_SECTION]: methodology },
-    ({ productDir }) => resolveConfig(productDir, [methodologyConfigDescriptor]),
+    ({ resolveConfig }) => resolveConfig([methodologyConfigDescriptor]),
   );
   return { methodology, result };
 }
@@ -220,9 +225,9 @@ export async function observeNonExactMethodologyVersionResolution(): Promise<Met
 /** Resolves a section whose migration source is malformed text, not an exact version in either accepted form. */
 export async function observeNonExactMigrationSourceResolution(): Promise<MethodologyResolutionObservation> {
   const methodology = generatedNonExactMigrationSourceSection();
-  const result = await withTestEnv(
+  const result = await withInMemoryConfig(
     { [METHODOLOGY_SECTION]: methodology },
-    ({ productDir }) => resolveConfig(productDir, [methodologyConfigDescriptor]),
+    ({ resolveConfig }) => resolveConfig([methodologyConfigDescriptor]),
   );
   return { methodology, result };
 }
@@ -230,9 +235,9 @@ export async function observeNonExactMigrationSourceResolution(): Promise<Method
 /** Resolves a section carrying a location field beside an otherwise valid declaration. */
 export async function observeMethodologyLocationFieldResolution(): Promise<MethodologyResolutionObservation> {
   const methodology = generatedMethodologyLocationSection();
-  const result = await withTestEnv(
+  const result = await withInMemoryConfig(
     { [METHODOLOGY_SECTION]: methodology },
-    ({ productDir }) => resolveConfig(productDir, [methodologyConfigDescriptor]),
+    ({ resolveConfig }) => resolveConfig([methodologyConfigDescriptor]),
   );
   return { methodology, result };
 }

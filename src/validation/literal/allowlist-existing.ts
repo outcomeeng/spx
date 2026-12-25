@@ -25,7 +25,7 @@ import { validationPathFilterForTool } from "@/validation/config/path-filter";
 
 import { writeFileAtomic } from "@/lib/atomic-file-write";
 import { compareAsciiStrings } from "@/lib/state-store";
-import { validateLiteralReuse } from "./index";
+import { validateLiteralReuse, type ValidateLiteralReuseDeps } from "./index";
 
 export interface ConfigReader {
   read(productDir: string): Promise<Result<ConfigFileReadResult>>;
@@ -39,6 +39,7 @@ export interface AllowlistExistingOptions {
   readonly productDir: string;
   readonly reader?: ConfigReader;
   readonly writer?: ConfigWriter;
+  readonly literalDeps?: ValidateLiteralReuseDeps;
 }
 
 export interface AllowlistExistingResult {
@@ -105,7 +106,7 @@ export async function allowlistExisting(
       validationConfig.paths,
       VALIDATION_PATH_TOOL_SUBSECTIONS.LITERAL,
     ),
-  });
+  }, options.literalDeps);
 
   const findingValues = collectFindingValues(detection.findings);
   const updatedInclude = computeUpdatedInclude(

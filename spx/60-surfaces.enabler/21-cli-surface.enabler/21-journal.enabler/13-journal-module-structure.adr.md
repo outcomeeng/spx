@@ -36,4 +36,7 @@ Rejected: a per-kind run-state module (`audit/run-state`, `review/run-state`) �
 - NEVER: a module under `src/domains/journal/` or `src/commands/journal/` carries a verification-type identifier (`audit`, `review`) — the run is parameterized by the opaque `<type>` scope segment ([audit])
 - NEVER: a concrete backend is selected by a verb argument or constructed inside the domain layer — selection is resolved from the environment through the registry, and backends are injected ([audit])
 - NEVER: journal command modules own `gh`, network, Actions-artifact, or GitHub API request construction; they persist events through the injected Appendable store and pass rendered projections to the injected Snapshot capability ([audit])
-- NEVER: tests replace the backend, the journal contract, or the environment through framework-level interception or filesystem simulation — tests inject controlled implementations and exercise the real code paths ([audit])
+
+### Audit: test boundaries
+
+- no-module-substitution: NEVER: tests replace the backend, the journal contract, the environment, or the file system through framework-level interception or module replacement — they inject controlled implementations, in memory at level 1, and exercise the real code paths, per [spx/12-test-levels.adr.md](spx/12-test-levels.adr.md)

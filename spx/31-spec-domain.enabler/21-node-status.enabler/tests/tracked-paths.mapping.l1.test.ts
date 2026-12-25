@@ -10,12 +10,7 @@ import {
   createFailingGitDependencies,
   withStagedRepository,
 } from "@testing/harnesses/node-status/tracked-paths";
-import {
-  assertProperty,
-  PROPERTY_CLASSIFICATION,
-  PROPERTY_LEVEL,
-  propertyTestEnvelopeTimeoutMs,
-} from "@testing/harnesses/property/property";
+import { assertProperty, PROPERTY_CLASSIFICATION, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 
 describe("the tracked-path query maps each git ls-files runner outcome to a tracked set or none", () => {
   it(
@@ -38,7 +33,6 @@ describe("the tracked-path query maps each git ls-files runner outcome to a trac
         PROPERTY_CLASSIFICATION.SMALL_L1,
       );
     },
-    propertyTestEnvelopeTimeoutMs(PROPERTY_CLASSIFICATION.SMALL_L1),
   );
 
   it("maps every non-zero exit code to no tracked set, whatever the run printed", async () => {

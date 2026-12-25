@@ -32,10 +32,14 @@ Subprocess execution of the markdownlint-cli2 binary requires tool discovery, st
 - ALWAYS: use markdownlint-cli2's `main()` function with `optionsOverride` for configuration — no config files written to disk ([audit])
 - ALWAYS: accept the markdownlint `main()` entry point through `MarkdownValidationDeps`, with the imported production function wired only as the default dependency — enables isolated orchestration verification without replacing modules ([audit])
 - ALWAYS: export `buildMarkdownlintConfig()` as a pure function returning the config object — enables isolated `l1` testing of rule selection ([audit])
-- ALWAYS: export `getDefaultDirectories(productDir)` returning the default directories that exist under the product root — enables `l1` testing of directory discovery against fixture directories ([audit])
 - ALWAYS: return structured error objects with file, line, and detail fields — enables programmatic consumption by the pipeline ([audit])
 - ALWAYS: register markdown as a `ValidationLanguageDescriptor` composed through the validation registry per [spx/19-language-registration.adr.md](spx/19-language-registration.adr.md), ordered after the TypeScript language — pipeline ordering derives from the registry, not a hardcoded step index ([audit])
 - NEVER: write config files to validated directories — produces side effects that pollute git status ([audit])
 - NEVER: use subprocess execution for markdownlint — the programmatic API is available and preferred ([audit])
 - NEVER: use `discoverTool()` or skip validation when markdownlint is unavailable — it is a production dependency, always present ([audit])
 - NEVER: use `vi.mock()` or `jest.mock()` to replace markdownlint orchestration — inject a controlled `runMarkdownlint` implementation through `MarkdownValidationDeps` ([audit])
+
+### Audit: injected boundaries
+
+- default-directories: ALWAYS: export `getDefaultDirectories(productDir, deps?)` returning the default directories that exist under the product root, its existence check injected through `deps` — enables level-1 testing of directory discovery in memory
+- injected-link-checks: ALWAYS: the product-owned rule and the `docs/` configuration receive `markdownlint-rule-relative-links` through an injected dependency that defaults to the real rule — enables level-1 testing of the links each presents to it without reading a link target from disk

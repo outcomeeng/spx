@@ -18,7 +18,8 @@ import {
 } from "@testing/generators/test-environment/test-environment";
 import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
 import { migratingRecognitionOptions } from "@testing/harnesses/spec-tree/filename-grammar";
-import { readMaterializedSpecTree, withTestEnv } from "@testing/harnesses/spec-tree/spec-tree";
+import { withInMemoryTestEnv } from "@testing/harnesses/spec-tree/in-memory-spec-tree";
+import { readMaterializedSpecTree } from "@testing/harnesses/spec-tree/spec-tree-env";
 
 describe("arbitraryNodePath — free-function form", () => {
   it("generates paths whose trailing segment carries one of the Config's node suffixes", () => {
@@ -100,7 +101,7 @@ describe("generated spec trees parse through readSpecTree", () => {
     await assertProperty(
       arbitrarySpecTree(KIND_REGISTRY),
       async (fixture) => {
-        await withTestEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
+        await withInMemoryTestEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
           const snapshot = await readMaterializedSpecTree(env, fixture.entries);
           const recognizedIds = new Set(snapshot.entries.map((sourceEntry) => sourceEntry.id));
 

@@ -1,0 +1,129 @@
+{
+  "state": "declared",
+  "malleability": "implementation",
+  "verification": {
+    "audit": {
+      "compact-stdout-default": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-antigravity.substrate/antigravity.spec.md",
+          "src/lib/agent-environment/agents/antigravity.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-27-104-49ebb5da0e05"
+      },
+      "identity-variable": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-antigravity.substrate/antigravity.spec.md",
+          "src/lib/agent-environment/agents/antigravity.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-27-104-49ebb5da0e05"
+      },
+      "no-installs": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-antigravity.substrate/antigravity.spec.md",
+          "src/lib/agent-environment/agents/antigravity.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-27-104-49ebb5da0e05"
+      },
+      "no-methodology-bundle": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-antigravity.substrate/antigravity.spec.md",
+          "src/lib/agent-environment/agents/antigravity.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-27-104-49ebb5da0e05"
+      },
+      "no-session-store": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-antigravity.substrate/antigravity.spec.md",
+          "src/lib/agent-environment/agents/antigravity.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-27-104-49ebb5da0e05"
+      },
+      "plugin-listing": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-antigravity.substrate/antigravity.spec.md",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/antigravity.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-27-104-49ebb5da0e05"
+      },
+      "process-name": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-antigravity.substrate/antigravity.spec.md",
+          "src/lib/agent-environment/agents/antigravity.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-27-104-49ebb5da0e05"
+      },
+      "session-id": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-antigravity.substrate/antigravity.spec.md",
+          "src/lib/agent-environment/agents/antigravity.ts",
+          "src/lib/agent-environment/index.ts",
+          "src/lib/agent-environment/session-token.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-27-104-49ebb5da0e05"
+      },
+      "user-scope-only": {
+        "verdict": "passed",
+        "commit": "d4ace32151055a04a98c32b7cee916cdc2ca4c4c",
+        "read": [
+          "spx/33-harness-environment.substrate/21-antigravity.substrate/antigravity.spec.md",
+          "src/lib/agent-environment/agent-module.ts",
+          "src/lib/agent-environment/agents/antigravity.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "spx-advisor-1"
+        },
+        "run": "2026-12-14_00-41-27-104-49ebb5da0e05"
+      }
+    }
+  }
+}

@@ -14,8 +14,8 @@ import {
   TEST_DISPATCH_GENERATOR,
 } from "@testing/generators/testing/dispatch";
 import { recordedTestRun, runTestingCli, type TestingCliCall, testingCliDeps } from "@testing/harnesses/testing/cli";
-import { withTestingTempProductDir, writeTestFileFixture } from "@testing/harnesses/testing/harness";
-import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-runner";
+import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
+import { createRecordingCommandRunner } from "@testing/harnesses/testing/typescript-recording-runner";
 
 describe("targeted execution operand resolution", () => {
   it("selects every discovered file for each product-root spelling, recursive or not", () => {
@@ -132,6 +132,30 @@ describe("targeted execution operand resolution", () => {
     expect(resolution.selected).toContain(descendantFile);
   });
 
+  it("leaves an unrelated node and a sibling whose name starts with the operand out of a recursive selection", () => {
+    const { productDir, parent, ownFile, descendantFile } = sampleDispatchValue(
+      TEST_DISPATCH_GENERATOR.nestedFiles(typescriptTestingLanguage),
+    );
+    const unrelated = sampleDispatchValue(
+      TEST_DISPATCH_GENERATOR.nodePath().filter((node) => !node.startsWith(parent) && !parent.startsWith(node)),
+    );
+    const unrelatedFile = sampleDispatchValue(
+      TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, unrelated),
+    );
+    const siblingFile = sampleDispatchValue(
+      TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, `${parent}-neighbour`),
+    );
+    expect(siblingFile.startsWith(nodeOperand(parent))).toBe(true);
+
+    const resolution = resolveTargetedTestFiles([ownFile, unrelatedFile, siblingFile, descendantFile], {
+      operands: [nodeOperand(parent)],
+      recursive: true,
+    }, { productDir });
+
+    expect(new Set(resolution.selected)).toEqual(new Set([ownFile, descendantFile]));
+    expect(resolution.unresolved).toEqual([]);
+  });
+
   it("resolves a node operand with a trailing slash like one without", () => {
     const { productDir, parent, ownFile, descendantFile } = sampleDispatchValue(
       TEST_DISPATCH_GENERATOR.nestedFiles(typescriptTestingLanguage),
@@ -173,11 +197,16 @@ describe("targeted execution operand resolution", () => {
     const fileA = sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, nodeA));
     const runner = createRecordingCommandRunner({ present: true, exitCode: SUCCESS_EXIT_CODE });
 
-    await withTestingTempProductDir(async (productDir) => {
-      await writeTestFileFixture(productDir, fileA);
+    await withInMemoryTestingProduct(async (product) => {
+      await product.writeTestFile(fileA);
 
       const result = await runTests(
-        { productDir, registry: testingRegistry, targets: { operands: [nodeOperand(nodeB)], recursive: false } },
+        {
+          productDir: product.productDir,
+          registry: testingRegistry,
+          targets: { operands: [nodeOperand(nodeB)], recursive: false },
+          files: product.files,
+        },
         { runnerDepsFor: () => runner },
       );
 

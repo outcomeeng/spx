@@ -5,7 +5,7 @@ import {
   validationCliDefinition,
   validationCommonCliOptions,
 } from "@/interfaces/cli/validation-contract";
-import { validationCliOptionName } from "@testing/harnesses/validation/cli";
+import { validationCliOptionName } from "@testing/harnesses/validation/cli-in-memory";
 
 export function literalOutputModeCliArgs(mode: OutputModeName): string[] {
   const args = [

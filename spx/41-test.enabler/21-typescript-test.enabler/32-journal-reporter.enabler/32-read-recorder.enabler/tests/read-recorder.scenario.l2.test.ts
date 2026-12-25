@@ -1,31 +1,57 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { READ_RECORDER_META_KEY } from "@/test/languages/read-recorder";
 import type {} from "@/test/languages/read-recorder-setup";
-import { observeRecordedReadRun, READ_IMPORT_FORM, SETUP_PLACEMENT } from "@testing/harnesses/testing/read-recorder";
+import { VITEST_FILE_STATUS } from "@/test/languages/typescript";
+import {
+  createSharedReadRecorderWorkspace,
+  observeFsRestoration,
+  observeRecorderEffects,
+  READ_IMPORT_FORM,
+  type SharedReadRecorderWorkspace,
+} from "@testing/harnesses/testing/read-recorder";
+import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
 describe("read recorder over a real Vitest module", () => {
-  it("leaves the absolute path of the data file the module read in the module's metadata", async () => {
-    await observeRecordedReadRun(READ_IMPORT_FORM.DEFAULT).then((observation) => {
-      expect(observation.recordedPaths).toContain(observation.dataFilePath);
-    });
+  let workspace: SharedReadRecorderWorkspace | undefined;
+
+  function requireWorkspace(): SharedReadRecorderWorkspace {
+    if (workspace === undefined) throw new Error("Shared read-recorder workspace not initialized");
+    return workspace;
+  }
+
+  beforeAll(async () => {
+    workspace = await createSharedReadRecorderWorkspace();
+  }, VITEST_TEST_TIMEOUT);
+
+  afterAll(async () => {
+    if (workspace !== undefined) await workspace.cleanup();
   });
 
-  it("leaves the absolute path of the data file the module read through a named node:fs import binding in the module's metadata", async () => {
-    await observeRecordedReadRun(READ_IMPORT_FORM.NAMED).then((observation) => {
-      expect(observation.recordedPaths).toContain(observation.dataFilePath);
-    });
+  it("reports the same results, output, and files with and without the detached built recorder across default and named node:fs reads, recording the data file path in each module's metadata", async () => {
+    const { recorded, baseline } = await observeRecorderEffects(requireWorkspace());
+
+    for (const form of Object.values(READ_IMPORT_FORM)) {
+      const recordedModule = recorded.modules[form];
+      const baselineModule = baseline.modules[form];
+      expect(recordedModule.moduleState).toBe(VITEST_FILE_STATUS.PASSED);
+      expect(recordedModule.moduleState).toBe(baselineModule.moduleState);
+      expect(recordedModule.readContent).toBe(recorded.dataFileContent);
+      expect(recordedModule.readContent).toEqual(baselineModule.readContent);
+      expect(baselineModule.moduleMetaKeys).not.toContain(READ_RECORDER_META_KEY);
+      expect(recordedModule.moduleMetaKeys).toContain(READ_RECORDER_META_KEY);
+      expect(recordedModule.recordedPaths).toContain(recorded.dataFilePath);
+    }
+    expect(recorded.files).toEqual(baseline.files);
+    expect(recorded.consoleOutput).toEqual(baseline.consoleOutput);
   });
 
-  it("leaves the absolute path of the data file the module read in the module's metadata when the built setup file runs outside every package hierarchy", async () => {
-    await observeRecordedReadRun(READ_IMPORT_FORM.DEFAULT, SETUP_PLACEMENT.DETACHED_BUILD).then((observation) => {
-      expect(observation.recordedPaths).toContain(observation.dataFilePath);
-    });
-  });
+  it("restores every wrapped real node:fs function and named module binding to its original value", () => {
+    const { before, installed, after } = observeFsRestoration();
 
-  it("leaves no recorder entry in the module's metadata when the module read no file", async () => {
-    await observeRecordedReadRun(READ_IMPORT_FORM.NONE).then((observation) => {
-      expect(observation.moduleMetaKeys).not.toContain(READ_RECORDER_META_KEY);
-    });
+    for (const [key, originalValue] of before) {
+      expect(after.get(key), key).toBe(originalValue);
+    }
+    expect([...installed].some(([key, value]) => before.get(key) !== value)).toBe(true);
   });
 });

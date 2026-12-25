@@ -1,3 +1,16 @@
+import { SPEC_TREE_METHODOLOGY_LINE, type SpecTreeMethodologyLine } from "./config";
+import type { SpecTreeGrammarSelection } from "./grammar-selection";
+import {
+  readLineLeadingSlug,
+  SPEC_TREE_GROUP_TYPE,
+  SPEC_TREE_LEADING_SLUG_FORM,
+  SPEC_TREE_LEADING_SLUG_KIND,
+  type SpecTreeGroupType,
+  specTreeGroupType,
+  specTreeHeadingText,
+  type SpecTreeLeadingSlug,
+  specTreeTextLines,
+} from "./leading-slug";
 import {
   SPEC_TREE_ASSERTION_BULLET_PREFIX,
   SPEC_TREE_ASSERTIONS_HEADING,
@@ -51,7 +64,6 @@ export type SpecTreeEvidenceReference = {
 export type SpecTreeEvidenceTargetReader = (productRelativePath: string) => Promise<unknown>;
 
 const FILE_NOT_FOUND_CODE = "ENOENT";
-const LINE_BREAK_PATTERN = /\r?\n/u;
 const CODE_SPAN_PATTERN = /`[^`]*`/gu;
 const CODE_SPAN_REPLACEMENT = " ";
 const TAG_POSITION_TAIL_PATTERN = /^\)?\.?\s*$/u;
@@ -97,14 +109,57 @@ function withoutCodeSpans(line: string): string {
 
 type TagGroups = Readonly<Record<string, string | undefined>>;
 
-function assertionLines(specText: string): readonly string[] {
-  const lines = specText.split(LINE_BREAK_PATTERN);
-  const start = lines.findIndex((line) => line.trim() === SPEC_TREE_ASSERTIONS_HEADING);
-  if (start < 0) return [];
-  const rest = lines.slice(start + 1);
-  const end = rest.findIndex((line) => line.startsWith(SPEC_TREE_SECTION_HEADING_PREFIX));
-  return (end < 0 ? rest : rest.slice(0, end))
-    .filter((text) => text.trimStart().startsWith(SPEC_TREE_ASSERTION_BULLET_PREFIX));
+const THREE_X_LINES: ReadonlySet<SpecTreeMethodologyLine> = new Set([
+  SPEC_TREE_METHODOLOGY_LINE.THREE_ZERO,
+  SPEC_TREE_METHODOLOGY_LINE.THREE_ONE,
+  SPEC_TREE_METHODOLOGY_LINE.THREE_TWO,
+]);
+
+/** Whether a selection selects the 3.x grammar, whose assertions declare evidence through tags. */
+export function selectsThreeXGrammar(selection: SpecTreeGrammarSelection): boolean {
+  return selection.selected.some((version) => version.lines.some((line) => THREE_X_LINES.has(line)));
+}
+
+/** Whether a selection selects the 4.0 grammar, whose rows declare evidence through slug links and Audit groups. */
+export function selectsFourZeroGrammar(selection: SpecTreeGrammarSelection): boolean {
+  return selection.selected.some((version) => version.lines.includes(SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO));
+}
+
+/** The verification type of the evidence a slug link under each evidence-bearing group heading declares. */
+const LINKED_VERIFICATION_TYPE: Readonly<Partial<Record<SpecTreeGroupType, SpecTreeVerificationType>>> = {
+  [SPEC_TREE_GROUP_TYPE.TEST]: SPEC_TREE_VERIFICATION_TYPE.TEST,
+  [SPEC_TREE_GROUP_TYPE.EVAL]: SPEC_TREE_VERIFICATION_TYPE.EVAL,
+  [SPEC_TREE_GROUP_TYPE.PROBE]: SPEC_TREE_VERIFICATION_TYPE.PROBE,
+};
+
+/** One line of a spec, with where it stands: inside the assertions section, under which group heading, inside a fence. */
+type SpecLine = {
+  readonly line: number;
+  readonly text: string;
+  readonly fenced: boolean;
+  readonly inAssertions: boolean;
+  readonly groupType: SpecTreeGroupType | undefined;
+};
+
+function specLines(specText: string): readonly SpecLine[] {
+  let inAssertions = false;
+  let groupType: SpecTreeGroupType | undefined;
+  return specTreeTextLines(specText).map(({ line, text, fenced }) => {
+    if (!fenced) {
+      if (text.trim() === SPEC_TREE_ASSERTIONS_HEADING) {
+        inAssertions = true;
+      } else if (text.startsWith(SPEC_TREE_SECTION_HEADING_PREFIX)) {
+        inAssertions = false;
+      }
+      const headingText = specTreeHeadingText(text);
+      if (headingText !== undefined) groupType = specTreeGroupType(headingText);
+    }
+    return { line, text, fenced, inAssertions, groupType };
+  });
+}
+
+function isTagEligible(specLine: SpecLine): boolean {
+  return specLine.inAssertions && specLine.text.trimStart().startsWith(SPEC_TREE_ASSERTION_BULLET_PREFIX);
 }
 
 /**
@@ -152,51 +207,123 @@ async function targetOf(
   };
 }
 
+async function tagReference(
+  specPath: string,
+  groups: TagGroups,
+  grammar: SpecTreeLinkGrammar,
+  readTarget: SpecTreeEvidenceTargetReader,
+): Promise<SpecTreeEvidenceReference> {
+  const linkText = groups[LINK_TAG_GROUP.TEXT] as SpecTreeEvidenceLinkText | undefined;
+  const href = groups[LINK_TAG_GROUP.HREF];
+  if (linkText !== undefined && href !== undefined) {
+    const { path, target } = await targetOf(specPath, href, grammar, readTarget);
+    return {
+      verificationType: VERIFICATION_TYPE_OF_LINK_TEXT[linkText],
+      key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.PATH, path },
+      target,
+    };
+  }
+  const slug = groups[LINK_TAG_GROUP.SLUG];
+  return {
+    verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
+    key: slug === undefined
+      ? { kind: SPEC_TREE_EVIDENCE_KEY_KIND.UNKEYED }
+      : { kind: SPEC_TREE_EVIDENCE_KEY_KIND.SLUG, slug },
+  };
+}
+
+async function rowReference(
+  specPath: string,
+  specLine: SpecLine,
+  leading: SpecTreeLeadingSlug,
+  grammar: SpecTreeLinkGrammar,
+  readTarget: SpecTreeEvidenceTargetReader,
+): Promise<SpecTreeEvidenceReference | undefined> {
+  if (leading.href !== undefined) {
+    const verificationType = specLine.groupType === undefined
+      ? undefined
+      : LINKED_VERIFICATION_TYPE[specLine.groupType];
+    if (verificationType === undefined) return undefined;
+    const { path, target } = await targetOf(specPath, leading.href, grammar, readTarget);
+    return { verificationType, key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.PATH, path }, target };
+  }
+  if (leading.form === SPEC_TREE_LEADING_SLUG_FORM.ROW && specLine.groupType === SPEC_TREE_GROUP_TYPE.AUDIT) {
+    return {
+      verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
+      key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.SLUG, slug: leading.token },
+    };
+  }
+  return undefined;
+}
+
+/** Records an audit tag's rule slug, failing the read when the spec already holds an audit tag with that slug. */
+function recordAuditTagSlug(specPath: string, reference: SpecTreeEvidenceReference, slugs: Set<string>): void {
+  if (reference.verificationType !== SPEC_TREE_VERIFICATION_TYPE.AUDIT) return;
+  if (reference.key.kind !== SPEC_TREE_EVIDENCE_KEY_KIND.SLUG) return;
+  if (slugs.has(reference.key.slug)) {
+    throw new Error(`${specPath} holds more than one audit tag with the rule slug ${reference.key.slug}`);
+  }
+  slugs.add(reference.key.slug);
+}
+
 /**
- * The evidence references a node spec declares, one per tagged assertion in order of appearance.
- * A link is keyed by its node-local path and reports whether its target is read; an audit tag is
- * keyed by its rule slug, or unkeyed when it carries none. Two audit tags with one rule slug in
- * one spec fail the read, naming the spec and the slug. An assertion line carrying more than one
- * real evidence tag keeps its first tag.
+ * The evidence references a node spec declares, at most one per line, in order of appearance.
+ * Under a selection of the 3.x grammar, an assertion line's first real evidence tag yields its
+ * reference: a link is keyed by its node-local path and reports whether its target is read, and
+ * an audit tag is keyed by its rule slug, or unkeyed when it carries none. Under a selection of
+ * the 4.0 grammar, a line with no such tag yields the reference its leading slug declares: a slug
+ * linked into a node's tests, evals or probes is keyed by that path, and a plain slug on a row
+ * under an Audit group is keyed by the slug. Two audit tags with one rule slug in one spec fail
+ * the read, naming the spec and the slug.
  */
 export async function readSpecEvidenceReferences(
   specPath: string,
   specText: string,
   grammar: SpecTreeLinkGrammar,
+  selection: SpecTreeGrammarSelection,
   readTarget: SpecTreeEvidenceTargetReader,
 ): Promise<readonly SpecTreeEvidenceReference[]> {
+  const readsTags = selectsThreeXGrammar(selection);
+  const readsRows = selectsFourZeroGrammar(selection);
   const references: SpecTreeEvidenceReference[] = [];
-  const slugs = new Set<string>();
-  for (const line of assertionLines(specText)) {
-    const groups = evidenceTagGroups(line).at(0);
-    if (groups === undefined) continue;
-    const linkText = groups[LINK_TAG_GROUP.TEXT] as SpecTreeEvidenceLinkText | undefined;
-    const href = groups[LINK_TAG_GROUP.HREF];
-    if (linkText !== undefined && href !== undefined) {
-      const { path, target } = await targetOf(specPath, href, grammar, readTarget);
-      references.push({
-        verificationType: VERIFICATION_TYPE_OF_LINK_TEXT[linkText],
-        key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.PATH, path },
-        target,
-      });
+  const tagSlugs = new Set<string>();
+  for (const specLine of specLines(specText)) {
+    const groups = readsTags && isTagEligible(specLine) ? evidenceTagGroups(specLine.text).at(0) : undefined;
+    if (groups !== undefined) {
+      const reference = await tagReference(specPath, groups, grammar, readTarget);
+      recordAuditTagSlug(specPath, reference, tagSlugs);
+      references.push(reference);
       continue;
     }
-    const slug = groups[LINK_TAG_GROUP.SLUG];
-    if (slug === undefined) {
-      references.push({
-        verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
-        key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.UNKEYED },
-      });
-      continue;
-    }
-    if (slugs.has(slug)) {
-      throw new Error(`${specPath} holds more than one audit tag with the rule slug ${slug}`);
-    }
-    slugs.add(slug);
-    references.push({
-      verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
-      key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.SLUG, slug },
-    });
+    if (!readsRows || specLine.fenced) continue;
+    const leading = readLineLeadingSlug(specLine.line, specLine.text);
+    if (leading?.kind !== SPEC_TREE_LEADING_SLUG_KIND.SLUG) continue;
+    const reference = await rowReference(specPath, specLine, leading, grammar, readTarget);
+    if (reference !== undefined) references.push(reference);
   }
   return references;
+}
+
+/** The rule slugs of a spec's slugged audit tags, in document order, each once. */
+export function readSpecAuditTagSlugs(specText: string): readonly string[] {
+  const slugs = new Set<string>();
+  for (const specLine of specLines(specText)) {
+    if (!isTagEligible(specLine)) continue;
+    const slug = evidenceTagGroups(specLine.text).at(0)?.[LINK_TAG_GROUP.SLUG];
+    if (slug !== undefined) slugs.add(slug);
+  }
+  return [...slugs];
+}
+
+/** The leading slugs of a spec's rows under an Audit group, in document order, each once. */
+export function readSpecAuditRowSlugs(specText: string): readonly string[] {
+  const slugs = new Set<string>();
+  for (const specLine of specLines(specText)) {
+    if (specLine.fenced || specLine.groupType !== SPEC_TREE_GROUP_TYPE.AUDIT) continue;
+    const leading = readLineLeadingSlug(specLine.line, specLine.text);
+    if (leading?.kind === SPEC_TREE_LEADING_SLUG_KIND.SLUG && leading.form === SPEC_TREE_LEADING_SLUG_FORM.ROW) {
+      slugs.add(leading.token);
+    }
+  }
+  return [...slugs];
 }

@@ -33,6 +33,8 @@ export interface TestRunnerDependencies {
   readonly readReport?: (path: string) => Promise<string>;
   /** Removes a runner's machine-readable report file; defaults to deleting the file from disk. */
   readonly removeReport?: (path: string) => Promise<void>;
+  /** Resolves symbolic links in a product directory path; defaults to `node:fs/promises` `realpath`. */
+  readonly resolveRealPath?: (path: string) => Promise<string>;
 }
 
 /** Result from a related-test resolver command that emits parseable stdout. */
@@ -194,10 +196,14 @@ export interface TestingLanguageDescriptor {
   readonly suppliesReadPaths: boolean;
   /** Product-root files whose content influences this language's runner behavior. */
   readonly productInputPaths: readonly string[];
+  /** The dependency lockfile names this language reads into a read set; an Agentic pin strips each of them. */
+  readonly lockfileNames: readonly string[];
   /** Product-root files derived from covered test paths whose content influences this language's runner behavior. */
   readonly coveredProductInputPaths?: (coveredTestPaths: readonly string[]) => readonly string[];
   /** Whether a file path is one of this language's test files. */
   matchesTestFile(filePath: string): boolean;
+  /** Optional shard stratum key for deterministic round-robin sharding (defaults to `"default"`). */
+  shardStratum?(filePath: string): string;
   /** Maps an excluded node path to the runner's exclusion flag. */
   excludeFlag(nodePath: string): string;
   /** Whether the language is present in the product directory. */
