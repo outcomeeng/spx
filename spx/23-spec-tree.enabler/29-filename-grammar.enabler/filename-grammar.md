@@ -241,14 +241,16 @@ The naming-schema version a methodology line selects maps each filesystem form i
 
 ### Test.Mapping: [node-local-notes](tests/spec-file-form.mapping.l1.test.ts)
 
-The naming-schema version a methodology line selects maps each node-local note name to accepted or not accepted.
+A methodology declaration maps each node-local note name to accepted or not accepted: a note is accepted when a naming-schema version the declaration selects accepts it, except that `ISSUES.md` is not accepted under any declaration that selects the 4.0 version.
 
-| Case       | Line  | Note name   | Version      |
-| ---------- | ----- | ----------- | ------------ |
-| plan-3x    | `3.2` | `PLAN.md`   | accepted     |
-| issues-3x  | `3.2` | `ISSUES.md` | accepted     |
-| issues-4-0 | `4.0` | `ISSUES.md` | not accepted |
-| plan-4-0   | `4.0` | `PLAN.md`   | not accepted |
+| Case             | `methodology.version` | `methodology.migratingFrom` | Note name   | Declaration  |
+| ---------------- | --------------------- | --------------------------- | ----------- | ------------ |
+| plan-3x          | `3.2`                 | none                        | `PLAN.md`   | accepted     |
+| issues-3x        | `3.2`                 | none                        | `ISSUES.md` | accepted     |
+| plan-4-0         | `4.0`                 | none                        | `PLAN.md`   | not accepted |
+| issues-4-0       | `4.0`                 | none                        | `ISSUES.md` | not accepted |
+| plan-migrating   | `4.0`                 | `3.2`                       | `PLAN.md`   | accepted     |
+| issues-migrating | `4.0`                 | `3.2`                       | `ISSUES.md` | not accepted |
 
 ### Test.Property: naming-schema forms
 
