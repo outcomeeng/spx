@@ -5,7 +5,7 @@
     "test": {
       "tests/worktree-pool-snapshot.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
+        "commit": "605952bba645290fe241374267e30368f1427900",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.domain/43-worktree-pool.enabler/tests/worktree-pool-snapshot.mapping.l1.test.ts",
@@ -102,7 +102,7 @@
       },
       "tests/worktree-pool-snapshot.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
+        "commit": "605952bba645290fe241374267e30368f1427900",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.domain/43-worktree-pool.enabler/tests/worktree-pool-snapshot.property.l1.test.ts",
@@ -199,7 +199,7 @@
       },
       "tests/worktree-pool.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
+        "commit": "605952bba645290fe241374267e30368f1427900",
         "read": [
           "pnpm-lock.yaml",
           "spx/54-diagnose.domain/43-worktree-pool.enabler/tests/worktree-pool.mapping.l1.test.ts",

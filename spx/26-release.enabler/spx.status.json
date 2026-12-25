@@ -5,7 +5,7 @@
     "test": {
       "tests/decision-citation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
+        "commit": "605952bba645290fe241374267e30368f1427900",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/release.md",
@@ -160,7 +160,7 @@
       },
       "tests/endpoint-grammar.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
+        "commit": "605952bba645290fe241374267e30368f1427900",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/release.md",
@@ -318,7 +318,7 @@
       },
       "tests/ownership-forms.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
+        "commit": "605952bba645290fe241374267e30368f1427900",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/release.md",
@@ -477,7 +477,7 @@
       },
       "tests/release-cli.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
+        "commit": "605952bba645290fe241374267e30368f1427900",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/release.md",
@@ -615,7 +615,7 @@
       },
       "tests/release-context.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
+        "commit": "605952bba645290fe241374267e30368f1427900",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/release.md",
@@ -777,7 +777,7 @@
       },
       "tests/spec-less-node.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "dd4af347288b4144e65d3b80a265eb81d467ad65",
+        "commit": "605952bba645290fe241374267e30368f1427900",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/release.md",
