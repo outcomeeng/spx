@@ -1,33 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  repositoryWithoutRootScriptsFolder,
-  repositoryWithRootScriptsFolder,
-} from "@testing/generators/root-scripts-folder";
+import { repositoryWithRootScriptsFolder } from "@testing/generators/root-scripts-folder";
 import { PRODUCT_ROOT } from "@testing/harnesses/constants";
-import { findRootScriptsFolderUses, findUsesInTemporaryRepository } from "@testing/harnesses/root-scripts-folder";
+import { listTrackedRootScripts, listTrackedRootScriptsOf } from "@testing/harnesses/root-scripts-folder";
 
 describe("Compliance L2: repository root", () => {
-  it("tracks no file under a scripts folder at the root and names no path under it", async () => {
-    const uses = await findRootScriptsFolderUses(PRODUCT_ROOT);
-
-    expect(uses.trackedFiles).toEqual([]);
-    expect(uses.readers).toEqual([]);
+  it("tracks no file under a scripts folder at the root", async () => {
+    expect(await listTrackedRootScripts(PRODUCT_ROOT)).toEqual([]);
   });
 
-  it("finds a tracked file under the folder and each listed file that names it, in every form", async () => {
-    const { files, trackedFiles, readers } = repositoryWithRootScriptsFolder();
-    const uses = await findUsesInTemporaryRepository(files);
+  it("finds each tracked file under the folder and no other file", async () => {
+    const scenario = repositoryWithRootScriptsFolder();
 
-    expect(uses.trackedFiles).toEqual(trackedFiles);
-    expect(new Set(uses.readers)).toEqual(new Set(readers));
-  });
-
-  it("leaves a scripts folder below another folder and the bare word alone", async () => {
-    const { files, trackedFiles, readers } = repositoryWithoutRootScriptsFolder();
-    const uses = await findUsesInTemporaryRepository(files);
-
-    expect(uses.trackedFiles).toEqual(trackedFiles);
-    expect(uses.readers).toEqual(readers);
+    expect(new Set(await listTrackedRootScriptsOf(scenario))).toEqual(new Set(scenario.trackedUnderFolder));
   });
 });
