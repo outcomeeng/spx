@@ -114,6 +114,8 @@ export const SPEC_CONTEXT_SELECTED_METADATA_KEY = "malleability";
 
 const MALLEABILITY_KEY = SPEC_CONTEXT_SELECTED_METADATA_KEY;
 const inlineCitationParser = new MarkdownIt().disable("reference");
+/** Reads a decision's block structure. HTML is on, so an HTML block is no prose paragraph. */
+const blockStructureParser = new MarkdownIt({ html: true });
 
 export interface SpecContextSelection {
   readonly path: string;
@@ -496,8 +498,7 @@ function selectSpecContextMetadata(frontMatter: string, path: string): Readonly<
   const document = parseDocument(frontMatter);
   if (document.errors.length > 0) throw new Error(`Invalid front matter in ${path}: ${document.errors[0]?.message}`);
   const metadata: unknown = document.toJS();
-  if (metadata === null) return {};
-  if (typeof metadata !== "object" || Array.isArray(metadata)) {
+  if (metadata === null || typeof metadata !== "object" || Array.isArray(metadata)) {
     throw new Error(`Front matter must be a mapping in ${path}`);
   }
   return Object.hasOwn(metadata, MALLEABILITY_KEY)
@@ -519,61 +520,67 @@ function linesWithTerminators(body: string): string[] {
   return lines;
 }
 
+/** A paragraph's exact source text and the zero-based Markdown line it starts on. */
+interface SourceParagraph {
+  readonly text: string;
+  readonly line: number;
+}
+
+/** The line endings Markdown counts: a lone carriage return ends a line there, although it ends none of the source's own lines. */
+const MARKDOWN_LINE_ENDING = /\r\n|\r|\n/g;
+
 /** The body's paragraphs, each ending before the next blank or whitespace-only line or end of file. */
-function sourceParagraphs(body: string): readonly string[] {
-  const paragraphs: string[] = [];
-  let paragraph = "";
-  for (const line of linesWithTerminators(body)) {
-    if (line.trim().length === 0) {
-      if (paragraph.length > 0) paragraphs.push(paragraph);
-      paragraph = "";
-    } else paragraph += line;
+function sourceParagraphs(body: string): readonly SourceParagraph[] {
+  const paragraphs: SourceParagraph[] = [];
+  let text = "";
+  let start = 0;
+  let line = 0;
+  for (const sourceLine of linesWithTerminators(body)) {
+    if (sourceLine.trim().length === 0) {
+      if (text.length > 0) paragraphs.push({ text, line: start });
+      text = "";
+    } else {
+      if (text.length === 0) start = line;
+      text += sourceLine;
+    }
+    line += sourceLine.match(MARKDOWN_LINE_ENDING)?.length ?? 0;
   }
-  if (paragraph.length > 0) paragraphs.push(paragraph);
+  if (text.length > 0) paragraphs.push({ text, line: start });
   return paragraphs;
 }
 
 const TITLE_PARAGRAPH = /^# [^\r\n]+/;
 
-/**
- * Opening-line patterns of the block constructs that are not prose. A paragraph that opens with
- * inline markup — a code span, emphasis, strikethrough, a link, an autolink, or inline HTML — is
- * prose, so each pattern requires the construct's complete block marker: a heading's `#` run
- * followed by whitespace, a list marker followed by whitespace, a fence of three or more backticks
- * or tildes, and an HTML tag that starts an HTML block rather than an inline element.
- */
-const NON_PROSE_BLOCK_OPENINGS: readonly RegExp[] = [
-  // ATX heading
-  /^[\t ]*#{1,6}(?=[\t \r\n]|$)/,
-  // Thematic break
-  /^[\t ]*(?:(?:\*[\t ]*){3,}|(?:-[\t ]*){3,}|(?:_[\t ]*){3,})(?:\r?\n|$)/,
-  // Bullet list item
-  /^[\t ]*[-*+](?=[\t \r\n]|$)/,
-  // Ordered list item
-  /^[\t ]*\d{1,9}[.)](?=[\t \r\n]|$)/,
-  // Block quote
-  /^[\t ]*>/,
-  // Table row
-  /^[\t ]*\|/,
-  // Fenced code block
-  /^[\t ]*(?:`{3,}|~{3,})/,
-  // HTML block: raw-text elements, comments, processing instructions, declarations, and CDATA
-  /^[\t ]*(?:<(?:script|pre|style|textarea)(?=[\t >\r\n]|$)|<!--|<\?|<![A-Za-z]|<!\[CDATA\[)/i,
-  // HTML block: block-level element tags
-  /^[\t ]*<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?=[\t \r\n>]|\/>|$)/i,
-  // HTML block: any other complete open or closing tag alone on its line
-  /^[\t ]*<\/?[A-Za-z][A-Za-z0-9-]*(?:[\t ]+[^\r\n<>]*)?\/?>[\t ]*(?:\r?\n|$)/,
-];
-
-function isProseParagraph(paragraph: string): boolean {
-  return !NON_PROSE_BLOCK_OPENINGS.some((opening) => opening.test(paragraph));
+/** The line ranges, end exclusive, of the body's prose paragraphs that no list, quote, or other block contains. */
+function proseLineRanges(body: string): readonly (readonly [number, number])[] {
+  return blockStructureParser.parse(body, {}).flatMap((token) =>
+    token.type === "paragraph_open" && token.level === 0 && token.map !== null ? [token.map] : []
+  );
 }
 
-/** A decision's decision statement: the first prose paragraph after its title. */
-function decisionStatement(paragraphs: readonly string[]): string | undefined {
-  const title = paragraphs.findIndex((paragraph) => TITLE_PARAGRAPH.test(paragraph));
+/** A decision's decision statement: the first paragraph after its title that starts as prose in Markdown. */
+function decisionStatement(body: string): string | undefined {
+  const paragraphs = sourceParagraphs(body);
+  const title = paragraphs.findIndex(({ text }) => TITLE_PARAGRAPH.test(text));
   if (title === -1) return undefined;
-  return paragraphs.slice(title + 1).find(isProseParagraph);
+  const prose = proseLineRanges(body);
+  return paragraphs.slice(title + 1)
+    .find(({ line }) => prose.some(([start, end]) => line >= start && line < end))?.text;
+}
+
+/** The keyword of the lines that define an output node's terms ahead of its opening keyword. */
+const DEFINITION_KEYWORD = "DEFINES";
+
+function startsWithKeyword(line: string, keyword: string): boolean {
+  return line.startsWith(`${keyword} `);
+}
+
+/** An output node's opening: the first paragraph whose first line that is no definition line starts with the keyword. */
+function nodeOpening(body: string, keyword: string): string | undefined {
+  return sourceParagraphs(body).find(({ text }) => {
+    const first = linesWithTerminators(text).find((line) => !startsWithKeyword(line, DEFINITION_KEYWORD));
+    return first !== undefined && startsWithKeyword(first, keyword);
+  })?.text;
 }
 
 /** The Digest paragraph `digest` selects from `body`; every missing paragraph fails the projection. */
@@ -582,9 +589,8 @@ function digestParagraph(body: string, digest: SpecContextDigest | undefined, pa
   if (digest === undefined) {
     throw new SpecContextProjectionError(failure.NO_DIGEST, path, `No Digest is defined for ${path}`);
   }
-  const paragraphs = sourceParagraphs(body);
   if (digest.source === SPEC_CONTEXT_DIGEST_SOURCE.DECISION_STATEMENT) {
-    const statement = decisionStatement(paragraphs);
+    const statement = decisionStatement(body);
     if (statement === undefined) {
       throw new SpecContextProjectionError(
         failure.MISSING_DECISION_STATEMENT,
@@ -602,7 +608,7 @@ function digestParagraph(body: string, digest: SpecContextDigest | undefined, pa
       `No resolved opening keyword for kind ${digest.kind} in ${path}`,
     );
   }
-  const opening = paragraphs.find((paragraph) => paragraph.startsWith(`${keyword} `));
+  const opening = nodeOpening(body, keyword);
   if (opening === undefined) {
     throw new SpecContextProjectionError(failure.MISSING_OPENING, path, `Missing ${keyword} opening in ${path}`);
   }
@@ -686,7 +692,8 @@ export function renderSpecContextEntries(entries: readonly SpecContextEntry[]): 
       : `${syntax.FRONT_MATTER_FENCE}${syntax.LINE_BREAK}${
         stringify(entry.metadata)
       }${syntax.FRONT_MATTER_FENCE}${syntax.LINE_BREAK}`;
-    const ending = entry.content.endsWith(syntax.LINE_BREAK) ? "" : syntax.LINE_BREAK;
+    // Empty content leaves the closing delimiter on its own line already.
+    const ending = entry.content === "" || entry.content.endsWith(syntax.LINE_BREAK) ? "" : syntax.LINE_BREAK;
     const opening = `${syntax.OPEN_TAG_START}${SPEC_CONTEXT_FRAME.DOCUMENT}${pathAttribute}${syntax.OPEN_TAG_END}`;
     const closing = `${syntax.CLOSE_TAG_START}${SPEC_CONTEXT_FRAME.DOCUMENT}${syntax.CLOSE_TAG_END}`;
     return `${opening}${syntax.LINE_BREAK}${metadata}${entry.content}${ending}${closing}`;

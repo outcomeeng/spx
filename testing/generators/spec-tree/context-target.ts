@@ -803,12 +803,16 @@ export function specContextRelativeSegmentDecisionPath(
 /**
  * Front-matter block bodies, without their delimiter lines, that no YAML 1.2
  * reader turns into a key mapping: a compact mapping nesting a second mapping
- * on one line, which the YAML grammar rejects, and a block sequence, which
- * parses to a list.
+ * on one line, which the YAML grammar rejects, a block sequence, which parses
+ * to a list, a plain scalar, and the three blocks that parse to null.
  */
 export function specContextUnreadableFrontMatterBlocks(): {
   readonly unparseable: string;
   readonly nonMapping: string;
+  readonly scalar: string;
+  readonly nullValue: string;
+  readonly commentAlone: string;
+  readonly empty: string;
 } {
   const [key, inner, value] = sampleGeneratedValue(
     fc.tuple(
@@ -820,6 +824,10 @@ export function specContextUnreadableFrontMatterBlocks(): {
   return {
     unparseable: `${key}: ${inner}: ${value}\n`,
     nonMapping: `- ${key}\n- ${value}\n`,
+    scalar: `${value}\n`,
+    nullValue: "null\n",
+    commentAlone: `# ${value}\n`,
+    empty: "",
   };
 }
 

@@ -1,4 +1,3 @@
-import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { METHODOLOGY_SECTION } from "@/config/methodology";
@@ -6,33 +5,26 @@ import {
   DECISION_KINDS,
   KIND_REGISTRY,
   NODE_KINDS,
-  readSpecTree,
-  selectSpecContextDocuments,
-  SPEC_CONTEXT_DIGEST_SOURCE,
-  SPEC_TREE_ENTRY_TYPE,
+  projectSpecContextDocument,
   type SpecContextKindRegistry,
-  type SpecTreeSourceEntry,
 } from "@/lib/spec-tree";
 import {
   generatedMethodologyVersionFormSections,
   generatedMigratingMethodology,
 } from "@testing/generators/config/descriptors";
 import { arbitraryFixtureAuthoredLine } from "@testing/generators/methodology/tree";
-import { VARIANT_KIND, variantParentCases } from "@testing/generators/spec-tree/kind-grammar";
+import { kindOpeningCasesWithOtherKeyword, openingLineCases } from "@testing/generators/spec-tree/digest-paragraphs";
+import { kindOpeningCases, VARIANT_KIND, variantParentCases } from "@testing/generators/spec-tree/kind-grammar";
 import {
   decisionStatementParagraph,
   freeDecisionPath,
   freeNodeSpecPath,
   openingParagraph,
 } from "@testing/generators/spec-tree/rich-context";
-import {
-  createSource,
-  sampleSpecTreeTestValue,
-  singleSegmentOrder,
-  SPEC_TREE_TEST_GENERATOR,
-} from "@testing/generators/spec-tree/spec-tree";
+import { sampleSpecTreeTestValue, SPEC_TREE_TEST_GENERATOR } from "@testing/generators/spec-tree/spec-tree";
 import { contextShowEntries, documentAt, methodologyDeclaredConfig } from "@testing/harnesses/spec/context";
 import { withInMemoryContextEnv, withInMemoryRichContextEnv } from "@testing/harnesses/spec/in-memory-context";
+import { selectSnapshotNode } from "@testing/harnesses/spec/node-selection";
 
 describe("spec context Digest paragraphs", () => {
   it.each(NODE_KINDS)("maps a %s node to the paragraph its kind registry's opening keyword opens", async (kind) => {
@@ -106,57 +98,47 @@ describe("spec context Digest paragraphs", () => {
     },
   );
 
+  it.each(kindOpeningCases())(
+    "maps a $label node of either grammar to the paragraph its kind's stated keyword opens, behind every other keyword's",
+    async ({ kind, expectedOpening }) => {
+      const selection = await selectSnapshotNode([kind], KIND_REGISTRY);
+      const slug = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
+      const opening = openingParagraph(expectedOpening, slug);
+      const otherOpenings = kindOpeningCases()
+        .filter((other) => other.expectedOpening !== expectedOpening)
+        .map((other) => openingParagraph(other.expectedOpening, slug));
+      expect(projectSpecContextDocument(selection, [...otherOpenings, opening].join("\n"))).toMatchObject({
+        content: opening,
+      });
+    },
+  );
+
+  it.each(kindOpeningCasesWithOtherKeyword())(
+    "maps a $label node of either grammar to the paragraph the given registry's keyword opens, behind its stated keyword's",
+    async ({ kind, expectedOpening, otherKeyword }) => {
+      const selection = await selectSnapshotNode([kind], { [kind]: { opening: otherKeyword } });
+      const slug = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
+      const opening = openingParagraph(otherKeyword, slug);
+      expect(
+        projectSpecContextDocument(selection, `${openingParagraph(expectedOpening, slug)}\n${opening}`),
+      ).toMatchObject({ content: opening });
+    },
+  );
+
   it.each(variantParentCases())(
-    "maps a variant node to the opening keyword of its parent kind: $label",
+    "maps a variant node to the paragraph its parent kind's stated keyword opens: $label",
     async ({ parentKind }) => {
-      const [productId, parentId, variantId] = sampleSpecTreeTestValue(
-        fc.uniqueArray(SPEC_TREE_TEST_GENERATOR.sourceId(), { minLength: 3, maxLength: 3 }),
-      );
-      const [productSlug, parentSlug, variantSlug] = sampleSpecTreeTestValue(
-        fc.uniqueArray(SPEC_TREE_TEST_GENERATOR.sourceSlug(), { minLength: 3, maxLength: 3 }),
-      );
-      const productPath = `${productId}/${productSlug}`;
-      const parentPath = `${parentId}/${parentSlug}`;
-      const variantPath = `${variantId}/${variantSlug}`;
-      const entries: readonly SpecTreeSourceEntry[] = [
-        {
-          type: SPEC_TREE_ENTRY_TYPE.PRODUCT,
-          id: productId,
-          title: productId,
-          ref: { id: productId, path: productPath },
-        },
-        {
-          type: SPEC_TREE_ENTRY_TYPE.NODE,
-          kind: parentKind,
-          id: parentId,
-          orderSegments: singleSegmentOrder(1),
-          slug: parentSlug,
-          ref: { id: parentId, path: parentPath },
-        },
-        {
-          type: SPEC_TREE_ENTRY_TYPE.NODE,
-          kind: VARIANT_KIND,
-          id: variantId,
-          orderSegments: singleSegmentOrder(1),
-          slug: variantSlug,
-          parentId,
-          ref: { id: variantId, path: variantPath },
-        },
-      ];
-      const snapshot = await readSpecTree({ source: createSource(entries) });
-
-      const selections = selectSpecContextDocuments(
-        snapshot,
-        [],
-        new Set([productPath, parentPath, variantPath]),
-        KIND_REGISTRY,
-      );
-
-      const variantSelection = selections.find((selection) => selection.path === variantPath);
-      expect(variantSelection?.digest).toEqual({
-        source: SPEC_CONTEXT_DIGEST_SOURCE.OPENING,
-        kind: VARIANT_KIND,
-        keyword: KIND_REGISTRY[parentKind].opening,
+      const parent = kindOpeningCases().find(({ kind }) => kind === parentKind);
+      expect(parent).toBeDefined();
+      if (parent === undefined) return;
+      const selection = await selectSnapshotNode([parentKind, VARIANT_KIND], KIND_REGISTRY);
+      const slug = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
+      const opening = openingParagraph(parent.expectedOpening, slug);
+      const otherOpenings = kindOpeningCases()
+        .filter((other) => other.expectedOpening !== parent.expectedOpening)
+        .map((other) => openingParagraph(other.expectedOpening, slug));
+      expect(projectSpecContextDocument(selection, [...otherOpenings, opening].join("\n"))).toMatchObject({
+        content: opening,
       });
     },
   );
@@ -201,3 +183,20 @@ describe("spec context Digest paragraphs", () => {
     });
   });
 });
+
+describe.each(kindOpeningCasesWithOtherKeyword())(
+  "spec context opening lines of a $label node",
+  ({ kind, expectedOpening, otherKeyword }) => {
+    it.each(openingLineCases(expectedOpening, otherKeyword))(
+      "maps the arrangement $label to its Digest",
+      async ({ body, expected }) => {
+        const selection = await selectSnapshotNode([kind], KIND_REGISTRY);
+        if (expected === undefined) {
+          expect(() => projectSpecContextDocument(selection, body)).toThrow(selection.path);
+          return;
+        }
+        expect(projectSpecContextDocument(selection, body)).toMatchObject({ content: expected });
+      },
+    );
+  },
+);

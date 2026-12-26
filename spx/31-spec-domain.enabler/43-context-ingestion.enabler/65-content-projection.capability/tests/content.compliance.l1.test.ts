@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 import {
   KIND_REGISTRY,
   NODE_KINDS,
+  projectSpecContextDocument,
   SPEC_CONTEXT_ENTRY_TYPE,
   SPEC_CONTEXT_FRAME,
   SPEC_CONTEXT_FRAME_SYNTAX,
+  SPEC_CONTEXT_MODE,
   SPEC_CONTEXT_PROJECTION_FAILURE_KIND,
   SPEC_CONTEXT_SELECTED_METADATA_KEY,
   type SpecContextKindRegistry,
@@ -17,8 +19,18 @@ import {
   arbitrarySpecContextInvalidUtf8Bytes,
   specContextUnreadableFrontMatterBlocks,
 } from "@testing/generators/spec-tree/context-target";
+import {
+  arbitraryDefinedOpening,
+  decisionLineCases,
+  nearKeywordLineCases,
+  nonProseBlocks,
+  singleKeyFrontMatter,
+  unclosedBlocks,
+} from "@testing/generators/spec-tree/digest-paragraphs";
+import { kindOpeningCases } from "@testing/generators/spec-tree/kind-grammar";
 import { decisionStatementParagraph, openingParagraph } from "@testing/generators/spec-tree/rich-context";
 import { sampleSpecTreeTestValue, SPEC_TREE_TEST_GENERATOR } from "@testing/generators/spec-tree/spec-tree";
+import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
 import {
   contextShow,
   contextShowEntries,
@@ -29,6 +41,7 @@ import {
   parseContextEntries,
 } from "@testing/harnesses/spec/context";
 import { withInMemoryRichContextEnv } from "@testing/harnesses/spec/in-memory-context";
+import { selectSnapshotNode } from "@testing/harnesses/spec/node-selection";
 
 describe("spec context content boundaries", () => {
   it("recognizes front matter only between delimiter lines at the start, selects only the malleability key of an output node, fails when unterminated, and never emits the default", async () => {
@@ -158,19 +171,15 @@ describe("spec context content boundaries", () => {
     await withInMemoryRichContextEnv(async (env, paths) => {
       const slug = env.fixture.peer.slug;
       const statement = decisionStatementParagraph(slug);
-      // Block constructs between the title and the statement are not prose: a
-      // heading, a table, a bullet and an ordered list, a block quote, a fence,
-      // a thematic break, and an HTML block.
-      const blocks = [
-        `## ${slug} context\n`,
-        `| ${slug} | value |\n| - | - |\n`,
-        `- ${slug} item\n`,
-        `1. ${slug} step\n`,
-        `> ${slug} quoted\n`,
-        `\`\`\`\n${slug} code\n\`\`\`\n`,
-        `***\n`,
-        `<div>\n${slug} block\n</div>\n`,
-      ];
+      // Blocks between the title and the statement are not prose, whether one
+      // stands there alone or all of them do.
+      const blocks = Object.entries(nonProseBlocks(slug));
+      for (const [name, block] of blocks) {
+        await env.writeRaw(paths.ancestorDecisionPath, `# ${slug}\n\n${block}\n${statement}`);
+        const entries = await contextShowEntries({ ...env.collaborators, targets: [], cwd: env.productDir });
+        expect(documentAt(entries, paths.ancestorDecisionPath)?.content, name).toBe(statement);
+      }
+      const allBlocks = blocks.map(([, block]) => block).join("\n***\n\n");
       // A paragraph that opens with inline markup is prose and is the statement.
       const inlineOpeners = [
         `\`${slug}\``,
@@ -186,15 +195,20 @@ describe("spec context content boundaries", () => {
         const inlineStatement = `${opener} ${statement}`;
         await env.writeRaw(
           paths.ancestorDecisionPath,
-          `# ${slug}\n\n${blocks.join("\n")}\n${inlineStatement}  \nA line after the whitespace-only line.\n`,
+          `# ${slug}\n\n${allBlocks}\n${inlineStatement}  \nA line after the whitespace-only line.\n`,
         );
         const entries = await contextShowEntries({ ...env.collaborators, targets: [], cwd: env.productDir });
         expect(documentAt(entries, paths.ancestorDecisionPath)?.content, opener).toBe(inlineStatement);
       }
+      for (const { label, body, expected } of decisionLineCases(slug, statement)) {
+        await env.writeRaw(paths.ancestorDecisionPath, body);
+        const entries = await contextShowEntries({ ...env.collaborators, targets: [], cwd: env.productDir });
+        expect(documentAt(entries, paths.ancestorDecisionPath)?.content, label).toBe(expected);
+      }
       // A prose paragraph before the title is not the statement.
       await env.writeRaw(
         paths.ancestorDecisionPath,
-        `Preamble ${slug} prose.\n\n# ${slug}\n\n${blocks.join("\n")}\n${statement}`,
+        `Preamble ${slug} prose.\n\n# ${slug}\n\n${allBlocks}\n${statement}`,
       );
       const afterTitle = await contextShowEntries({ ...env.collaborators, targets: [], cwd: env.productDir });
       expect(documentAt(afterTitle, paths.ancestorDecisionPath)?.content).toBe(statement);
@@ -204,12 +218,17 @@ describe("spec context content boundaries", () => {
   it("fails the whole projection, naming the document, when a decision statement or an output-node opening is missing, with no title fallback or generated summary", async () => {
     await withInMemoryRichContextEnv(async (env, paths) => {
       const slug = env.fixture.peer.slug;
-      // A decision whose title is followed only by block constructs, and one
-      // carrying a title alone, has no statement.
+      // A decision whose title is followed only by block constructs, or by a
+      // block that is never closed and so holds the prose below it, and one
+      // carrying a title alone or prose without a title, has no statement.
       for (
         const source of [
-          `# ${slug}\n\n## ${slug} context\n\n| ${slug} | value |\n| - | - |\n\n- ${slug} item\n`,
+          ...Object.values(nonProseBlocks(slug)).map((block) => `# ${slug}\n\n${block}`),
           `# ${slug}\n`,
+          decisionStatementParagraph(slug),
+          ...Object.values(unclosedBlocks(slug)).map((block) =>
+            `# ${slug}\n\n${block}\n${decisionStatementParagraph(slug)}`
+          ),
         ]
       ) {
         await env.writeRaw(paths.ancestorDecisionPath, source);
@@ -225,6 +244,96 @@ describe("spec context content boundaries", () => {
         .toContain(
           paths.higherIndexSiblingSpecPath,
         );
+      await env.writeRaw(paths.higherIndexSiblingSpecPath, paths.sourceText[paths.higherIndexSiblingSpecPath]);
+
+      // The target projects in Full, which selects no opening, so a spec that
+      // carries none is projected with its complete body.
+      const withoutOpening = `# ${slug}\n\n${decisionStatementParagraph(slug)}`;
+      await env.writeRaw(paths.targetSpecPath, withoutOpening);
+      const entries = await contextShowEntries({
+        ...env.collaborators,
+        targets: [paths.targetId],
+        cwd: env.productDir,
+      });
+      expect(documentAt(entries, paths.targetSpecPath)?.content).toBe(withoutOpening);
+    });
+  });
+
+  it.each(kindOpeningCases())(
+    "takes no line that only resembles a definition line or a keyword line of a $label node for one",
+    async ({ kind, expectedOpening }) => {
+      const selection = await selectSnapshotNode([kind], KIND_REGISTRY);
+      for (const { label, body, expected } of nearKeywordLineCases(expectedOpening)) {
+        expect(projectSpecContextDocument(selection, body), label).toMatchObject({ content: expected });
+      }
+    },
+  );
+
+  it.each(kindOpeningCases())(
+    "selects the opening of a $label node behind any number of definition lines, every line included",
+    async ({ kind, expectedOpening }) => {
+      const selection = await selectSnapshotNode([kind], KIND_REGISTRY);
+      await assertProperty(
+        arbitraryDefinedOpening(expectedOpening),
+        ({ body, opening }) => {
+          expect(projectSpecContextDocument(selection, body)).toMatchObject({ content: opening });
+        },
+        PROPERTY_CLASSIFICATION.SMALL_L1,
+      );
+    },
+  );
+
+  it("fails a node whose kind resolves no opening keyword only when it projects in Digest", async () => {
+    for (const { kind, label } of kindOpeningCases()) {
+      const selection = await selectSnapshotNode([kind], {});
+      const source = decisionStatementParagraph(sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug()));
+      expect(() => projectSpecContextDocument(selection, source), label).toThrow(selection.path);
+      expect(projectSpecContextDocument({ ...selection, mode: SPEC_CONTEXT_MODE.FULL }, source), label)
+        .toMatchObject({ content: source });
+    }
+  });
+
+  it("fails an unterminated front matter or invalid UTF-8 in a document projected in Full or Digest, and reads neither in a reference", async () => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const slug = env.fixture.peer.slug;
+      const options = { ...env.collaborators, targets: [paths.targetId], cwd: env.productDir };
+      const { unterminated } = singleKeyFrontMatter(SPEC_CONTEXT_SELECTED_METADATA_KEY, slug);
+      const undecodable = Uint8Array.from(sampleSpecTreeTestValue(arbitrarySpecContextInvalidUtf8Bytes()));
+      const documents = [
+        paths.productPath,
+        paths.targetSpecPath,
+        paths.targetDecisionPath,
+        paths.higherIndexSiblingSpecPath,
+      ];
+      for (const path of documents) {
+        await env.writeRaw(path, unterminated);
+        expect(await contextShowFailure(options), path).toContain(path);
+        await env.writeBytes(path, undecodable);
+        expect(await contextShowFailure(options), path).toContain(path);
+        await env.writeRaw(path, paths.sourceText[path]);
+      }
+      await env.writeRaw(paths.ancestorIssuesPath, unterminated);
+      await env.writeBytes(paths.targetIssuesPath, undecodable);
+      expect(await contextShowFailure(options)).toBeUndefined();
+    });
+  });
+
+  it("adds no framing line break after empty content, with and without selected metadata", async () => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const syntax = SPEC_CONTEXT_FRAME_SYNTAX;
+      const [key, value] = Object.entries(paths.targetSelectedMetadata)[0];
+      const { alone } = singleKeyFrontMatter(key, value);
+      await env.writeRaw(paths.targetSpecPath, alone);
+      await env.writeRaw(paths.targetDecisionPath, "");
+      const options = { ...env.collaborators, targets: [paths.targetId], cwd: env.productDir };
+      const entries = await contextShowEntries(options);
+      expect(documentAt(entries, paths.targetSpecPath)?.content).toHaveLength(0);
+      expect(documentAt(entries, paths.targetDecisionPath)?.content).toHaveLength(0);
+      const text = await contextShowText(options);
+      const frame = (path: string, content: string): string =>
+        `${syntax.OPEN_TAG_START}${SPEC_CONTEXT_FRAME.DOCUMENT}${syntax.PATH_ATTRIBUTE_START}${path}${syntax.OPEN_TAG_END}\n${content}</${SPEC_CONTEXT_FRAME.DOCUMENT}>`;
+      expect(text).toContain(frame(paths.targetSpecPath, alone));
+      expect(text).toContain(frame(paths.targetDecisionPath, ""));
     });
   });
 
