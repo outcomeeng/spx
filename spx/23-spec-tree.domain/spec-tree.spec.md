@@ -55,6 +55,21 @@ CAN consume the product's spec tree through stable contracts without owning trav
   - When `readSpecTree` runs
   - Then it assembles the root product and each `.product` node, resolving its Product Vision file for context queries and validation, and falls back to migration-compatible `<slug>.spec.md` inside a `.product` directory when `<slug>.product.md` is absent
 
+### Test.Mapping: link-kinds
+
+Each link target, read percent-decoded, maps to the link kind of the first case below, from the top, whose condition it meets.
+
+| Case                | Condition on the target                                          | Link kind             | Resolves to a product-relative path |
+| ------------------- | ---------------------------------------------------------------- | --------------------- | ----------------------------------- |
+| url                 | it carries a URL scheme                                          | `url`                 | no                                  |
+| no-path             | it is a fragment or a query alone                                | `no-path`             | no                                  |
+| root-anchored       | it starts with a slash or a backslash                            | `root-anchored`       | no                                  |
+| parent-climb        | it holds a `..` segment                                          | `parent-climb`        | no                                  |
+| descendant-node     | it is a relative path whose first segment names a node directory | `descendant-node`     | no                                  |
+| backslash-separated | it holds a backslash separator                                   | `backslash-separated` | no                                  |
+| tree-absolute       | it is a path from `spx/`                                         | `tree-absolute`       | yes                                 |
+| node-local          | it is any other relative path                                    | `node-local`          | yes                                 |
+
 ### Test.Conformance: public surface
 
 - surface-exports: ALWAYS: `src/lib/spec-tree/index.ts` exports the declared source, options, snapshot, node, read, projection, next-node, ownership, registry, and grammar contracts
@@ -66,7 +81,6 @@ CAN consume the product's spec tree through stable contracts without owning trav
 ### Test.Compliance: decisions and links
 
 - decision-attachment: ALWAYS: decisions with a parent id attach to that parent node and remain available in the snapshot's flat decision list
-- link-kinds: ALWAYS: each link target, read percent-decoded, has the first link kind that applies in this order: a URL scheme is `url`, a fragment or query alone `no-path`, a leading slash or backslash `root-anchored`, a `..` segment `parent-climb`, a relative path whose first segment names a node directory `descendant-node`, a backslash separator `backslash-separated`, a path from `spx/` `tree-absolute`, and any other relative path `node-local`; only `tree-absolute` and `node-local` resolve to a product-relative path
 - citation-by-link: ALWAYS: a decision citation binds only through a `tree-absolute` or `node-local` link whose resolved path names a decision record the selection recognizes; a decision path written as text, bare or in an inline code span, binds none
 - evidence-node-local: NEVER: a `test`, `eval`, or `probe` evidence link is admitted `tree-absolute`
 
