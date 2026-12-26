@@ -262,6 +262,14 @@ export function decisionCitationCases(): readonly DecisionCitationCase[] {
       join(SPEC_TREE_CONFIG.ROOT_DIRECTORY, decisionNode, specDocument),
     ),
     unbound("a node-local link to a path that names no decision record", join(slugAt(27), specDocument)),
+    unbound(
+      "a tree-absolute link to a file with a decision suffix and no index",
+      join(SPEC_TREE_CONFIG.ROOT_DIRECTORY, decisionNode, `${slugAt(31)}${KIND_REGISTRY.adr.suffix}`),
+    ),
+    unbound(
+      "a node-local link to a file with a decision suffix and an index only another grammar accepts",
+      join(slugAt(32), `100${SPEC_TREE_GRAMMAR.ORDER.SEPARATOR}${slugAt(33)}${KIND_REGISTRY.pdr.suffix}`),
+    ),
     unbound("a leading-slash link to a decision record", `${SPEC_TREE_LINK_ROOT_ANCHOR}${treeAbsoluteDecision}`),
     unbound("a parent-climb link to a decision record", join(SPEC_TREE_LINK_PARENT_SEGMENT, adrFile)),
     unbound("a link entering a descendant node to a decision record", join(nodeDirectoryAt(28), pdrFile)),
