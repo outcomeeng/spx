@@ -802,9 +802,10 @@ function arbitrarySupersededNodeSuffix(
 
 /**
  * A node directory suffix neither a selected version nor the independent superseded oracle accepts:
- * a random suffix outside both sets, or a suffix only a version ordered after the declared target
- * accepts. The domain is bounded by the oracle and the selected versions' own data, never by the
- * production recognizer.
+ * a random suffix outside both sets, a suffix only a version ordered after the declared target
+ * accepts, or the suffix of a registered decision kind, which names a file and no directory. The
+ * domain is bounded by the oracle and the selected versions' own data, never by the production
+ * recognizer.
  */
 function arbitraryUnregisteredNodeSuffix(
   registry: SpecTreeRegistry,
@@ -822,6 +823,10 @@ function arbitraryUnregisteredNodeSuffix(
   const laterOnlySuffixes = [
     ...new Set(selection.known.flatMap((version) => version.nodeSuffixes)),
   ].filter((suffix) => !accepted.has(suffix));
+  const decisionSuffixes = Object.values(registry)
+    .filter((definition) => definition.category === SPEC_TREE_KIND_CATEGORY.DECISION)
+    .map((definition) => definition.suffix);
+  const named = [...laterOnlySuffixes, ...decisionSuffixes];
   const random = fc.tuple(
     fc.constantFrom(...SPEC_TREE_TEST_SUFFIX_INITIAL_CHARACTERS),
     fc.string({
@@ -831,9 +836,9 @@ function arbitraryUnregisteredNodeSuffix(
     }),
   )
     .map(([firstCharacter, rest]) => `.${firstCharacter}${rest}`)
-    .map((suffix) => disambiguateRegisteredSuffix(suffix, new Set([...accepted, ...laterOnlySuffixes])));
-  if (laterOnlySuffixes.length === 0) return random;
-  return fc.oneof(random, fc.constantFrom(...laterOnlySuffixes));
+    .map((suffix) => disambiguateRegisteredSuffix(suffix, new Set([...accepted, ...named])));
+  if (named.length === 0) return random;
+  return fc.oneof(random, fc.constantFrom(...named));
 }
 
 function arbitraryInvalidOrderedDirectory(
