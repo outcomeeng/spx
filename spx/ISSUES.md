@@ -324,3 +324,11 @@ product's declarations.
 **Impact:** a change to a testing module can read as judged when the approval that judged it belonged to a different node and to an earlier content of the module, and a module under a spec-malleable node is judged by no evidence audit.
 
 **Settlement condition:** each changed `testing/` module names the node whose audit judges it, the spec-malleable config node either carries evidence audited under its own node or its generators are recorded as judged by the changes review, and an approval records which module contents it judged.
+
+## 14-cli-composition names the spec-tree library by its old directory
+
+**Evidence:** line 9 of [`14-cli-composition.adr.md`](14-cli-composition.adr.md) names `spx/23-spec-tree.enabler/spec-tree.md`. The directory is `spx/23-spec-tree.domain`.
+
+**Impact:** a reader who follows the path finds no such directory. The name is plain text, so markdown validation reports nothing.
+
+**Settlement condition:** a Change that declares this Decision Record names `spx/23-spec-tree.domain/spec-tree.spec.md` there.

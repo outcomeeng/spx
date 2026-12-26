@@ -19,3 +19,11 @@
 **Impact:** a release over N changed paths runs N full candidate-test reachability scans per language per endpoint, current and previous-tag endpoints alike, where one batched scan per language per endpoint covers the same inputs; a release over this changeset's 69 files runs 69 scans per language per endpoint.
 
 **Settlement condition:** `RelatedTestResolution` carries a per-source-path result, or one batched call fans its result out per changed path with the ownership properties under [`18-release-architecture.adr.md`](18-release-architecture.adr.md) and the linked tests unchanged; then `resolveEndpointOwnership` calls `language.relatedTestPaths` once per language per endpoint.
+
+## 18-release-architecture names the spec-tree library by its old directory
+
+**Evidence:** line 3 of [`18-release-architecture.adr.md`](18-release-architecture.adr.md) names `spx/23-spec-tree.enabler`. The directory is `spx/23-spec-tree.domain`.
+
+**Impact:** a reader who follows the path finds no such directory. The name is plain text, so markdown validation reports nothing.
+
+**Settlement condition:** a Change that declares this Decision Record names `spx/23-spec-tree.domain` there.

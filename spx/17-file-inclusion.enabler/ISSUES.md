@@ -31,3 +31,11 @@ Checklist for each `spx validation` or `spx test` consumer that walks files or p
 - Confirm the consumer does not restate Git-ignored defaults such as `node_modules`, `dist`, dot-prefixed paths, build artifacts, or hidden-path rules in its own scope logic.
 - Confirm user-facing `--no-ignore`, `--no-ignore-vcs`, and `--ignore-file <path>` support exists where the owning CLI spec requires ignore override flags.
 - Confirm downstream tool arguments are produced from `ScopeResult` or a file-inclusion adapter rather than a duplicate ignore-list builder.
+
+## 15-scope-composition names the spec-tree library by its old directory
+
+**Evidence:** line 20 of [`15-scope-composition.adr.md`](15-scope-composition.adr.md) names `spx/23-spec-tree.enabler/`. The directory is `spx/23-spec-tree.domain`.
+
+**Impact:** a reader who follows the path finds no such directory. The name is plain text, so markdown validation reports nothing.
+
+**Settlement condition:** a Change that declares this Decision Record names `spx/23-spec-tree.domain/` there.
