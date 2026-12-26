@@ -146,18 +146,8 @@ function linkedReference(
   };
 }
 
-const AUDIT_REFERENCE: SpecTreeEvidenceReference = {
-  verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
-  key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.SLUG, slug: "recovery-message" },
-};
-
-const AUDIT_ROW = "- recovery-message: ALWAYS: the message names the line.";
-
-/**
- * The cases of the `row-references` Mapping: one per row of its table, and the parts of its rule the table leaves
- * to the text, which are a group heading at another level, a heading that only begins like one, and a fenced row.
- */
-export const ROW_REFERENCE_CASES: readonly RowReferenceCase[] = [
+/** The cases of the table whose slug links a file, each of which names the file its reference is keyed by. */
+const SLUG_LINK_CASES: readonly (RowReferenceCase & { readonly linkTarget: string })[] = [
   {
     label: "test-slug-link",
     groupHeading: "### Test.Scenario: capture",
@@ -190,6 +180,22 @@ export const ROW_REFERENCE_CASES: readonly RowReferenceCase[] = [
     linkTarget: "probes/representative-capture/probe.md",
     expected: linkedReference(SPEC_TREE_VERIFICATION_TYPE.PROBE, "probes/representative-capture/probe.md"),
   },
+];
+
+const AUDIT_REFERENCE: SpecTreeEvidenceReference = {
+  verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
+  key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.SLUG, slug: "recovery-message" },
+};
+
+const AUDIT_ROW = "- recovery-message: ALWAYS: the message names the line.";
+
+/**
+ * The cases of the `row-references` Mapping: one per row of its table, and the parts of its rule the table leaves
+ * to the text, which are a group heading at another level, a heading that only begins like one, a fenced row, and
+ * a slug link whose file is absent.
+ */
+export const ROW_REFERENCE_CASES: readonly RowReferenceCase[] = [
+  ...SLUG_LINK_CASES,
   {
     label: "plain-test-row",
     groupHeading: "### Test.Compliance: capture",
@@ -252,6 +258,13 @@ export const ROW_REFERENCE_CASES: readonly RowReferenceCase[] = [
     row: [fence, AUDIT_ROW, fence].join("\n"),
     declaration: FOUR_ZERO_ONLY_DECLARATION,
     expected: undefined,
+  })),
+  ...SLUG_LINK_CASES.map(({ label, groupHeading, row, declaration, linkTarget, expected }): RowReferenceCase => ({
+    label: `${label} to the absent file ${linkTarget}`,
+    groupHeading,
+    row,
+    declaration,
+    expected: expected === undefined ? undefined : { ...expected, target: SPEC_TREE_EVIDENCE_TARGET.DANGLING },
   })),
 ];
 
