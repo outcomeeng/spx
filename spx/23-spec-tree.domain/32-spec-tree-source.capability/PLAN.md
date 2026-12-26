@@ -16,8 +16,8 @@ The source-entry vocabulary belongs to the spec-tree foundation. The filesystem-
 
 | Concern                                   | Candidate home                                                                           |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Source-entry record shape                 | `spx/23-spec-tree.domain/32-spec-tree-source.capability`                                   |
-| In-memory source fixture adapter          | `spx/23-spec-tree.domain/32-spec-tree-source.capability` or test infrastructure            |
+| Source-entry record shape                 | `spx/23-spec-tree.domain/32-spec-tree-source.capability`                                 |
+| In-memory source fixture adapter          | `spx/23-spec-tree.domain/32-spec-tree-source.capability` or test infrastructure          |
 | Filesystem walk over tracked `spx/` files | Parked target backend receiver under the root `spx/PLAN.md` re-entry conditions          |
 | Invalid/superseded residual retention     | source layer if it is grammar-driven; backend layer if it is storage-completeness-driven |
 
