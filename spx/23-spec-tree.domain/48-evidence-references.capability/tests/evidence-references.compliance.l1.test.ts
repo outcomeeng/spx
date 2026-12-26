@@ -7,6 +7,7 @@ import {
   arbitraryBracketedProseScenario,
   arbitraryCodeSpanScenario,
   arbitraryDuplicateAuditSlugScenario,
+  arbitraryPathlessLinkScenario,
   arbitraryRepeatedSlugAcrossSpecsScenario,
   arbitraryTaggedRowScenario,
   arbitraryTagPositionScenario,
@@ -42,6 +43,18 @@ describe("tag position", () => {
     const snapshot = await readEvidenceSpecsFromFilesystem([scenario]);
 
     const references = snapshot.allNodes.find(({ slug }) => slug === scenario.entry.slug)?.evidenceReferences ?? [];
+    expect(references).toEqual(scenario.expected);
+  });
+});
+
+describe("link tag without a path", () => {
+  it("reads a link whose target holds no path as no reference, and the real tag that follows it as the reference of its line", async () => {
+    const scenario = sampleGeneratedValue(arbitraryPathlessLinkScenario());
+
+    const snapshot = await readEvidenceSpecsFromFilesystem([scenario]);
+
+    const references = snapshot.allNodes.find(({ slug }) => slug === scenario.entry.slug)?.evidenceReferences ?? [];
+    expect(scenario.expected.length).toBeGreaterThan(0);
     expect(references).toEqual(scenario.expected);
   });
 });

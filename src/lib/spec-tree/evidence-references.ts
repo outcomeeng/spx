@@ -90,15 +90,18 @@ function alternation(values: readonly string[]): string {
   return values.map(escapeRegExp).join("|");
 }
 
+/** Holds where a link target opens with a path, which is what stands ahead of its query and fragment. */
+const LINK_PATH_AHEAD = String.raw`(?=\s*[^)\s?#])`;
+
 /**
- * An evidence tag inside an assertion line: a link whose text names an evidence type, an audit
+ * An evidence tag inside an assertion line: a link with a path whose text names an evidence type, an audit
  * tag linked to the node's audit file that its rule slug names, or an audit tag with an optional
  * rule slug that no link target follows. Code-span content is excluded before matching.
  */
 const EVIDENCE_TAG_PATTERN = new RegExp(
   String.raw`\[(?<${LINK_TAG_GROUP.TEXT}>${
     alternation(Object.values(SPEC_TREE_EVIDENCE_LINK_TEXT))
-  })\]\((?<${LINK_TAG_GROUP.HREF}>[^)]*)\)`
+  })\]\((?<${LINK_TAG_GROUP.HREF}>${LINK_PATH_AHEAD}[^)]*)\)`
     + String.raw`|\[${escapeRegExp(SPEC_TREE_AUDIT_TAG_TEXT.CURRENT)}\]\(`
     + escapeRegExp(`${SPEC_TREE_GRAMMAR.AUDIT.DIRECTORY_NAME}${SPEC_TREE_GRAMMAR.PATH_SEPARATOR}`)
     + String.raw`(?<${LINK_TAG_GROUP.LINKED_SLUG}>[^)\s/]+)${escapeRegExp(SPEC_TREE_GRAMMAR.AUDIT.FILE_SUFFIX)}\)`
@@ -267,6 +270,7 @@ async function rowReference(
       : LINKED_VERIFICATION_TYPE[specLine.groupType];
     if (verificationType === undefined) return undefined;
     const { path, target } = await targetOf(specPath, leading.href, grammar, readTarget);
+    if (path.trim().length === 0) return undefined;
     return { verificationType, key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.PATH, path }, target };
   }
   if (leading.form === SPEC_TREE_LEADING_SLUG_FORM.ROW && specLine.groupType === SPEC_TREE_GROUP_TYPE.AUDIT) {

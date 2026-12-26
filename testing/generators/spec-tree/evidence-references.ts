@@ -580,6 +580,44 @@ export function arbitraryLinkTargetScenario(): fc.Arbitrary<LinkTargetScenario> 
     });
 }
 
+/** Link targets that hold no path: nothing, a fragment alone, and a query alone. */
+const PATHLESS_LINK_TARGETS = ["", "#anchor", "?query"] as const;
+
+/**
+ * A spec holding, for every evidence link text and every link target without a path, one assertion that ends in
+ * such a link and one that holds it ahead of a real tag. The spec declares that a link tag is real only with a
+ * path, so the first assertion declares no reference and the second that of its real tag.
+ */
+export function arbitraryPathlessLinkScenario(): fc.Arbitrary<EvidenceReferenceScenario> {
+  const links = LINK_FORM_ORACLE.flatMap(({ linkText }) =>
+    PATHLESS_LINK_TARGETS.map((linkTarget) => `[${linkText}](${linkTarget})`)
+  );
+  return fc
+    .tuple(
+      arbitraryNodeParts(),
+      fc.array(
+        fc.tuple(
+          arbitraryAssertionWords(),
+          arbitraryAssertionWords(),
+          fc.constantFrom(...ANYWHERE_TAG_FORMS),
+          arbitraryLinkPath(),
+        ),
+        { minLength: links.length, maxLength: links.length },
+      ),
+      fc.uniqueArray(arbitraryRuleSlug(), { minLength: links.length, maxLength: links.length }),
+    )
+    .chain(([parts, drawn, slugs]) => {
+      const assertions = links.flatMap((link, index) => {
+        const [aloneWords, aheadWords, realForm, realPath] = drawn[index];
+        return [
+          assertionOfForm(EVIDENCE_ASSERTION_FORM.UNTAGGED, `${aloneWords} (${link})`, "", ""),
+          assertionOfForm(realForm, `${aheadWords} (${link})`, realPath, slugs[index]),
+        ];
+      });
+      return shuffled(assertions).map((ordered) => scenarioOfAssertions(parts, ordered));
+    });
+}
+
 /** The brackets-and-word forms of a pathless audit tag, which prose may mention away from the tag position. */
 const PATHLESS_TAG_TEXTS = [SPEC_TREE_AUDIT_TAG_TEXT.CURRENT, SPEC_TREE_AUDIT_TAG_TEXT.LEGACY] as const;
 
