@@ -245,36 +245,155 @@ def metadata_for(path):
     return {}
 
 
-def paragraph(lines, start):
-    out = []
-    for ln in lines[start:]:
+def paragraphs(lines):
+    """Yields the index of each paragraph's first line and its text; a blank line ends a paragraph."""
+    start = None
+    for i, ln in enumerate(lines + [""]):
         if ln.strip() == "":
-            break
-        out.append(ln)
-    return "".join(out)
+            if start is not None:
+                yield start, "".join(lines[start:i])
+            start = None
+        elif start is None:
+            start = i
 
 
-NONPROSE = []
+FENCE_RE = re.compile(r"^ {0,3}(`{3,}(?=[^`]*$)|~{3,})")
+RULE_RE = re.compile(r"^ {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}$")
+LIST_RE = re.compile(r"^( {0,3}(?:[-*+]|\d{1,9}[.)]))([ \t]+|$)")
+UNDERLINE_RE = re.compile(r"^ {0,3}(?:=+|-+)[ \t]*$")
+TABLE_RULE_RE = re.compile(r"^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$")
+LINK_DEFINITION_RE = re.compile(r"^ {0,3}\[[^\]]+\]:[ \t]*\S+")
+HTML_TAGS = (
+    "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|"
+    "fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|"
+    "menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|"
+    "track|ul"
+)
+HTML_LINE_RE = re.compile(
+    r"^ {0,3}(?:</?(?:" + HTML_TAGS + r")(?=[ \t>]|/>|$)|</?[A-Za-z][A-Za-z0-9-]*(?:[ \t]+[^<>]*)?/?>[ \t]*$)", re.I
+)
+# HTML blocks that run to their closing text across blank lines.
+HTML_SPANS = [
+    (re.compile(r"^ {0,3}<(?:script|pre|style|textarea)(?=[ \t>]|$)", re.I), re.compile(r"</(?:script|pre|style|textarea)>", re.I)),
+    (re.compile(r"^ {0,3}<!--"), re.compile(r"-->")),
+    (re.compile(r"^ {0,3}<\?"), re.compile(r"\?>")),
+    (re.compile(r"^ {0,3}<![A-Za-z]"), re.compile(r">")),
+    (re.compile(r"^ {0,3}<!\[CDATA\["), re.compile(r"\]\]>")),
+]
+
+
+def cells(line):
+    return len(re.split(r"(?<!\\)\|", line.strip().strip("|")))
+
+
+HEADING_RE = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)")
+QUOTE_RE = re.compile(r"^ {0,3}>")
+INDENTED_CODE_RE = re.compile(r"^(?: {4}| {0,3}\t)")
+
+
+def bare(line):
+    return line.rstrip("\r\n")
+
+
+def spanning_block_end(lines, i):
+    """The line after a fenced or HTML block that opens on line `i` and may hold blank lines, or none."""
+    fence = FENCE_RE.match(bare(lines[i]))
+    if fence:
+        mark = fence.group(1)
+        close = re.compile(r"^ {0,3}" + re.escape(mark[0]) + "{" + str(len(mark)) + r",}[ \t]*$")
+        return next((j + 1 for j in range(i + 1, len(lines)) if close.match(bare(lines[j]))), len(lines))
+    for opens, closes in HTML_SPANS:
+        if opens.match(bare(lines[i])):
+            return next((j + 1 for j in range(i, len(lines)) if closes.search(lines[j])), len(lines))
+    return None
+
+
+def is_table(lines, i):
+    """Whether line `i` is a table's header row, which the delimiter row below it decides."""
+    row, rule = bare(lines[i]), bare(lines[i + 1]) if i + 1 < len(lines) else ""
+    if "|" not in row + rule or re.match(r"^ {0,3}-[ \t]", rule):
+        return False
+    return TABLE_RULE_RE.match(rule) is not None and cells(row) == cells(rule)
+
+
+def interrupts(line):
+    """Whether a line ends the paragraph above it without a blank line."""
+    patterns = (HEADING_RE, QUOTE_RE, RULE_RE, FENCE_RE, re.compile(r"^ {0,3}(?:[-*+]|1[.)])[ \t]+\S"))
+    return any(pattern.match(line) for pattern in patterns)
+
+
+def read_block(lines, i):
+    """Whether the block that starts on line `i` is prose, and the line after it."""
+    ln = bare(lines[i])
+    end = spanning_block_end(lines, i)
+    if end is not None:
+        return False, end
+    if HEADING_RE.match(ln) or RULE_RE.match(ln) or LINK_DEFINITION_RE.match(ln):
+        return False, i + 1
+    item = LIST_RE.match(ln)
+    if item:
+        # A list runs on over blank lines while the lines below stay indented to its content.
+        indent, blank = len(item.group(1)) + 1, False
+        for j in range(i + 1, len(lines)):
+            below = bare(lines[j])
+            if below.strip() == "":
+                blank = True
+            elif len(below) - len(below.lstrip(" ")) >= indent:
+                blank = False
+            elif blank or (interrupts(below) and not LIST_RE.match(below)):
+                return False, j
+        return False, len(lines)
+    quote, html = QUOTE_RE.match(ln), HTML_LINE_RE.match(ln)
+    prose = not (quote or html or INDENTED_CODE_RE.match(ln) or is_table(lines, i))
+    for j in range(i + 1, len(lines)):
+        below = bare(lines[j])
+        if below.strip() == "":
+            return prose, j
+        if prose and UNDERLINE_RE.match(below):
+            return False, j + 1
+        if not html and interrupts(below) and not (quote and QUOTE_RE.match(below)):
+            return prose, j
+    return prose, len(lines)
+
+
+def decision_statement(lines):
+    """The first paragraph after the decision's title that starts as prose in Markdown."""
+    starts = dict(paragraphs(lines))
+    i = next((start for start, text in starts.items() if text.startswith("# ")), None)
+    if i is None:
+        return None
+    i += 1
+    while i < len(lines):
+        if lines[i].strip() == "":
+            i += 1
+            continue
+        prose, end = read_block(lines, i)
+        if prose and i in starts:
+            return starts[i]
+        i = end
+    return None
+
+
+def node_opening(lines, keyword):
+    """The first paragraph whose first line that opens no definition opens with the kind's keyword."""
+    for _, text in paragraphs(lines):
+        first = next((ln for ln in text.splitlines(keepends=True) if not ln.startswith("DEFINES ")), "")
+        if first.startswith(keyword + " "):
+            return text
+    return None
 
 
 def digest_for(path):
     _, body = split_front_matter(source(path))
     lines = body.splitlines(keepends=True)
-    name = path.rsplit("/", 1)[1]
-    if DEC_RE.match(name):
-        title = next(i for i, ln in enumerate(lines) if ln.startswith("# "))
-        j = title + 1
-        while lines[j].strip() == "" or re.match(r"^#{1,6} ", lines[j]):
-            j += 1
-        if re.match(r"^(#|\||>|[-*] |\d+\. |```)", lines[j]):
-            NONPROSE.append((path, lines[j].rstrip()))
-        return paragraph(lines, j)
-    kind = NODE_RE.match(path.rsplit("/", 2)[1]).group(3)
-    kw = OPENING[kind] + " "
-    for i, ln in enumerate(lines):
-        if ln.startswith(kw) and (i == 0 or lines[i - 1].strip() == ""):
-            return paragraph(lines, i)
-    raise SystemExit(f"no opening for {path}")
+    if DEC_RE.match(path.rsplit("/", 1)[1]):
+        digest = decision_statement(lines)
+    else:
+        kind = NODE_RE.match(path.rsplit("/", 2)[1]).group(3)
+        digest = node_opening(lines, OPENING[kind])
+    if digest is None:
+        raise SystemExit(f"no opening or decision statement for {path}")
+    return digest
 
 
 def content_for(path, mode):
@@ -444,8 +563,6 @@ def main():
         print("UNRESOLVED CITATIONS:", ERRORS)
     if FENCE_FLAGS:
         print("CITATIONS INSIDE FENCES:", sorted(set(FENCE_FLAGS)))
-    if NONPROSE:
-        print("NON-PROSE DECISION STATEMENTS:", NONPROSE)
 
 
 if __name__ == "__main__":
