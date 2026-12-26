@@ -77,6 +77,9 @@ function recordedPassingRun(productDir: string, run: TestDispatchResult): Record
   };
 }
 
+/** A file of a node directory that is neither its spec nor a test. */
+const NODE_ISSUES_FILENAME = "ISSUES.md";
+
 function stagedConfigChangeGit(
   headSha: string,
   stagedConfig: string,
@@ -557,6 +560,32 @@ export function registerTestScenarioTests(): void {
           },
           runner,
           stagedConfigChangeGit(headSha, EMPTY_TESTING_CONFIG, testPath, [dirtyPath]),
+        );
+
+        expect(run.dispatch.exitCode).toBe(SUCCESS_EXIT_CODE);
+        expect(invokedArgs(runner)).toContain(testPath);
+      });
+    });
+
+    it("runs staged changed selection when a file that is neither spec nor test is dirty in an explicit target", async () => {
+      const runner = createRecordingCommandRunner({ present: true, exitCode: SUCCESS_EXIT_CODE });
+      const headSha = sampleLiteralTestValue(arbitraryDomainLiteral());
+      const nodePath = sampleDispatchValue(TEST_DISPATCH_GENERATOR.nodePath());
+      const testPath = sampleDispatchValue(TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, nodePath));
+
+      await withInMemoryTestingProduct(async (product) => {
+        await product.writeTestFile(testPath);
+
+        const run = await runStagedChangedTestCommand(
+          product,
+          {
+            passing: false,
+            targets: { operands: [nodeOperand(nodePath)], recursive: false },
+          },
+          runner,
+          stagedConfigChangeGit(headSha, EMPTY_TESTING_CONFIG, testPath, [
+            `${nodeOperand(nodePath)}/${NODE_ISSUES_FILENAME}`,
+          ]),
         );
 
         expect(run.dispatch.exitCode).toBe(SUCCESS_EXIT_CODE);
