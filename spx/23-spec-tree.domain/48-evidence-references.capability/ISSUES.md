@@ -1,5 +1,13 @@
 # Known Issues: 48-evidence-references.capability
 
+## Example of a plain folder under a 3.x line names a superseded node directory `spx/23-spec-tree.domain/48-evidence-references.capability/evidence-references.spec.md` `declared-grammar-links` `three-x-folder`
+
+**Evidence:** the case `three-x-folder` of the Mapping `declared-grammar-links` calls `21-child.capability` a directory of a 4.0-only kind and says that a link into it resolves under a 3.x line. The first naming-schema version accepts the suffix `.capability`, so under a 3.x line the directory is superseded, and the Mapping `link-kinds` of [spx/23-spec-tree.domain/spec-tree.spec.md](spx/23-spec-tree.domain/spec-tree.spec.md) maps a link into a superseded node directory to `descendant-node`, which resolves to no path. A product that declares `methodology.version: 3.2.0`, read with `readSpecTree`, gave a dangling reference for a link into `21-child.capability` and a resolved one for a link into `21-child.substrate`. The test draws the kinds no version but the 4.0 one accepts, which leaves `.capability` out.
+
+**Impact:** a reader takes a link into a `.capability` directory to resolve under a 3.x line, and it dangles.
+
+**Settlement condition:** the case names a kind that only the 4.0 version accepts, such as `.substrate`, and the test covers it.
+
 ## Tag position admits a closing parenthesis the assertion does not state `src/lib/spec-tree/evidence-references.ts` `58` `spx/23-spec-tree.domain/48-evidence-references.capability/evidence-references.spec.md:ALWAYS:1`
 
 **Evidence:** `TAG_POSITION_TAIL_PATTERN` admits one closing parenthesis after a pathless tag without requiring an opening parenthesis that encloses the tag. The assertion states the optional closing parenthesis and does not state that it closes a parenthesis enclosing the tag.
