@@ -8,10 +8,10 @@
 
 **Settlement condition:** the property states its domain as every path whose first segment is `knowledge` and whose later segments are non-empty names, within a node directory or directly under `spx/` for the root product.
 
-## Decision record omits the parent node directory kind from the classifier's inputs [`spx/23-spec-tree.domain/48-skill-conformance-oracle.capability/21-conformance-classification.adr.md`](spx/23-spec-tree.domain/48-skill-conformance-oracle.capability/21-conformance-classification.adr.md) `Conformance Classification` [`spx/23-spec-tree.domain/48-skill-conformance-oracle.capability/21-conformance-classification.adr.md`](spx/23-spec-tree.domain/48-skill-conformance-oracle.capability/21-conformance-classification.adr.md)
+## Decision record does not say which node directories admit a probe directory [`spx/23-spec-tree.domain/48-skill-conformance-oracle.capability/21-conformance-classification.adr.md`](spx/23-spec-tree.domain/48-skill-conformance-oracle.capability/21-conformance-classification.adr.md) `Conformance Classification` [`spx/23-spec-tree.domain/48-skill-conformance-oracle.capability/21-conformance-classification.adr.md`](spx/23-spec-tree.domain/48-skill-conformance-oracle.capability/21-conformance-classification.adr.md)
 
-**Evidence:** the decision record lists the classifier's ancestry context as the parent node directory slug and the location, and its invariants state the knowledge-root and probe-directory paths without a kind condition. The classifier's context carries the parent node directory kind for the node-directory and probe-directory locations, and the probe-lane verdict depends on it: only an output or variant kind admits a probes lane. The spec states that restriction.
+**Evidence:** the rule `verdict-inputs` of the decision record names the kind of the parent node directory among the classifier's inputs, and its rule `token-forms` states that a probe-directory path classifies valid without a condition on that kind. The probe-lane verdict depends on the kind: only an output or variant kind admits a probes lane. The Mapping `lane-directories` of the spec states that restriction.
 
-**Impact:** a reader of the decision record alone takes the probe-lane verdict to depend on the location and the version set only, and cannot derive the kind the classifier requires.
+**Impact:** a reader of the decision record alone takes a probe directory to be valid beneath every node directory.
 
-**Settlement condition:** the decision record states that the ancestry context carries the parent node directory kind, and that a probe directory classifies valid only beneath an output or variant node directory.
+**Settlement condition:** the decision record states that a probe directory classifies valid only beneath an output or variant node directory.
