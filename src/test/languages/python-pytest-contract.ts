@@ -1,5 +1,8 @@
+import { SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
+
 /** pytest exclusion-flag format: an excluded node path maps to `--ignore=spx/{nodePath}/`. */
-export const PYTHON_PYTEST_IGNORE_FLAG_PREFIX = "--ignore=spx/";
+export const PYTHON_PYTEST_IGNORE_FLAG_PREFIX =
+  `--ignore=${SPEC_TREE_CONFIG.ROOT_DIRECTORY}${SPEC_TREE_GRAMMAR.PATH_SEPARATOR}`;
 export const PYTHON_PYTEST_IGNORE_FLAG_SUFFIX = "/";
 
 // pytest runs through `uv run --active` so the provisioned active Python environment provides the tool;

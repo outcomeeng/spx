@@ -13,7 +13,7 @@ import ts from "typescript";
 
 import { TEST_RELEVANT_SOURCE_ROOT_PREFIXES } from "@/config/source-roots";
 import { DEFAULT_SHARD_STRATUM } from "@/domains/verification-exec/sharding";
-import { SPEC_TREE_CONFIG, SPEC_TREE_EVIDENCE_FILE } from "@/lib/spec-tree";
+import { SPEC_TREE_CONFIG, SPEC_TREE_EVIDENCE_FILE, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
 import { domainDir, generateRunId, STATE_STORE_DOMAIN, worktreeScopeDir } from "@/lib/state-store";
 import {
   createVitestRunStarter,
@@ -53,7 +53,8 @@ const TYPESCRIPT_PRODUCT_INPUT_PATHS = [
 ] as const;
 
 /** vitest exclusion-flag format: an excluded node path maps to `--exclude=spx/{nodePath}/**`. */
-export const TYPESCRIPT_VITEST_EXCLUDE_FLAG_PREFIX = "--exclude=spx/";
+export const TYPESCRIPT_VITEST_EXCLUDE_FLAG_PREFIX =
+  `--exclude=${SPEC_TREE_CONFIG.ROOT_DIRECTORY}${SPEC_TREE_GRAMMAR.PATH_SEPARATOR}`;
 export const TYPESCRIPT_VITEST_EXCLUDE_FLAG_SUFFIX = "/**";
 
 // Vitest runs through the product's package manager so the product's node_modules
