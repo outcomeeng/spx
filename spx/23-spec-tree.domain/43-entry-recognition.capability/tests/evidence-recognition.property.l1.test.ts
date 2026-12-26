@@ -5,14 +5,14 @@ import {
   SPEC_TREE_ENTRY_TYPE,
   SPEC_TREE_FILESYSTEM_RECORD_TYPE,
 } from "@/lib/spec-tree";
-import { arbitraryEvidenceRecognitionCase } from "@testing/generators/spec-tree/filename-grammar";
+import { TEST_FILE_FORM_GENERATOR } from "@testing/generators/spec-tree/test-file-form";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { recognitionOptionsForLine } from "@testing/harnesses/spec-tree/filename-grammar";
 
 describe("evidence recognition", () => {
-  it("maps every generated canonical evidence filename under tests to evidence under each methodology line", () => {
+  it("maps every filename under tests in an evidence-naming form to evidence under each methodology line", () => {
     assertProperty(
-      arbitraryEvidenceRecognitionCase(),
+      TEST_FILE_FORM_GENERATOR.accepted(),
       (testCase) => {
         const entry = recognizeSpecTreeFilesystemEntry(
           {
