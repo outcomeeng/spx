@@ -27,3 +27,13 @@
 **Impact:** a reader who follows the path finds no such directory. The name is plain text, so markdown validation reports nothing.
 
 **Settlement condition:** a Change that declares this Decision Record names `spx/23-spec-tree.domain` there.
+
+## No test notices a committed state that is read without its link grammar
+
+`createReleaseEndpointSpecTreeSource` in `src/commands/release/product-context.ts` hands the source of a committed state the link grammar of the selection that state declares.
+
+**Evidence:** at `11ef1c3ec`, a version of that function whose source carries no `linkGrammar` passes every test in the `tests` directory of this node.
+
+**Impact:** a change that loses the link grammar would let a release resolve the links of a committed state by the grammar the reader falls back to, and no test would fail.
+
+**Settlement condition:** a linked test of this node reads a committed state with a link that its declared grammar and the fallback resolve differently, and fails when the source carries no `linkGrammar`.
