@@ -22,7 +22,15 @@ import {
 import type { JournalEvent, JournalEventInput, JsonValue } from "@/lib/agent-run-journal";
 import { RUNTIME_EVENT_NAMESPACE_DEFAULT } from "@/lib/agent-run-journal/config";
 import { GIT_ADD_STATUS_EXAMPLE } from "@/lib/git/name-status";
-import { parseSpecTreeNodeDirectoryName, SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
+import {
+  acceptsProbeEntry,
+  isSpecTreeSlug,
+  parseSpecTreeNodeDirectoryName,
+  SPEC_TREE_CONFIG,
+  SPEC_TREE_EVAL_ENTRY_KIND,
+  SPEC_TREE_GRAMMAR,
+  SPEC_TREE_OUTPUT_NAMING_SCHEMA_VERSION,
+} from "@/lib/spec-tree";
 import { branchScopeDir, compareAsciiStrings, composeScopeDir, runsDir, validateScopeToken } from "@/lib/state-store";
 import {
   type AvailableContentDigests,
@@ -1988,10 +1996,6 @@ export interface ProbeFinding {
 const PROBE_PROTOCOL_FILENAME = SPEC_TREE_GRAMMAR.PROBE.PROTOCOL_FILENAME;
 const PROBES_DIRECTORY = SPEC_TREE_GRAMMAR.PROBE.DIRECTORY_NAME;
 const PATH_SEGMENT_SEPARATOR = "/";
-/** A slug: lowercase letters and digits in hyphen-joined groups. */
-const PROBE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-/** A probe artifact's file name: a slug, a dot, and an extension of letters and digits. */
-const PROBE_ARTIFACT_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[A-Za-z0-9]+$/;
 
 function isProbeUnitKind(value: JsonValue | undefined): value is ProbeUnitKind {
   return typeof value === "string" && (Object.values(PROBE_UNIT_KIND) as readonly string[]).includes(value);
@@ -2016,7 +2020,7 @@ export function validateProbeScope(payload: JsonValue): EvidenceValidationResult
   if (subject === undefined) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.SUBJECT);
   if (unitKind === PROBE_UNIT_KIND.ASSERTION) {
     const slug = readRequiredString(payload, PROBE_PAYLOAD_FIELD.SLUG);
-    if (slug === undefined || !PROBE_SLUG_PATTERN.test(slug)) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.SLUG);
+    if (slug === undefined || !isSpecTreeSlug(slug)) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.SLUG);
     return acceptEvidence({ unitKind, subject, slug });
   }
   if (unitKind === PROBE_UNIT_KIND.MANIFEST) {
@@ -2051,7 +2055,7 @@ function isProbeProtocolPath(path: string): boolean {
     segments[0] === SPEC_TREE_CONFIG.ROOT_DIRECTORY
     && tail.length === PROBE_PROTOCOL_TAIL_LENGTH
     && tail[0] === PROBES_DIRECTORY
-    && PROBE_SLUG_PATTERN.test(tail[1] ?? "")
+    && isSpecTreeSlug(tail[1] ?? "")
     && tail[2] === PROBE_PROTOCOL_FILENAME
     && owner !== null
     && owner.suffix !== SPEC_TREE_CONFIG.PRODUCT.NODE_SUFFIX
@@ -2069,7 +2073,13 @@ function isProbeArtifactPath(path: string, protocolDirectory: string): boolean {
   const prefix = `${protocolDirectory}${PATH_SEGMENT_SEPARATOR}`;
   if (!path.startsWith(prefix)) return false;
   const name = path.slice(prefix.length);
-  return name !== PROBE_PROTOCOL_FILENAME && PROBE_ARTIFACT_NAME_PATTERN.test(name);
+  const pathFromNode = [
+    PROBES_DIRECTORY,
+    protocolDirectory.slice(protocolDirectory.lastIndexOf(PATH_SEGMENT_SEPARATOR) + 1),
+    name,
+  ].join(PATH_SEGMENT_SEPARATOR);
+  return name !== PROBE_PROTOCOL_FILENAME
+    && acceptsProbeEntry(SPEC_TREE_OUTPUT_NAMING_SCHEMA_VERSION, pathFromNode, SPEC_TREE_EVAL_ENTRY_KIND.FILE);
 }
 
 export function probeScopeUnitsFromEvents(events: readonly JournalEvent[]): readonly ProbeScopeUnit[] {
@@ -2135,7 +2145,7 @@ export function validateProbeFinding(payload: JsonValue): EvidenceValidationResu
   const assertionSubject = readProbeSubjectPath(payload, PROBE_PAYLOAD_FIELD.ASSERTION_SUBJECT);
   if (assertionSubject === undefined) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.ASSERTION_SUBJECT);
   const slug = readRequiredString(payload, PROBE_PAYLOAD_FIELD.SLUG);
-  if (slug === undefined || !PROBE_SLUG_PATTERN.test(slug)) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.SLUG);
+  if (slug === undefined || !isSpecTreeSlug(slug)) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.SLUG);
   const artifactSubject = readProbeSubjectPath(payload, PROBE_PAYLOAD_FIELD.ARTIFACT_SUBJECT);
   if (artifactSubject === undefined) return rejectEvidenceField(PROBE_PAYLOAD_FIELD.ARTIFACT_SUBJECT);
   const message = readRequiredString(payload, PROBE_PAYLOAD_FIELD.MESSAGE);

@@ -11,14 +11,21 @@ import {
 } from "@/domains/verify/probe-manifest";
 import { PROBE_PAYLOAD_FIELD, PROBE_UNIT_KIND } from "@/domains/verify/verify";
 
-/** A slug: lowercase letters and digits in hyphen-joined groups, as Node directories and probe directories spell it. */
+/** A slug: hyphen-joined words of lowercase letters and digits, each starting with a letter. */
 function arbitrarySlug(): fc.Arbitrary<string> {
   return fc
     .tuple(
       fc.stringMatching(/^[a-z][a-z0-9]{1,7}$/),
-      fc.option(fc.stringMatching(/^[a-z0-9]{1,6}$/), { nil: undefined }),
+      fc.option(fc.stringMatching(/^[a-z][a-z0-9]{0,5}$/), { nil: undefined }),
     )
     .map(([head, tail]) => (tail === undefined ? head : `${head}-${tail}`));
+}
+
+/** A name that would be a slug but for one word, the first or a later one, that starts with a digit. */
+function arbitraryDigitLedSlug(): fc.Arbitrary<string> {
+  return fc
+    .tuple(arbitrarySlug(), fc.stringMatching(/^[0-9][a-z0-9]{0,5}$/), fc.boolean())
+    .map(([slug, word, first]) => (first ? `${word}-${slug}` : `${slug}-${word}`));
 }
 
 /** One Node directory name: an index, a slug, and the given kind. */
@@ -299,6 +306,7 @@ const REFUSED_ARTIFACT_CLASS = {
   OTHER_SUBDIRECTORY: "other-subdirectory",
   PROTOCOL_FILE: "protocol-file",
   OUTSIDE_SLUG_EXT: "outside-slug-ext",
+  DIGIT_LED_WORD: "digit-led-word",
   BESIDE_OTHER_PROTOCOL: "beside-other-protocol",
 } as const;
 
@@ -316,6 +324,8 @@ function arbitraryRefusedArtifactSubject(protocol: string, refused: RefusedArtif
       return fc.constant(`${directory}/probe.md`);
     case REFUSED_ARTIFACT_CLASS.OUTSIDE_SLUG_EXT:
       return arbitrarySlug().map((name) => `${directory}/${name}`);
+    case REFUSED_ARTIFACT_CLASS.DIGIT_LED_WORD:
+      return arbitraryDigitLedSlug().map((name) => `${directory}/${name}.txt`);
     case REFUSED_ARTIFACT_CLASS.BESIDE_OTHER_PROTOCOL:
       return arbitraryArtifactName().map((name) => `${directory}-other/${name}`);
   }
@@ -325,6 +335,7 @@ function arbitraryRefusedArtifactSubject(protocol: string, refused: RefusedArtif
 const NON_PROTOCOL_PATH_CLASS = {
   NOT_PROBE_MD: "not-probe-md",
   DEEPER: "deeper-than-probe-directory",
+  DIGIT_LED_DIRECTORY: "digit-led-probe-directory",
   UNDER_TESTS: "under-tests",
   OUTSIDE_SPEC_TREE: "outside-spec-tree",
   UNDER_PRODUCT_ROOT: "under-product-root",
@@ -342,6 +353,10 @@ function arbitraryNonProtocolPath(nonProtocol: NonProtocolPathClass): fc.Arbitra
       return arbitraryProtocolPath().map((protocol) => protocol.replace(/probe\.md$/, "notes.md"));
     case NON_PROTOCOL_PATH_CLASS.DEEPER:
       return arbitraryProtocolPath().map((protocol) => protocol.replace("/probe.md", "/deeper/probe.md"));
+    case NON_PROTOCOL_PATH_CLASS.DIGIT_LED_DIRECTORY:
+      return fc.tuple(arbitraryNodeDirectory(), arbitraryDigitLedSlug()).map(([node, probe]) =>
+        `${node}/probes/${probe}/probe.md`
+      );
     case NON_PROTOCOL_PATH_CLASS.UNDER_TESTS:
       return arbitraryProtocolPath().map((protocol) => protocol.replace("/probes/", "/tests/"));
     case NON_PROTOCOL_PATH_CLASS.OUTSIDE_SPEC_TREE:
@@ -432,6 +447,7 @@ export const PROBE_TEST_GENERATOR = {
   scopeUnitCases: probeScopeUnitCases,
   terminalCases: probeTerminalCases,
   slug: arbitrarySlug,
+  digitLedSlug: arbitraryDigitLedSlug,
   commitSha: arbitraryCommitSha,
   sha256Digest: arbitrarySha256Digest,
   compositePin: arbitraryProbeCompositePin,

@@ -299,6 +299,22 @@ describe("field-named-refusal", () => {
     await expectScopeRefused(run, payload, `"${field}"`);
   });
 
+  it("refuses an assertion unit and a finding whose slug has a word that starts with a digit, naming the field", async () => {
+    const units = drawUnits();
+    const run = await rootedRun(units, units.assertionUnit, units.artifactUnit);
+    const slug = sampleVerifyTestValue(PROBE_TEST_GENERATOR.digitLedSlug());
+    const field = PROBE_PAYLOAD_FIELD.SLUG;
+
+    await expectScopeRefused(run, { ...units.assertionUnit, [field]: slug }, `"${field}"`);
+
+    const before = await probeRunEvents(run);
+    const finding = sampleVerifyTestValue(PROBE_TEST_GENERATOR.findingFor(units));
+    const added = await addProbeFinding(run, { ...finding, [field]: slug });
+    expect(added.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(added.output).toContain(`"${field}"`);
+    expect(await probeRunEvents(run)).toEqual(before);
+  });
+
   it.each(FINDING_FIELDS)(
     "refuses a finding without %s before any event appends, naming the field path",
     async (...path) => {
