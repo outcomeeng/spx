@@ -105,6 +105,8 @@ export function lineComponent(version: string): string {
   return version.split(VERSION_SEPARATOR).slice(0, LINE_COMPONENT_COUNT).join(VERSION_SEPARATOR);
 }
 
+const NAMED_VERSION_COUNT = 3;
+
 /** The known naming-schema versions by the names their spec gives them. */
 export type NamedNamingSchemaVersions = {
   readonly first: string;
@@ -118,12 +120,11 @@ export type NamedNamingSchemaVersions = {
  * the same methodology line.
  */
 export function namedNamingSchemaVersions(): NamedNamingSchemaVersions {
-  const [first, threeX, fourZero, ...others] = SPEC_TREE_KNOWN_NAMING_SCHEMA_VERSIONS
-    .map(({ version }) => version)
-    .sort(semverOrderOracle);
-  if (fourZero === undefined || others.length > 0) {
+  const ordered = SPEC_TREE_KNOWN_NAMING_SCHEMA_VERSIONS.map(({ version }) => version).sort(semverOrderOracle);
+  if (ordered.length !== NAMED_VERSION_COUNT) {
     throw new Error("The spec names three naming-schema versions: the first, the 3.x, and the 4.0 version");
   }
+  const [first, threeX, fourZero] = ordered;
   return { first, threeX, fourZero };
 }
 
