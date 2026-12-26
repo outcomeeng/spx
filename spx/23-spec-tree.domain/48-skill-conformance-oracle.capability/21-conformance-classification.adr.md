@@ -13,14 +13,14 @@ SO THAT a consumer learns whether a skill operation produces a path while the sn
 
 ### Test.Compliance: recognized forms
 
-- canonical-spec-file: ALWAYS: where the version set holds the 4.0 version, a spec file carrying the canonical spec document-kind suffix directly within a node directory classifies valid by its suffix, independent of the parent slug
+- canonical-spec-file: ALWAYS: where the oracle reads the 4.0 version, a spec file carrying the canonical spec document-kind suffix directly within a node directory classifies valid by its suffix, independent of the parent slug
 - product-vision-file: ALWAYS: under the 4.0 version a Product Vision file carrying the grammar's product suffix classifies valid directly within a `.product` node directory and foreign within any other node directory
-- superseded-spec-file: ALWAYS: a bare `{slug}.md` file directly within a node directory classifies valid when its stem equals the parent node directory slug and foreign when the stem differs
-- token-forms: ALWAYS: coordination-note, eval-lane, knowledge-root, probe-directory, and exclusion-registry paths matching the grammar tokens of a version in the set classify valid, and a path matching no recognized form classifies foreign
+- superseded-spec-file: ALWAYS: where a version the oracle reads, or a known one ordered before the newest it reads, names its spec files `{slug}.md`, a bare `{slug}.md` file directly within a node directory classifies valid when its stem equals the parent node directory slug and foreign when the stem differs; where none does, it classifies foreign
+- token-forms: ALWAYS: coordination-note, eval-lane, knowledge-root, and probe-directory paths matching the grammar tokens of a version the oracle reads, and the exclusion registry directly under `spx/`, classify valid, and a path matching no recognized form classifies foreign
 
 ### Audit: classifier
 
-- version-set-parameter: ALWAYS: the classifier accepts the naming-schema version set as a parameter defaulting to the library's owned versions, so classification is verified by injecting schema-version fixtures
+- version-set-parameter: ALWAYS: the classifier accepts the naming-schema version set, the versions it knows with those among them it reads, as a parameter defaulting to the library's owned versions for both, so classification is verified by injecting schema-version fixtures
 - forms-from-grammar: ALWAYS: the oracle reads every recognized form — spec-file, coordination-note, eval-lane, knowledge-root, probe-directory, exclusion-registry, and the entry-recognizer forms — from the grammar surface of the Node `spx/23-spec-tree.domain/29-filename-grammar.capability`; it hard-codes none and recognizes none the grammar does not declare
 - composed-recognizer: ALWAYS: the oracle composes the entry recognizer for product, node, decision, and evidence forms rather than re-deriving them
 - recognition-unchanged: NEVER: the oracle alters entry recognition's classification or the assembled snapshot; it is a distinct read over the same grammar
