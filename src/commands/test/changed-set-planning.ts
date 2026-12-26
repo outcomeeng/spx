@@ -10,7 +10,7 @@ import {
 } from "@/lib/git/changed-paths";
 import { GIT_NAME_STATUS_FLAG, GIT_NULL_DELIMITED_FLAG, pathsFromNulDelimited } from "@/lib/git/name-status";
 import { GIT_ROOT_COMMAND, type GitDependencies, resolveDefaultBranch, resolveRefSha } from "@/lib/git/root";
-import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
+import { SPEC_TREE_CONFIG, SPEC_TREE_EVIDENCE_FILE, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
 import { compareAsciiStrings } from "@/lib/state-store";
 import type { RelatedTestDependencies } from "@/test/languages/types";
 import type { TestingRegistry } from "@/test/registry";
@@ -33,8 +33,9 @@ export const CHANGED_TEST_LS_FILES_CACHED_FLAG = "--cached";
 const HEAD_REF = "HEAD";
 const ORIGIN_REMOTE = "origin";
 const REF_SEPARATOR = "/";
-const SPEC_TESTS_PATH_SEGMENT = "/tests/";
-const SPEC_ROOT_PREFIX = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}${REF_SEPARATOR}`;
+const SPEC_TESTS_PATH_SEGMENT =
+  `${SPEC_TREE_GRAMMAR.PATH_SEPARATOR}${SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME}${SPEC_TREE_GRAMMAR.PATH_SEPARATOR}`;
+const SPEC_ROOT_PREFIX = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}${SPEC_TREE_GRAMMAR.PATH_SEPARATOR}`;
 const SPEC_ROOT_OPERAND = SPEC_TREE_CONFIG.ROOT_DIRECTORY;
 const STAGED_SNAPSHOT_NOT_FOUND_ERROR_CODE = "ENOENT";
 const GIT_SHOW_PATH_MISSING_PATTERNS = [
