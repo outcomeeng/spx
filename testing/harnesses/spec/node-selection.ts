@@ -1,5 +1,5 @@
 /**
- * The selection a targetless projection makes of one node of any kind, 3.x or 4.0, from a snapshot
+ * The selection a targetless projection makes of one node of any kind, 3.x, 4.0, or a nested product, from a snapshot
  * that holds the product and the nodes the case names, without a methodology declaration that
  * would admit one grammar and refuse the other.
  *
@@ -14,7 +14,7 @@ import {
   SPEC_TREE_ENTRY_TYPE,
   type SpecContextKindRegistry,
   type SpecContextSelection,
-  type SpecTreeNodeKind,
+  type SpecTreeContainerKind,
   type SpecTreeSourceEntry,
 } from "@/lib/spec-tree";
 import {
@@ -26,7 +26,7 @@ import {
 
 /** Selects a node of the last kind in `kinds`, each kind before it being the parent of the one after it. */
 export async function selectSnapshotNode(
-  kinds: readonly [SpecTreeNodeKind, ...SpecTreeNodeKind[]],
+  kinds: readonly [SpecTreeContainerKind, ...SpecTreeContainerKind[]],
   registry: SpecContextKindRegistry,
 ): Promise<SpecContextSelection> {
   const count = kinds.length + 1;

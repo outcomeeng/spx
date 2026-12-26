@@ -236,6 +236,8 @@ export function frontMatterDelimiterCases(key: string, value: string): readonly 
       source: `\n${closed}`,
       expected: { metadata: {}, content: `\n${closed}` },
     },
+    { label: "indented opening delimiter", source: ` ${closed}`, expected: { metadata: {}, content: ` ${closed}` } },
+    { label: "indented closing delimiter", source: `---\n${pair} ---\n${body}`, expected: undefined },
     { label: "text behind the closing delimiter", source: `---\n${pair}--- ${value}\n${body}`, expected: undefined },
   ];
 }

@@ -6,6 +6,8 @@ import {
   KIND_REGISTRY,
   NODE_KINDS,
   projectSpecContextDocument,
+  SPEC_CONTEXT_MODE,
+  SPEC_TREE_CONFIG,
   type SpecContextKindRegistry,
 } from "@/lib/spec-tree";
 import {
@@ -168,6 +170,13 @@ describe("spec context Digest paragraphs", () => {
       }
     },
   );
+
+  it("maps a product nested below the root to Full in a projection that gives every node a Digest", async () => {
+    const selection = await selectSnapshotNode([SPEC_TREE_CONFIG.PRODUCT.KIND], KIND_REGISTRY);
+    const source = decisionStatementParagraph(sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug()));
+    expect(selection.mode).toBe(SPEC_CONTEXT_MODE.FULL);
+    expect(projectSpecContextDocument(selection, source)).toMatchObject({ content: source });
+  });
 
   it("maps a projected product document to Full wherever it is projected and never to a Digest", async () => {
     await withInMemoryRichContextEnv(async (env, paths) => {
