@@ -501,6 +501,26 @@ export function registerTestScenarioTests(): void {
       });
     });
 
+    it.each(TEST_DISPATCH_GENERATOR.nodePathOfEachKind())(
+      "rejects staged node selection when the spec file of %s has unstaged tracked changes",
+      async (nodePath) => {
+        const runner = createRecordingCommandRunner({ present: true, exitCode: SUCCESS_EXIT_CODE });
+        const testPath = sampleDispatchValue(
+          TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, nodePath),
+        );
+        const specPath = specFileUnder(nodePath);
+
+        await expectStagedDirtySelectionRejection({
+          runner,
+          headSha: sampleLiteralTestValue(arbitraryDomainLiteral()),
+          changedPath: testPath,
+          dirtyWorktreePaths: [specPath],
+          targets: { operands: [nodeOperand(nodePath)], recursive: false },
+          fixturePaths: [testPath, specPath],
+        });
+      },
+    );
+
     it("rejects staged path-selected changed sets when an untracked node test input is dirty", async () => {
       const runner = createRecordingCommandRunner({ present: true, exitCode: SUCCESS_EXIT_CODE });
       const headSha = sampleLiteralTestValue(arbitraryDomainLiteral());

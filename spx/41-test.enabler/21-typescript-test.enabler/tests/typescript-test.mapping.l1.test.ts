@@ -44,11 +44,12 @@ describe("typescript test runner file matching and exclusion flags", () => {
     },
   );
 
-  it.each(
-    sampleTypescriptRunnerValue(
+  it.each([
+    ...sampleTypescriptRunnerValue(
       TYPESCRIPT_RUNNER_TEST_GENERATOR.nodePathPair(),
     ),
-  )(
+    ...TEST_DISPATCH_GENERATOR.nodePathOfEachKind(),
+  ])(
     "maps excluded node %s to the independent CLI flag oracle",
     async (nodePath) => {
       const includedNodePath = sampleDispatchValue(

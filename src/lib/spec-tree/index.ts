@@ -1628,6 +1628,22 @@ export function parseSpecTreeNodeDirectoryName(name: string): SpecTreeOrderedNod
   return null;
 }
 
+/**
+ * Whether a file directly in a node directory carries the name some known naming-schema version gives
+ * the spec of that directory: `{slug}` with the version's spec-file suffix, or, for a product
+ * directory, with its Product Vision suffix or a suffix it accepts while products migrate.
+ */
+export function isSpecTreeNodeSpecFileName(directoryName: string, fileName: string): boolean {
+  return SPEC_TREE_KNOWN_NAMING_SCHEMA_VERSIONS.some((version) => {
+    const match = matchNodeSuffixFromVersions(directoryName, [version]);
+    if (match === null) return false;
+    const suffixes = match.suffix === SPEC_TREE_CONFIG.PRODUCT.NODE_SUFFIX
+      ? [version.productSuffix, ...(version.productCompatSuffixes ?? [])]
+      : [version.specFileSuffix];
+    return suffixes.some((suffix) => fileName === `${match.parsed.slug}${suffix}`);
+  });
+}
+
 function parseOrderedSlugByVersions(
   value: string,
   versions: readonly NamingSchemaVersion[],

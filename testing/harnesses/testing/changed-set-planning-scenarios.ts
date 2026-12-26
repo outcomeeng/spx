@@ -319,6 +319,19 @@ export function registerChangedSetPlanningScenarioTests(): void {
       expect(partition.sourceFiles).toEqual([]);
     });
 
+    it.each(TEST_DISPATCH_GENERATOR.nodePathOfEachKind())(
+      "maps the changed spec file and a changed test file of %s to its node operand",
+      (nodePath) => {
+        const specPath = TEST_DISPATCH_GENERATOR.specFileUnder(nodePath);
+        const testPath = sampleDispatchValue(
+          TEST_DISPATCH_GENERATOR.testFileUnder(typescriptTestingLanguage, nodePath),
+        );
+
+        expect(partitionChangedPaths([specPath]).operands).toEqual([nodeOperand(nodePath)]);
+        expect(partitionChangedPaths([testPath]).operands).toEqual([nodeOperand(nodePath)]);
+      },
+    );
+
     it("routes changed source files through a registered related-test capability", async () => {
       const sourcePath = sampleLiteralTestValue(arbitrarySourceFilePath());
       const { plan, relatedTestPath } = await planWithRelatedTest({

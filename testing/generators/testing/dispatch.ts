@@ -1,7 +1,13 @@
 import type { Command } from "commander";
 import * as fc from "fast-check";
 
-import { KIND_REGISTRY, SPEC_TREE_CONFIG, SPEC_TREE_EVIDENCE_FILE, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
+import {
+  KIND_REGISTRY,
+  OUTPUT_KINDS,
+  SPEC_TREE_CONFIG,
+  SPEC_TREE_EVIDENCE_FILE,
+  SPEC_TREE_GRAMMAR,
+} from "@/lib/spec-tree";
 import { TARGET_OPERAND } from "@/lib/test-targeting";
 import { pythonTestingLanguage } from "@/test/languages/python";
 import type { TestingLanguageDescriptor, TestRunInvocation } from "@/test/languages/types";
@@ -37,7 +43,17 @@ export type TestingCliCommanderParseSource = NonNullable<
 const SPEC_ROOT = SPEC_TREE_CONFIG.ROOT_DIRECTORY;
 const TESTS_DIRECTORY = SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME;
 const ENABLER_SUFFIX = KIND_REGISTRY.enabler.suffix;
-const SPEC_NODE_SUFFIXES = [KIND_REGISTRY.enabler.suffix, KIND_REGISTRY.outcome.suffix] as const;
+const PRIOR_SPEC_FILE_SUFFIX = ".md";
+const CANONICAL_SPEC_FILE_SUFFIX = ".spec.md";
+const PRODUCT_VISION_FILE_SUFFIX = ".product.md";
+// The spec file each node directory suffix holds, stated here rather than read from the grammar's
+// versions, so a case's expected spec path does not follow the code it judges.
+const SPEC_FILE_SUFFIX_BY_NODE_SUFFIX: ReadonlyMap<string, string> = new Map<string, string>([
+  [KIND_REGISTRY.enabler.suffix, PRIOR_SPEC_FILE_SUFFIX],
+  [KIND_REGISTRY.outcome.suffix, PRIOR_SPEC_FILE_SUFFIX],
+  ...OUTPUT_KINDS.map((kind) => [KIND_REGISTRY[kind].suffix, CANONICAL_SPEC_FILE_SUFFIX] as const),
+  [SPEC_TREE_CONFIG.PRODUCT.NODE_SUFFIX, PRODUCT_VISION_FILE_SUFFIX],
+]);
 const NODE_INDEX_SEPARATOR = SPEC_TREE_GRAMMAR.ORDER.SEPARATOR;
 
 // The descriptors the dispatch composes; generated matching paths derive their
@@ -49,6 +65,7 @@ export const TEST_DISPATCH_GENERATOR = {
   invocation: arbitraryInvocation,
   nodePath: arbitraryNodePath,
   distinctNodePaths: arbitraryDistinctNodePaths,
+  nodePathOfEachKind,
   nodeWithDescendant: arbitraryNodeWithDescendant,
   descendantOf: arbitraryDescendantOf,
   productRootSpellings: arbitraryProductRootSpellings,
@@ -88,12 +105,21 @@ export function specFileUnder(nodePath: string): string {
     throw new Error("specFileUnder: node path has no final segment");
   }
   const slugStart = nodeSegment.indexOf(NODE_INDEX_SEPARATOR);
-  const suffix = SPEC_NODE_SUFFIXES.find((candidate) => nodeSegment.endsWith(candidate));
-  if (slugStart < 0 || suffix === undefined) {
+  const [suffix, specFileSuffix] = [...SPEC_FILE_SUFFIX_BY_NODE_SUFFIX]
+    .find(([candidate]) => nodeSegment.endsWith(candidate)) ?? [];
+  if (slugStart < 0 || suffix === undefined || specFileSuffix === undefined) {
     throw new Error(`specFileUnder: invalid generated spec node segment: ${nodeSegment}`);
   }
   const slug = nodeSegment.slice(slugStart + NODE_INDEX_SEPARATOR.length, -suffix.length);
-  return `${nodeOperand(nodePath)}${PATH_SEPARATOR}${slug}.md`;
+  return `${nodeOperand(nodePath)}${PATH_SEPARATOR}${slug}${specFileSuffix}`;
+}
+
+/** One node path for each node directory suffix a methodology line accepts, each beneath a drawn parent node. */
+function nodePathOfEachKind(): readonly string[] {
+  const [parent, node] = sampleDispatchValue(arbitraryNodeWithDescendant());
+  return [...SPEC_FILE_SUFFIX_BY_NODE_SUFFIX.keys()].map((suffix) =>
+    `${parent}${node.slice(parent.length, -ENABLER_SUFFIX.length)}${suffix}`
+  );
 }
 
 function arbitraryNodeSegment(): fc.Arbitrary<string> {

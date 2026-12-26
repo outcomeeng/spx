@@ -1,7 +1,7 @@
 import { normalizePathPrefix, type PathFilterConfig } from "@/config/primitives/path-filter";
 import { aggregateTestExitCode, groupTestFiles, type LanguageTestGroup } from "@/domains/test";
 import type { FileTree } from "@/lib/file-system/file-tree";
-import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
+import { parseSpecTreeNodeDirectoryName, SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
 import type { TargetSelection } from "@/lib/test-targeting";
 import type {
   TestingLanguageDescriptor,
@@ -57,8 +57,7 @@ export interface TestDispatchDependencies {
 }
 
 const NO_EXCLUDED_NODE_PATHS: readonly string[] = [];
-const SPEC_TREE_ROOT_PREFIX = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/`;
-const SPEC_TREE_NODE_SEGMENT_PATTERN = /^\d+-.+\.(?:enabler|outcome)$/u;
+const SPEC_TREE_ROOT_PREFIX = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}${SPEC_TREE_GRAMMAR.PATH_SEPARATOR}`;
 
 function excludedNodePaths(passingScope: PathFilterConfig | undefined): readonly string[] {
   if (passingScope?.exclude === undefined) return NO_EXCLUDED_NODE_PATHS;
@@ -67,7 +66,9 @@ function excludedNodePaths(passingScope: PathFilterConfig | undefined): readonly
     if (!normalized.startsWith(SPEC_TREE_ROOT_PREFIX)) return [];
     const nodePath = normalized.slice(SPEC_TREE_ROOT_PREFIX.length);
     return nodePath.length > 0
-        && nodePath.split("/").every((segment) => SPEC_TREE_NODE_SEGMENT_PATTERN.test(segment))
+        && nodePath.split(SPEC_TREE_GRAMMAR.PATH_SEPARATOR).every((segment) =>
+          parseSpecTreeNodeDirectoryName(segment) !== null
+        )
       ? [nodePath]
       : [];
   });
