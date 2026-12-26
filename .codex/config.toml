@@ -1,20 +1,9 @@
-# Mirrors .claude/settings.json for this repository.
 # Global config keeps installed plugins available but disabled by default; this
-# project layer enables the repository-specific allowlist.
+# project layer enables the plugins this repository uses. Each entry takes effect
+# once its plugin is installed for Codex.
 
-[plugins."prose@outcomeeng"]
+[plugins."product-graph@outcomeeng"]
 enabled = true
 
-[plugins."instructions@outcomeeng"]
-enabled = true
-
-[plugins."typescript@outcomeeng"]
-enabled = true
-
-[plugins."product-tree@outcomeeng"]
-enabled = true
-
-# Present in .claude/settings.json. Effective after the Claude-official
-# SonarQube plugin is installed for Codex.
-[plugins."sonarqube@claude-plugins-official"]
+[plugins."change-graph@outcomeeng"]
 enabled = true
