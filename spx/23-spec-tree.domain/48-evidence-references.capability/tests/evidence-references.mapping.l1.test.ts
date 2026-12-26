@@ -90,9 +90,9 @@ describe("evidence link target resolution", () => {
     const snapshot = await readEvidenceSpecsFromFilesystem([scenario]);
 
     expect(snapshot.allNodes.find(({ slug }) => slug === scenario.entry.slug)?.evidenceReferences).toEqual(
-      scenario.links.map(({ verificationType, path, present }) => ({
+      scenario.links.map(({ verificationType, key, present }) => ({
         verificationType,
-        key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.PATH, path },
+        key,
         target: present ? SPEC_TREE_EVIDENCE_TARGET.RESOLVED : SPEC_TREE_EVIDENCE_TARGET.DANGLING,
       })),
     );

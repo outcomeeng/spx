@@ -5,9 +5,10 @@
  * Every spec is built from a drawn list of assertions. Each assertion is rendered into one line of
  * the spec text and, at the same draw, into the reference that line declares: a link assertion
  * declares its verification type from the link text and its key from the link path, an audit
- * assertion declares the audit type keyed by its rule slug or unkeyed, and an untagged assertion
- * declares nothing. The expected references therefore follow the spec's declared relationship
- * between a tag and its reference, never the reader's parsing.
+ * assertion declares the audit type keyed by its rule slug or unkeyed, a link of either kind also
+ * declares whether its target exists, and an untagged assertion declares nothing. The expected
+ * references therefore follow the spec's declared relationship between a tag and its reference,
+ * never the reader's parsing.
  *
  * @module generators/spec-tree/evidence-references
  */
@@ -34,6 +35,7 @@ import {
   SPEC_TREE_GRAMMAR,
   SPEC_TREE_METHODOLOGY_LINE,
   SPEC_TREE_VERIFICATION_TYPE,
+  type SpecTreeEvidenceKey,
   type SpecTreeEvidenceReference,
   type SpecTreeNodeKind,
   type SpecTreeNodeSourceEntry,
@@ -82,6 +84,12 @@ const LINK_FORM_ORACLE = [
     verificationType: SPEC_TREE_VERIFICATION_TYPE.PROBE,
   },
 ] as const;
+
+/** The tag forms that link a file: one per evidence link text, and the audit tag that links its audit file. */
+const LINKED_FORMS: readonly EvidenceAssertionForm[] = [
+  ...LINK_FORM_ORACLE.map(({ form }) => form),
+  EVIDENCE_ASSERTION_FORM.AUDIT_LINK,
+];
 
 const COVERING_FORMS: readonly EvidenceAssertionForm[] = [
   EVIDENCE_ASSERTION_FORM.TEST_LINK,
@@ -152,14 +160,15 @@ export type RepeatedSlugAcrossSpecsScenario = {
   readonly slug: string;
 };
 
-/** One link of a link-target case: its declared verification type, its node-local path, and whether the target file exists. */
+/** One link of a link-target case: its declared verification type and key, its node-local path, and whether the target file exists. */
 export type LinkTargetCase = {
   readonly verificationType: SpecTreeVerificationType;
+  readonly key: SpecTreeEvidenceKey;
   readonly path: string;
   readonly present: boolean;
 };
 
-/** A spec with one link per evidence link text and target presence, each target file existing exactly when its case says so. */
+/** A spec with one link per linked tag form and target presence, each target file existing exactly when its case says so. */
 export type LinkTargetScenario = EvidenceSpec & {
   readonly links: readonly LinkTargetCase[];
 };
@@ -217,9 +226,14 @@ function sluggedAuditTag(slug: string): string {
   return `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}${SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR}${slug}]`;
 }
 
-/** An audit tag linked to the audit file a rule slug names, as the `linked-audit` case of the spec writes it. */
+/** The node-local audit file a rule slug names, as the `linked-audit` case of the spec writes it. */
+function auditFilePath(slug: string): string {
+  return `audits/${slug}.md`;
+}
+
+/** An audit tag linked to the audit file a rule slug names. */
 function linkedAuditTag(slug: string): string {
-  return `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}](audits/${slug}.md)`;
+  return `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}](${auditFilePath(slug)})`;
 }
 
 /** Tag-like text, in the vocabulary of every tag form, that an assertion mentions inside a code span. */
@@ -282,9 +296,20 @@ function assertionOfForm(
   }
   switch (form) {
     case EVIDENCE_ASSERTION_FORM.AUDIT_LINK:
+      return {
+        line: assertionLine(text, linkedAuditTag(slug)),
+        reference: {
+          verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
+          key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.SLUG, slug },
+          target: SPEC_TREE_EVIDENCE_TARGET.RESOLVED,
+        },
+        linkPath: auditFilePath(slug),
+        slug,
+        text,
+      };
     case EVIDENCE_ASSERTION_FORM.AUDIT_SLUG:
       return {
-        line: assertionLine(text, realTagOfForm(form, path, slug)),
+        line: assertionLine(text, sluggedAuditTag(slug)),
         reference: {
           verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
           key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.SLUG, slug },
@@ -515,13 +540,13 @@ export function arbitraryRepeatedSlugAcrossSpecsScenario(): fc.Arbitrary<Repeate
 }
 
 /**
- * One link for every evidence link text at each target presence: the complete finite domain of
+ * One link for every linked tag form at each target presence: the complete finite domain of
  * link kinds and target states. A target file exists exactly for the cases that say present.
  */
 export function arbitraryLinkTargetScenario(): fc.Arbitrary<LinkTargetScenario> {
-  const domain = LINK_FORM_ORACLE.flatMap((link) => [
-    { ...link, present: true },
-    { ...link, present: false },
+  const domain = LINKED_FORMS.flatMap((form) => [
+    { form, present: true },
+    { form, present: false },
   ]);
   return fc
     .tuple(
@@ -530,24 +555,27 @@ export function arbitraryLinkTargetScenario(): fc.Arbitrary<LinkTargetScenario> 
         minLength: domain.length,
         maxLength: domain.length,
       }),
+      fc.uniqueArray(arbitraryRuleSlug(), { minLength: domain.length, maxLength: domain.length }),
     )
-    .map(([parts, drawn]) => {
-      const cases = domain.map((link, index) => {
-        const [text, path] = drawn[index] ?? [];
-        return { link, text, path };
+    .map(([parts, drawn, slugs]) => {
+      const cases = domain.map(({ form, present }, index) => {
+        const [text, path] = drawn[index];
+        return { assertion: assertionOfForm(form, text, path, slugs[index]), present };
       });
-      const presentPaths = new Set(cases.filter(({ link }) => link.present).map(({ path }) => path));
+      const presentPaths = new Set(
+        cases.filter(({ present }) => present).map(({ assertion }) => assertion.linkPath),
+      );
       return {
         ...specFrom(
           parts,
-          cases.map(({ link, text, path }) => assertionOfForm(link.form, text, path, "")),
+          cases.map(({ assertion }) => assertion),
           (linkPath) => presentPaths.has(linkPath),
         ),
-        links: cases.map(({ link, path }) => ({
-          verificationType: link.verificationType,
-          path,
-          present: link.present,
-        })),
+        links: cases.flatMap(({ assertion: { reference, linkPath }, present }) =>
+          reference === undefined || linkPath === undefined
+            ? []
+            : [{ verificationType: reference.verificationType, key: reference.key, path: linkPath, present }]
+        ),
       };
     });
 }

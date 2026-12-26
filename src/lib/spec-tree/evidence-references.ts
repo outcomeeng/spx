@@ -119,6 +119,14 @@ function auditTagSlug(groups: TagGroups): string | undefined {
   return groups[LINK_TAG_GROUP.SLUG] ?? groups[LINK_TAG_GROUP.LINKED_SLUG];
 }
 
+/** The node-local file an audit tag links when it names its rule slug through that link. */
+function auditLinkHref(linkedSlug: string): string {
+  return [
+    SPEC_TREE_AUDIT_LINK_TARGET.DIRECTORY_NAME,
+    `${linkedSlug}${SPEC_TREE_AUDIT_LINK_TARGET.FILE_SUFFIX}`,
+  ].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR);
+}
+
 const THREE_X_LINES: ReadonlySet<SpecTreeMethodologyLine> = new Set([
   SPEC_TREE_METHODOLOGY_LINE.THREE_ZERO,
   SPEC_TREE_METHODOLOGY_LINE.THREE_ONE,
@@ -235,12 +243,16 @@ async function tagReference(
     };
   }
   const slug = auditTagSlug(groups);
-  return {
+  const reference: SpecTreeEvidenceReference = {
     verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
     key: slug === undefined
       ? { kind: SPEC_TREE_EVIDENCE_KEY_KIND.UNKEYED }
       : { kind: SPEC_TREE_EVIDENCE_KEY_KIND.SLUG, slug },
   };
+  const linkedSlug = groups[LINK_TAG_GROUP.LINKED_SLUG];
+  if (linkedSlug === undefined) return reference;
+  const { target } = await targetOf(specPath, auditLinkHref(linkedSlug), grammar, readTarget);
+  return { ...reference, target };
 }
 
 async function rowReference(
@@ -280,8 +292,9 @@ function recordAuditTagSlug(specPath: string, reference: SpecTreeEvidenceReferen
 /**
  * The evidence references a node spec declares, at most one per line, in order of appearance.
  * Under a selection of the 3.x grammar, an assertion line's first real evidence tag yields its
- * reference: a link is keyed by its node-local path and reports whether its target is read, and
- * an audit tag is keyed by the rule slug it carries or its link names, or unkeyed when it has none.
+ * reference: a link is keyed by its node-local path, and an audit tag by the rule slug it carries
+ * or its link names, or unkeyed when it has none; every tag that links a file reports whether that
+ * file is read.
  * Under a selection of the 4.0 grammar, a line with no such tag yields the reference its leading slug
  * declares: a slug linked into a node's tests, evals or probes is keyed by that path, and a plain slug
  * on a row under an Audit group is keyed by the slug. Two audit tags with one rule slug in one spec
