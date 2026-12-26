@@ -30,7 +30,7 @@ Each path beneath `spx/` maps to its verdict by the recognized Spec-Tree form it
 
 ### Test.Mapping: spec-files
 
-Each spec file or Product Vision file directly within a node directory maps to its verdict by its suffix, its stem, and the kind of that directory, where the oracle reads the 4.0 naming-schema version.
+Each spec file or Product Vision file directly within a node directory maps to its verdict by its suffix, its stem, and the kind of that directory, where the oracle reads the 4.0 naming-schema version and knows an earlier one whose spec files are named `{slug}.md`.
 
 | Case                 | File directly within a node directory                                                       | Verdict |
 | -------------------- | ------------------------------------------------------------------------------------------- | ------- |

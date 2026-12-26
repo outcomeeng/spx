@@ -12,7 +12,7 @@ CAN consume product, node, decision, and evidence records, plus a complete accou
 
 ### Test.Mapping: source-records
 
-Each kind of file or directory under `spx/` maps to one source entry whose id and parent id are relative to `spx/` and whose ref is relative to the supplied product root.
+Each product file, node directory, decision file, and test evidence file under `spx/` in a form a selected version accepts maps to one source entry whose id and parent id are relative to `spx/` and whose ref is relative to the supplied product root.
 
 | Case               | Record under `spx/`                         | Source entry                                      |
 | ------------------ | ------------------------------------------- | ------------------------------------------------- |
@@ -23,7 +23,7 @@ Each kind of file or directory under `spx/` maps to one source entry whose id an
 
 ### Test.Mapping: superseded-suffixes
 
-Under a methodology declaration, each node suffix that no selected version accepts maps by the versions that do accept it.
+Under a methodology declaration, each node suffix that some known version accepts and no selected version does maps by the versions that accept it.
 
 | Case            | Node suffix                                                     | Source entry                                             |
 | --------------- | --------------------------------------------------------------- | -------------------------------------------------------- |
@@ -40,7 +40,7 @@ Under a methodology declaration, each node suffix that no selected version accep
 
 ### Test.Compliance: declared selection
 
-- directory-declaration: ALWAYS: the filesystem source created for a product directory classifies every name against the naming-schema versions that directory's resolved methodology declaration selects, so no reader of a product tree constructs that selection itself
+- directory-declaration: ALWAYS: the filesystem source created for a product directory without a selection classifies every name against the naming-schema versions that directory's resolved methodology declaration selects, so a reader of a product tree needs to supply none
 
 ### Audit: residual
 

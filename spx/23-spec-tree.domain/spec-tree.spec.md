@@ -7,7 +7,7 @@ malleability: spec
 
 DEFINES a naming-schema version AS one complete set of the filename forms that the methodology lines it serves accept
 DEFINES a superseded name AS a directory name whose node suffix, or a product-root name whose form, no version the methodology declaration selects accepts and that a version ordered before the declared target's accepts
-DEFINES an invalid name AS a name that attempts a node and that neither a selected version nor an earlier one accepts
+DEFINES an invalid name AS the name of an ordered directory, one that opens with an index and a hyphen, that is neither valid under a selected version nor superseded
 OWNS the backend-neutral spec-tree library with a single public TypeScript surface for source records, tree snapshots, node state, projections, next-node selection, product-path ownership resolution, and link-target classification with decision-citation resolution, plus the kind vocabulary of `KIND_REGISTRY`, under [spx/23-spec-tree.domain/15-public-library-surface.adr.md](spx/23-spec-tree.domain/15-public-library-surface.adr.md), [spx/23-spec-tree.domain/21-kind-registry.adr.md](spx/23-spec-tree.domain/21-kind-registry.adr.md), and [spx/23-spec-tree.domain/26-filename-grammar.adr.md](spx/23-spec-tree.domain/26-filename-grammar.adr.md)
 SO THAT spec commands, spec application, validation, testing, release context selection, session handoff, and adapters for filesystem, Linear, GitHub Issues, ORM-backed records, or paper ledgers
 CAN consume the product's spec tree through stable contracts without owning traversal, suffix parsing, hierarchy assembly, state derivation, ownership reduction, or registry vocabulary themselves
@@ -57,18 +57,18 @@ CAN consume the product's spec tree through stable contracts without owning trav
 
 ### Test.Mapping: link-kinds
 
-Each link target, read percent-decoded, maps to the link kind of the first case below, from the top, whose condition it meets.
+Each link target maps to the link kind of the first case below, from the top, whose condition it meets. The case `url` reads the target as written. Every other case reads its path, which is the target without its query and fragment, percent-decoded where its escapes decode, and split into segments at each slash and backslash.
 
-| Case                | Condition on the target                                          | Link kind             | Resolves to a product-relative path |
-| ------------------- | ---------------------------------------------------------------- | --------------------- | ----------------------------------- |
-| url                 | it carries a URL scheme                                          | `url`                 | no                                  |
-| no-path             | it is a fragment or a query alone                                | `no-path`             | no                                  |
-| root-anchored       | it starts with a slash or a backslash                            | `root-anchored`       | no                                  |
-| parent-climb        | it holds a `..` segment                                          | `parent-climb`        | no                                  |
-| descendant-node     | it is a relative path whose first segment names a node directory | `descendant-node`     | no                                  |
-| backslash-separated | it holds a backslash separator                                   | `backslash-separated` | no                                  |
-| tree-absolute       | it is a path from `spx/`                                         | `tree-absolute`       | yes                                 |
-| node-local          | it is any other relative path                                    | `node-local`          | yes                                 |
+| Case                | Condition                                                                                              | Link kind             | Resolves to a product-relative path |
+| ------------------- | ------------------------------------------------------------------------------------------------------ | --------------------- | ----------------------------------- |
+| url                 | the target starts with a URL scheme                                                                    | `url`                 | no                                  |
+| no-path             | the path is empty, as in a fragment or a query alone                                                   | `no-path`             | no                                  |
+| root-anchored       | the path starts with a slash or a backslash                                                            | `root-anchored`       | no                                  |
+| parent-climb        | the path holds a `..` segment                                                                          | `parent-climb`        | no                                  |
+| descendant-node     | the first segment of the path that is neither empty nor `.` names a valid or superseded node directory | `descendant-node`     | no                                  |
+| backslash-separated | the path holds a backslash                                                                             | `backslash-separated` | no                                  |
+| tree-absolute       | the path starts with `spx/`                                                                            | `tree-absolute`       | yes                                 |
+| node-local          | any other path                                                                                         | `node-local`          | yes                                 |
 
 ### Test.Conformance: public surface
 
@@ -103,4 +103,4 @@ Each link target, read percent-decoded, maps to the link kind of the first case 
 ### Audit: grammar selection
 
 - selection-through-source: ALWAYS: a read receives the grammar selection through its source; a methodology parameter on a read operation fails
-- no-consumer-selection: NEVER: a consumer resolves a product's methodology declaration to choose the grammar for a read of its working tree; each consumer that does fails, and so does one whose own source carries a selection other than that of the state it reads
+- no-consumer-selection: NEVER: a consumer reads a product's tree under a grammar selection other than the one the library resolves from the methodology declaration of the state it reads; a consumer that builds a selection itself fails, and so does one whose source carries the selection of another state

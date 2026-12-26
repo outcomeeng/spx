@@ -40,5 +40,5 @@ SO THAT consumers depend on stable tree contracts while the library decomposes r
 ### Audit: grammar and tests
 
 - source-carries-selection: ALWAYS: a read receives the grammar selection of its product's methodology declaration through its source and takes no methodology input
-- no-consumer-selection: NEVER: a consumer resolves a product's methodology declaration to choose the grammar for a read of that product's working tree; a consumer that supplies a source of its own, such as a committed state, resolves the declaration that state holds and carries the selection on that source
+- no-consumer-selection: NEVER: a consumer reads a product's tree under a grammar selection other than the one the library resolves from the methodology declaration of the state it reads; a consumer that needs that selection for a check of its own, or that supplies a source of a committed state, obtains it from the library's resolver and hands the source the same selection
 - no-module-interception: NEVER: tests replace spec-tree dependencies through module interception; explicit source, registry, and evidence inputs preserve the real library boundary
