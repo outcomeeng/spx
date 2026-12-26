@@ -1,6 +1,6 @@
 # Global config keeps installed plugins available but disabled by default; this
-# project layer enables the plugins this repository uses. Each entry takes effect
-# once its plugin is installed for Codex.
+# project layer enables the two plugins that carry the workflow of this
+# repository. Each entry takes effect once its plugin is installed for Codex.
 
 [plugins."product-graph@outcomeeng"]
 enabled = true

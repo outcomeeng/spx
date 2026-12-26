@@ -9,7 +9,7 @@
 
 ## Codex writes cache bookkeeping into the tracked project config
 
-**Evidence:** `.codex/config.toml` is tracked and enables four `@outcomeeng`
+**Evidence:** `.codex/config.toml` is tracked and enables two `@outcomeeng`
 plugins. On 2026-07-25T04:11:21Z a Codex session resolving that config
 appended a `[marketplaces.outcomeeng]` table carrying `source_type`,
 `source`, and `last_updated = "2026-07-25T04:11:21Z"`, the timestamp of the
@@ -33,22 +33,21 @@ only when the product configuration declares that marketplace.
 
 **Settlement condition:** A dedicated implementation Change moves invoking-agent Codex local state that embeds `productDir` to an ignored local-state path (or stops embedding `productDir` in tracked `.codex/config.toml`), updates the corresponding tests, and re-seals `audit.local-state-not-tracked` `approved`.
 
-## The project settings of Pi and Codex still name the retired marketplace
+## The three project settings files take their plugins from different places
 
-**Evidence:** `.claude/settings.json` names neither the retired marketplace `outcomeeng/plugins` nor a
-plugin from it. Two other tracked settings files still do:
+**Evidence:** `.claude/settings.json` names neither the marketplace `outcomeeng/plugins` nor a plugin from
+it. Two other tracked settings files do:
 
 - `.pi/claude-plugins.json` declares the marketplace and lists `product-graph`, `change-graph` and
   `skill` from it.
-- `.codex/config.toml` enables `prose`, `instructions`, `typescript` and `product-tree`, each
-  `@outcomeeng`, the name of that marketplace. Its first comment says that it mirrors
-  `.claude/settings.json`, which names none of the four.
+- `.codex/config.toml` enables `product-graph` and `change-graph`, each `@outcomeeng`, the name of that
+  marketplace. On 2026-12-26 it published both for Codex, and neither was installed for Codex on the
+  machine that was checked. An entry for a plugin that is not installed does nothing.
 
-Nobody has checked how Pi would get `product-graph`, `change-graph` and `skill` once its entries are
-removed, and how Codex gets them now.
+Nobody has checked how Pi would get the three plugins once its entries are removed.
 
-**Impact:** the three files declare different plugins. Whether a session of Pi or Codex registers the
-retired marketplace again is not tested.
+**Impact:** a session gets these plugins or not, depending on the agent and on what its home has
+installed, and no settings file shows it.
 
-**Settlement condition:** it is known for Pi and for Codex where the three plugins come from, and neither
-file names the retired marketplace or a plugin from it.
+**Settlement condition:** it is decided for Pi and for Codex where the three plugins come from, and each
+settings file names that source and nothing else.
