@@ -1745,6 +1745,32 @@ describe("listCommand JSON records and field projection", () => {
   });
 });
 
+describe("showCommand text output", () => {
+  it("GIVEN a session on disk WHEN show invoked without a format THEN the output carries the five labeled values and the body", async () => {
+    const harness = await createInMemorySessionHarness();
+    const id = sampleSessionId();
+    const agentSessionId = sampleDistinctSessionIds(2)[1];
+    const body = buildSessionMarkdownBody("show command text");
+    const content = buildSessionFrontMatterContent([
+      `${SESSION_FRONT_MATTER.PRIORITY}: ${SESSION_PRIORITY.HIGH}`,
+      `${SESSION_FRONT_MATTER.GIT_REF}: ${handoffGitRef}`,
+      `${SESSION_FRONT_MATTER.GOAL}: ${JSON.stringify(testGoal)}`,
+      `${SESSION_FRONT_MATTER.NEXT_STEP}: ${JSON.stringify(testNextStep)}`,
+      `${SESSION_FRONT_MATTER.AGENT_SESSION_ID}: ${JSON.stringify(agentSessionId)}`,
+    ], body);
+    await harness.writeRawSession(TODO, id, content);
+
+    const output = await showCommand({ sessionIds: [id], sessionsDir: harness.sessionsDir, fs: harness.fs });
+
+    expect(output).toContain(`${SESSION_SHOW_LABEL.PRIORITY}: ${SESSION_PRIORITY.HIGH}`);
+    expect(output).toContain(`${SESSION_SHOW_LABEL.GIT_REF}: ${handoffGitRef}`);
+    expect(output).toContain(`${SESSION_SHOW_LABEL.GOAL}: ${testGoal}`);
+    expect(output).toContain(`${SESSION_SHOW_LABEL.NEXT_STEP}: ${testNextStep}`);
+    expect(output).toContain(`${SESSION_SHOW_LABEL.AGENT_SESSION}: ${agentSessionId}`);
+    expect(output).toContain(body);
+  });
+});
+
 describe("showCommand JSON output", () => {
   let harness: InMemorySessionHarness;
 
@@ -1881,5 +1907,21 @@ describe("showCommand JSON output", () => {
         format: SESSION_LIST_FORMAT.JSON,
       }),
     ).rejects.toThrow(absentId);
+  });
+
+  it("GIVEN several ids with two unresolvable WHEN show invoked with JSON format THEN the rejection names both", async () => {
+    const [firstAbsentId, presentId, secondAbsentId] = sampleDistinctSessionIds(3);
+    await harness.writeSession(TODO, presentId);
+
+    const outcome = await showCommand({
+      sessionIds: [firstAbsentId, presentId, secondAbsentId],
+      sessionsDir: harness.sessionsDir,
+      fs: harness.fs,
+      format: SESSION_LIST_FORMAT.JSON,
+    }).then((output) => output, (error: unknown) => error);
+
+    expect(outcome).toBeInstanceOf(Error);
+    expect((outcome as Error).message).toContain(firstAbsentId);
+    expect((outcome as Error).message).toContain(secondAbsentId);
   });
 });
