@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SPEC_TREE_EVIDENCE_KEY_KIND, SPEC_TREE_EVIDENCE_TARGET } from "@/lib/spec-tree";
+import { readSpecAuditTagSlugs, SPEC_TREE_EVIDENCE_KEY_KIND, SPEC_TREE_EVIDENCE_TARGET } from "@/lib/spec-tree";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
   arbitraryDeclaredGrammarLinkScenario,
@@ -36,6 +36,17 @@ describe("evidence reference of each tag form", () => {
       expect(references).toEqual(scenario.expected);
     },
   );
+});
+
+describe("rule slugs of a spec's audit tags", () => {
+  it.each(EVIDENCE_TAG_FORMS)("lists the slug that keys the reference of the %s form, and no other key", (form) => {
+    const scenario = sampleGeneratedValue(arbitraryTagFormScenario(form));
+    const specText = scenario.files.find(({ path }) => path === scenario.specPath)?.contents ?? "";
+
+    expect(readSpecAuditTagSlugs(specText)).toEqual(
+      scenario.expected.flatMap(({ key }) => key.kind === SPEC_TREE_EVIDENCE_KEY_KIND.SLUG ? [key.slug] : []),
+    );
+  });
 });
 
 describe("evidence reference of each tag form under a declaration that selects the 4.0 grammar alone", () => {

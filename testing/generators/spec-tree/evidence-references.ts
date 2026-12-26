@@ -53,6 +53,7 @@ export const EVIDENCE_ASSERTION_FORM = {
   TEST_LINK: "test-link",
   EVAL_LINK: "eval-link",
   PROBE_LINK: "probe-link",
+  AUDIT_LINK: "audit-link",
   AUDIT_SLUG: "audit-slug",
   AUDIT_PATHLESS: "audit-pathless",
   AUDIT_LEGACY: "audit-legacy",
@@ -86,6 +87,13 @@ const COVERING_FORMS: readonly EvidenceAssertionForm[] = [
   EVIDENCE_ASSERTION_FORM.TEST_LINK,
   EVIDENCE_ASSERTION_FORM.EVAL_LINK,
   EVIDENCE_ASSERTION_FORM.PROBE_LINK,
+  EVIDENCE_ASSERTION_FORM.AUDIT_LINK,
+  EVIDENCE_ASSERTION_FORM.AUDIT_SLUG,
+];
+
+/** The tag forms that key an audit reference by a rule slug. */
+export const KEYED_AUDIT_FORMS: readonly EvidenceAssertionForm[] = [
+  EVIDENCE_ASSERTION_FORM.AUDIT_LINK,
   EVIDENCE_ASSERTION_FORM.AUDIT_SLUG,
 ];
 
@@ -204,14 +212,22 @@ const UNADMITTED_TAG_TAILS = [
 
 const ASSERTION_TEXT_SEPARATOR = " ";
 
+/** An audit tag that carries a rule slug. */
+function sluggedAuditTag(slug: string): string {
+  return `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}${SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR}${slug}]`;
+}
+
+/** An audit tag linked to the audit file a rule slug names, as the `linked-audit` case of the spec writes it. */
+function linkedAuditTag(slug: string): string {
+  return `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}](audits/${slug}.md)`;
+}
+
 /** Tag-like text, in the vocabulary of every tag form, that an assertion mentions inside a code span. */
 function arbitraryCodeSpanDecoy(): fc.Arbitrary<string> {
   const linkDecoy = fc
     .tuple(fc.constantFrom(...LINK_FORM_ORACLE.map(({ linkText }) => linkText)), arbitraryLinkPath())
     .map(([linkText, path]) => `[${linkText}](${path})`);
-  const slugDecoy = arbitraryRuleSlug().map((slug) =>
-    `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}${SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR}${slug}]`
-  );
+  const slugDecoy = arbitraryRuleSlug().map(sluggedAuditTag);
   const unkeyedDecoy = fc
     .constantFrom(SPEC_TREE_AUDIT_TAG_TEXT.CURRENT, SPEC_TREE_AUDIT_TAG_TEXT.LEGACY)
     .map((tagText) => `[${tagText}]`);
@@ -265,9 +281,10 @@ function assertionOfForm(
     };
   }
   switch (form) {
+    case EVIDENCE_ASSERTION_FORM.AUDIT_LINK:
     case EVIDENCE_ASSERTION_FORM.AUDIT_SLUG:
       return {
-        line: assertionLine(text, `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}${SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR}${slug}]`),
+        line: assertionLine(text, realTagOfForm(form, path, slug)),
         reference: {
           verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
           key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.SLUG, slug },
@@ -439,7 +456,7 @@ export function arbitraryCoveringEvidenceReferenceScenario(): fc.Arbitrary<Evide
   return arbitraryEvidenceReferenceScenario({ required: COVERING_FORMS });
 }
 
-/** Every shape of tagged assertion: each link text, a slugged audit tag, a pathless audit tag, and the legacy review tag. */
+/** Every shape of tagged assertion: each link text, a linked audit tag, a slugged audit tag, a pathless audit tag, and the legacy review tag. */
 export const EVIDENCE_TAG_FORMS: readonly EvidenceAssertionForm[] = ALL_ASSERTION_FORMS.filter(
   (form) => form !== EVIDENCE_ASSERTION_FORM.UNTAGGED,
 );
@@ -460,7 +477,10 @@ export function arbitraryUnkeyedAuditScenario(): fc.Arbitrary<EvidenceReferenceS
   });
 }
 
-export function arbitraryDuplicateAuditSlugScenario(): fc.Arbitrary<DuplicateAuditSlugScenario> {
+/** A spec holding an audit tag keyed by a rule slug and a second one, of the given form, with the same slug. */
+export function arbitraryDuplicateAuditSlugScenario(
+  repeatedForm: EvidenceAssertionForm,
+): fc.Arbitrary<DuplicateAuditSlugScenario> {
   return fc
     .tuple(
       arbitraryNodeParts(),
@@ -470,7 +490,7 @@ export function arbitraryDuplicateAuditSlugScenario(): fc.Arbitrary<DuplicateAud
     .chain(([parts, assertions, text]) => {
       const repeated = assertions.find(({ slug }) => slug !== undefined)?.slug ?? "";
       return fc.nat(assertions.length).map((position) => {
-        const duplicate = assertionOfForm(EVIDENCE_ASSERTION_FORM.AUDIT_SLUG, text, "", repeated);
+        const duplicate = assertionOfForm(repeatedForm, text, "", repeated);
         const withDuplicate = [...assertions.slice(0, position), duplicate, ...assertions.slice(position)];
         return { ...specFrom(parts, withDuplicate, everyTargetPresent), slug: repeated };
       });
@@ -535,7 +555,7 @@ export function arbitraryLinkTargetScenario(): fc.Arbitrary<LinkTargetScenario> 
 /** The brackets-and-word forms of a pathless audit tag, which prose may mention away from the tag position. */
 const PATHLESS_TAG_TEXTS = [SPEC_TREE_AUDIT_TAG_TEXT.CURRENT, SPEC_TREE_AUDIT_TAG_TEXT.LEGACY] as const;
 
-/** Forms whose real tag is read wherever it stands on the line: every link form and the slugged audit form. */
+/** Forms whose real tag is read wherever it stands on the line: every link form and both keyed audit forms. */
 const ANYWHERE_TAG_FORMS: readonly EvidenceAssertionForm[] = COVERING_FORMS;
 
 /** Forms that end an assertion line with a tag other than a pathless audit tag, or with no tag. */
@@ -546,9 +566,45 @@ const NON_PATHLESS_END_FORMS: readonly EvidenceAssertionForm[] = [
 
 function realTagOfForm(form: EvidenceAssertionForm, path: string, slug: string): string {
   const link = LINK_FORM_ORACLE.find((candidate) => candidate.form === form);
-  return link !== undefined
-    ? `[${link.linkText}](${path})`
-    : `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}${SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR}${slug}]`;
+  if (link !== undefined) return `[${link.linkText}](${path})`;
+  return form === EVIDENCE_ASSERTION_FORM.AUDIT_LINK ? linkedAuditTag(slug) : sluggedAuditTag(slug);
+}
+
+/** A group heading of the 4.0 form, and the opening of a row under it whose leading slug declares evidence. */
+type EvidenceRowOpening = (slug: string, path: string) => { readonly heading: string; readonly opening: string };
+
+const EVIDENCE_ROW_OPENINGS: readonly EvidenceRowOpening[] = [
+  (slug, path) => ({ heading: "### Test.Compliance: capture", opening: `[${slug}](${path}):` }),
+  (slug) => ({ heading: "### Audit: capture", opening: `${slug}:` }),
+];
+
+/**
+ * A spec holding, under a Test and under an Audit group heading, one row per tag form read anywhere on
+ * the line. Each row opens with a slug that alone would declare evidence, and carries a real tag. The
+ * spec declares that such a line yields the reference of its tag and none for its slug.
+ */
+export function arbitraryTaggedRowScenario(): fc.Arbitrary<EvidenceReferenceScenario> {
+  const rows = EVIDENCE_ROW_OPENINGS.flatMap((rowOpening) => ANYWHERE_TAG_FORMS.map((form) => ({ rowOpening, form })));
+  return fc
+    .tuple(
+      arbitraryNodeParts(),
+      fc.array(fc.tuple(arbitraryAssertionWords(), arbitraryLinkPath(), arbitraryLinkPath()), {
+        minLength: rows.length,
+        maxLength: rows.length,
+      }),
+      fc.uniqueArray(arbitraryRuleSlug(), { minLength: 2 * rows.length, maxLength: 2 * rows.length }),
+    )
+    .map(([parts, drawn, slugs]) =>
+      scenarioOfAssertions(
+        parts,
+        rows.map(({ rowOpening, form }, index): GeneratedAssertion => {
+          const [words, rowPath, tagPath] = drawn[index];
+          const { heading, opening } = rowOpening(slugs[rows.length + index], rowPath);
+          const row = assertionOfForm(form, [opening, words].join(ASSERTION_TEXT_SEPARATOR), tagPath, slugs[index]);
+          return { ...row, line: [heading, "", row.line, ""].join(SPEC_TEXT.LINE_BREAK) };
+        }),
+      )
+    );
 }
 
 /**
@@ -832,7 +888,8 @@ export function arbitraryDeclaredGrammarLinkScenario(
 /** The tag-like texts of every tag form, each rendered from a link path and a rule slug; none is a tag inside a code span. */
 const CODE_SPAN_DECOY_TAGS: readonly ((path: string, slug: string) => string)[] = [
   ...LINK_FORM_ORACLE.map(({ linkText }) => (path: string) => `[${linkText}](${path})`),
-  (_path, slug) => `[${SPEC_TREE_AUDIT_TAG_TEXT.CURRENT}${SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR}${slug}]`,
+  (_path, slug) => linkedAuditTag(slug),
+  (_path, slug) => sluggedAuditTag(slug),
   ...PATHLESS_TAG_TEXTS.map((tagText) => () => `[${tagText}]`),
 ];
 

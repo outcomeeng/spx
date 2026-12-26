@@ -8,10 +8,12 @@ import {
   arbitraryCodeSpanScenario,
   arbitraryDuplicateAuditSlugScenario,
   arbitraryRepeatedSlugAcrossSpecsScenario,
+  arbitraryTaggedRowScenario,
   arbitraryTagPositionScenario,
   arbitraryTwoTagLineScenario,
   arbitraryUnadmittedTagTailScenario,
   arbitraryUnkeyedAuditScenario,
+  KEYED_AUDIT_FORMS,
 } from "@testing/generators/spec-tree/evidence-references";
 import { readEvidenceSpecsFromFilesystem } from "@testing/harnesses/spec-tree/evidence-references";
 
@@ -100,19 +102,34 @@ describe("one evidence tag per assertion line", () => {
   });
 });
 
-describe("audit rule slug uniqueness", () => {
-  it("fails the read naming the spec and the slug when one spec holds two audit tags with one slug", async () => {
-    const scenario = sampleGeneratedValue(arbitraryDuplicateAuditSlugScenario());
+describe("one reference for a tagged row", () => {
+  it("reads the tag alone from a row whose leading slug would declare evidence too, under a declaration that selects both grammars", async () => {
+    const scenario = sampleGeneratedValue(arbitraryTaggedRowScenario());
 
-    const outcome = await readEvidenceSpecsFromFilesystem([scenario]).then(
-      (snapshot) => snapshot,
-      (error: unknown) => error,
-    );
+    const snapshot = await readEvidenceSpecsFromFilesystem([scenario]);
 
-    expect(outcome).toBeInstanceOf(Error);
-    expect((outcome as Error).message).toContain(scenario.specPath);
-    expect((outcome as Error).message).toContain(scenario.slug);
+    const references = snapshot.allNodes.find(({ slug }) => slug === scenario.entry.slug)?.evidenceReferences ?? [];
+    expect(scenario.expected.length).toBeGreaterThan(0);
+    expect(references).toEqual(scenario.expected);
   });
+});
+
+describe("audit rule slug uniqueness", () => {
+  it.each(KEYED_AUDIT_FORMS)(
+    "fails the read naming the spec and the slug when an %s tag repeats a slug",
+    async (form) => {
+      const scenario = sampleGeneratedValue(arbitraryDuplicateAuditSlugScenario(form));
+
+      const outcome = await readEvidenceSpecsFromFilesystem([scenario]).then(
+        (snapshot) => snapshot,
+        (error: unknown) => error,
+      );
+
+      expect(outcome).toBeInstanceOf(Error);
+      expect((outcome as Error).message).toContain(scenario.specPath);
+      expect((outcome as Error).message).toContain(scenario.slug);
+    },
+  );
 
   it("reads successfully when the same slug appears in different specs, each holding it once", async () => {
     const scenario = sampleGeneratedValue(arbitraryRepeatedSlugAcrossSpecsScenario());

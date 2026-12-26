@@ -1,4 +1,4 @@
-import { SPEC_TREE_METHODOLOGY_LINE, type SpecTreeMethodologyLine } from "./config";
+import { SPEC_TREE_GRAMMAR, SPEC_TREE_METHODOLOGY_LINE, type SpecTreeMethodologyLine } from "./config";
 import type { SpecTreeGrammarSelection } from "./grammar-selection";
 import {
   readLineLeadingSlug,
@@ -14,6 +14,7 @@ import {
 import {
   SPEC_TREE_ASSERTION_BULLET_PREFIX,
   SPEC_TREE_ASSERTIONS_HEADING,
+  SPEC_TREE_AUDIT_LINK_TARGET,
   SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR,
   SPEC_TREE_AUDIT_TAG_TEXT,
   SPEC_TREE_EVIDENCE_LINK_TEXT,
@@ -79,6 +80,7 @@ const LINK_TAG_GROUP = {
   HREF: "href",
   AUDIT_TEXT: "auditText",
   SLUG: "slug",
+  LINKED_SLUG: "linkedSlug",
 } as const;
 
 function escapeRegExp(value: string): string {
@@ -90,14 +92,17 @@ function alternation(values: readonly string[]): string {
 }
 
 /**
- * An evidence tag inside an assertion line: a link whose text names an evidence type, or an audit
- * tag with an optional rule slug that no link target follows. Code-span content is excluded
- * before matching.
+ * An evidence tag inside an assertion line: a link whose text names an evidence type, an audit
+ * tag linked to the node's audit file that its rule slug names, or an audit tag with an optional
+ * rule slug that no link target follows. Code-span content is excluded before matching.
  */
 const EVIDENCE_TAG_PATTERN = new RegExp(
   String.raw`\[(?<${LINK_TAG_GROUP.TEXT}>${
     alternation(Object.values(SPEC_TREE_EVIDENCE_LINK_TEXT))
   })\]\((?<${LINK_TAG_GROUP.HREF}>[^)]*)\)`
+    + String.raw`|\[${escapeRegExp(SPEC_TREE_AUDIT_TAG_TEXT.CURRENT)}\]\(`
+    + escapeRegExp(`${SPEC_TREE_AUDIT_LINK_TARGET.DIRECTORY_NAME}${SPEC_TREE_GRAMMAR.PATH_SEPARATOR}`)
+    + String.raw`(?<${LINK_TAG_GROUP.LINKED_SLUG}>[^)\s/]+)${escapeRegExp(SPEC_TREE_AUDIT_LINK_TARGET.FILE_SUFFIX)}\)`
     + String.raw`|\[(?<${LINK_TAG_GROUP.AUDIT_TEXT}>${alternation(Object.values(SPEC_TREE_AUDIT_TAG_TEXT))})`
     + String.raw`(?:${escapeRegExp(SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR)}(?<${LINK_TAG_GROUP.SLUG}>[^\]\s]+))?\](?!\()`,
   "gu",
@@ -108,6 +113,11 @@ function withoutCodeSpans(line: string): string {
 }
 
 type TagGroups = Readonly<Record<string, string | undefined>>;
+
+/** The rule slug an audit tag carries or names through its link, or `undefined` for a tag with neither. */
+function auditTagSlug(groups: TagGroups): string | undefined {
+  return groups[LINK_TAG_GROUP.SLUG] ?? groups[LINK_TAG_GROUP.LINKED_SLUG];
+}
 
 const THREE_X_LINES: ReadonlySet<SpecTreeMethodologyLine> = new Set([
   SPEC_TREE_METHODOLOGY_LINE.THREE_ZERO,
@@ -164,7 +174,8 @@ function isTagEligible(specLine: SpecLine): boolean {
 
 /**
  * The real evidence tags of one assertion line. A pathless audit tag counts only in the tag
- * position at the end of the line; a link tag and a slugged audit tag count anywhere outside a code span.
+ * position at the end of the line; a link tag, a linked audit tag and a slugged audit tag count anywhere
+ * outside a code span.
  */
 function evidenceTagGroups(line: string): readonly TagGroups[] {
   const text = withoutCodeSpans(line);
@@ -223,7 +234,7 @@ async function tagReference(
       target,
     };
   }
-  const slug = groups[LINK_TAG_GROUP.SLUG];
+  const slug = auditTagSlug(groups);
   return {
     verificationType: SPEC_TREE_VERIFICATION_TYPE.AUDIT,
     key: slug === undefined
@@ -270,11 +281,11 @@ function recordAuditTagSlug(specPath: string, reference: SpecTreeEvidenceReferen
  * The evidence references a node spec declares, at most one per line, in order of appearance.
  * Under a selection of the 3.x grammar, an assertion line's first real evidence tag yields its
  * reference: a link is keyed by its node-local path and reports whether its target is read, and
- * an audit tag is keyed by its rule slug, or unkeyed when it carries none. Under a selection of
- * the 4.0 grammar, a line with no such tag yields the reference its leading slug declares: a slug
- * linked into a node's tests, evals or probes is keyed by that path, and a plain slug on a row
- * under an Audit group is keyed by the slug. Two audit tags with one rule slug in one spec fail
- * the read, naming the spec and the slug.
+ * an audit tag is keyed by the rule slug it carries or its link names, or unkeyed when it has none.
+ * Under a selection of the 4.0 grammar, a line with no such tag yields the reference its leading slug
+ * declares: a slug linked into a node's tests, evals or probes is keyed by that path, and a plain slug
+ * on a row under an Audit group is keyed by the slug. Two audit tags with one rule slug in one spec
+ * fail the read, naming the spec and the slug.
  */
 export async function readSpecEvidenceReferences(
   specPath: string,
@@ -304,12 +315,13 @@ export async function readSpecEvidenceReferences(
   return references;
 }
 
-/** The rule slugs of a spec's slugged audit tags, in document order, each once. */
+/** The rule slugs of a spec's slugged and linked audit tags, in document order, each once. */
 export function readSpecAuditTagSlugs(specText: string): readonly string[] {
   const slugs = new Set<string>();
   for (const specLine of specLines(specText)) {
     if (!isTagEligible(specLine)) continue;
-    const slug = evidenceTagGroups(specLine.text).at(0)?.[LINK_TAG_GROUP.SLUG];
+    const groups = evidenceTagGroups(specLine.text).at(0);
+    const slug = groups === undefined ? undefined : auditTagSlug(groups);
     if (slug !== undefined) slugs.add(slug);
   }
   return [...slugs];
