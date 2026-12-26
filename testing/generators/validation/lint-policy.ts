@@ -77,6 +77,16 @@ export function lintPolicyRejectedSuffixCases(): readonly LintPolicySuffixCase[]
   }));
 }
 
+/** Each rejected directory inside a node directory whose suffix the same declaration accepts. */
+export function lintPolicyNestedRejectedSuffixCases(): readonly LintPolicySuffixCase[] {
+  const accepted = lintPolicyAcceptedSuffixCases();
+  return lintPolicyRejectedSuffixCases().map(({ title, line, directory }) => {
+    const parent = accepted.find((candidate) => candidate.line === line);
+    if (parent === undefined) throw new Error(`No node suffix is selected under a ${line} declaration`);
+    return { title: `${title}, inside another node directory`, line, directory: `${parent.directory}/${directory}` };
+  });
+}
+
 /** The node directories a lint-debt manifest case holds under one methodology declaration. */
 export type LintPolicyDebtCase = {
   readonly title: string;
