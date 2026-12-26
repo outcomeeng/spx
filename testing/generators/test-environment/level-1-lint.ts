@@ -7,6 +7,7 @@
 
 import * as fc from "fast-check";
 
+import { KIND_REGISTRY, SPEC_TREE_CONFIG, SPEC_TREE_EVIDENCE_FILE } from "@/lib/spec-tree";
 import {
   type Level1Boundary,
   LEVEL_1_BOUNDARY,
@@ -16,14 +17,9 @@ import {
 } from "@eslint-rules/level-1-in-memory";
 
 const TMP_ROOT = "/tmp";
-const SPEC_TREE_ROOT = "spx";
 const TESTING_DIRECTORY = "testing";
 const HARNESS_DIRECTORY = "harnesses";
-const TEST_DIRECTORY = "tests";
 const TS_EXTENSION = ".ts";
-const LEVEL_1_SUFFIX = ".compliance.l1.test.ts";
-const LEVEL_2_SUFFIX = ".compliance.l2.test.ts";
-const NODE_SUFFIX = ".enabler";
 const MIN_INDEX = 10;
 const MAX_INDEX = 99;
 const PATH_MODULE = "node:path";
@@ -51,6 +47,12 @@ export type Level1LintScenario = {
   readonly invalid: readonly Level1LintCase[];
 };
 
+/** The tail of a TypeScript test file name at a level, behind its slug. */
+function testFileTail(level: (typeof SPEC_TREE_EVIDENCE_FILE.LEVELS)[number]): string {
+  const mode: (typeof SPEC_TREE_EVIDENCE_FILE.MODES)[number] = "compliance";
+  return ["", mode, level, ...SPEC_TREE_EVIDENCE_FILE.TAILS.TYPESCRIPT].join(SPEC_TREE_EVIDENCE_FILE.SEGMENT_SEPARATOR);
+}
+
 function namedImport(binding: string, source: string): string {
   return `import { ${binding} } from "${source}";\n`;
 }
@@ -70,9 +72,10 @@ export function arbitraryLevel1LintScenario(): fc.Arbitrary<Level1LintScenario> 
     .filter(({ collaborator, reacher }) => collaborator !== reacher)
     .map(({ product, node, index, subject, collaborator, reacher, binding }) => {
       const productDir = `${TMP_ROOT}/${product}`;
-      const testsDir = `${productDir}/${SPEC_TREE_ROOT}/${index}-${node}${NODE_SUFFIX}/${TEST_DIRECTORY}`;
-      const level1File = `${testsDir}/${subject}${LEVEL_1_SUFFIX}`;
-      const level2File = `${testsDir}/${subject}${LEVEL_2_SUFFIX}`;
+      const testsDir =
+        `${productDir}/${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${index}-${node}${KIND_REGISTRY.enabler.suffix}/${SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME}`;
+      const level1File = `${testsDir}/${subject}${testFileTail("l1")}`;
+      const level2File = `${testsDir}/${subject}${testFileTail("l2")}`;
       const harnessDir = `${productDir}/${TESTING_DIRECTORY}/${HARNESS_DIRECTORY}`;
       const collaboratorSource = `${TESTING_IMPORT_ALIAS}${HARNESS_DIRECTORY}/${collaborator}`;
       const reacherSource = `${TESTING_IMPORT_ALIAS}${HARNESS_DIRECTORY}/${reacher}`;

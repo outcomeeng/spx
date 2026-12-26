@@ -22,8 +22,6 @@ import type { OutputKind } from "@/lib/spec-tree";
 import { NODE_SPEC_FRONT_MATTER_KEY } from "@/validation/steps/markdown-node-spec-rule";
 
 export const FRONT_MATTER_FENCE = "---";
-export const SPEC_SUFFIX_CANONICAL = ".spec.md";
-const SPEC_SUFFIX_PRIOR = ".md";
 const PRIOR_FORM_KIND_SUFFIX = KIND_REGISTRY.enabler.suffix;
 const HEX_DIGITS = "0123456789abcdef";
 const UUID_VERSION_SEVEN = "7";
@@ -182,7 +180,11 @@ export function canonicalNodeSpec(seed: NodeSpecSeed, declaration: NodeSpecDecla
   const nodeDirectory = `${seed.index}-${seed.slug}${KIND_REGISTRY[seed.kind].suffix}`;
   const { content, idLine, malleabilityLine } = nodeSpecText(declaration, seed.slug, KIND_REGISTRY[seed.kind].opening);
   return {
-    path: join(SPEC_TREE_CONFIG.ROOT_DIRECTORY, nodeDirectory, `${seed.slug}${SPEC_SUFFIX_CANONICAL}`),
+    path: join(
+      SPEC_TREE_CONFIG.ROOT_DIRECTORY,
+      nodeDirectory,
+      `${seed.slug}${SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX}`,
+    ),
     nodeDirectory,
     content,
     idLine,
@@ -195,7 +197,11 @@ export function priorFormNodeSpec(seed: NodeSpecSeed, declaration: NodeSpecDecla
   const nodeDirectory = `${seed.index}-${seed.slug}${PRIOR_FORM_KIND_SUFFIX}`;
   const { content, idLine, malleabilityLine } = nodeSpecText(declaration, seed.slug, KIND_REGISTRY.enabler.opening);
   return {
-    path: join(SPEC_TREE_CONFIG.ROOT_DIRECTORY, nodeDirectory, `${seed.slug}${SPEC_SUFFIX_PRIOR}`),
+    path: join(
+      SPEC_TREE_CONFIG.ROOT_DIRECTORY,
+      nodeDirectory,
+      `${seed.slug}${SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX}`,
+    ),
     nodeDirectory,
     content,
     idLine,

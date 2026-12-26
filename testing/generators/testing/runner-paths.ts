@@ -1,14 +1,12 @@
 import * as fc from "fast-check";
 
+import { KIND_REGISTRY, SPEC_TREE_CONFIG, SPEC_TREE_EVIDENCE_FILE } from "@/lib/spec-tree";
 import { TEST_PATH_VERDICT } from "@/test/run-state";
 import { CONFIG_TEST_GENERATOR } from "@testing/generators/config/descriptors";
 
 // The spec-tree path, exit-code, and neighbour-report arbitraries both language runner generators
 // share: each language generator supplies its own test-file-path arbitrary and consumes the rest.
 
-const SPEC_ROOT = "spx";
-const TESTS_DIR = "tests";
-const NODE_SUFFIX = ".enabler";
 const NODE_INDEX_MIN = 10;
 const NODE_INDEX_MAX = 99;
 const MIN_NODE_DEPTH = 1;
@@ -39,7 +37,9 @@ export function arbitraryNodePath(): fc.Arbitrary<string> {
 }
 
 export function arbitraryTestsDirectory(): fc.Arbitrary<string> {
-  return arbitraryNodePath().map((nodePath) => `${SPEC_ROOT}/${nodePath}/${TESTS_DIR}`);
+  return arbitraryNodePath().map((nodePath) =>
+    `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${nodePath}/${SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME}`
+  );
 }
 
 /** A spec-tree test file path without its file suffix. */
@@ -115,5 +115,5 @@ export function arbitraryNeighbourReport(testFilePath: fc.Arbitrary<string>): fc
 function arbitraryNodeSegment(): fc.Arbitrary<string> {
   return fc
     .tuple(fc.integer({ min: NODE_INDEX_MIN, max: NODE_INDEX_MAX }), CONFIG_TEST_GENERATOR.key())
-    .map(([index, slug]) => `${index}-${slug}${NODE_SUFFIX}`);
+    .map(([index, slug]) => `${index}-${slug}${KIND_REGISTRY.enabler.suffix}`);
 }
