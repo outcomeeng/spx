@@ -120,7 +120,7 @@ spx is a TypeScript (ESM) CLI built with tsup, tested with Vitest, and parsed wi
 
 - Lefthook alone for Git hooks (`prepare`, `lefthook.yml`; never Husky).
 - Change dependencies with `pnpm add` / `pnpm remove`, never by editing `package.json`.
-- Never merge, close, rebase, or schedule a Renovate PR.
+- The Maintainer resolves every pull request, Renovate's included, within three days of its opening: merged once every check passes on the current `main`, or closed with the cause. Waive no check for it.
 - Move tracked files with `git mv`; remove gitignored artifacts with `pnpm run clean`.
 - Replace rewritten modules whole: no legacy aliases, re-exports, or shims.
 - Name this repository the product (never project), and its root `productDir` in new code.
