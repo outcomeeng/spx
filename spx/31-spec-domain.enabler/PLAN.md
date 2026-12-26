@@ -39,7 +39,7 @@ spx/60-surfaces.enabler
         ↓
 spx/31-spec-domain.enabler
         ↓
-spx/23-spec-tree.enabler
+spx/23-spec-tree.domain
 ```
 
 A surface consumes the intermediate composition boundary. One surface never

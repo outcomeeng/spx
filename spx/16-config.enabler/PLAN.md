@@ -49,7 +49,7 @@ This list reflects expected state. Agents verify these at branch time, and dispa
 
 - Shared path-filter primitive: `spx/16-config.enabler/32-shared-config-primitives.enabler/` owns the structural `{ include?: string[]; exclude?: string[] }` primitive. Dependent packets consume it and do not recreate path-filter validators.
 - Testing descriptor: `spx/41-test.enabler/32-test-config.enabler/` and `spx/16-config.enabler/43-domain-execution-descriptors.enabler/` own the registered testing descriptor. Dependent packets consume it and do not create a second testing descriptor.
-- Spec-domain public surface: `spx/31-spec-domain.enabler/spec-domain.md` and `spx/23-spec-tree.enabler/spec-tree.md` own the settled command and library surfaces S1 consumes.
+- Spec-domain public surface: `spx/31-spec-domain.enabler/spec-domain.md` and `spx/23-spec-tree.domain/spec-tree.spec.md` own the settled command and library surfaces S1 consumes.
 - F1 consumes the settled path-filter primitive directly.
 
 ## Dispatcher Verification
@@ -61,7 +61,7 @@ git cat-file -e origin/main:spx/16-config.enabler/32-shared-config-primitives.en
 git cat-file -e origin/main:spx/41-test.enabler/32-test-config.enabler/test-config.md
 git cat-file -e origin/main:spx/16-config.enabler/43-domain-execution-descriptors.enabler/domain-execution-descriptors.md
 git cat-file -e origin/main:spx/31-spec-domain.enabler/spec-domain.md
-git cat-file -e origin/main:spx/23-spec-tree.enabler/spec-tree.md
+git cat-file -e origin/main:spx/23-spec-tree.domain/spec-tree.spec.md
 ```
 
 Dispatcher Verification covers already-settled prerequisites only. Packet outputs such as C1 and C2 are checked by dependent agents at branch time, so dispatchers may assign dependent packets while those prerequisites are in flight when they expect the agents to self-block until the sentinel exists.
