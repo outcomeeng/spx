@@ -56,7 +56,7 @@ function noneAt(line: string): Omit<LeadingSlugCase, "label"> {
   return { lines: [line], line: 1, expected: undefined };
 }
 
-/** The cases of the `leading-slug` Mapping: one per row of its table, and a second line form for two of them. */
+/** The cases of the `leading-slug` Mapping: one per row of its table, and further line forms its text states for some of them. */
 export const LEADING_SLUG_CASES: readonly LeadingSlugCase[] = [
   { label: "plain-row", ...slugAt("- line-verbatim: NEVER: a task drops a character.", "line-verbatim") },
   {
@@ -79,6 +79,13 @@ export const LEADING_SLUG_CASES: readonly LeadingSlugCase[] = [
   },
   { label: "digit-in-word", ...slugAt("- retry-in5s: ALWAYS: a failed capture retries.", "retry-in5s") },
   { label: "digit-led-word", ...malformedAt("- retry-in-5s: ALWAYS: a failed capture retries.", "retry-in-5s") },
+  {
+    label: "digit-led-word on a linked row",
+    ...malformedAt(
+      "- [retry-in-5s](tests/capture.compliance.l1.test.ts): ALWAYS: a failed capture retries.",
+      "retry-in-5s",
+    ),
+  },
   { label: "reserved-word", ...slugAt("- title: ALWAYS: a task keeps its title.", "title") },
   { label: "mapping-heading", ...slugAt("### Test.Mapping: priority-order", "priority-order") },
   {
@@ -87,8 +94,24 @@ export const LEADING_SLUG_CASES: readonly LeadingSlugCase[] = [
   },
   { label: "evaluate-heading", ...slugAt("### Evaluate: capture-title", "capture-title") },
   {
+    label: "evaluate-heading that is linked",
+    ...slugAt("### Evaluate: [capture-title](evals/capture-title/eval.toml)", "capture-title"),
+  },
+  {
     label: "malformed-heading",
     ...malformedAt("### Test.Mapping: [priority-order-2](tests/priority.mapping.l1.test.ts)", "priority-order-2"),
+  },
+  {
+    label: "malformed-heading that is plain",
+    ...malformedAt("### Test.Mapping: priority-order-2", "priority-order-2"),
+  },
+  {
+    label: "malformed-heading of an Evaluate subsection",
+    ...malformedAt("### Evaluate: [capture-title-2](evals/capture-title/eval.toml)", "capture-title-2"),
+  },
+  {
+    label: "malformed-heading of an Evaluate subsection that is plain",
+    ...malformedAt("### Evaluate: capture-title-2", "capture-title-2"),
   },
   { label: "keyword-row", ...noneAt("- ALWAYS: a submitted line yields a task.") },
   { label: "prose-row", ...noneAt("- Given a node, when it is read, then it reports its state") },
