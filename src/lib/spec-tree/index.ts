@@ -66,7 +66,6 @@ export {
   resolveAdmittedChildren,
   resolveKindLabel,
   resolveKindOpening,
-  SPEC_TREE_ADR_KIND,
   SPEC_TREE_CONFIG,
   SPEC_TREE_CONFIG_FIELDS,
   SPEC_TREE_ENTRY_TYPE,
@@ -1028,19 +1027,25 @@ function matchNodeSuffixFromVersions(
   return null;
 }
 
-/** The registered kind a directory of the era before 3.0 classifies as when a selected version accepts its suffix. */
-const PRIOR_NODE_KIND: SpecTreeNodeKind = "capability";
 const PRIOR_NODE_SUFFIXES: readonly string[] = SPEC_TREE_GRAMMAR.PRIOR_NODE_SUFFIXES;
 
-function nodeKindForSuffix(suffix: string, registry: SpecTreeRegistry): SpecTreeContainerKind | null {
-  if (suffix === SPEC_TREE_CONFIG.PRODUCT.NODE_SUFFIX) return SPEC_TREE_CONFIG.PRODUCT.KIND;
-  if (PRIOR_NODE_SUFFIXES.includes(suffix)) return PRIOR_NODE_KIND;
+/** The registered node kind whose suffix is among the given ones, or `null` when none is. */
+function registeredNodeKind(suffixes: readonly string[], registry: SpecTreeRegistry): SpecTreeNodeKind | null {
   for (const [kind, definition] of Object.entries(registry) as Array<[Kind, KindDefinition<Kind>]>) {
-    if (isNodeCategory(definition.category) && definition.suffix === suffix) {
-      return kind as SpecTreeNodeKind;
-    }
+    if (isNodeCategory(definition.category) && suffixes.includes(definition.suffix)) return kind as SpecTreeNodeKind;
   }
   return null;
+}
+
+/**
+ * The kind a directory suffix reads as. A suffix of the era before 3.0 that no kind registers reads as the
+ * kind whose registered suffix its naming-schema version accepts beside it.
+ */
+function nodeKindForSuffix(suffix: string, registry: SpecTreeRegistry): SpecTreeContainerKind | null {
+  if (suffix === SPEC_TREE_CONFIG.PRODUCT.NODE_SUFFIX) return SPEC_TREE_CONFIG.PRODUCT.KIND;
+  if (!PRIOR_NODE_SUFFIXES.includes(suffix)) return registeredNodeKind([suffix], registry);
+  const version = SPEC_TREE_KNOWN_NAMING_SCHEMA_VERSIONS.find(({ nodeSuffixes }) => nodeSuffixes.includes(suffix));
+  return version === undefined ? null : registeredNodeKind(version.nodeSuffixes, registry);
 }
 
 function isNodeCategory(category: SpecTreeKindCategory): boolean {

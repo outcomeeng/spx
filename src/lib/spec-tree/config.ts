@@ -140,8 +140,6 @@ export type DecisionKind = {
   [K in Kind]: (typeof KIND_REGISTRY)[K]["category"] extends typeof SPEC_TREE_KIND_CATEGORY.DECISION ? K : never;
 }[Kind];
 
-export const SPEC_TREE_ADR_KIND: DecisionKind = "adr";
-
 /**
  * The opening keyword a node kind resolves: its own, or its parent's when the kind inherits it.
  * A kind that inherits with no parent kind, or whose parent resolves none, resolves none.
