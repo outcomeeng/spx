@@ -316,7 +316,7 @@ export type NamingSchemaVersion = {
 const NAMING_SCHEMA_VERSION_ID = {
   PRIOR_NODES: "1.0.0",
   CANONICAL: "3.0.0",
-  OUTPUT_NODES: "4.0.0",
+  OUTPUT_NODES: "5.0.0",
 } as const;
 
 function namingSchemaVersion(

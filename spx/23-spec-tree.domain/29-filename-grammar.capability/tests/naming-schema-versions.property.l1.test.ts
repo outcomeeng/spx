@@ -7,7 +7,6 @@ import {
   selectSpecTreeGrammar,
   SPEC_TREE_ENTRY_TYPE,
   SPEC_TREE_FILESYSTEM_RECORD_TYPE,
-  SPEC_TREE_KNOWN_NAMING_SCHEMA_VERSIONS,
   supersededNodeSuffixes,
 } from "@/lib/spec-tree";
 import {
@@ -15,6 +14,7 @@ import {
   arbitraryMethodologyDeclaration,
   arbitrarySelectedVersionDirectoryScenario,
   majorComponent,
+  namingSchemaVersionOfLineOracle,
 } from "@testing/generators/spec-tree/grammar-selection";
 import {
   NAMING_SCHEMA_VERSION_TEST_GENERATOR,
@@ -143,22 +143,16 @@ describe("naming-schema version self-containment", () => {
 });
 
 describe("naming-schema declaration selection", () => {
-  it("selects exactly the known versions whose major serves a declared line", () => {
+  it("selects exactly the versions that serve the declared lines", () => {
     assertProperty(
       arbitraryMethodologyDeclaration(),
       (declaration) => {
-        const declaredMajors = [declaration.version, declaration.migratingFrom]
+        const expected = [declaration.version, declaration.migratingFrom]
           .filter((declared): declared is string => declared !== undefined)
-          .map((declared) => majorComponent(declared));
+          .map(namingSchemaVersionOfLineOracle);
         const selection = selectSpecTreeGrammar(declaration);
 
-        expect(new Set(selection.selected.map(({ version }) => version))).toEqual(
-          new Set(
-            SPEC_TREE_KNOWN_NAMING_SCHEMA_VERSIONS
-              .map(({ version }) => version)
-              .filter((version) => declaredMajors.includes(majorComponent(version))),
-          ),
-        );
+        expect(new Set(selection.selected.map(({ version }) => version))).toEqual(new Set(expected));
       },
       { level: PROPERTY_LEVEL.L1 },
     );

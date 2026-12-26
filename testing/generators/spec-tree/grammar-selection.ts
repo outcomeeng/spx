@@ -25,6 +25,7 @@ import {
   NAMING_SCHEMA_VERSION_TEST_GENERATOR,
   orderedDirectoryRecord,
   type SelectedVersionScenario,
+  semverOrderOracle,
 } from "@testing/generators/spec-tree/naming-schema-version";
 import {
   type RepresentativeSpecTreeFixture,
@@ -104,15 +105,44 @@ export function lineComponent(version: string): string {
   return version.split(VERSION_SEPARATOR).slice(0, LINE_COMPONENT_COUNT).join(VERSION_SEPARATOR);
 }
 
+/** The known naming-schema versions by the names their spec gives them. */
+export type NamedNamingSchemaVersions = {
+  readonly first: string;
+  readonly threeX: string;
+  readonly fourZero: string;
+};
+
 /**
- * A methodology declaration with the major components of the naming-schema versions it selects:
- * a line maps to the naming-schema version of its major, and a 4.0 target with a 3.x migration
- * source selects both.
+ * The known naming-schema versions told apart by their place in the semantic order alone: neither the
+ * lines a version declares nor its own number enters, so a version may take a new major while it serves
+ * the same methodology line.
+ */
+export function namedNamingSchemaVersions(): NamedNamingSchemaVersions {
+  const [first, threeX, fourZero, ...others] = SPEC_TREE_KNOWN_NAMING_SCHEMA_VERSIONS
+    .map(({ version }) => version)
+    .sort(semverOrderOracle);
+  if (fourZero === undefined || others.length > 0) {
+    throw new Error("The spec names three naming-schema versions: the first, the 3.x, and the 4.0 version");
+  }
+  return { first, threeX, fourZero };
+}
+
+/** The naming-schema version a methodology version or line on a line SPX reads selects, by the major of that line. */
+export function namingSchemaVersionOfLineOracle(methodologyVersion: string): string {
+  const { threeX, fourZero } = namedNamingSchemaVersions();
+  return majorComponent(methodologyVersion) === majorComponent(SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO)
+    ? fourZero
+    : threeX;
+}
+
+/**
+ * A methodology declaration with the naming-schema versions it selects: a line maps to the version
+ * its major names, and a 4.0 target with a 3.x migration source selects both.
  */
 export type DeclarationSelectionCase = {
   readonly label: string;
   readonly declaration: { readonly version: string; readonly migratingFrom?: string };
-  readonly selectedMajors: readonly string[];
+  readonly selectedVersions: readonly string[];
 };
 
 /** One case per line SPX reads in each accepted version form, and one per 3.x migration source of a 4.0 target. */
@@ -125,13 +155,13 @@ export function declarationSelectionCases(): readonly DeclarationSelectionCase[]
     ].map(({ label, version }) => ({
       label,
       declaration: { version },
-      selectedMajors: [majorComponent(line)],
+      selectedVersions: [namingSchemaVersionOfLineOracle(line)],
     }));
   });
   const migrating = GRAMMAR_SELECTION_LINES.filter((line) => !FOUR_ZERO_LINES.includes(line)).map((line) => ({
     label: `line ${SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO} with migration source ${line}`,
     declaration: { version: SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO, migratingFrom: line },
-    selectedMajors: [majorComponent(SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO), majorComponent(line)],
+    selectedVersions: [SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO, line].map(namingSchemaVersionOfLineOracle),
   }));
   return [...single, ...migrating];
 }

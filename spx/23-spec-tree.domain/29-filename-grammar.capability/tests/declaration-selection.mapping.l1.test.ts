@@ -9,27 +9,32 @@ import {
   SPEC_TREE_KNOWN_NAMING_SCHEMA_VERSIONS,
   SPEC_TREE_METHODOLOGY_LINE,
 } from "@/lib/spec-tree";
-import { declarationSelectionCases, majorComponent } from "@testing/generators/spec-tree/grammar-selection";
+import {
+  declarationSelectionCases,
+  majorComponent,
+  namedNamingSchemaVersions,
+} from "@testing/generators/spec-tree/grammar-selection";
 import { orderedDirectoryName } from "@testing/generators/spec-tree/spec-tree";
 
 describe("methodology declaration to valid naming-schema versions", () => {
-  it.each(declarationSelectionCases())("selects the versions of $selectedMajors for $label", (testCase) => {
+  it.each(declarationSelectionCases())("selects the versions $selectedVersions for $label", (testCase) => {
     const selection = selectSpecTreeGrammar(testCase.declaration);
 
-    const expected = SPEC_TREE_KNOWN_NAMING_SCHEMA_VERSIONS
-      .map(({ version }) => version)
-      .filter((version) => testCase.selectedMajors.includes(majorComponent(version)));
-
-    expect(new Set(selection.selected.map(({ version }) => version))).toEqual(new Set(expected));
+    expect(new Set(selection.selected.map(({ version }) => version))).toEqual(new Set(testCase.selectedVersions));
   });
 
   it("names on each version the methodology lines it serves: none for the first, the 3.x lines for the 3.x version, the 4.0 line for the 4.0 version", () => {
-    for (const known of SPEC_TREE_KNOWN_NAMING_SCHEMA_VERSIONS) {
-      const expectedLines = Object.values(SPEC_TREE_METHODOLOGY_LINE)
-        .filter((line) => majorComponent(line) === majorComponent(known.version));
+    const { first, threeX, fourZero } = namedNamingSchemaVersions();
+    const { THREE_ZERO, THREE_ONE, THREE_TWO, FOUR_ZERO } = SPEC_TREE_METHODOLOGY_LINE;
 
-      expect(new Set(known.lines)).toEqual(new Set(expectedLines));
-    }
+    expect(new Map(SPEC_TREE_KNOWN_NAMING_SCHEMA_VERSIONS.map(({ version, lines }) => [version, new Set(lines)])))
+      .toEqual(
+        new Map([
+          [first, new Set()],
+          [threeX, new Set([THREE_ZERO, THREE_ONE, THREE_TWO])],
+          [fourZero, new Set([FOUR_ZERO])],
+        ]),
+      );
   });
 
   it.each(declarationSelectionCases())(
