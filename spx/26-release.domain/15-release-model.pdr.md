@@ -39,7 +39,7 @@ CAN RELY ON a release whose contents come from the product's git history and the
 ### Audit: preparation and publication
 
 - candidate-on-branch: ALWAYS: product instructions prepare and verify complete release candidates on assigned-worktree branches and integrate them through origin pull requests before the shared executable is refreshed
-- no-step-in-canonical-checkout: NEVER: a release step — the version edit, the generated artifacts, or their verification — happens in the canonical checkout of the product being released, defined by [spx/15-worktree-management.pdr.md](spx/15-worktree-management.pdr.md)
+- no-step-in-canonical-checkout: NEVER: product instructions place a step of release preparation — the version edit, the generated artifacts, or their verification — in the canonical checkout of the product being released, defined by [spx/15-worktree-management.pdr.md](spx/15-worktree-management.pdr.md)
 - build-provenance: ALWAYS: publication carries build provenance through the registry's trusted-publishing mechanism
 - no-gate-on-domain: NEVER: a release is gated on an in-tree domain — running validation, testing, or agentic verification before a release is the product exercising its own commands, not a release dependency
 - dependencies-below: NEVER: a release depends on a domain indexed above it; it depends on the spec tree's ownership and evidence links

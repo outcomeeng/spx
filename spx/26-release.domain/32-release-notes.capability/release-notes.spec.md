@@ -50,7 +50,7 @@ The answer of the faithfulness auditor maps by its first whitespace-delimited to
 
 ### Audit: judgment of changes
 
-- effect-for-users: ALWAYS: generation and auditing first interpret each change in the product's scope, audiences, and capabilities, from product specification through decisions, specifications, evidence and implementation; notes that describe a change without an effect for users, or a changed declaration as implemented behavior, fail, and so do standards that allow either.
+- effect-for-users: ALWAYS: generation and auditing first interpret each change in the product's scope, audiences, and capabilities, from product specification through decisions, specifications, evidence and implementation, and notes group the changes by their effect for users; notes that describe a change without such an effect, spread one effect over several entries, or present a changed declaration as implemented behavior fail, and so do standards that allow one of these.
 - shared-standards-block: ALWAYS: producer and auditor carry the one standards block of `src/domains/release/release-notes-standards.ts` unchanged; a second statement of these standards in a prompt fails, and so does an exclusion by commit type or by implementation terms.
 - intent-and-delivery: ALWAYS: the standards read intent from the product specification, decisions and specifications, and delivered behavior from evidence and implementation; a standard that takes a specification alone as proof of behavior fails.
 

@@ -8,7 +8,7 @@ SO THAT release notes, documentation sync, and publish dispatch read one version
 
 ### Audit: composition
 
-- pure-composition: ALWAYS: release-data composition is a pure function in `src/domains/release/` that takes the product directory, the package version, and an injected `GitDependencies` runner as inputs and returns a `ReleaseData` record
+- pure-composition: ALWAYS: release-data composition is a pure function in `src/domains/release/` that takes the product directory, the package version, the release ref, and an injected `GitDependencies` runner as inputs and returns a `ReleaseData` record
 - boundary-around-runner: ALWAYS: release-data composition wraps the injected `GitDependencies` runner in its source-owned local-operation boundary before passing it to ref resolution or any release git-plumbing query
 - caller-supplied-version: ALWAYS: the package version reaches release-data computation as a caller-supplied input resolved from the product working tree's `package.json`, never the spx executable's own compiled-in version
 - single-release-data-contract: ALWAYS: `ReleaseData` is the single typed contract carrying the package version, the resolved release-endpoint commit, the previous release tag, the commits in that range, the version delta, and the changed paths that downstream release children read

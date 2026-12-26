@@ -37,14 +37,14 @@ CAN reach users as a released version carrying accurate, current release informa
 
 - governing-node-selection: ALWAYS: the owners of a changed path follow from the endpoint trees, the paths classified as source, and the ownership claims alone; a selection that reads anything else, or that leaves out a candidate or the lowest common ancestor of the candidates, fails.
 - audit-declaration-claims: ALWAYS: a rule that carries the audit tag claims each path it names in inline code for the node whose subtree its record governs, and such a rule of a root decision claims it for the product root; a claim attributed elsewhere fails, and so does a root claim that adds a node to the context.
-- context-before-agent: ALWAYS: product context is complete before an agent runs, in the order product specification, decisions, specifications, and reaches the prompt as delimited data; an agent call before the selection ends fails, and so does repository content outside the data block.
+- context-before-agent: ALWAYS: product context is complete before an agent runs, in the order product specification, decisions, specifications, and reaches the prompt as delimited data; an agent call before the selection ends fails, and so does a context document, a commit or a changed path outside a data block. The released version may also stand in an instruction, encoded as in the data block.
 - reachability-by-contract: ALWAYS: release receives the evidence-reachability provider as an input and uses its test-file recognizer and its resolver alone; an import of a provider by a module under `src/domains/release/` or `src/commands/release/` fails.
 - dependencies-below: NEVER: release depends on a domain indexed above it; an import under `src/domains/release/` or `src/commands/release/` from a module that a Node with a higher index governs fails.
 
 ### Audit: preparation
 
 - candidate-on-branch: ALWAYS: the product instructions have a complete release candidate prepared and verified on a branch of an assigned worktree and merged through a pull request before the shared executable is refreshed; an instruction with another order fails.
-- no-step-in-canonical-checkout: NEVER: a release command or a product instruction edits the version, writes generated artifacts or verifies them in the canonical checkout of the product being released; each such step fails.
+- no-step-in-canonical-checkout: NEVER: a product instruction has the version edited, or generated artifacts written or verified, in the canonical checkout of the product being released; each instruction that prepares a release there fails.
 - no-in-tree-gate: NEVER: a release command runs validation, tests or agentic verification, or refuses a release because one of them has not run; each such call or refusal fails. The workflow of a product may run its own checks first.
 
 ### Audit: structure
