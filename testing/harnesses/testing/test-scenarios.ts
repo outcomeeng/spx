@@ -18,7 +18,7 @@ import {
 } from "@/domains/test";
 import { TESTING_CLI } from "@/interfaces/cli/test";
 import type { GitDependencies } from "@/lib/git/root";
-import { SPEC_TREE_CONFIG, SPEC_TREE_EVIDENCE_FILE } from "@/lib/spec-tree";
+import { SPEC_TREE_CONFIG, SPEC_TREE_EVIDENCE_FILE, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
 import { TESTING_CONFIG_FIELDS, TESTING_SECTION } from "@/test/config";
 import { pythonTestingLanguage } from "@/test/languages/python";
 import type { TestingLanguageDescriptor } from "@/test/languages/types";
@@ -76,9 +76,6 @@ function recordedPassingRun(productDir: string, run: TestDispatchResult): Record
     },
   };
 }
-
-/** A file of a node directory that is neither its spec nor a test. */
-const NODE_ISSUES_FILENAME = "ISSUES.md";
 
 function stagedConfigChangeGit(
   headSha: string,
@@ -584,7 +581,7 @@ export function registerTestScenarioTests(): void {
           },
           runner,
           stagedConfigChangeGit(headSha, EMPTY_TESTING_CONFIG, testPath, [
-            `${nodeOperand(nodePath)}/${NODE_ISSUES_FILENAME}`,
+            `${nodeOperand(nodePath)}/${SPEC_TREE_GRAMMAR.COORDINATION_NOTE.ISSUES}`,
           ]),
         );
 
