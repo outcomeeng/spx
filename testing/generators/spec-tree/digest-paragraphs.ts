@@ -200,6 +200,67 @@ export function decisionLineCases(title: string, statement: string): readonly Di
   ];
 }
 
+/** A source, and the metadata and Full content it projects to, or none when its front matter is never closed. */
+export type FrontMatterDelimiterCase = {
+  readonly label: string;
+  readonly source: string;
+  readonly expected: { readonly metadata: Readonly<Record<string, string>>; readonly content: string } | undefined;
+};
+
+/** Sources whose first lines are, or only resemble, the delimiter lines around one selected key. */
+export function frontMatterDelimiterCases(key: string, value: string): readonly FrontMatterDelimiterCase[] {
+  const body = `# ${value}\n`;
+  const pair = `${key}: ${value}\n`;
+  const selected = { [key]: value };
+  const closed = `---\n${pair}---\n${body}`;
+  const trailing = `--- ${value}\n${pair}---\n${body}`;
+  return [
+    {
+      label: "opening line ending in CRLF",
+      source: `---\r\n${pair}---\n${body}`,
+      expected: { metadata: selected, content: body },
+    },
+    {
+      label: "closing line ending in CRLF",
+      source: `---\n${pair}---\r\n${body}`,
+      expected: { metadata: selected, content: body },
+    },
+    {
+      label: "closing line at the end of the file",
+      source: `---\n${pair}---`,
+      expected: { metadata: selected, content: "" },
+    },
+    { label: "text behind the opening delimiter", source: trailing, expected: { metadata: {}, content: trailing } },
+    {
+      label: "blank line above the opening line",
+      source: `\n${closed}`,
+      expected: { metadata: {}, content: `\n${closed}` },
+    },
+    { label: "text behind the closing delimiter", source: `---\n${pair}--- ${value}\n${body}`, expected: undefined },
+  ];
+}
+
+/** Whitespace a projection must not rewrite, in an opening and in the complete body around it. */
+export function whitespaceCases(
+  keyword: string,
+  subject: string,
+): readonly { readonly label: string; readonly body: string; readonly opening: string }[] {
+  const cases = [
+    { label: "tabs", opening: `${keyword} ${subject}\t${subject}\n\tCAN\tfind it\n`, tail: `\tA later\tline.\n` },
+    { label: "carriage returns", opening: `${keyword} ${subject}\r\nCAN find it\r\n`, tail: "A later line.\r\n" },
+    { label: "spaces at line ends", opening: `${keyword} ${subject}  \nCAN find it \n`, tail: "A later line.   \n" },
+  ];
+  const plain = keywordLine(keyword, subject);
+  return [
+    ...cases.map(({ label, opening, tail }) => ({
+      label,
+      body: `# ${subject}\n\n${opening}\n${tail}`,
+      opening,
+    })),
+    { label: "byte-order mark", body: `\uFEFF# ${subject}\n\n${plain}`, opening: plain },
+  ];
+}
+
 /** Front matter with one key: closed, and followed by nothing, or never closed and followed by a title. */
 export function singleKeyFrontMatter(key: string, value: string): {
   readonly alone: string;

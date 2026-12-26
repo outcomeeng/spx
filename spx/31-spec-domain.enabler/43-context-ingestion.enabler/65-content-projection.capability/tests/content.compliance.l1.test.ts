@@ -1,5 +1,6 @@
 import { dirname } from "node:path";
 
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -22,10 +23,12 @@ import {
 import {
   arbitraryDefinedOpening,
   decisionLineCases,
+  frontMatterDelimiterCases,
   nearKeywordLineCases,
   nonProseBlocks,
   singleKeyFrontMatter,
   unclosedBlocks,
+  whitespaceCases,
 } from "@testing/generators/spec-tree/digest-paragraphs";
 import { kindOpeningCases } from "@testing/generators/spec-tree/kind-grammar";
 import { decisionStatementParagraph, openingParagraph } from "@testing/generators/spec-tree/rich-context";
@@ -78,6 +81,52 @@ describe("spec context content boundaries", () => {
         .toContain(
           paths.targetSpecPath,
         );
+    });
+  });
+
+  it("takes only a whole line at the start of the file for the opening delimiter and only a whole line for the closing one, whatever ends it", async () => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const value = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug());
+      const options = { ...env.collaborators, targets: [paths.targetId], cwd: env.productDir };
+      for (const { label, source, expected } of frontMatterDelimiterCases(SPEC_CONTEXT_SELECTED_METADATA_KEY, value)) {
+        await env.writeRaw(paths.targetSpecPath, source);
+        if (expected === undefined) {
+          expect(await contextShowFailure(options), label).toContain(paths.targetSpecPath);
+          continue;
+        }
+        expect(documentAt(await contextShowEntries(options), paths.targetSpecPath), label).toMatchObject(expected);
+      }
+    });
+  });
+
+  it("selects no metadata, in Full and in Digest, from an output node whose front matter holds other keys alone", async () => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const [key, value] = sampleSpecTreeTestValue(
+        fc.uniqueArray(SPEC_TREE_TEST_GENERATOR.sourceSlug(), { minLength: 2, maxLength: 2 }),
+      );
+      const { alone } = singleKeyFrontMatter(key, value);
+      await env.writeRaw(paths.targetSpecPath, `${alone}${paths.bodyText[paths.targetSpecPath]}`);
+      for (const targets of [[paths.targetId], []]) {
+        const entries = await contextShowEntries({ ...env.collaborators, targets, cwd: env.productDir });
+        expect(documentAt(entries, paths.targetSpecPath)?.metadata, JSON.stringify(targets)).toEqual({});
+      }
+    });
+  });
+
+  it("keeps the whitespace and the byte-order mark of a source as they are, in Full and in Digest", async () => {
+    await withInMemoryRichContextEnv(async (env, paths) => {
+      const { kind, slug } = env.fixture.child;
+      for (const { label, body, opening } of whitespaceCases(KIND_REGISTRY[kind].opening, slug)) {
+        await env.writeRaw(paths.targetSpecPath, body);
+        const full = await contextShowEntries({
+          ...env.collaborators,
+          targets: [paths.targetId],
+          cwd: env.productDir,
+        });
+        expect(documentAt(full, paths.targetSpecPath)?.content, label).toBe(body);
+        const digest = await contextShowEntries({ ...env.collaborators, targets: [], cwd: env.productDir });
+        expect(documentAt(digest, paths.targetSpecPath)?.content, label).toBe(opening);
+      }
     });
   });
 
