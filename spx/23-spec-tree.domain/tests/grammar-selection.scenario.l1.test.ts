@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isSpecTreeNodeSpecFileName,
   KIND_REGISTRY,
   projectSpecContextDocument,
   selectSpecContextDocuments,
@@ -254,6 +255,9 @@ describe("declaration-selected grammar", () => {
         for (const path of resolvedPaths) {
           expect(path).toBeDefined();
           expect(env.filePaths().has(path ?? "")).toBe(true);
+          const [fileName = "", directoryName = ""] = (path ?? "").split(SPEC_TREE_GRAMMAR.PATH_SEPARATOR).reverse();
+          expect(isSpecTreeNodeSpecFileName(directoryName, fileName)).toBe(true);
+          expect(isSpecTreeNodeSpecFileName(directoryName, `other-${fileName}`)).toBe(false);
         }
         expect(resolvedPaths.some((path) => path?.endsWith(SPEC_TREE_GRAMMAR.PRODUCT_SUFFIX))).toBe(true);
         expect(resolvedPaths.some((path) => path?.endsWith(SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX))).toBe(true);
