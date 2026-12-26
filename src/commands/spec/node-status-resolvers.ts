@@ -1,4 +1,4 @@
-import { isAbsolute, posix, relative, sep } from "node:path";
+import { isAbsolute, relative, sep } from "node:path";
 
 import { listJournalRuns, readJournalEvents } from "@/commands/journal/runtime";
 import { JOURNAL_RUN_SEALED_FILTER } from "@/domains/journal/run-scope";
@@ -457,7 +457,6 @@ async function foldAssertionEntries(
   return results;
 }
 
-const PROBE_PROTOCOL_SUFFIX = `${PATH_SEPARATOR}${SPEC_TREE_GRAMMAR.PROBE.PROTOCOL_FILENAME}`;
 const DEFAULT_SPX_PROBE_ACTOR = { kind: NODE_STATUS_ACTOR_KIND.AGENT, id: VERIFY_DRIVE_MODE.SPX } as const;
 
 interface ResolveSealedProbeResultsInput {
@@ -469,14 +468,12 @@ interface ResolveSealedProbeResultsInput {
   readonly probeTrustedPublicKey: string | undefined;
 }
 
+/** Whether a run's protocol unit names the evidence path itself or the protocol file inside it. */
 function sealedProbeCovers(events: readonly JournalEvent[], probeEvidencePath: string): boolean {
   const protocol = probeScopeUnitsFromEvents(events).find((unit) => unit.unitKind === PROBE_UNIT_KIND.PROTOCOL);
   if (protocol === undefined) return false;
-  if (protocol.subject === probeEvidencePath) return true;
-  const dir = protocol.subject.endsWith(PROBE_PROTOCOL_SUFFIX)
-    ? posix.dirname(protocol.subject)
-    : protocol.subject;
-  return dir === probeEvidencePath;
+  const protocolInside = `${probeEvidencePath}${PATH_SEPARATOR}${SPEC_TREE_GRAMMAR.PROBE.PROTOCOL_FILENAME}`;
+  return protocol.subject === probeEvidencePath || protocol.subject === protocolInside;
 }
 
 /**
