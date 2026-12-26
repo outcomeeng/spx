@@ -1,6 +1,6 @@
 # Review Run Projection
 
-PROVIDES review envelope, reviewed-unit, and comment projection over validated review terminal metadata and review evidence from `spx/34-verification.enabler/32-verify.enabler/65-review.enabler/21-review-evidence-model.enabler`, plus review's finding-identity and reviewed-unit connection to the run-set context projection from `spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler`
+PROVIDES review envelope, reviewed-unit, and finding projection over validated review terminal metadata and review evidence from `spx/34-verification.enabler/32-verify.enabler/65-review.enabler/21-review-evidence-model.enabler`, plus review's finding-identity and reviewed-unit connection to the run-set context projection from `spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler`
 SO THAT review producers, GitHub backends, local renderers, and other delivery surfaces
 CAN render formal-review-shaped evidence from individual verification runs and restore prior-run review context without parsing rendered review text
 
@@ -13,14 +13,15 @@ CAN render formal-review-shaped evidence from individual verification runs and r
 ### Mappings
 
 - Review terminal metadata maps provider identity when present, actor, state, body, submitted time, commit identity, and URL when present into the review run projection ([test](tests/review-envelope.mapping.l1.test.ts))
-- Review terminal metadata state maps `approved` to terminal status `approved`, maps `changes_requested` to terminal status `rejected`, and lets `commented` preserve the caller-supplied terminal status unless review evidence already determines rejection; review evidence determines rejection only through a finding whose disposition is `BLOCKING` or `DEBT` or a reviewed unit in a finding coverage state, so a run whose findings are all `FILED` or `STALE` takes the envelope's status ([test](tests/review-envelope.mapping.l1.test.ts))
-- Review comment input maps provider identity when present, original commit identity, body, URL when present, and SPX finding metadata into the review run projection, together with the path, line or position, side, and diff hunk an anchored comment carries; an unanchored comment maps without line, position, side, or diff hunk, and a comment that concerns the changeset as a whole maps without a path, so the projection invents none of those fields ([test](tests/review-comment.mapping.l1.test.ts))
+- The findings of a review run map to its terminal status: at least one finding with the outcome `blocks` maps to `rejected`, and none, with or without `older` findings, maps to `approved`; `finish` refuses a supplied terminal status and an envelope state `approved` or `changes_requested` that says otherwise, while the envelope state `commented` and the coverage state of a reviewed unit change nothing ([test](tests/review-envelope.mapping.l1.test.ts))
+- An unsealed review run that holds a finding with a disposition maps to a refused `finish` that names the finding, seals nothing, and records no terminal completion; a run sealed with such findings maps to the terminal status it was sealed with ([test](tests/review-envelope.mapping.l1.test.ts))
+- Review finding input maps provider identity when present, original commit identity, body, URL when present, and the SPX finding metadata — `ground`, `fault`, `against`, `outcome`, `summary`, and the `carrier` of an `older` finding — into the review run projection, with each piece in the fields of its form and in its order, so the projection invents no field ([test](tests/review-comment.mapping.l1.test.ts))
 
 ### Properties
 
 - For every review run set, run evidence projects through the review finding-identity extractor and reviewed-unit scope key into active, resolved, reopened, and coverage-gap groups ([test](tests/review-run-set.property.l1.test.ts))
 
-- Review finding identity composes the review verification type, a subject, and the SPX finding summary, where the subject is the anchor side and path of an anchored finding, the path of an unanchored finding, and a source-owned changeset constant for an unanchored finding without a path, and is invariant under changes to line, position, URL, provider identity, diff hunk, comment body, original commit, and finding disposition ([test](tests/review-run-set-identity.property.l1.test.ts))
+- Review finding identity composes the review verification type, a subject, and the SPX finding summary, where the subject is the form and the path of the first piece in `fault`, and the form alone for a piece of the record, and is invariant under changes to the line and the text of that piece, every other piece, `against`, ground, outcome, carrier, URL, provider identity, body, and original commit ([test](tests/review-run-set-identity.property.l1.test.ts))
 - The reviewed-unit scope key composes the anchor side and path and is invariant under changes to commit, coverage state, line, position, URL, and provider identity ([test](tests/review-run-set-identity.property.l1.test.ts))
 - Payload-shaped review identity adapters are total: a validated review payload maps through its schema fields and a non-conforming payload maps to a whole-payload canonical identity without throwing ([test](tests/review-run-set-identity.property.l1.test.ts))
 
