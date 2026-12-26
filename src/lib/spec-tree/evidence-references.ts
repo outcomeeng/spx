@@ -179,8 +179,10 @@ function specLines(specText: string): readonly SpecLine[] {
   });
 }
 
+/** Whether a line is an assertion that a tag can stand on: a bullet of the assertions section outside a code fence. */
 function isTagEligible(specLine: SpecLine): boolean {
-  return specLine.inAssertions && specLine.text.trimStart().startsWith(SPEC_TREE_ASSERTION_BULLET_PREFIX);
+  return !specLine.fenced && specLine.inAssertions
+    && specLine.text.trimStart().startsWith(SPEC_TREE_ASSERTION_BULLET_PREFIX);
 }
 
 /**

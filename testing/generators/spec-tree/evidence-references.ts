@@ -121,6 +121,8 @@ const ASSERTION_LIMITS = {
 const SPEC_TEXT = {
   TITLE_PREFIX: "# ",
   LINE_BREAK: "\n",
+  SECTION_BEFORE: "## Rationale",
+  SECTION_AFTER: "## Notes",
 } as const;
 
 /** A file of a generated tree, at a product-relative path. */
@@ -429,10 +431,72 @@ function arbitraryNodeParts(): fc.Arbitrary<NodeParts> {
   });
 }
 
+/** Tagged text of a spec that is no assertion, by where it stands around the assertions. */
+type NonAssertionText = {
+  readonly beforeSection: readonly string[];
+  readonly aheadOfAssertions: readonly string[];
+  readonly behindAssertions: readonly string[];
+  readonly afterSection: readonly string[];
+};
+
+const NO_NON_ASSERTION_TEXT: NonAssertionText = {
+  beforeSection: [],
+  aheadOfAssertions: [],
+  behindAssertions: [],
+  afterSection: [],
+};
+
+/** The two forms of a code fence. */
+const CODE_FENCES = ["```", "~~~"] as const;
+
+/** The places a spec holds tagged text that is no assertion: a section on either side, each fence, and a paragraph. */
+const NON_ASSERTION_PLACE_COUNT = CODE_FENCES.length + 3;
+
+/**
+ * One tagged line at every place that holds no assertion: a bullet of the section before the assertions section and
+ * of the one after it, a bullet inside a code block of each fence form, which also holds a section heading, and a
+ * paragraph of the assertions section.
+ */
+function arbitraryNonAssertionText(): fc.Arbitrary<NonAssertionText> {
+  return fc
+    .tuple(
+      fc.array(
+        fc.tuple(
+          arbitraryAssertionWords(),
+          fc.constantFrom(...ANYWHERE_TAG_FORMS, ...UNKEYED_AUDIT_FORMS),
+          arbitraryLinkPath(),
+        ),
+        { minLength: NON_ASSERTION_PLACE_COUNT, maxLength: NON_ASSERTION_PLACE_COUNT },
+      ),
+      fc.uniqueArray(arbitraryRuleSlug(), {
+        minLength: NON_ASSERTION_PLACE_COUNT,
+        maxLength: NON_ASSERTION_PLACE_COUNT,
+      }),
+    )
+    .map(([drawn, slugs]) => {
+      const [before, after, paragraph, ...fenced] = drawn.map(([words, form, path], index) =>
+        assertionOfForm(form, words, path, slugs[index]).line
+      );
+      return {
+        beforeSection: [SPEC_TEXT.SECTION_BEFORE, "", before, ""],
+        aheadOfAssertions: CODE_FENCES.flatMap((fence, index) => [
+          fence,
+          SPEC_TEXT.SECTION_BEFORE,
+          fenced[index],
+          fence,
+          "",
+        ]),
+        behindAssertions: ["", paragraph.slice(SPEC_TREE_ASSERTION_BULLET_PREFIX.length)],
+        afterSection: [SPEC_TEXT.SECTION_AFTER, "", after, ""],
+      };
+    });
+}
+
 function specFrom(
   parts: NodeParts,
   assertions: readonly GeneratedAssertion[],
   isPresent: (linkPath: string) => boolean,
+  nonAssertionText: NonAssertionText = NO_NON_ASSERTION_TEXT,
 ): EvidenceSpec {
   const entryShape = {
     type: SPEC_TREE_ENTRY_TYPE.NODE,
@@ -450,10 +514,14 @@ function specFrom(
   const specText = [
     `${SPEC_TEXT.TITLE_PREFIX}${parts.title}`,
     "",
+    ...nonAssertionText.beforeSection,
     SPEC_TREE_ASSERTIONS_HEADING,
     "",
+    ...nonAssertionText.aheadOfAssertions,
     ...assertions.map(({ line }) => line),
+    ...nonAssertionText.behindAssertions,
     "",
+    ...nonAssertionText.afterSection,
   ].join(SPEC_TEXT.LINE_BREAK);
   const targetFiles = assertions.flatMap((assertion) =>
     assertion.linkPath !== undefined && isPresent(assertion.linkPath)
@@ -471,13 +539,16 @@ function everyTargetPresent(): boolean {
   return true;
 }
 
+/** A spec of generated assertions, among tagged text that is no assertion and declares nothing. */
 export function arbitraryEvidenceReferenceScenario(
   options: EvidenceReferenceScenarioOptions = {},
 ): fc.Arbitrary<EvidenceReferenceScenario> {
-  return fc.tuple(arbitraryNodeParts(), arbitraryAssertionSet(options)).map(([parts, assertions]) => ({
-    ...specFrom(parts, assertions, everyTargetPresent),
-    expected: assertions.flatMap(({ reference }) => reference === undefined ? [] : [reference]),
-  }));
+  return fc
+    .tuple(arbitraryNodeParts(), arbitraryAssertionSet(options), arbitraryNonAssertionText())
+    .map(([parts, assertions, nonAssertionText]) => ({
+      ...specFrom(parts, assertions, everyTargetPresent, nonAssertionText),
+      expected: assertions.flatMap(({ reference }) => reference === undefined ? [] : [reference]),
+    }));
 }
 
 /** A spec whose assertions include at least one link of each evidence link text and one audit tag keyed by a rule slug. */
