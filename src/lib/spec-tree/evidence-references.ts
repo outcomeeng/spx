@@ -64,7 +64,8 @@ export type SpecTreeEvidenceReference = {
 export type SpecTreeEvidenceTargetReader = (productRelativePath: string) => Promise<unknown>;
 
 const FILE_NOT_FOUND_CODE = "ENOENT";
-const CODE_SPAN_PATTERN = /`[^`]*`/gu;
+/** A code span: a run of backticks, its content, and the next run of the same length. */
+const CODE_SPAN_PATTERN = /(?<!`)(?<run>`+)(?!`).*?(?<!`)\k<run>(?!`)/gu;
 const CODE_SPAN_REPLACEMENT = " ";
 const TAG_POSITION_TAIL_PATTERN = /^\)?\.?\s*$/u;
 

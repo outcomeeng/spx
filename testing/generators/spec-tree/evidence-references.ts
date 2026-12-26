@@ -184,8 +184,12 @@ export function arbitraryRuleSlug(): fc.Arbitrary<string> {
   return fc.uuid().map(evidenceSubject);
 }
 
-/** The delimiter of a code span: tag-like text between two of these is prose, never a declared tag. */
-const CODE_SPAN_DELIMITER = "`";
+/** The forms of a code span, whose content is prose and never a declared tag: a run of backticks closes at a run of its own length. */
+const CODE_SPAN_FORMS: readonly ((content: string) => string)[] = [
+  (content) => `\`${content}\``,
+  (content) => `\`\`${content}\`\``,
+  (content) => `\`\` \` ${content} \`\``,
+];
 
 const TAG_OPEN = "(";
 const TAG_CLOSE = ")";
@@ -246,8 +250,8 @@ function arbitraryCodeSpanDecoy(): fc.Arbitrary<string> {
     .constantFrom(SPEC_TREE_AUDIT_TAG_TEXT.CURRENT, SPEC_TREE_AUDIT_TAG_TEXT.LEGACY)
     .map((tagText) => `[${tagText}]`);
   return fc
-    .oneof(linkDecoy, slugDecoy, unkeyedDecoy)
-    .map((decoy) => `${CODE_SPAN_DELIMITER}${decoy}${CODE_SPAN_DELIMITER}`);
+    .tuple(fc.oneof(linkDecoy, slugDecoy, unkeyedDecoy), fc.constantFrom(...CODE_SPAN_FORMS))
+    .map(([decoy, codeSpan]) => codeSpan(decoy));
 }
 
 /** Assertion words alone. */
@@ -959,6 +963,11 @@ const CODE_SPAN_DECOY_TAGS: readonly ((path: string, slug: string) => string)[] 
   ...PATHLESS_TAG_TEXTS.map((tagText) => () => `[${tagText}]`),
 ];
 
+/** Every tag form's text inside every code-span form. */
+const CODE_SPAN_DECOYS: readonly ((path: string, slug: string) => string)[] = CODE_SPAN_DECOY_TAGS.flatMap((decoyTag) =>
+  CODE_SPAN_FORMS.map((codeSpan) => (path: string, slug: string) => codeSpan(decoyTag(path, slug)))
+);
+
 function shuffled<T>(items: readonly T[]): fc.Arbitrary<readonly T[]> {
   return fc.shuffledSubarray([...items], { minLength: items.length, maxLength: items.length });
 }
@@ -974,13 +983,13 @@ function scenarioOfAssertions(
 }
 
 /**
- * A spec holding, for every tag form, one assertion that mentions that form's tag inside a code
+ * A spec holding, for every tag form and code-span form, one assertion that mentions that form's tag inside a code
  * span and carries no real tag, and one assertion that mentions it inside a code span before a
  * real link or slugged audit tag. The expected references are those of the real tags alone; a
  * tag-like text inside a code span declares nothing, including at the end of the line.
  */
 export function arbitraryCodeSpanScenario(): fc.Arbitrary<EvidenceReferenceScenario> {
-  const count = CODE_SPAN_DECOY_TAGS.length;
+  const count = CODE_SPAN_DECOYS.length;
   return fc
     .tuple(
       arbitraryNodeParts(),
@@ -994,13 +1003,13 @@ export function arbitraryCodeSpanScenario(): fc.Arbitrary<EvidenceReferenceScena
     .chain(([parts, drawn, slugs, realForms]) => {
       const mentioning = (decoyIndex: number, drawIndex: number): { text: string; realPath: string } => {
         const [words, decoyPath, realPath] = drawn[drawIndex];
-        const decoy = CODE_SPAN_DECOY_TAGS[decoyIndex](decoyPath, slugs[drawIndex]);
+        const decoy = CODE_SPAN_DECOYS[decoyIndex](decoyPath, slugs[drawIndex]);
         return {
-          text: [words, `${CODE_SPAN_DELIMITER}${decoy}${CODE_SPAN_DELIMITER}`].join(ASSERTION_TEXT_SEPARATOR),
+          text: [words, decoy].join(ASSERTION_TEXT_SEPARATOR),
           realPath,
         };
       };
-      const assertions = CODE_SPAN_DECOY_TAGS.flatMap((_decoyTag, index) => [
+      const assertions = CODE_SPAN_DECOYS.flatMap((_decoy, index) => [
         assertionOfForm(EVIDENCE_ASSERTION_FORM.UNTAGGED, mentioning(index, index).text, "", ""),
         assertionOfForm(
           realForms[index] ?? EVIDENCE_ASSERTION_FORM.TEST_LINK,
