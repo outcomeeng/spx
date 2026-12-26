@@ -6,7 +6,7 @@ This coordination note preserves the spec-tree foundation repair before `/decomp
 
 ## Ownership target
 
-`spx/23-spec-tree.enabler` should own spec-tree business logic:
+`spx/23-spec-tree.domain` should own spec-tree business logic:
 
 - node identity and relationships
 - dependency graph semantics
@@ -68,13 +68,13 @@ Keep the reusable spec-tree library as the foundation for the refactor. This nod
 
 | Owner                                                        | Assertion family                                                                                                   | Evidence to keep or add                                                                                       |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `spx/23-spec-tree.enabler/32-spec-tree-source.enabler/`      | Filesystem and in-memory source records map to equivalent recognized entries                                       | Mapping tests comparing projection output from `withSpecTreeEnv` materialized fixtures and in-memory fixtures |
-| `spx/23-spec-tree.enabler/43-entry-recognition.enabler/`     | Names classify valid (canonical) / superseded (prior version) / invalid (no version) against the versioned grammar | Mapping tests (`version-classification`, `evidence-recognition`) against injected schema-version fixtures     |
-| `spx/23-spec-tree.enabler/54-spec-tree-assembly.enabler/`    | Parent-child assembly preserves ordering and exactly one parent                                                    | Property tests over generated current node records                                                            |
-| `spx/23-spec-tree.enabler/65-spec-tree-traversal.enabler/`   | Next-node selection returns the first non-passing node or no node                                                  | Scenario tests over assembled snapshots                                                                       |
-| `spx/23-spec-tree.enabler/76-node-state-derivation.enabler/` | Evidence combinations map to declared, specified, failing, and passing                                             | Mapping tests through public snapshot construction                                                            |
-| `spx/23-spec-tree.enabler/87-spec-tree-projection.enabler/`  | Projection output conforms to the stable contract                                                                  | Conformance tests against named projection keys exported through the public surface                           |
-| `spx/23-spec-tree.enabler/`                                  | Kind registry strings are owned once and projected everywhere                                                      | Mapping/property/compliance tests against `SPEC_TREE_CONFIG` and `KIND_REGISTRY`                              |
+| `spx/23-spec-tree.domain/32-spec-tree-source.capability/`      | Filesystem and in-memory source records map to equivalent recognized entries                                       | Mapping tests comparing projection output from `withSpecTreeEnv` materialized fixtures and in-memory fixtures |
+| `spx/23-spec-tree.domain/43-entry-recognition.capability/`     | Names classify valid (canonical) / superseded (prior version) / invalid (no version) against the versioned grammar | Mapping tests (`version-classification`, `evidence-recognition`) against injected schema-version fixtures     |
+| `spx/23-spec-tree.domain/54-spec-tree-assembly.enabler/`    | Parent-child assembly preserves ordering and exactly one parent                                                    | Property tests over generated current node records                                                            |
+| `spx/23-spec-tree.domain/65-spec-tree-traversal.enabler/`   | Next-node selection returns the first non-passing node or no node                                                  | Scenario tests over assembled snapshots                                                                       |
+| `spx/23-spec-tree.domain/76-node-state-derivation.enabler/` | Evidence combinations map to declared, specified, failing, and passing                                             | Mapping tests through public snapshot construction                                                            |
+| `spx/23-spec-tree.domain/87-spec-tree-projection.enabler/`  | Projection output conforms to the stable contract                                                                  | Conformance tests against named projection keys exported through the public surface                           |
+| `spx/23-spec-tree.domain/`                                  | Kind registry strings are owned once and projected everywhere                                                      | Mapping/property/compliance tests against `SPEC_TREE_CONFIG` and `KIND_REGISTRY`                              |
 
 ## Remaining work
 
@@ -89,11 +89,11 @@ Keep the reusable spec-tree library as the foundation for the refactor. This nod
 ## Tracked Deferrals
 
 - [x] Resolve the 2 warning-level `spx/no-test-owned-domain-constants` findings reported by `pnpm run validate` on May 12, 2026:
-  - `spx/23-spec-tree.enabler/54-spec-tree-assembly.enabler/tests/spec-tree-assembly.property.l1.test.ts`
+  - `spx/23-spec-tree.domain/54-spec-tree-assembly.enabler/tests/spec-tree-assembly.property.l1.test.ts`
 
 ## Validation
 
-- [x] Run focused tests for `spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/`, `spx/23-spec-tree.enabler/`, and all child nodes.
+- [x] Run focused tests for `spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/`, `spx/23-spec-tree.domain/`, and all child nodes.
 - [x] Run `spx validation all`.
 - [x] Run the full package test gate after legacy modules are removed.
 
@@ -114,9 +114,9 @@ Keep the reusable spec-tree library as the foundation for the refactor. This nod
 - **Version-aware recognition.** The recognizer classifies every filesystem name valid (canonical schema) / superseded (a prior version, named) / invalid (no version). It accepts the schema set and a filesystem record as parameters (DI, no mocking).
 - **Residual retention.** The reader and snapshot retain every name the recognizer classifies as neither valid nor superseded, so the invalid set is the complement of recognition — no second traversal.
 
-Decomposition outcome: the versioned grammar is extracted as the child enabler [`29-filename-grammar.enabler`](spx/23-spec-tree.enabler/29-filename-grammar.enabler/filename-grammar.md), consolidating the kind-registry vocabulary (its mapping/property/single-source assertions and their tests moved in) with the new versioned-grammar assertions (full-grammar single-sourcing, ordered schema versions, dedicated naming version).
+Decomposition outcome: the versioned grammar is extracted as the child enabler [`29-filename-grammar.capability`](spx/23-spec-tree.domain/29-filename-grammar.capability/filename-grammar.spec.md), consolidating the kind-registry vocabulary (its mapping/property/single-source assertions and their tests moved in) with the new versioned-grammar assertions (full-grammar single-sourcing, ordered schema versions, dedicated naming version).
 
-Implemented across all four children: `29-filename-grammar.enabler` single-sources the grammar vocabulary plus the ordered semver naming-schema versions and the dedicated naming version; `43-entry-recognition.enabler` classifies ordered node directories valid / superseded / invalid against the injected version set ([`43-entry-recognition.enabler/21-recognition-classification.adr.md`](spx/23-spec-tree.enabler/43-entry-recognition.enabler/21-recognition-classification.adr.md)); `32-spec-tree-source.enabler` retains the superseded entries and the invalid residual on the snapshot; `54-spec-tree-assembly.enabler` carries both distinct from the assembled valid tree. The subtree is in the passing gate (removed from `spx/EXCLUDE`).
+Implemented across all four children: `29-filename-grammar.capability` single-sources the grammar vocabulary plus the ordered semver naming-schema versions and the dedicated naming version; `43-entry-recognition.capability` classifies ordered node directories valid / superseded / invalid against the injected version set ([`43-entry-recognition.capability/21-recognition-classification.adr.md`](spx/23-spec-tree.domain/43-entry-recognition.capability/21-recognition-classification.adr.md)); `32-spec-tree-source.capability` retains the superseded entries and the invalid residual on the snapshot; `54-spec-tree-assembly.enabler` carries both distinct from the assembled valid tree. The subtree is in the passing gate (removed from `spx/EXCLUDE`).
 
 Out of scope for this node: the grammar emit command (`spx spec` surface under `spx/31-spec-domain.enabler`) and the shared multi-format reporter factoring — separate downstream work the ADR governs but this node does not own.
 

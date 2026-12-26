@@ -9,7 +9,7 @@ during transition, by slug-match to the parent node directory. The oracle's bina
 verdict classifies both recognized forms valid and any other path foreign.
 
 The `.spec.md` token and the spec-file naming-schema version are owned by
-`spx/23-spec-tree.enabler/29-filename-grammar.enabler`; the oracle consumes them
+`spx/23-spec-tree.domain/29-filename-grammar.capability`; the oracle consumes them
 through the grammar surface and hard-codes no form.
 
 ## Deferred: file migration and consuming-skill update
@@ -41,7 +41,7 @@ testable eval-lane assertion. Add it after the recognition tests pass.
 
 ## Build steps
 
-1. Extend the versioned grammar in `29-filename-grammar.enabler`: add the spec-file
+1. Extend the versioned grammar in `29-filename-grammar.capability`: add the spec-file
    form to the grammar vocabulary and the naming-schema version model, with
    `{slug}.spec.md` canonical and `{slug}.md` superseded. Align its ADR and spec.
 2. Author the oracle's conformance-classification ADR: binary valid/foreign path
@@ -52,7 +52,7 @@ testable eval-lane assertion. Add it after the recognition tests pass.
 4. Write tests covering every form, then implement the recognizer in
    `src/lib/spec-tree/`. Before the eval-lane placement rule can derive from the
    grammar, add an eval-lane container directory token (`evals`) to
-   `SPEC_TREE_GRAMMAR` in `29-filename-grammar.enabler`: the structured `EVAL`
+   `SPEC_TREE_GRAMMAR` in `29-filename-grammar.capability`: the structured `EVAL`
    contract carries the `evals` container, inner definition filenames, and `runs`
    directory name, so recognition consumes the complete lane shape without a
    parallel literal.

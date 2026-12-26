@@ -33,7 +33,7 @@ ROOT = "spx"
 PRODUCT_SPEC = "spx/spx.product.md"
 
 T2 = "spx/31-spec-domain.enabler/43-context-ingestion.enabler/43-target-resolution.enabler"
-T3 = "spx/23-spec-tree.enabler/48-skill-conformance-oracle.enabler"
+T3 = "spx/23-spec-tree.domain/48-skill-conformance-oracle.capability"
 T4 = "spx/18-state.enabler/32-worktree-topology.enabler"
 TARGETS = {
     "t0": None,

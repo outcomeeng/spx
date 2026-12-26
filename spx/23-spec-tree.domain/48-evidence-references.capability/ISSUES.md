@@ -1,8 +1,8 @@
 # Known Issues: 48-evidence-references.capability
 
-## Capability placed beneath an enabler `spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md` `48-evidence-references.capability` `architecture`
+## Capability placed beneath an enabler `spx/23-spec-tree.domain/48-evidence-references.capability/evidence-references.spec.md` `48-evidence-references.capability` `architecture`
 
-**Evidence:** The kind registry in `src/lib/spec-tree/config.ts` lists the admitted children of an enabler, and a capability is not among them. This capability sits beneath the `spx/23-spec-tree.enabler/` enabler. Whether assembly enforces the placement is unverified.
+**Evidence:** The kind registry in `src/lib/spec-tree/config.ts` lists the admitted children of an enabler, and a capability is not among them. This capability sits beneath the `spx/23-spec-tree.domain/` enabler. Whether assembly enforces the placement is unverified.
 
 **Impact:** The node sits where the kind registry does not admit it, so a placement check that enforces the registry rejects it.
 
@@ -10,7 +10,7 @@
 
 **Ruling:** Re-ruled in https://github.com/outcomeeng/spx/pull/680#issuecomment-6393133488.
 
-## Tag position admits a closing parenthesis the assertion does not state `src/lib/spec-tree/evidence-references.ts` `58` `spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md:ALWAYS:1`
+## Tag position admits a closing parenthesis the assertion does not state `src/lib/spec-tree/evidence-references.ts` `58` `spx/23-spec-tree.domain/48-evidence-references.capability/evidence-references.spec.md:ALWAYS:1`
 
 **Evidence:** `TAG_POSITION_TAIL_PATTERN` admits one closing parenthesis after a pathless tag without requiring an opening parenthesis that encloses the tag. The assertion states the optional closing parenthesis and does not state that it closes a parenthesis enclosing the tag.
 
@@ -28,7 +28,7 @@
 
 **Ruling:** Re-ruled in https://github.com/outcomeeng/spx/pull/680#issuecomment-6393133488.
 
-## Repeated audit slug on a line with two tags passes the read `src/lib/spec-tree/evidence-references.ts` `readSpecEvidenceReferences` `spx/23-spec-tree.enabler/48-evidence-references.capability/evidence-references.spec.md:NEVER:1`
+## Repeated audit slug on a line with two tags passes the read `src/lib/spec-tree/evidence-references.ts` `readSpecEvidenceReferences` `spx/23-spec-tree.domain/48-evidence-references.capability/evidence-references.spec.md:NEVER:1`
 
 **Evidence:** `readSpecEvidenceReferences` checks audit-slug uniqueness only for the first real tag of each assertion line, because it takes `evidenceTagGroups(line).at(0)` and continues. A line ending in `[audit:a] ([audit:a])` holds two audit tags with slug `a` and reads successfully with one reference. The duplicate-slug test generates duplicates only on separate lines, and the two-tag-line test draws unique slugs, so the case is unexercised.
 

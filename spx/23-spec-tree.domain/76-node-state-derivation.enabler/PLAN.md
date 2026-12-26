@@ -6,11 +6,11 @@ This coordination note records state-model work opened by the methodology and ma
 
 ## Current role
 
-`spx/23-spec-tree.enabler/76-node-state-derivation.enabler` derives `declared`, `specified`, `failing`, and `passing` from source evidence records and optional evidence providers.
+`spx/23-spec-tree.domain/76-node-state-derivation.enabler` derives `declared`, `specified`, `failing`, and `passing` from source evidence records and optional evidence providers.
 
 ## Required expansion
 
-The state model needs to align with the configured Outcome Engineering methodology vocabulary consumed by SPX and with `spx/23-spec-tree.enabler`.
+The state model needs to align with the configured Outcome Engineering methodology vocabulary consumed by SPX and with `spx/23-spec-tree.domain`.
 
 States to evaluate:
 

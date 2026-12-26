@@ -6,7 +6,7 @@ This coordination note records projection work opened by the foundation restruct
 
 ## Current role
 
-`spx/23-spec-tree.enabler/87-spec-tree-projection.enabler` provides stable projection output for spec-tree snapshots.
+`spx/23-spec-tree.domain/87-spec-tree-projection.enabler` provides stable projection output for spec-tree snapshots.
 
 ## Required review
 

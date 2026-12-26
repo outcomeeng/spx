@@ -38,6 +38,6 @@ The other three `[audit]` Compliance rules keep that mechanism correctly. Two as
 
 **Impact:** a scenario that fails on an unlucky draw cannot be reproduced, and one documented contract maps to many implementations that disagree about determinism.
 
-**Scope:** [`spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler`](spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/literal-reuse.md) owns the literal generator, [`spx/16-config.enabler`](spx/16-config.enabler/config.md) owns the config descriptors, and [`spx/23-spec-tree.enabler`](spx/23-spec-tree.enabler/spec-tree.md) owns the spec-tree generator, so none of those files belongs to this node.
+**Scope:** [`spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler`](spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/literal-reuse.md) owns the literal generator, [`spx/16-config.enabler`](spx/16-config.enabler/config.md) owns the config descriptors, and [`spx/23-spec-tree.domain`](spx/23-spec-tree.domain/spec-tree.spec.md) owns the spec-tree generator, so none of those files belongs to this node.
 
 **Resolution:** repoint each per-module sampler's call sites at `sampleGeneratedValue` and delete the sampler, in its owning node's changeset, taking the unseeded ones first.

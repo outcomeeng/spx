@@ -6,7 +6,7 @@ This coordination note records the unresolved source-adapter boundary.
 
 ## Current role
 
-`spx/23-spec-tree.enabler/32-spec-tree-source.enabler` provides filesystem-backed and in-memory source adapters that emit backend-neutral spec-tree source entries.
+`spx/23-spec-tree.domain/32-spec-tree-source.capability` provides filesystem-backed and in-memory source adapters that emit backend-neutral spec-tree source entries.
 
 ## Boundary question
 
@@ -16,11 +16,11 @@ The source-entry vocabulary belongs to the spec-tree foundation. The filesystem-
 
 | Concern                                   | Candidate home                                                                           |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Source-entry record shape                 | `spx/23-spec-tree.enabler/32-spec-tree-source.enabler`                                   |
-| In-memory source fixture adapter          | `spx/23-spec-tree.enabler/32-spec-tree-source.enabler` or test infrastructure            |
+| Source-entry record shape                 | `spx/23-spec-tree.domain/32-spec-tree-source.capability`                                   |
+| In-memory source fixture adapter          | `spx/23-spec-tree.domain/32-spec-tree-source.capability` or test infrastructure            |
 | Filesystem walk over tracked `spx/` files | Parked target backend receiver under the root `spx/PLAN.md` re-entry conditions          |
 | Invalid/superseded residual retention     | source layer if it is grammar-driven; backend layer if it is storage-completeness-driven |
 
 ## Next action
 
-Re-enter `/decompose-next` and `/decompose spx/23-spec-tree.enabler` after configured node kinds and methodology context injection exist. Decide the filesystem-specific source receiver and ordering from a reviewed dependency-evidence matrix before moving behavior.
+Re-enter `/decompose-next` and `/decompose spx/23-spec-tree.domain` after configured node kinds and methodology context injection exist. Decide the filesystem-specific source receiver and ordering from a reviewed dependency-evidence matrix before moving behavior.

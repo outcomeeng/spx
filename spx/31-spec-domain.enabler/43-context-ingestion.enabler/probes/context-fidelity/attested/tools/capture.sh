@@ -11,7 +11,7 @@ esac
 cd "$ROOT" || exit 1
 capture() { out="$1"; shift; "$@" > "$RUN/$out" 2> "$RUN/$out.stderr"; echo "$?" > "$RUN/$out.exit"; }
 T2=spx/31-spec-domain.enabler/43-context-ingestion.enabler/43-target-resolution.enabler
-T3=spx/23-spec-tree.enabler/48-skill-conformance-oracle.enabler
+T3=spx/23-spec-tree.domain/48-skill-conformance-oracle.capability
 T4=spx/18-state.enabler/32-worktree-topology.enabler
 capture t0.show.txt tsx src/cli.ts spec context show
 capture t0.show.json tsx src/cli.ts spec context show --json
