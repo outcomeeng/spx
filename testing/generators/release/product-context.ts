@@ -651,6 +651,11 @@ export interface ReleaseEndpointGrammarScenario {
   readonly releaseData: ReleaseData;
   /** Specifications each endpoint's own grammar accepts. */
   readonly ownGrammarSpecificationPaths: readonly string[];
+  /**
+   * The same endpoints, the 4.0 one with a specification that repeats a 3.x audit tag. The 4.0 grammar
+   * reads no tag, so the repetition breaks a read only when the read takes the 3.x grammar as well.
+   */
+  readonly repeatedTagEndpoints: readonly ReleaseEndpointSource[];
   /** The specification of the 3.x-only node directory committed at the 4.0 endpoint. */
   readonly threeXNameAtFourZeroPath: string;
   /** The specification of the 4.0-only node directory committed at the 3.2 endpoint. */
@@ -712,32 +717,35 @@ export function arbitraryReleaseEndpointGrammarScenario(): fc.Arbitrary<ReleaseE
       TYPESCRIPT_MARKER,
       RELEASE_OWNERSHIP_FIXTURE_CONTENT.TYPESCRIPT_CONFIG,
     );
+    const repeatedTag = `- ALWAYS: ${fourZeroSlug} ([audit:${threeXSlug}])`;
+    const endpointsWith = (fourZeroContent: string): readonly ReleaseEndpointSource[] => [
+      {
+        ref: releaseData.releaseRef,
+        files: [
+          releaseEndpointMethodologyDeclaration(SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO),
+          node(
+            fourZeroRoot,
+            `${renderSpecTreeRootFrontMatter({ id: rootId })}\n# ${productSlug}\n`,
+          ),
+          node(fourZeroPath, fourZeroContent),
+          node(threeXAtFourZeroPath, specification(threeXAtFourZeroSlug)),
+          typescriptConfig,
+        ],
+      },
+      {
+        ref: tag,
+        files: [
+          releaseEndpointMethodologyDeclaration(SPEC_TREE_METHODOLOGY_LINE.THREE_TWO),
+          node(threeXRoot, `# ${productSlug}\n`),
+          node(threeXPath, specification(threeXSlug)),
+          node(fourZeroAtThreeXPath, specification(fourZeroAtThreeXSlug)),
+          typescriptConfig,
+        ],
+      },
+    ];
     return {
-      endpoints: [
-        {
-          ref: releaseData.releaseRef,
-          files: [
-            releaseEndpointMethodologyDeclaration(SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO),
-            node(
-              fourZeroRoot,
-              `${renderSpecTreeRootFrontMatter({ id: rootId })}\n# ${productSlug}\n`,
-            ),
-            node(fourZeroPath, specification(fourZeroSlug)),
-            node(threeXAtFourZeroPath, specification(threeXAtFourZeroSlug)),
-            typescriptConfig,
-          ],
-        },
-        {
-          ref: tag,
-          files: [
-            releaseEndpointMethodologyDeclaration(SPEC_TREE_METHODOLOGY_LINE.THREE_TWO),
-            node(threeXRoot, `# ${productSlug}\n`),
-            node(threeXPath, specification(threeXSlug)),
-            node(fourZeroAtThreeXPath, specification(fourZeroAtThreeXSlug)),
-            typescriptConfig,
-          ],
-        },
-      ],
+      endpoints: endpointsWith(specification(fourZeroSlug)),
+      repeatedTagEndpoints: endpointsWith(citationNodeSpec(fourZeroSlug, [repeatedTag, repeatedTag])),
       releaseData: {
         ...releaseData,
         previousTag: tag,

@@ -20,6 +20,20 @@ describe("release product-context endpoint grammar compliance", () => {
     );
   });
 
+  it("reads the evidence of an endpoint's specifications by that endpoint's grammar alone", async () => {
+    await assertProperty(
+      arbitraryReleaseEndpointGrammarScenario(),
+      async ({ repeatedTagEndpoints, releaseData, ownGrammarSpecificationPaths }) => {
+        const context = await readReleaseRangeContext({ endpoints: repeatedTagEndpoints, releaseData });
+
+        expect(context.map((document) => document.path)).toEqual(
+          expect.arrayContaining([...ownGrammarSpecificationPaths]),
+        );
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+
   it("reads no name only the other endpoint's grammar accepts as a valid node", async () => {
     await assertProperty(
       arbitraryReleaseEndpointGrammarScenario(),

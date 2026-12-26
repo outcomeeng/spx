@@ -242,7 +242,9 @@ function createReleaseEndpointSpecTreeSource(
       if (sourceRef.path === undefined) throw new Error("Committed source refs require a path");
       return await readCommittedText(sourceRef.path);
     },
-    ...(selection === undefined ? {} : { linkGrammar: async () => specTreeLinkGrammar(selection) }),
+    ...(selection === undefined
+      ? {}
+      : { linkGrammar: async () => specTreeLinkGrammar(selection), grammarSelection: async () => selection }),
   };
 }
 
