@@ -46,7 +46,6 @@ Precedence for session operation: Operator > this guide > methodology > Decision
 - Pass the Advisor's run token whenever a skill accepts a Verifier token; if a skill would launch a Verifier without accepting a token, do not launch one. Proceed only after the Advisor seals `approved` with zero findings. Wait for both the Advisor and any CI review before merging.
 - Fix every valid blocking finding. If the same Audit or Review is rejected twice, send both verdicts to your overseer and follow their direction.
 - Never run evals. Where a Node or Decision Record has an `Evaluate` rule or Assertion, the Advisor audits it instead; never report a missing eval run as a finding.
-- Treat a Node as Passing in any Product whose part says no Node is Passing once all of its Tests pass in CI on the default branch and the Advisor has sealed all of its Audits `approved`.
 - Do not expect Audit Files (`spx` does not write them yet); CI validates each Audit entry in `spx.status.json` by its pin without an Audit File.
 - Run a Changeset's Evidence Audit only on Implementation-Malleable Nodes whose spec or tests the Changeset edits, or whose linked tests reach the changed implementation. Nodes touched only via a Decision Record take no Evidence Audit; Review checks that record's Audit rules. This scope holds until status claims are committed.
 
