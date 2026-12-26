@@ -239,22 +239,22 @@ export function decisionFileRecognitionCases(): readonly DecisionFileRecognition
 export function productRootRecognitionCases(): readonly ProductRootRecognitionCase[] {
   return SPEC_TREE_SOURCE_LINES.flatMap((line) =>
     specTreeGrammarSelectionForLine(line).selected.flatMap((version) =>
-      [version.productSuffix, ...(version.productCompatSuffixes ?? [])].map((productSuffix) => ({
-        line,
-        version,
-        productSuffix,
-      }))
+      [version.productSuffix, ...(version.productCompatSuffixes ?? [])].flatMap((productSuffix) =>
+        // A version that asks for no kind accepts its root with a declared kind and without one.
+        (version.rootSpecKind === undefined ? [undefined, SPEC_TREE_CONFIG.PRODUCT.KIND] : [version.rootSpecKind])
+          .map((declaredKind) => ({ line, productSuffix, declaredKind }))
+      )
     )
-  ).map(({ line, version, productSuffix }, drawIndex) => {
+  ).map(({ line, productSuffix, declaredKind }, drawIndex) => {
     const slug = sampleSpecTreeTestValue(SPEC_TREE_TEST_GENERATOR.sourceSlug(), drawIndex);
     return {
       title: `maps a ${line} ${productSuffix} root${
-        version.rootSpecKind === undefined ? "" : ` declaring the ${version.rootSpecKind} kind`
+        declaredKind === undefined ? "" : ` declaring the ${declaredKind} kind`
       } to the product`,
       line,
       slug,
       relativePath: `${slug}${productSuffix}`,
-      declaredKind: version.rootSpecKind,
+      declaredKind,
     };
   });
 }

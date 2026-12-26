@@ -103,6 +103,59 @@ function citingNode(drawIndex: number): { readonly directory: string; readonly d
   return { directory, document: join(directory, `${slugAt(drawIndex)}${LINK_SYNTAX.MARKDOWN_SUFFIX}`) };
 }
 
+/**
+ * Targets that meet the conditions of several link kinds, each with the first of them in the spec's
+ * order, and targets whose path only its decoding, or its failure to decode, decides.
+ */
+export function linkKindPrecedenceCases(): readonly LinkKindCase[] {
+  const citing = citingNode(20);
+  const file = `${slugAt(21)}${LINK_SYNTAX.MARKDOWN_SUFFIX}`;
+  const node = nodeDirectoryAt(22);
+  const supersededNode = orderedDirectoryName(KIND_REGISTRY.enabler.suffix, 23);
+  const root = SPEC_TREE_CONFIG.ROOT_DIRECTORY;
+  const parent = SPEC_TREE_LINK_PARENT_SEGMENT;
+  const { BACKSLASH, FRAGMENT, SCHEME } = LINK_SYNTAX;
+  const { URL, NO_PATH, ROOT_ANCHORED, PARENT_CLIMB, DESCENDANT_NODE, BACKSLASH_SEPARATED, NODE_LOCAL } =
+    SPEC_TREE_LINK_KIND;
+  const rejected: ReadonlyArray<readonly [SpecTreeLinkKind, string, string]> = [
+    [URL, "a URL scheme before a parent-directory segment", `${SCHEME}${join(parent, file)}`],
+    [NO_PATH, "a fragment that holds a parent-directory segment", `${FRAGMENT}${join(parent, file)}`],
+    [ROOT_ANCHORED, "a leading slash before a parent-directory segment", `${PATH_SEPARATOR}${join(parent, file)}`],
+    [ROOT_ANCHORED, "a leading slash before a node directory", `${PATH_SEPARATOR}${join(node, file)}`],
+    [ROOT_ANCHORED, "a leading backslash", `${BACKSLASH}${file}`],
+    [PARENT_CLIMB, "a parent-directory segment after a node directory", join(node, parent, file)],
+    [PARENT_CLIMB, "a parent-directory segment after the spec-tree root", join(root, parent, file)],
+    [PARENT_CLIMB, "a parent-directory segment before a backslash", `${parent}${BACKSLASH}${file}`],
+    [PARENT_CLIMB, "an escaped parent-directory segment", join("%2E%2E", file)],
+    [PARENT_CLIMB, "a parent-directory segment beside an escape that does not decode", join("%ZZ", parent, file)],
+    [DESCENDANT_NODE, "a node directory before a backslash", `${node}${BACKSLASH}${file}`],
+    [DESCENDANT_NODE, "a node directory after a current-directory segment", join(".", node, file)],
+    [DESCENDANT_NODE, "a superseded node directory", join(supersededNode, file)],
+    [BACKSLASH_SEPARATED, "a backslash after the spec-tree root", `${join(root, slugAt(24))}${BACKSLASH}${file}`],
+    [BACKSLASH_SEPARATED, "an escaped backslash", `${slugAt(25)}%5C${file}`],
+  ];
+  const nodeLocal: ReadonlyArray<readonly [string, string, string]> = [
+    ["a scheme whose colon is escaped", `${SCHEME.replace(":", "%3A")}${file}`, `${SCHEME}${file}`],
+    ["an escape that does not decode", `%ZZ${file}`, `%ZZ${file}`],
+  ];
+  return [
+    ...rejected.map(([kind, title, href]) => ({
+      title,
+      kind,
+      citingDocumentPath: citing.document,
+      href,
+      resolvedPath: null,
+    })),
+    ...nodeLocal.map(([title, href, path]) => ({
+      title,
+      kind: NODE_LOCAL,
+      citingDocumentPath: citing.document,
+      href,
+      resolvedPath: join(citing.directory, path),
+    })),
+  ];
+}
+
 /** One case per link kind, and a second per admitted kind that carries a fragment, in the spec's mapping order. */
 export function linkKindCases(): readonly LinkKindCase[] {
   const citing = citingNode(0);

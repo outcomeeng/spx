@@ -583,6 +583,52 @@ function permutations<T>(items: readonly T[]): readonly (readonly T[])[] {
 }
 
 /**
+ * One injected naming-schema tuple in which only a version ordered after the declared target accepts
+ * the suffix.
+ */
+export type LaterOnlySuffixCase = {
+  readonly title: string;
+  readonly schemaVersions: readonly NamingSchemaVersion[];
+  /** The members of `schemaVersions` the case's methodology declaration selects. */
+  readonly selectedVersions: readonly NamingSchemaVersion[];
+  readonly suffix: string;
+};
+
+const LATER_ONLY_VERSION_COUNT = 3;
+
+/** Every ordering of one injected tuple of a prior, a target, and a later version, the suffix accepted by the later alone. */
+export function laterOnlySuffixCases(): readonly LaterOnlySuffixCase[] {
+  const drawn = sampleGeneratedValue(
+    fc.record({
+      majors: fc.uniqueArray(fc.integer({ min: 1, max: 99 }), {
+        minLength: LATER_ONLY_VERSION_COUNT,
+        maxLength: LATER_ONLY_VERSION_COUNT,
+      }),
+      suffixes: fc.uniqueArray(arbitrarySuffix(), {
+        minLength: LATER_ONLY_VERSION_COUNT,
+        maxLength: LATER_ONLY_VERSION_COUNT,
+      }),
+    }),
+  );
+  const [prior, target, later] = [...drawn.majors]
+    .sort((left, right) => left - right)
+    .map((major, index) =>
+      buildNamingSchemaVersion(
+        [major, 0, 0].join(SEMVER_COMPONENT_SEPARATOR),
+        [drawn.suffixes[index]],
+        DECISION_SUFFIXES,
+        specFileSuffixForRole(index > 0),
+      )
+    );
+  return permutations([prior, target, later]).map((schemaVersions, index) => ({
+    title: `retains a suffix only a later version accepts as invalid in permutation ${index}`,
+    schemaVersions,
+    selectedVersions: [target],
+    suffix: drawn.suffixes[LATER_ONLY_VERSION_COUNT - 1],
+  }));
+}
+
+/**
  * Every ordering of one injected tuple whose versions are oldest, newest-prior, target, and later,
  * so no position in the tuple decides which version the suffix belongs to. The expected version
  * comes from the construction: the newest-prior version is the one ordered by the semantic-version

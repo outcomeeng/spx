@@ -55,6 +55,10 @@ export const GRAMMAR_SELECTION_TREE = {
     "spx/alpha.product.md": "---\nid: 01890a5d-ac96-774b-bcce-b302099a8057\nkind: product\n---\n\n# Alpha\n",
     "spx/beta.product.md": "---\nid: 01890a5d-ac96-774b-bcce-b302099a8058\nkind: product\n---\n\n# Beta\n",
   },
+  TWO_ROOTS_FOUR_ZERO_COMPAT: {
+    "spx/alpha.spec.md": "---\nid: 01890a5d-ac96-774b-bcce-b302099a8057\nkind: product\n---\n\n# Alpha\n",
+    "spx/beta.spec.md": "---\nid: 01890a5d-ac96-774b-bcce-b302099a8058\nkind: product\n---\n\n# Beta\n",
+  },
   ROOT_WITHOUT_KIND: {
     "spx/gradient.spec.md": "---\nid: 01890a5d-ac96-774b-bcce-b302099a8057\n---\n\n# Gradient\n",
   },

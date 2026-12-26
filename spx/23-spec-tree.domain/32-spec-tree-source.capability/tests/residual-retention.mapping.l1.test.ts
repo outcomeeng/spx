@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { readSpecTree } from "@/lib/spec-tree";
 import { MINIMAL_SPEC_TREE_CONFIG } from "@testing/generators/config/config";
-import { newestSupersededVersionCases } from "@testing/generators/spec-tree/naming-schema-version";
+import {
+  laterOnlySuffixCases,
+  newestSupersededVersionCases,
+} from "@testing/generators/spec-tree/naming-schema-version";
 import {
   orderedDirectoryName,
   SPEC_TREE_CASE_TITLE,
@@ -34,6 +37,19 @@ describe("residual retention", () => {
       expect(snapshot.superseded.map((entry) => entry.id)).toEqual([supersededDirectory]);
       expect(snapshot.superseded[0]?.version).toBe(testCase.expectedVersion);
       expect(snapshot.allNodes.map((node) => node.id)).not.toContain(supersededDirectory);
+    });
+  });
+
+  it.each(laterOnlySuffixCases())(SPEC_TREE_CASE_TITLE, async (testCase) => {
+    const invalidDirectory = orderedDirectoryName(testCase.suffix);
+    await withInMemorySpecTreeEnv(MINIMAL_SPEC_TREE_CONFIG, async (env) => {
+      await writeOrderedDirectory(env, invalidDirectory);
+      const snapshot = await readSpecTree({
+        source: env.treeSource({ selection: { known: testCase.schemaVersions, selected: testCase.selectedVersions } }),
+      });
+      expect(snapshot.residual.map((entry) => entry.id)).toEqual([invalidDirectory]);
+      expect(snapshot.superseded).toEqual([]);
+      expect(snapshot.allNodes.map((node) => node.id)).not.toContain(invalidDirectory);
     });
   });
 });

@@ -179,6 +179,7 @@ describe("declaration-selected grammar", () => {
       const fixture of [
         GRAMMAR_SELECTION_FIXTURE.TWO_ROOTS_FOUR_ZERO_MIXED,
         GRAMMAR_SELECTION_FIXTURE.TWO_ROOTS_FOUR_ZERO_PRODUCTS,
+        GRAMMAR_SELECTION_FIXTURE.TWO_ROOTS_FOUR_ZERO_COMPAT,
       ]
     ) {
       await withGrammarSelectionEnv(
