@@ -307,6 +307,8 @@ const REFUSED_ARTIFACT_CLASS = {
   PROTOCOL_FILE: "protocol-file",
   OUTSIDE_SLUG_EXT: "outside-slug-ext",
   DIGIT_LED_WORD: "digit-led-word",
+  UPPERCASE_EXTENSION: "uppercase-extension",
+  DIGIT_LED_EXTENSION: "digit-led-extension",
   BESIDE_OTHER_PROTOCOL: "beside-other-protocol",
 } as const;
 
@@ -326,6 +328,14 @@ function arbitraryRefusedArtifactSubject(protocol: string, refused: RefusedArtif
       return arbitrarySlug().map((name) => `${directory}/${name}`);
     case REFUSED_ARTIFACT_CLASS.DIGIT_LED_WORD:
       return arbitraryDigitLedSlug().map((name) => `${directory}/${name}.txt`);
+    case REFUSED_ARTIFACT_CLASS.UPPERCASE_EXTENSION:
+      return fc
+        .tuple(arbitrarySlug(), fc.stringMatching(/^[a-z]{0,2}[A-Z][A-Za-z0-9]{0,2}$/))
+        .map(([name, ext]) => `${directory}/${name}.${ext}`);
+    case REFUSED_ARTIFACT_CLASS.DIGIT_LED_EXTENSION:
+      return fc
+        .tuple(arbitrarySlug(), fc.stringMatching(/^[0-9][a-z0-9]{0,3}$/))
+        .map(([name, ext]) => `${directory}/${name}.${ext}`);
     case REFUSED_ARTIFACT_CLASS.BESIDE_OTHER_PROTOCOL:
       return arbitraryArtifactName().map((name) => `${directory}-other/${name}`);
   }

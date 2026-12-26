@@ -90,6 +90,8 @@ describe("typescript test runner file matching and exclusion flags", () => {
     ["spx/10-foo.enabler/tests/foo.l2.test.ts", "l2"],
     ["spx/10-foo.enabler/tests/foo.l2.test.tsx", "l2"],
     ["spx/10-foo.enabler/tests/foo.l3.test.ts", DEFAULT_SHARD_STRATUM],
+    ["spx/10-foo.enabler/tests/capturel1.test.ts", DEFAULT_SHARD_STRATUM],
+    ["spx/10-foo.enabler/tests/capturel2.test.tsx", DEFAULT_SHARD_STRATUM],
     ["spx/10-foo.enabler/tests/foo.test.ts", DEFAULT_SHARD_STRATUM],
     ["spx/10-foo.enabler/tests/foo.test.tsx", DEFAULT_SHARD_STRATUM],
   ])("classifies %s into shard stratum %s", (filePath, expectedStratum) => {
