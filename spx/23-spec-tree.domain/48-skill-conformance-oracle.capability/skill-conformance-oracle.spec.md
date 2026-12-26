@@ -10,7 +10,7 @@ CAN determine which paths are skill-produced without owning grammar vocabulary o
 
 ## Assertions
 
-### Test.Mapping: path-forms
+### Test.Mapping: [path-forms](tests/skill-conformance-oracle.mapping.l1.test.ts)
 
 Each path beneath `spx/` maps to its verdict by the recognized Spec-Tree form it matches, where the oracle reads every known naming-schema version.
 
@@ -28,7 +28,7 @@ Each path beneath `spx/` maps to its verdict by the recognized Spec-Tree form it
 | exclusion-registry  | `spx/EXCLUDE`                            | valid   |
 | unmatched-path      | a path that matches no recognized form   | foreign |
 
-### Test.Mapping: spec-files
+### Test.Mapping: [spec-files](tests/spec-file.mapping.l1.test.ts)
 
 Each spec file or Product Vision file directly within a node directory maps to its verdict by its suffix, its stem, and the kind of that directory, where the oracle reads the 4.0 naming-schema version and knows an earlier one whose spec files are named `{slug}.md`.
 
@@ -42,7 +42,7 @@ Each spec file or Product Vision file directly within a node directory maps to i
 | vision-compat        | a migration-compatible `{slug}.spec.md`, within a `.product` node directory                 | valid   |
 | vision-in-other-kind | a file with the grammar's product suffix, within any other node directory                   | foreign |
 
-### Test.Mapping: lane-directories
+### Test.Mapping: [lane-directories](tests/knowledge-probe.mapping.l1.test.ts)
 
 Each `knowledge/` and `probes/` directory maps to its verdict by the directory that holds it and by whether the naming-schema versions the oracle reads include the 4.0 version.
 
@@ -56,13 +56,13 @@ Each `knowledge/` and `probes/` directory maps to its verdict by the directory t
 
 ### Test.Property: verdicts
 
-- one-verdict: Classification is exhaustive and binary: every path receives exactly one verdict, valid or foreign
-- lane-contents: When the oracle reads the 4.0 naming-schema version, every path beneath a `knowledge/` directory it admits maps to valid; under an admitted `probes/` directory, every probe directory whose name is a slug maps to valid, as do its `probe.md`, each `{slug}.{ext}` artifact file in it, and its `runs/` directory with every path beneath; and every other entry under `probes/` or under a probe directory maps to foreign
-- lane-contents-other-versions: When the naming-schema versions the oracle reads exclude the 4.0 version, every path beneath a `knowledge/` or `probes/` directory within a node directory maps to foreign
+- [one-verdict](tests/skill-conformance-oracle.property.l1.test.ts): Classification is exhaustive and binary: every path receives exactly one verdict, valid or foreign
+- [lane-contents](tests/knowledge-probe.property.l1.test.ts): When the oracle reads the 4.0 naming-schema version, every path beneath a `knowledge/` directory it admits maps to valid; under an admitted `probes/` directory, every probe directory whose name is a slug maps to valid, as do its `probe.md`, each `{slug}.{ext}` artifact file in it, and its `runs/` directory with every path beneath; and every other entry under `probes/` or under a probe directory maps to foreign
+- [lane-contents-other-versions](tests/knowledge-probe.property.l1.test.ts): When the naming-schema versions the oracle reads exclude the 4.0 version, every path beneath a `knowledge/` or `probes/` directory within a node directory maps to foreign
 
 ### Test.Compliance: recognized forms
 
-- recognized-never-foreign: NEVER: a path matching any recognized form is classified foreign
+- [recognized-never-foreign](tests/skill-conformance-oracle.compliance.l1.test.ts): NEVER: a path matching any recognized form is classified foreign
 
 ### Audit: classifier
 

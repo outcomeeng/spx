@@ -10,7 +10,7 @@ CAN consume product, node, decision, and evidence records, plus a complete accou
 
 ## Assertions
 
-### Test.Mapping: source-records
+### Test.Mapping: [source-records](tests/spec-tree-source.mapping.l1.test.ts)
 
 Each product file, node directory, decision file, and test evidence file under `spx/` in a form a selected version accepts maps to one source entry whose id and parent id are relative to `spx/` and whose ref is relative to the supplied product root.
 
@@ -21,7 +21,7 @@ Each product file, node directory, decision file, and test evidence file under `
 | decision-file      | a decision file                             | a decision entry                                  |
 | test-evidence-file | a test evidence file co-located with a node | an evidence entry with its linked evidence status |
 
-### Test.Mapping: superseded-suffixes
+### Test.Mapping: [superseded-suffixes](tests/residual-retention.mapping.l1.test.ts)
 
 Under a methodology declaration, each node suffix that some known version accepts and no selected version does maps by the versions that accept it.
 
@@ -33,14 +33,14 @@ Under a methodology declaration, each node suffix that some known version accept
 
 ### Test.Property: source entries
 
-- backends-agree: For every generated valid product tree, filesystem-shaped and in-memory source records project to equivalent recognized spec-tree entries
-- invalid-names-kept: Every generated ordered filesystem name the recognizer classifies as neither valid nor superseded is retained as an invalid entry rather than dropped
-- superseded-with-version: For every injected naming-schema set and selection under which a registered suffix is accepted only by a version ordered before the declared target's, the filesystem source emits the generated ordered name as superseded with that version
-- no-node-below-invalid: No generated registered descendant below an ordered directory that classifies superseded or invalid is emitted as a recognized node
+- [backends-agree](tests/spec-tree-source.property.l1.test.ts): For every generated valid product tree, filesystem-shaped and in-memory source records project to equivalent recognized spec-tree entries
+- [invalid-names-kept](tests/residual-retention.property.l1.test.ts): Every generated ordered filesystem name the recognizer classifies as neither valid nor superseded is retained as an invalid entry rather than dropped
+- [superseded-with-version](tests/residual-retention.property.l1.test.ts): For every injected naming-schema set and selection under which a registered suffix is accepted only by a version ordered before the declared target's, the filesystem source emits the generated ordered name as superseded with that version
+- [no-node-below-invalid](tests/spec-tree-source.property.l1.test.ts): No generated registered descendant below an ordered directory that classifies superseded or invalid is emitted as a recognized node
 
 ### Test.Compliance: declared selection
 
-- directory-declaration: ALWAYS: the filesystem source created for a product directory without a selection classifies every name against the naming-schema versions that directory's resolved methodology declaration selects, so a reader of a product tree needs to supply none
+- [directory-declaration](tests/source-selection.compliance.l1.test.ts): ALWAYS: the filesystem source created for a product directory without a selection classifies every name against the naming-schema versions that directory's resolved methodology declaration selects, so a reader of a product tree needs to supply none
 
 ### Audit: residual
 
