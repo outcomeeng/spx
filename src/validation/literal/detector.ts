@@ -1,7 +1,10 @@
+import { posix, win32 } from "node:path";
+
 import { parse as parseTypeScript } from "@typescript-eslint/parser";
 import { visitorKeys as typescriptVisitorKeys } from "@typescript-eslint/visitor-keys";
 
 import { SPEC_TREE_ENV_FIXTURE_WRITER_METHODS } from "@/domains/spec/fixture-writer-methods";
+import { SPEC_TREE_EVIDENCE_FILE } from "@/lib/spec-tree";
 
 export const LITERAL_KIND = {
   STRING: "string",
@@ -77,9 +80,10 @@ export const MODULE_NAMING_SKIP: Record<string, ReadonlySet<string>> = {
 };
 
 const EMPTY_SKIP: ReadonlySet<string> = new Set();
-const TEST_PATH_SEGMENT = "/tests/";
-const WINDOWS_TEST_PATH_SEGMENT = "\\tests\\";
-const TEST_FILE_MARKER = ".test.";
+const TEST_PATH_SEGMENT = `${posix.sep}${SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME}${posix.sep}`;
+const WINDOWS_TEST_PATH_SEGMENT = `${win32.sep}${SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME}${win32.sep}`;
+const TEST_FILE_MARKER =
+  `${SPEC_TREE_EVIDENCE_FILE.SEGMENT_SEPARATOR}${SPEC_TREE_EVIDENCE_FILE.TEST_MARKER}${SPEC_TREE_EVIDENCE_FILE.SEGMENT_SEPARATOR}`;
 const CALL_EXPRESSION_TYPE = "CallExpression";
 const VARIABLE_DECLARATOR_TYPE = "VariableDeclarator";
 const IDENTIFIER_TYPE = "Identifier";
