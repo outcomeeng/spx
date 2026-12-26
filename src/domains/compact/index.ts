@@ -6,6 +6,7 @@ import {
   normalizeAgentSessionToken,
   resolveAgentSessionId,
 } from "@/domains/session/agent-session";
+import { SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
 import { composeScopeDir, type JsonRecord, STATE_STORE_DOMAIN } from "@/lib/state-store";
 
 export const COMPACT_STORE_PATH = {
@@ -39,7 +40,7 @@ const JSONL_LINE_SEPARATOR = "\n";
 const ATTRIBUTE_ASSIGNMENT = "=";
 const ESCAPE_CHARACTER = "\\";
 const CONTEXT_TARGET_PREFIX = `${COMPACT_MARKER.TARGET_ATTRIBUTE}${ATTRIBUTE_ASSIGNMENT}`;
-const NODE_PATH_PREFIX = "spx/";
+const NODE_PATH_PREFIX = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}${SPEC_TREE_GRAMMAR.PATH_SEPARATOR}`;
 
 /** Normalized `--session-id` when supplied non-empty; otherwise the agent-session environment resolver. */
 export function resolveCompactSessionToken(
