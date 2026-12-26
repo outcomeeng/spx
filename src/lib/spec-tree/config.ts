@@ -254,6 +254,11 @@ export const SPEC_TREE_GRAMMAR = {
     PROTOCOL_FILENAME: "probe.md",
     RUNS_DIRECTORY_NAME: "runs",
   },
+  /** The node-local file an audit tag links instead of carrying its rule slug: the slug names the file. */
+  AUDIT: {
+    DIRECTORY_NAME: "audits",
+    FILE_SUFFIX: ".md",
+  },
   SPEC_FILE: {
     CANONICAL_SUFFIX: ".spec.md",
     PRIOR_SUFFIX: ".md",

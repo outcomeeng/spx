@@ -242,6 +242,21 @@ const UNACCEPTED_ARTIFACTS_BY_GRAMMAR_FIELD: {
         ),
     ),
   ],
+  AUDIT: [
+    unacceptedDirectory(
+      "audit-directory",
+      ({ node }) => joinArtifactPath(node, SPEC_TREE_GRAMMAR.AUDIT.DIRECTORY_NAME),
+    ),
+    unacceptedFile(
+      "audit-file",
+      ({ node, slug }) =>
+        joinArtifactPath(
+          node,
+          SPEC_TREE_GRAMMAR.AUDIT.DIRECTORY_NAME,
+          `${slug}${SPEC_TREE_GRAMMAR.AUDIT.FILE_SUFFIX}`,
+        ),
+    ),
+  ],
 };
 
 /**

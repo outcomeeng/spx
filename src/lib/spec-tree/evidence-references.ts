@@ -14,7 +14,6 @@ import {
 import {
   SPEC_TREE_ASSERTION_BULLET_PREFIX,
   SPEC_TREE_ASSERTIONS_HEADING,
-  SPEC_TREE_AUDIT_LINK_TARGET,
   SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR,
   SPEC_TREE_AUDIT_TAG_TEXT,
   SPEC_TREE_EVIDENCE_LINK_TEXT,
@@ -101,8 +100,8 @@ const EVIDENCE_TAG_PATTERN = new RegExp(
     alternation(Object.values(SPEC_TREE_EVIDENCE_LINK_TEXT))
   })\]\((?<${LINK_TAG_GROUP.HREF}>[^)]*)\)`
     + String.raw`|\[${escapeRegExp(SPEC_TREE_AUDIT_TAG_TEXT.CURRENT)}\]\(`
-    + escapeRegExp(`${SPEC_TREE_AUDIT_LINK_TARGET.DIRECTORY_NAME}${SPEC_TREE_GRAMMAR.PATH_SEPARATOR}`)
-    + String.raw`(?<${LINK_TAG_GROUP.LINKED_SLUG}>[^)\s/]+)${escapeRegExp(SPEC_TREE_AUDIT_LINK_TARGET.FILE_SUFFIX)}\)`
+    + escapeRegExp(`${SPEC_TREE_GRAMMAR.AUDIT.DIRECTORY_NAME}${SPEC_TREE_GRAMMAR.PATH_SEPARATOR}`)
+    + String.raw`(?<${LINK_TAG_GROUP.LINKED_SLUG}>[^)\s/]+)${escapeRegExp(SPEC_TREE_GRAMMAR.AUDIT.FILE_SUFFIX)}\)`
     + String.raw`|\[(?<${LINK_TAG_GROUP.AUDIT_TEXT}>${alternation(Object.values(SPEC_TREE_AUDIT_TAG_TEXT))})`
     + String.raw`(?:${escapeRegExp(SPEC_TREE_AUDIT_TAG_SLUG_SEPARATOR)}(?<${LINK_TAG_GROUP.SLUG}>[^\]\s]+))?\](?!\()`,
   "gu",
@@ -122,8 +121,8 @@ function auditTagSlug(groups: TagGroups): string | undefined {
 /** The node-local file an audit tag links when it names its rule slug through that link. */
 function auditLinkHref(linkedSlug: string): string {
   return [
-    SPEC_TREE_AUDIT_LINK_TARGET.DIRECTORY_NAME,
-    `${linkedSlug}${SPEC_TREE_AUDIT_LINK_TARGET.FILE_SUFFIX}`,
+    SPEC_TREE_GRAMMAR.AUDIT.DIRECTORY_NAME,
+    `${linkedSlug}${SPEC_TREE_GRAMMAR.AUDIT.FILE_SUFFIX}`,
   ].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR);
 }
 
