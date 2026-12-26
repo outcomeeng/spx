@@ -20,9 +20,12 @@ import {
   SPEC_TREE_CONFIG,
   SPEC_TREE_ENTRY_TYPE,
   SPEC_TREE_GRAMMAR,
+  SPEC_TREE_INHERIT_FROM_PARENT,
   SPEC_TREE_METHODOLOGY_LINE,
   type SpecTreeContainerKind,
+  type SpecTreeNodeKind,
   type SpecTreeNodeSourceEntry,
+  type SpecTreeRegistry,
   type SpecTreeSourceEntry,
 } from "@/lib/spec-tree";
 import { type KindAdmittedChildrenCase, kindAdmittedChildrenCases } from "@testing/generators/spec-tree/kind-grammar";
@@ -157,6 +160,34 @@ export function crossVersionContainmentCases(): readonly KindContainmentCase[] {
           admitted: false,
         }))
     );
+}
+
+/** A containment case read with a registry of its own, whose admitted children the outcome follows. */
+export type RegistryContainmentCase = KindContainmentCase & { readonly registry: SpecTreeRegistry };
+
+/** The production registry with other admitted children for one kind. */
+function registryAdmitting(
+  kind: SpecTreeNodeKind,
+  children: readonly SpecTreeContainerKind[],
+): SpecTreeRegistry {
+  return Object.assign({}, KIND_REGISTRY, { [kind]: { ...KIND_REGISTRY[kind], children } });
+}
+
+/**
+ * Every same-version case whose parent kind registers its own children, read with a registry that
+ * admits under that kind exactly the children the admitted-children law rejects. The outcome is the
+ * reverse of the case's own, so a read that judges by the production registry fails every case.
+ */
+export function registryContainmentCases(): readonly RegistryContainmentCase[] {
+  return sameVersionContainmentCases().flatMap((testCase): readonly RegistryContainmentCase[] => {
+    const { kind } = testCase.layout.parent;
+    if (kind === SPEC_TREE_CONFIG.PRODUCT.KIND || KIND_REGISTRY[kind].children === SPEC_TREE_INHERIT_FROM_PARENT) {
+      return [];
+    }
+    const lawful = kindAdmittedChildrenCases().find((candidate) => candidate.kind === kind)?.expectedChildren ?? [];
+    const children = everyContainerKind().filter((candidate) => !lawful.includes(candidate));
+    return [{ ...testCase, admitted: !testCase.admitted, registry: registryAdmitting(kind, children) }];
+  });
 }
 
 /** A top-level node directly under the root product, judged against the product row of the admitted-children law. */

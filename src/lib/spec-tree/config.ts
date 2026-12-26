@@ -159,17 +159,18 @@ export function resolveKindLabel(kind: SpecTreeContainerKind): string {
 
 /**
  * The kinds a container kind admits as children: a product's, a node kind's own, or its parent's
- * when the kind inherits them, excluding a further variant.
+ * when the kind inherits them, excluding a further variant. The registry declares a node kind's children.
  */
 export function resolveAdmittedChildren(
   kind: SpecTreeContainerKind,
   parentKind?: SpecTreeNodeKind,
+  registry: typeof KIND_REGISTRY = KIND_REGISTRY,
 ): readonly SpecTreeContainerKind[] | undefined {
   if (kind === SPEC_TREE_CONFIG.PRODUCT.KIND) return SPEC_TREE_CONFIG.PRODUCT.CHILDREN;
-  const children: readonly string[] | typeof SPEC_TREE_INHERIT_FROM_PARENT = KIND_REGISTRY[kind].children;
+  const children: readonly string[] | typeof SPEC_TREE_INHERIT_FROM_PARENT = registry[kind].children;
   if (children !== SPEC_TREE_INHERIT_FROM_PARENT) return children as readonly SpecTreeContainerKind[];
   if (parentKind === undefined) return undefined;
-  return resolveAdmittedChildren(parentKind)?.filter((child) => child !== kind);
+  return resolveAdmittedChildren(parentKind, undefined, registry)?.filter((child) => child !== kind);
 }
 
 export const NODE_KINDS: readonly NodeKind[] = (Object.keys(KIND_REGISTRY) as Kind[]).filter(

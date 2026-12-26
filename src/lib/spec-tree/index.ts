@@ -1126,7 +1126,8 @@ export async function readSpecTree(options: SpecTreeOptions): Promise<SpecTreeSn
 
   const nodeEntries = entries.filter(isNodeEntry);
   const grammarSelection = await options.source.grammarSelection?.() ?? KNOWN_GRAMMAR_SELECTION;
-  const linkGrammar = await options.source.linkGrammar?.() ?? specTreeLinkGrammar(KNOWN_GRAMMAR_SELECTION);
+  const linkGrammar = await options.source.linkGrammar?.()
+    ?? specTreeLinkGrammar(KNOWN_GRAMMAR_SELECTION, options.registry);
   const nodeEvidenceReferences = await Promise.all(
     nodeEntries.map((entry) => readNodeEvidenceReferences(entry, options.source, linkGrammar, grammarSelection)),
   );
@@ -1157,7 +1158,7 @@ export async function readSpecTree(options: SpecTreeOptions): Promise<SpecTreeSn
     }
   }
 
-  assertKindContainment(nodesById, grammarSelection.selected, product);
+  assertKindContainment(nodesById, grammarSelection.selected, product, options.registry ?? KIND_REGISTRY);
 
   sortNodes(roots);
   const allNodes = flattenNodes(roots);
@@ -1179,16 +1180,17 @@ export async function readSpecTree(options: SpecTreeOptions): Promise<SpecTreeSn
   };
 }
 
-function suffixOfContainerKind(kind: SpecTreeContainerKind): string {
-  return kind === SPEC_TREE_CONFIG.PRODUCT.KIND ? SPEC_TREE_CONFIG.PRODUCT.NODE_SUFFIX : KIND_REGISTRY[kind].suffix;
+function suffixOfContainerKind(kind: SpecTreeContainerKind, registry: SpecTreeRegistry): string {
+  return kind === SPEC_TREE_CONFIG.PRODUCT.KIND ? SPEC_TREE_CONFIG.PRODUCT.NODE_SUFFIX : registry[kind].suffix;
 }
 
 function acceptedTogether(
   versions: readonly NamingSchemaVersion[],
   left: SpecTreeContainerKind,
   right: SpecTreeContainerKind,
+  registry: SpecTreeRegistry,
 ): boolean {
-  const suffixes = [suffixOfContainerKind(left), suffixOfContainerKind(right)];
+  const suffixes = [suffixOfContainerKind(left, registry), suffixOfContainerKind(right, registry)];
   return versions.some((version) => suffixes.every((suffix) => version.nodeSuffixes.includes(suffix)));
 }
 
@@ -1219,7 +1221,7 @@ function resolveGrandparentKind(
 }
 
 /**
- * Fails when a node's kind is not among the kinds its parent's kind admits. A top-level node's
+ * Fails when a node's kind is not among the kinds the registry admits under its parent's kind. A top-level node's
  * parent is the root product, whose kind is the product kind. A pair no single selected
  * naming-schema version accepts is never judged, so a migrating tree assembles a kind of one
  * version under a kind of another. The failure names every violating child and parent.
@@ -1228,14 +1230,15 @@ function assertKindContainment(
   nodesById: ReadonlyMap<string, MutableSpecTreeNode>,
   selected: readonly NamingSchemaVersion[],
   product: SpecTreeProductSourceEntry | null,
+  registry: SpecTreeRegistry,
 ): void {
   const violations: string[] = [];
   for (const node of nodesById.values()) {
     const parent = resolveContainmentParent(node, nodesById, product);
     if (parent === undefined) continue;
-    const admitted = resolveAdmittedChildren(parent.kind, resolveGrandparentKind(parent, nodesById));
+    const admitted = resolveAdmittedChildren(parent.kind, resolveGrandparentKind(parent, nodesById), registry);
     if (admitted === undefined || admitted.includes(node.kind)) continue;
-    if (!acceptedTogether(selected, parent.kind, node.kind)) continue;
+    if (!acceptedTogether(selected, parent.kind, node.kind, registry)) continue;
     violations.push(
       `${node.id} (${node.kind}) under ${parent.id} (${parent.kind}): a ${parent.kind} admits ${admitted.join(", ")}`,
     );
