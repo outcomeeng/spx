@@ -33,6 +33,7 @@ export const FOUR_ZERO_MIGRATING_DECLARATION: SpecTreeMethodologyDeclaration = {
 };
 
 const FENCE = "```";
+const TILDE_FENCE = "~~~";
 
 /** One `leading-slug` case: the lines a file holds, the line the case reads, and the token it opens. */
 export type LeadingSlugCase = {
@@ -55,7 +56,7 @@ function noneAt(line: string): Omit<LeadingSlugCase, "label"> {
   return { lines: [line], line: 1, expected: undefined };
 }
 
-/** The cases of the `leading-slug` Mapping, one per row of its table. */
+/** The cases of the `leading-slug` Mapping: one per row of its table, and a second line form for two of them. */
 export const LEADING_SLUG_CASES: readonly LeadingSlugCase[] = [
   { label: "plain-row", ...slugAt("- line-verbatim: NEVER: a task drops a character.", "line-verbatim") },
   {
@@ -109,6 +110,18 @@ export const LEADING_SLUG_CASES: readonly LeadingSlugCase[] = [
     line: 2,
     expected: undefined,
   },
+  {
+    label: "fenced-row in a tilde fence",
+    lines: [TILDE_FENCE, "- line-verbatim: NEVER: a task drops a character.", TILDE_FENCE],
+    line: 2,
+    expected: undefined,
+  },
+  {
+    label: "step-line that opens with a slug",
+    lines: ["- capture-basic:", "  - line-verbatim: a step holds this text"],
+    line: 2,
+    expected: undefined,
+  },
 ];
 
 /** One `row-references` case: the group heading a row stands under, or none for a heading that is its own group. */
@@ -140,7 +153,10 @@ const AUDIT_REFERENCE: SpecTreeEvidenceReference = {
 
 const AUDIT_ROW = "- recovery-message: ALWAYS: the message names the line.";
 
-/** The cases of the `row-references` Mapping, one per row of its table. */
+/**
+ * The cases of the `row-references` Mapping: one per row of its table, and the parts of its rule the table leaves
+ * to the text, which are a group heading at another level, a heading that only begins like one, and a fenced row.
+ */
 export const ROW_REFERENCE_CASES: readonly RowReferenceCase[] = [
   {
     label: "test-slug-link",
@@ -216,6 +232,27 @@ export const ROW_REFERENCE_CASES: readonly RowReferenceCase[] = [
     declaration: THREE_X_ONLY_DECLARATION,
     expected: undefined,
   },
+  ...["## Audit", "#### Audit: messages"].map((groupHeading): RowReferenceCase => ({
+    label: `audit-row under ${groupHeading}`,
+    groupHeading,
+    row: AUDIT_ROW,
+    declaration: FOUR_ZERO_ONLY_DECLARATION,
+    expected: AUDIT_REFERENCE,
+  })),
+  ...["### Auditing", "### Audit messages"].map((groupHeading): RowReferenceCase => ({
+    label: `row under ${groupHeading}, which is no Audit group`,
+    groupHeading,
+    row: AUDIT_ROW,
+    declaration: FOUR_ZERO_ONLY_DECLARATION,
+    expected: undefined,
+  })),
+  ...[FENCE, TILDE_FENCE].map((fence): RowReferenceCase => ({
+    label: `audit-row inside a ${fence} fence`,
+    groupHeading: "### Audit",
+    row: [fence, AUDIT_ROW, fence].join("\n"),
+    declaration: FOUR_ZERO_ONLY_DECLARATION,
+    expected: undefined,
+  })),
 ];
 
 /** One leading slug a file of a `slug-errors` case holds at a line. */
