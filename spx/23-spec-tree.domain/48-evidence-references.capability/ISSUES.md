@@ -1,15 +1,5 @@
 # Known Issues: 48-evidence-references.capability
 
-## Capability placed beneath an enabler `spx/23-spec-tree.domain/48-evidence-references.capability/evidence-references.spec.md` `48-evidence-references.capability` `architecture`
-
-**Evidence:** The kind registry in `src/lib/spec-tree/config.ts` lists the admitted children of an enabler, and a capability is not among them. This capability sits beneath the `spx/23-spec-tree.domain/` enabler. Whether assembly enforces the placement is unverified.
-
-**Impact:** The node sits where the kind registry does not admit it, so a placement check that enforces the registry rejects it.
-
-**Settlement condition:** The node sits where the kind registry admits it, or the registry admits a capability beneath an enabler.
-
-**Ruling:** Re-ruled in https://github.com/outcomeeng/spx/pull/680#issuecomment-6393133488.
-
 ## Tag position admits a closing parenthesis the assertion does not state `src/lib/spec-tree/evidence-references.ts` `58` `spx/23-spec-tree.domain/48-evidence-references.capability/evidence-references.spec.md:ALWAYS:1`
 
 **Evidence:** `TAG_POSITION_TAIL_PATTERN` admits one closing parenthesis after a pathless tag without requiring an opening parenthesis that encloses the tag. The assertion states the optional closing parenthesis and does not state that it closes a parenthesis enclosing the tag.
