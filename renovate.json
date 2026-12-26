@@ -9,7 +9,7 @@
   "schedule": ["at any time"],
   "timezone": "Europe/Zurich",
   "automergeSchedule": ["after 3:00 and before 7:00"],
-  "rebaseWhen": "conflicted",
+  "rebaseWhen": "behind-base-branch",
   "labels": ["dependencies"],
   "prHourlyLimit": 4,
   "prConcurrentLimit": 10,
@@ -18,7 +18,7 @@
   "minimumReleaseAge": "3 days",
   "packageRules": [
     {
-      "description": "Automerge every non-major update once its continuous-integration checks pass, whatever manager declares it and whatever dependency type it carries. Later rules withhold automerge from major updates and from the pnpm package manager. No rule here groups updates that release independently, so each update ages out of the minimum release age on its own clock; a shared group clock restarts whenever any single member publishes, which withholds the whole group indefinitely when members release more often than the minimum age.",
+      "description": "Automerge every non-major update once its continuous-integration checks pass, whatever manager declares it and whatever dependency type it carries. Later rules withhold automerge from major updates and from the pnpm package manager. No rule here groups updates that release independently, so each update ages out of the minimum release age on its own clock; a shared group clock restarts whenever any single member publishes, which withholds the whole group indefinitely when members release more often than the minimum age. An update whose release date Renovate cannot read, such as a new digest behind a moving tag, never ages out and is merged by hand.",
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
       "automerge": true
     },

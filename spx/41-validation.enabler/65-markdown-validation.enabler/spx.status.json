@@ -5,7 +5,7 @@
     "test": {
       "tests/markdown-validation-command.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "85749bff9d758e6b5a041e7ef04b70d56036e60e",
         "read": [
           "pnpm-lock.yaml",
           "spx.config.yaml",
@@ -110,7 +110,6 @@
           "spx/21-infrastructure.enabler/21-result-delivery.enabler/21-backend-dispatch.adr.md",
           "spx/21-infrastructure.enabler/21-result-delivery.enabler/PLAN.md",
           "spx/21-infrastructure.enabler/21-result-delivery.enabler/result-delivery.md",
-          "spx/21-infrastructure.enabler/32-dependency-updates.enabler/ISSUES.md",
           "spx/21-infrastructure.enabler/32-dependency-updates.enabler/dependency-updates.md",
           "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/15-local-quality-enforcement.adr.md",
           "spx/21-infrastructure.enabler/43-code-quality-analysis.enabler/21-sonarcloud-project-exclusions.adr.md",
