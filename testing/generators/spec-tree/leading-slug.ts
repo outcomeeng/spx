@@ -192,7 +192,7 @@ const AUDIT_ROW = "- recovery-message: ALWAYS: the message names the line.";
 /**
  * The cases of the `row-references` Mapping: one per row of its table, and the parts of its rule the table leaves
  * to the text, which are a group heading at another level, a heading that only begins like one, a fenced row, and
- * a slug link whose file is absent.
+ * a slug link whose file is absent or that a declaration of the 3.x grammar alone reads.
  */
 export const ROW_REFERENCE_CASES: readonly RowReferenceCase[] = [
   ...SLUG_LINK_CASES,
@@ -265,6 +265,12 @@ export const ROW_REFERENCE_CASES: readonly RowReferenceCase[] = [
     row,
     declaration,
     expected: expected === undefined ? undefined : { ...expected, target: SPEC_TREE_EVIDENCE_TARGET.DANGLING },
+  })),
+  ...SLUG_LINK_CASES.map((slugLinkCase): RowReferenceCase => ({
+    ...slugLinkCase,
+    label: `${slugLinkCase.label} under a declaration that selects only the 3.x grammar`,
+    declaration: THREE_X_ONLY_DECLARATION,
+    expected: undefined,
   })),
 ];
 
