@@ -78,7 +78,7 @@ CAN operate on one accurate, reproducible description of what a release contains
 - pure-composition: ALWAYS: release data is composed by a function in `src/domains/release/` from the product directory, the package version, the release ref and an injected git runner; a read of another input, such as the environment or a file, fails.
 - operations-through-boundary: ALWAYS: every external operation of the computation passes the release-data boundary before it reaches the injected runner; a call of the runner around that boundary fails.
 - caller-supplied-version: ALWAYS: the package version comes from the caller, who reads it from `package.json` of the product working tree; a use of the version compiled into spx fails.
-- single-release-data-contract: ALWAYS: `ReleaseData` is the one type that carries release data to its readers; a second type that restates one of its parts for a reader fails.
+- single-release-data-contract: ALWAYS: `ReleaseData` is the one type that carries release data to its readers; a reader that receives the commits, the range, the version delta or the changed paths in another type fails.
 - no-client-in-computation: ALWAYS: the computation imports, builds and receives no network or model client; each such import or parameter fails.
 
 ### Audit: git queries

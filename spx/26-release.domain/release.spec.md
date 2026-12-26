@@ -36,7 +36,7 @@ CAN reach users as a released version carrying accurate, current release informa
 ### Audit: product context
 
 - governing-node-selection: ALWAYS: the owners of a changed path follow from the endpoint trees, the paths classified as source, and the ownership claims alone; a selection that reads anything else, or that leaves out a candidate or the lowest common ancestor of the candidates, fails.
-- audit-declaration-claims: ALWAYS: an audit rule claims a path for the node whose subtree its record governs, and an audit rule of a root decision claims it for the product root; a claim attributed elsewhere fails, and so does a root claim that adds a node to the context.
+- audit-declaration-claims: ALWAYS: a rule that carries the audit tag claims each path it names in inline code for the node whose subtree its record governs, and such a rule of a root decision claims it for the product root; a claim attributed elsewhere fails, and so does a root claim that adds a node to the context.
 - context-before-agent: ALWAYS: product context is complete before an agent runs, in the order product specification, decisions, specifications, and reaches the prompt as delimited data; an agent call before the selection ends fails, and so does repository content outside the data block.
 - reachability-by-contract: ALWAYS: release receives the evidence-reachability provider as an input and uses its test-file recognizer and its resolver alone; an import of a provider by a module under `src/domains/release/` or `src/commands/release/` fails.
 - dependencies-below: NEVER: release depends on a domain indexed above it; an import under `src/domains/release/` or `src/commands/release/` from a module that a Node with a higher index governs fails.
@@ -51,7 +51,7 @@ CAN reach users as a released version carrying accurate, current release informa
 
 - three-layers: ALWAYS: release computes in `src/domains/release/`, handles commands in `src/commands/release/` and describes them in `src/interfaces/cli/release.ts`; file, process or terminal access in the first, or release rules in the third, fails.
 - sdk-in-process: ALWAYS: every agent call of release goes through the injected agent interface, with a working directory from the caller and a permission mode that never waits; a call of the SDK outside `src/agent/` fails.
-- agent-prompt-inputs: ALWAYS: a producer and its auditor receive the same standards and source inputs, with their own task stated apart from them; an input that one of them lacks, or a task inside the shared block, fails.
+- agent-prompt-inputs: ALWAYS: a producer and its auditor receive the same standards and source inputs, with their own task and the artifact they work on stated apart from them; a standard or source input that one of them lacks, or a task inside the shared block, fails.
 - tool-allowlist: NEVER: an agent call of release grants a tool other than file read, write and edit; each further tool fails.
 - artifact-read-back: ALWAYS: every artifact an agent produced is read back from disk and validated against its contract before the release goes on; a command that reports success for an artifact it did not read back, or that failed validation, fails.
 - no-self-reported-verdict: NEVER: what a producer says about its own artifact counts as evidence that it is faithful; a release that proceeds on the producer's word fails.
