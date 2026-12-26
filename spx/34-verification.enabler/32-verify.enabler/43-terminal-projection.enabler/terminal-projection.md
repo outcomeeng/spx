@@ -6,7 +6,7 @@ id: 01a22983-cc5c-753d-8b30-cc6ce3d832bf
 
 PROVIDES terminal completion, removal of the sealed run's payload directory, type-specific terminal validation, resumable status, finding-count projection, and rendered journal projection for typed verification runs
 SO THAT agents, CI jobs, and launchers
-CAN close a scoped verification run with a terminal status and optional terminal metadata and inspect the run's durable state from its journal history
+CAN close a scoped verification run with a terminal status and optional terminal metadata and inspect the run's durable state from its journal history in every checkout of the repository
 
 ## Assertions
 
@@ -19,7 +19,7 @@ CAN close a scoped verification run with a terminal status and optional terminal
 - [render-sealed-review](tests/verify-render.scenario.l1.test.ts):
   - Given a sealed review run with terminal completion
   - When render is requested
-  - Then it renders the journal projection including the authoritative finding count and the per-disposition counts — `blocking`, `debt`, `filed`, `stale` — from the event history, listing `filed` and `stale` findings in their own labeled sections apart from `blocking` and `debt`, without appending journal events
+  - Then it renders the journal projection including the authoritative finding count and the counts `blocks` and `older` from the event history, listing the findings under `blocks` and `older` apart from each other, without appending journal events
 
 ### Test.Compliance: finish
 
@@ -42,13 +42,20 @@ CAN close a scoped verification run with a terminal status and optional terminal
 
 - [status-render-selector](tests/verify-status.compliance.l1.test.ts): ALWAYS: `status` or `render` rejects a selector that conflicts with a present recorded-input sidecar before it projects a terminal run from journal history
 - [status-report](tests/verify-status.compliance.l1.test.ts): ALWAYS: `status` reports the run token, verification type, scope type, sealed state, last journal sequence, terminal status when present, and next legal lifecycle actions
-- [finding-counts](tests/verify-status.compliance.l1.test.ts): ALWAYS: `finish`, `status`, and `render` report the run token and, from the journal projection of every sealed run, audit and review alike, the finding count per disposition — `blocking`, `debt`, `filed`, `stale` — with the authoritative total beside them
+- [finding-counts](tests/verify-status.compliance.l1.test.ts): ALWAYS: `finish`, `status`, and `render` report the run token and, from the journal projection of every sealed run, the authoritative total of its findings and the finding count per disposition — `blocks` and `older` for a review, whose disposition is the outcome of the finding, and `blocking`, `debt`, and `filed` for an audit
+- [earlier-form-counts](tests/verify-status.compliance.l1.test.ts): ALWAYS: `status` and `render` report a review sealed with the labels `BLOCKING`, `DEBT`, and `FILED` under the counts and groups `blocking`, `debt`, and `filed`; a finding labeled `stale` in a review or an audit sealed before counts in the total and under no label
 - [render-unsealed](tests/verify-render.compliance.l1.test.ts): ALWAYS: `render` projects an unsealed run read-only — reporting `sealed: false` with no terminal status, appending no journal event, and sealing no run
 - [drive-mode-actions](tests/verify-drive-mode.compliance.l1.test.ts): ALWAYS: status and render next actions filter by the recorded drive mode, so an unsealed spx-driven run advertises no caller evidence-append action such as `scope add` or `finding add`
 
+### Test.Compliance: run lookup
+
+- [lookup-every-key](tests/verify-status.compliance.l1.test.ts): ALWAYS: for a verification type and a run token, `status` and `render` look under every branch key of the run store the repository's checkouts share on one machine, whatever their own branch key is, append no journal event, and report the run's projection, the next actions an unsealed run admits under the key that holds it, and that key
+- [lookup-refused](tests/verify-status.compliance.l1.test.ts): ALWAYS: `status` and `render` refuse a token no branch key holds, saying that no checkout of the repository holds it, and refuse a token two branch keys hold, naming both, whether or not one of them is the command's own
+- [write-own-key](tests/verify-lifecycle.compliance.l1.test.ts): ALWAYS: `finish`, `scope add`, and `finding add` look for a run under their own branch key alone — the one `SPX_VERIFY_BRANCH` names, and without it the one of the branch or detached head the calling checkout stands on — so a run another key holds is refused as not found and its journal stays as it was
+
 ### Test.Compliance: payload directory
 
-- [payload-removed-at-seal](tests/verify-payload-removal.compliance.l1.test.ts): ALWAYS: `finish` that seals a run removes the run's payload directory, from whichever worktree it runs, a `finish` that records no terminal completion removes nothing, and `render` and `input` for that run succeed
+- [payload-removed-at-seal](tests/verify-payload-removal.compliance.l1.test.ts): ALWAYS: `finish` that seals a run removes the run's payload directory, from whichever worktree it runs under the run's branch key, a `finish` that records no terminal completion removes nothing, and `render` and `input` for that run succeed
 - [payload-removal-failure](tests/verify-payload-removal.compliance.l1.test.ts): ALWAYS: when removing the payload directory of a sealed run fails, `finish` leaves the run sealed, reports the terminal projection as it would without the failure, and returns a removal failure naming the directory in its result, and a later `start` removes the directory
 - [run-relative-terminal-metadata](tests/verify-payload-removal.compliance.l1.test.ts): ALWAYS: `finish` whose terminal metadata a run-relative name selects reads the file of that name in the run's payload directory, and rejects a name whose path, resolved through symbolic links, lies outside that directory before recording terminal completion
 
