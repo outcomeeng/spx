@@ -58,7 +58,7 @@ import {
   readNodeSpecDeclaration,
   withoutLockfile,
 } from "@/lib/node-status";
-import { readSpecTree, SPEC_TREE_CONFIG } from "@/lib/spec-tree";
+import { readSpecTree, SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
 import { resolveVerificationBranchSlug, type StateStoreFileSystem } from "@/lib/state-store";
 import { SPX_VERIFY_ENV } from "@/lib/verification-env";
 import { type TestingLanguageDescriptor } from "@/test/languages/types";
@@ -457,7 +457,7 @@ async function foldAssertionEntries(
   return results;
 }
 
-const PROBE_PROTOCOL_SUFFIX = `${PATH_SEPARATOR}probe.md`;
+const PROBE_PROTOCOL_SUFFIX = `${PATH_SEPARATOR}${SPEC_TREE_GRAMMAR.PROBE.PROTOCOL_FILENAME}`;
 const DEFAULT_SPX_PROBE_ACTOR = { kind: NODE_STATUS_ACTOR_KIND.AGENT, id: VERIFY_DRIVE_MODE.SPX } as const;
 
 interface ResolveSealedProbeResultsInput {

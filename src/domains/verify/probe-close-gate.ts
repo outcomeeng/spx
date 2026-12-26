@@ -64,7 +64,7 @@ const PATH_SEPARATOR = SPEC_TREE_GRAMMAR.PATH_SEPARATOR;
 const ROOT_PREFIX = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}${PATH_SEPARATOR}`;
 const VERIFICATION_CONFIG_SECTION = "verification";
 const PROBE_PUBLIC_KEY_CONFIG_FIELD = "probePublicKey";
-const PROTOCOL_SUFFIX = `${PATH_SEPARATOR}probe.md`;
+const PROTOCOL_SUFFIX = `${PATH_SEPARATOR}${SPEC_TREE_GRAMMAR.PROBE.PROTOCOL_FILENAME}`;
 
 /** One `Probe:` assertion declared in a Node's spec. */
 export interface DeclaredSpecProbe {

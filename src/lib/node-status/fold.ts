@@ -249,7 +249,7 @@ function candidateOf(
   };
 }
 
-const PROBE_PROTOCOL_SUFFIX = `${PATH_SEPARATOR}probe.md`;
+const PROBE_PROTOCOL_SUFFIX = `${PATH_SEPARATOR}${SPEC_TREE_GRAMMAR.PROBE.PROTOCOL_FILENAME}`;
 
 /** Every tracked file in a probe's directory, plus the evidence path itself. */
 function probeArtifactPaths(evidencePath: string, trackedPaths: ReadonlySet<string>): readonly string[] {

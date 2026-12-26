@@ -22,7 +22,7 @@ import {
 import type { JournalEvent, JournalEventInput, JsonValue } from "@/lib/agent-run-journal";
 import { RUNTIME_EVENT_NAMESPACE_DEFAULT } from "@/lib/agent-run-journal/config";
 import { GIT_ADD_STATUS_EXAMPLE } from "@/lib/git/name-status";
-import { parseSpecTreeNodeDirectoryName, SPEC_TREE_CONFIG } from "@/lib/spec-tree";
+import { parseSpecTreeNodeDirectoryName, SPEC_TREE_CONFIG, SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
 import { branchScopeDir, compareAsciiStrings, composeScopeDir, runsDir, validateScopeToken } from "@/lib/state-store";
 import {
   type AvailableContentDigests,
@@ -1985,8 +1985,8 @@ export interface ProbeFinding {
   readonly evidence: { readonly observed: string; readonly expected: string };
 }
 
-const PROBE_PROTOCOL_FILENAME = "probe.md";
-const PROBES_DIRECTORY = "probes";
+const PROBE_PROTOCOL_FILENAME = SPEC_TREE_GRAMMAR.PROBE.PROTOCOL_FILENAME;
+const PROBES_DIRECTORY = SPEC_TREE_GRAMMAR.PROBE.DIRECTORY_NAME;
 const PATH_SEGMENT_SEPARATOR = "/";
 /** A slug: lowercase letters and digits in hyphen-joined groups. */
 const PROBE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

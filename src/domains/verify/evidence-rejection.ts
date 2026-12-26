@@ -15,6 +15,10 @@
  * @module domains/verify/evidence-rejection
  */
 
+import { SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
+
+const PROBE = SPEC_TREE_GRAMMAR.PROBE;
+
 /** A validated evidence payload, or the reason validation refused it. */
 export type EvidenceValidationResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -58,10 +62,10 @@ export const EVIDENCE_REQUIREMENT = {
     "a run recording judged deletions carries the change inventory recorded at its start",
   JUDGED_DELETION_LISTED_AS_DELETED: "every judged deletion names a path the run's change inventory lists as deleted",
   PROBE_PROTOCOL_ROOTS_RUN:
-    "a probe run opens, in a file-scoped run, with a protocol unit whose subject is the run's file selector and names a probe.md directly inside a directory under a Node's probes/",
+    `a probe run opens, in a file-scoped run, with a protocol unit whose subject is the run's file selector and names a ${PROBE.PROTOCOL_FILENAME} directly inside a directory under a Node's ${PROBE.DIRECTORY_NAME}/`,
   PROBE_PROTOCOL_IS_FIRST_UNIT: "a probe run records its protocol unit as its first unit only",
   PROBE_ARTIFACT_IN_PROTOCOL_DIRECTORY:
-    "an artifact unit's subject names a file of the form <slug>.<ext>, other than probe.md, directly inside the protocol unit's directory",
+    `an artifact unit's subject names a file of the form <slug>.<ext>, other than ${PROBE.PROTOCOL_FILENAME}, directly inside the protocol unit's directory`,
   PROBE_MANIFEST_SIGNATURE_VERIFIED:
     "a manifest unit carries a valid signature verified against the configured trusted-runner public key",
   PROBE_FINDING_ASSERTION_IS_RECORDED:
