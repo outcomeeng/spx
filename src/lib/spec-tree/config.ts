@@ -317,9 +317,10 @@ export type NamingSchemaVersion = {
   readonly rootSpecKind?: string;
 };
 
+/** 3.0.0 and 4.0.0 are left out, because released versions of spx used them for forms these versions do not have. */
 const NAMING_SCHEMA_VERSION_ID = {
   PRIOR_NODES: "1.0.0",
-  CANONICAL: "3.0.0",
+  CANONICAL: "2.0.0",
   OUTPUT_NODES: "5.0.0",
 } as const;
 
