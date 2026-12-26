@@ -5,7 +5,7 @@
     "test": {
       "tests/spec-tree-env-lifecycle.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -116,7 +116,7 @@
       },
       "tests/spec-tree-env-safety.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -230,7 +230,7 @@
       },
       "tests/spec-tree-fixtures.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-spec-tree-fixtures.enabler/spec-tree-fixtures.md",
@@ -345,7 +345,7 @@
       },
       "tests/spec-tree-fixtures.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-cli-subprocess-test-harness.enabler/tests/cli-subprocess-test-harness.compliance.l1.test.ts",
@@ -691,9 +691,9 @@
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/54-read-set-projection.enabler/tests/read-set.scenario.l1.test.ts",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-citation-provenance.enabler/tests/cited-decisions.compliance.l1.test.ts",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-citation-provenance.enabler/tests/cited-decisions.scenario.l1.test.ts",
-          "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-content-projection.enabler/tests/content.compliance.l1.test.ts",
-          "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-content-projection.enabler/tests/content.mapping.l1.test.ts",
-          "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-content-projection.enabler/tests/content.scenario.l1.test.ts",
+          "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-content-projection.capability/tests/content.compliance.l1.test.ts",
+          "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-content-projection.capability/tests/content.mapping.l1.test.ts",
+          "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-content-projection.capability/tests/content.scenario.l1.test.ts",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-understand-payload.enabler/tests/understand-payload.compliance.l1.test.ts",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-understand-payload.enabler/tests/understand-payload.mapping.l1.test.ts",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-understand-payload.enabler/tests/understand-payload.scenario.l1.test.ts",
