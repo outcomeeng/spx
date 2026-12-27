@@ -7,6 +7,7 @@ const IDENTIFIER_MAX_REST_LENGTH = 8;
 const IDENTIFIER_PREFIX = "spx";
 const LETTERS = "abcdefghijklmnopqrstuvwxyz".split("");
 const LOGICAL_AND_OPERATOR = "&&";
+const SECURITY_NAME_SUFFIX = "Token";
 const TASK_MARKER_PLACEHOLDER = "replace placeholder";
 
 export const ESLINT_MIRROR_UNICORN_RULE_FIXTURE = {
@@ -42,7 +43,9 @@ function sampleIdenticalExpressionSource(): string {
 
 function samplePseudoRandomSource(): string {
   return sampleLiteralTestValue(
-    arbitraryIdentifier().map((identifier) => `const ${identifier} = Math.random();\n${identifier};\n`),
+    arbitraryIdentifier().map((identifier) => `${identifier}${SECURITY_NAME_SUFFIX}`).map((securityName) =>
+      `const ${securityName} = Math.random();\n${securityName};\n`
+    ),
   );
 }
 
