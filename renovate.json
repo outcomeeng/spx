@@ -7,8 +7,7 @@
     ":dependencyDashboard"
   ],
   "schedule": ["at any time"],
-  "timezone": "Europe/Zurich",
-  "automergeSchedule": ["after 3:00 and before 7:00"],
+  "automergeSchedule": ["at any time"],
   "rebaseWhen": "behind-base-branch",
   "labels": ["dependencies"],
   "prHourlyLimit": 4,
