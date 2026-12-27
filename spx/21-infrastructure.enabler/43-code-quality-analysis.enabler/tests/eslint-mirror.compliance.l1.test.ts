@@ -3,6 +3,7 @@ import {
   assertCognitiveComplexityGuardReportsFinding,
   assertMirrorDrawsRulesFromExpectedSources,
   assertMirroredSonarjsRulesReportFinding,
+  assertMirroredTypeAwareRulesReportFindings,
   assertMirroredUnicornRulesReportFindings,
   assertMirrorRuleIdsAreRecognizedByOwners,
   assertMirrorRuleTiersPartitionMirror,
@@ -47,6 +48,10 @@ describe("type-aware lint mirror", () => {
 
   it("reports a finding when ESLint runs the mirrored SonarJS rules against violating source", () => {
     assertMirroredSonarjsRulesReportFinding();
+  });
+
+  it("reports a finding at its tier when ESLint runs each type-aware mirrored rule against violating source", () => {
+    assertMirroredTypeAwareRulesReportFindings();
   });
 
   it("reports a finding when ESLint runs the PRNG recurrence guard against Math.random", () => {

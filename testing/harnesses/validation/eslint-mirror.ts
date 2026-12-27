@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import { ESLint, Linter } from "eslint";
 import importPlugin from "eslint-plugin-import";
 import sonarjs from "eslint-plugin-sonarjs";
@@ -28,7 +30,10 @@ import {
   TASK_MARKER_COMMENT_RULE,
   TYPE_AWARE_PARSER_OPTIONS,
 } from "@eslint-rules/offline-mirror";
-import { ESLINT_MIRROR_TEST_GENERATOR } from "@testing/generators/validation/eslint-mirror";
+import {
+  ESLINT_MIRROR_TEST_GENERATOR,
+  ESLINT_MIRROR_TYPE_AWARE_RULE_FIXTURE,
+} from "@testing/generators/validation/eslint-mirror";
 
 const SONARJS_PREFIX = "sonarjs/";
 const TYPESCRIPT_PREFIX = "@typescript-eslint/";
@@ -38,6 +43,15 @@ const SPX_PREFIX = SPX_RULE_PREFIX;
 const ESLINT_WARNING_SEVERITY = 1;
 const ESLINT_ERROR_SEVERITY = 2;
 const COGNITIVE_COMPLEXITY_PROBE_THRESHOLD = 0;
+
+/** The project service reads types only for a file a tsconfig includes, so the probes lint under this file's name. */
+const TYPE_AWARE_PROBE_FILENAME = fileURLToPath(import.meta.url);
+
+const TYPE_AWARE_RULE_SEVERITIES = [
+  [ESLINT_MIRROR_TYPE_AWARE_RULE_FIXTURE.ARRAY_SORT_COMPARATOR, ESLINT_ERROR_SEVERITY],
+  [ESLINT_MIRROR_TYPE_AWARE_RULE_FIXTURE.REDUNDANT_ASSERTION, ESLINT_ERROR_SEVERITY],
+  [ESLINT_MIRROR_TYPE_AWARE_RULE_FIXTURE.UNNECESSARY_CONDITION, ESLINT_WARNING_SEVERITY],
+] as const;
 
 interface OfflineErrorRuleProbe {
   readonly select: (rule: string) => boolean;
@@ -182,6 +196,37 @@ export function assertMirroredSonarjsRulesReportFinding(): void {
   expect(
     messages.some((message) => message.ruleId?.startsWith(SONARJS_PREFIX)),
   ).toBe(true);
+}
+
+export function assertMirroredTypeAwareRulesReportFindings(): void {
+  const linter = new Linter();
+  const violationFixtures = ESLINT_MIRROR_TEST_GENERATOR.typeAwareViolationFixtures();
+  const rules = Object.fromEntries(
+    Object.entries(MIRROR_RULES).filter(([name]) =>
+      name.startsWith(SONARJS_PREFIX) || name.startsWith(TYPESCRIPT_PREFIX)
+    ),
+  );
+
+  for (const [ruleId, severity] of TYPE_AWARE_RULE_SEVERITIES) {
+    const messages = linter.verify(
+      violationFixtures[ruleId],
+      [{
+        files: ["**/*.ts"],
+        plugins: { sonarjs, "@typescript-eslint": tseslint.plugin },
+        languageOptions: {
+          parser: tseslint.parser,
+          parserOptions: TYPE_AWARE_PARSER_OPTIONS,
+        },
+        rules,
+      }],
+      { filename: TYPE_AWARE_PROBE_FILENAME },
+    );
+
+    expect(
+      messages.find((message) => message.ruleId === ruleId)?.severity,
+      `type-aware rule ${ruleId} did not fire at its tier on its violating fixture`,
+    ).toBe(severity);
+  }
 }
 
 export function assertPseudoRandomGuardReportsFinding(): void {

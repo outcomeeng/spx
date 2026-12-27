@@ -17,6 +17,12 @@ export const ESLINT_MIRROR_UNICORN_RULE_FIXTURE = {
   PREFER_STRING_RAW: "prefer-string-raw",
 } as const;
 
+export const ESLINT_MIRROR_TYPE_AWARE_RULE_FIXTURE = {
+  ARRAY_SORT_COMPARATOR: "sonarjs/no-alphabetical-sort",
+  REDUNDANT_ASSERTION: "@typescript-eslint/no-unnecessary-type-assertion",
+  UNNECESSARY_CONDITION: "@typescript-eslint/no-unnecessary-condition",
+} as const;
+
 export const ESLINT_MIRROR_TEST_GENERATOR = {
   cognitiveComplexitySource: sampleCognitiveComplexitySource,
   domainVocabularySource: sampleDomainVocabularySource,
@@ -25,6 +31,7 @@ export const ESLINT_MIRROR_TEST_GENERATOR = {
   objectHasOwnSource: sampleObjectHasOwnSource,
   pseudoRandomSource: samplePseudoRandomSource,
   taskMarkerCommentSource: sampleTaskMarkerCommentSource,
+  typeAwareViolationFixtures: sampleTypeAwareViolationFixtures,
   unicornViolationFixtures: sampleUnicornViolationFixtures,
 } as const;
 
@@ -94,6 +101,24 @@ function sampleDomainVocabularySource(): string {
   return sampleLiteralTestValue(
     arbitraryIdentifier().map((identifier) => `// session todo directory\nconst ${identifier} = 1;\n${identifier};\n`),
   );
+}
+
+function sampleTypeAwareViolationFixtures(): Record<string, string> {
+  return {
+    [ESLINT_MIRROR_TYPE_AWARE_RULE_FIXTURE.ARRAY_SORT_COMPARATOR]: sampleLiteralTestValue(
+      arbitraryIdentifier().map((identifier) => `const ${identifier}: string[] = ["b", "a"];\n${identifier}.sort();\n`),
+    ),
+    [ESLINT_MIRROR_TYPE_AWARE_RULE_FIXTURE.REDUNDANT_ASSERTION]: sampleLiteralTestValue(
+      arbitraryIdentifier().map((identifier) =>
+        `const ${identifier}: string = String(1);\nexport const text = ${identifier} as string;\n`
+      ),
+    ),
+    [ESLINT_MIRROR_TYPE_AWARE_RULE_FIXTURE.UNNECESSARY_CONDITION]: sampleLiteralTestValue(
+      arbitraryIdentifier().map((identifier) =>
+        `const ${identifier}: object = {};\nif (${identifier}) {\n${identifier};\n}\n`
+      ),
+    ),
+  };
 }
 
 function sampleUnicornViolationFixtures(): Record<string, string> {
