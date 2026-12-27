@@ -163,7 +163,7 @@ export function assertProperty<T>(
   const timeout = resolveTimeout(classification);
 
   if (isAsyncPredicate(predicate)) {
-    const property = fc.asyncProperty(arbitrary, predicate as (value: T) => Promise<boolean | void>);
+    const property = fc.asyncProperty(arbitrary, predicate);
     return fc.check(property, { seed, numRuns, timeout }).then((details) => {
       if (details.failed) {
         throw failureFrom(details, seed);
