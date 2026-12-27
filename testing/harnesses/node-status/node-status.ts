@@ -57,12 +57,16 @@ import { compareAsciiStrings, type StateStoreFileSystem } from "@/lib/state-stor
 import { testingRegistry } from "@/test/registry";
 import {
   ALL_EVIDENCE_SPEC,
+  AUDIT_ONLY_SPEC,
+  AUDIT_ONLY_VERIFICATION_MALLEABLE_SPEC,
   AUDIT_ROWS_LEVEL_TWO_SPEC,
   AUDIT_ROWS_SPEC,
   CLASSIFICATION_SPEC,
   CLASSIFICATION_TEST,
   EVAL_LINKED_SPEC,
   LINKED_SPEC,
+  PLAIN_TEST_AND_AUDIT_SPEC,
+  PLAIN_TEST_AND_AUDIT_VERIFICATION_MALLEABLE_SPEC,
   SPEC_MALLEABLE_SPEC,
   VERIFICATION_MALLEABLE_SPEC,
 } from "@testing/fixtures/node-status/payloads";
@@ -562,6 +566,26 @@ export const PINNED_SPEC_FIXTURE = {
   AUDIT_ROWS: { name: "audit-rows", text: AUDIT_ROWS_SPEC, auditSlugs: AUDIT_ROW_SLUGS },
   /** The 4.0 Audit-row spec with its Audit group heading at level 2. */
   AUDIT_ROWS_LEVEL_TWO: { name: "audit-rows-level-two", text: AUDIT_ROWS_LEVEL_TWO_SPEC, auditSlugs: AUDIT_ROW_SLUGS },
+} as const satisfies Readonly<Record<string, PinnedSpecFixture>>;
+
+/** The inert specs a pinned node repository materializes that link no test, eval, or probe; each names what it declares. */
+export const UNLINKED_SPEC_FIXTURE = {
+  /** Two 4.0 Audit rows and no other Assertion, declaring no malleability. */
+  AUDIT_ONLY: { name: "audit-only", text: AUDIT_ONLY_SPEC, auditSlugs: AUDIT_ROW_SLUGS },
+  /** The Audit-only spec, declaring the `verification` malleability. */
+  AUDIT_ONLY_VERIFICATION_MALLEABLE: {
+    name: "audit-only-verification-malleable",
+    text: AUDIT_ONLY_VERIFICATION_MALLEABLE_SPEC,
+    auditSlugs: AUDIT_ROW_SLUGS,
+  },
+  /** The Audit-only spec's two Audit rows plus one plain Test Scenario row that links no test, declaring no malleability. */
+  PLAIN_TEST_AND_AUDIT: { name: "plain-test-and-audit", text: PLAIN_TEST_AND_AUDIT_SPEC, auditSlugs: AUDIT_ROW_SLUGS },
+  /** The plain-Test-and-Audit spec, declaring the `verification` malleability. */
+  PLAIN_TEST_AND_AUDIT_VERIFICATION_MALLEABLE: {
+    name: "plain-test-and-audit-verification-malleable",
+    text: PLAIN_TEST_AND_AUDIT_VERIFICATION_MALLEABLE_SPEC,
+    auditSlugs: AUDIT_ROW_SLUGS,
+  },
 } as const satisfies Readonly<Record<string, PinnedSpecFixture>>;
 
 const SPEC_LINK_PATTERN = new RegExp(

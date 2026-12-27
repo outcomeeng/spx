@@ -203,7 +203,9 @@ export async function foldNodeClaim(input: NodeClaimFoldInput): Promise<NodeStat
     ),
   );
   const facts = {
-    requiredArtifactsMissing: input.evidencePaths.length === 0,
+    // A node whose only Assertions are keyed Audit Assertions links no artifact and lacks none.
+    requiredArtifactsMissing: input.evidencePaths.length === 0
+      && (auditKeys.length === 0 || input.declaration.declaresNonAuditAssertion),
     results,
   };
   let state = classifyNodeClaim({ ...facts, recordedPassingAtOrAfterDeclaration: false });

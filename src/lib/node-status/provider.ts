@@ -10,6 +10,7 @@ import {
   SPEC_TREE_GRAMMAR,
   SPEC_TREE_NODE_STATE,
   type SpecTreeEvidenceProvider,
+  type SpecTreeEvidenceSourceEntry,
   type SpecTreeNodeSourceEntry,
   type SpecTreeNodeState,
 } from "@/lib/spec-tree";
@@ -30,6 +31,7 @@ import { classifyNodeStatus, hasNodeStatusVerificationReferences } from "./class
 import { type ActiveProbeCompositePinSource, createPinChangeReader, resultCurrency } from "./currency";
 import { createNodeStatusExcludeReader } from "./exclude";
 import { NODE_STATUS_FILENAME, parseNodeStatusFile } from "./read";
+import { readNodeSpecDeclaration } from "./spec-declaration";
 import { collectNodeStatusFiles } from "./status-files";
 
 const PATH_SEPARATOR = SPEC_TREE_GRAMMAR.PATH_SEPARATOR;
@@ -77,6 +79,9 @@ export async function createNodeStatusProvider(
   > => (trackedPaths ??= listTrackedPaths(productDir, gitDependencies).then((paths) => paths ?? new Set<string>()));
   const treeRoot = join(productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY);
   const statesByNode = new Map<string, SpecTreeNodeState>();
+  // The state of a claim keying only `audit` entries whose spec declares no Test, Evaluate or Probe Assertion,
+  // read as the claim of a node whose only Assertions are Audit Assertions.
+  const auditOnlyStatesByNode = new Map<string, SpecTreeNodeState>();
   const variantsByParent = new Map<string, string[]>();
 
   for (const statusPath of await collectNodeStatusFiles(treeRoot, files)) {
@@ -94,7 +99,14 @@ export async function createNodeStatusProvider(
       );
       continue;
     }
-    statesByNode.set(nodeId, await classifyClaim(nodeId, read.claim));
+    const linksArtifacts = claimLinksEvidenceArtifacts(read.claim);
+    statesByNode.set(nodeId, await classifyClaim(nodeId, read.claim, !linksArtifacts));
+    if (
+      !linksArtifacts && claimKeysAuditAssertions(read.claim)
+      && !(await readNodeSpecDeclaration(productDir, nodeId, files)).declaresNonAuditAssertion
+    ) {
+      auditOnlyStatesByNode.set(nodeId, await classifyClaim(nodeId, read.claim, false));
+    }
     if (nodeId.endsWith(KIND_REGISTRY.variant.suffix)) {
       const parent = dirname(nodeId);
       variantsByParent.set(parent, [...(variantsByParent.get(parent) ?? []), nodeId]);
@@ -107,12 +119,22 @@ export async function createNodeStatusProvider(
     );
   }
   return {
-    stateForNode(node: SpecTreeNodeSourceEntry): SpecTreeNodeState | undefined {
-      return statesByNode.get(node.id);
+    // A node with no evidence artifact whose spec declares only Audit Assertions reads its audit-only state;
+    // a node that holds evidence artifacts and whose claim records no result for them lacks required results.
+    stateForNode(
+      node: SpecTreeNodeSourceEntry,
+      evidence: readonly SpecTreeEvidenceSourceEntry[] = [],
+    ): SpecTreeNodeState | undefined {
+      const auditOnly = evidence.length === 0 ? auditOnlyStatesByNode.get(node.id) : undefined;
+      return auditOnly ?? statesByNode.get(node.id);
     },
   };
 
-  async function classifyClaim(nodeId: string, claim: NodeStatusClaim): Promise<SpecTreeNodeState> {
+  async function classifyClaim(
+    nodeId: string,
+    claim: NodeStatusClaim,
+    requiredArtifactsMissing: boolean,
+  ): Promise<SpecTreeNodeState> {
     const results = await Promise.all(
       nodeStatusClaimResults(claim).map(async ({ section, key, entry }) => ({
         verdict: entry[NODE_STATUS_CLAIM_FIELD.VERDICT],
@@ -121,7 +143,7 @@ export async function createNodeStatusProvider(
     );
     const nodePath = `${ROOT_PREFIX}${nodeId}`;
     const facts = {
-      requiredArtifactsMissing: !claimLinksEvidenceArtifacts(claim),
+      requiredArtifactsMissing,
       results,
     };
     const withoutHistory = classifyNodeClaim({ ...facts, recordedPassingAtOrAfterDeclaration: false });
@@ -146,6 +168,11 @@ function specPathOf(nodePath: string, trackedPaths: ReadonlySet<string>): string
   return trackedPaths.has(canonical)
     ? canonical
     : `${nodePath}${PATH_SEPARATOR}${slug}${SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX}`;
+}
+
+/** Whether the claim keys an `audit` entry, which a node holds for each keyed Audit Assertion of its spec. */
+function claimKeysAuditAssertions(claim: NodeStatusClaim): boolean {
+  return Object.keys(claim[NODE_STATUS_CLAIM_FIELD.VERIFICATION][NODE_STATUS_CLAIM_SECTION.AUDIT] ?? {}).length > 0;
 }
 
 /** Whether the claim records a result for a linked test, eval or probe artifact, the entries the writer folds only from the node's evidence paths. */

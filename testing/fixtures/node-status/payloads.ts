@@ -164,3 +164,83 @@ CAN fold Assertion audit results into a claim
 - no-implicit-removal: NEVER: a draft is removed without an explicit deletion.
 - real-storage-in-tests: ALWAYS: the tests use real temporary repositories and files.
 `;
+
+/** Two 4.0 Audit rows and no other Assertion. */
+export const AUDIT_ONLY_SPEC = `# Fixture
+
+PROVIDES fixture infrastructure
+SO THAT node-status tests
+CAN derive the State of a node whose only Assertions are Audit rows
+
+## Assertions
+
+### Audit: lifecycle
+
+- no-implicit-removal: NEVER: a draft is removed without an explicit deletion.
+- real-storage-in-tests: ALWAYS: the tests use real temporary repositories and files.
+`;
+
+/** The Audit-only spec, declaring the `verification` malleability. */
+export const AUDIT_ONLY_VERIFICATION_MALLEABLE_SPEC = `---
+malleability: verification
+---
+# Fixture
+
+PROVIDES fixture infrastructure
+SO THAT node-status tests
+CAN derive the State of a node whose only Assertions are Audit rows
+
+## Assertions
+
+### Audit: lifecycle
+
+- no-implicit-removal: NEVER: a draft is removed without an explicit deletion.
+- real-storage-in-tests: ALWAYS: the tests use real temporary repositories and files.
+`;
+
+/** The Audit-only spec's two Audit rows beside one plain Test Scenario row that links no test. */
+export const PLAIN_TEST_AND_AUDIT_SPEC = `# Fixture
+
+PROVIDES fixture infrastructure
+SO THAT node-status tests
+CAN derive the State of a node whose Test Assertion links no test file beside its Audit rows
+
+## Assertions
+
+### Test.Scenario: capture
+
+- basic-capture:
+  - Given an empty list
+  - When a person submits "dentist"
+  - Then the list holds exactly one task, titled "dentist"
+
+### Audit: lifecycle
+
+- no-implicit-removal: NEVER: a draft is removed without an explicit deletion.
+- real-storage-in-tests: ALWAYS: the tests use real temporary repositories and files.
+`;
+
+/** The plain-Test-and-Audit spec, declaring the `verification` malleability. */
+export const PLAIN_TEST_AND_AUDIT_VERIFICATION_MALLEABLE_SPEC = `---
+malleability: verification
+---
+# Fixture
+
+PROVIDES fixture infrastructure
+SO THAT node-status tests
+CAN derive the State of a node whose Test Assertion links no test file beside its Audit rows
+
+## Assertions
+
+### Test.Scenario: capture
+
+- basic-capture:
+  - Given an empty list
+  - When a person submits "dentist"
+  - Then the list holds exactly one task, titled "dentist"
+
+### Audit: lifecycle
+
+- no-implicit-removal: NEVER: a draft is removed without an explicit deletion.
+- real-storage-in-tests: ALWAYS: the tests use real temporary repositories and files.
+`;
