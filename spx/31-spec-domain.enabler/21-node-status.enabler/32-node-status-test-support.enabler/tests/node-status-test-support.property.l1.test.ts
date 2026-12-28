@@ -1,5 +1,6 @@
 import { join, posix } from "node:path";
 
+import type * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { detectWorktreeProductRoot } from "@/lib/git/root";
@@ -31,16 +32,159 @@ import {
   withClassificationTree,
   withStatusWriterTree,
 } from "@testing/harnesses/node-status/node-status";
-import {
-  assertProperty,
-  PROPERTY_CLASSIFICATION,
-  PROPERTY_LEVEL,
-  PROPERTY_SIZE,
-} from "@testing/harnesses/property/property";
+import { assertProperty, PROPERTY_CLASSIFICATION, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { migratingRecognitionOptions } from "@testing/harnesses/spec-tree/filename-grammar";
+
+const readableSlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+
+type GeneratedNodeName = {
+  readonly slug?: string | undefined;
+  readonly directoryPath?: string | undefined;
+  readonly expectsSlug: boolean;
+  readonly expectsDirectory: boolean;
+};
+
+type GeneratorNodeNamesEntry = readonly fc.Arbitrary<readonly GeneratedNodeName[]>[] | undefined;
+
+function nodeDirectoryPath(...segments: readonly string[]): string {
+  return [SPEC_TREE_CONFIG.ROOT_DIRECTORY, ...segments].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR);
+}
+
+function pairedNodeNames(
+  nodes: readonly { readonly slug: string; readonly dirName: string }[],
+): readonly GeneratedNodeName[] {
+  return nodes.map(({ slug, dirName }) => ({
+    slug,
+    directoryPath: nodeDirectoryPath(dirName),
+    expectsSlug: true,
+    expectsDirectory: true,
+  }));
+}
+
+function assertReadableSlug(slug: string | undefined): void {
+  expect(NODE_STATUS_READABLE_SLUGS).toContain(slug);
+  expect(slug).toMatch(readableSlugPattern);
+}
+
+function assertReadableNodeName(name: GeneratedNodeName): void {
+  expect(name.expectsSlug || name.expectsDirectory).toBe(true);
+  if (name.expectsSlug) {
+    assertReadableSlug(name.slug);
+  }
+  if (name.expectsDirectory) {
+    expect(name.directoryPath).toBeDefined();
+    const entry = recognizeSpecTreeFilesystemEntry({
+      type: SPEC_TREE_FILESYSTEM_RECORD_TYPE.DIRECTORY,
+      relativePath: name.directoryPath ?? "",
+    }, migratingRecognitionOptions());
+    expect(entry?.type).toBe(SPEC_TREE_ENTRY_TYPE.NODE);
+    const directorySlug = entry?.type === SPEC_TREE_ENTRY_TYPE.NODE ? entry.slug : undefined;
+    assertReadableSlug(directorySlug);
+    if (name.expectsSlug) {
+      expect(directorySlug).toBe(name.slug);
+    }
+  }
+}
+
+const nodeNameGenerators: Readonly<Record<keyof typeof NODE_STATUS_TEST_GENERATOR, GeneratorNodeNamesEntry>> = {
+  classificationTree: [
+    NODE_STATUS_TEST_GENERATOR.classificationTree().map((fixture) => pairedNodeNames(fixture.nodes)),
+  ],
+  classificationTreeWithVerificationReferences: [
+    NODE_STATUS_TEST_GENERATOR.classificationTreeWithVerificationReferences().map((fixture) =>
+      pairedNodeNames(fixture.nodes)
+    ),
+  ],
+  delegationTree: [
+    NODE_STATUS_TEST_GENERATOR.delegationTree().map((fixture) => pairedNodeNames(fixture.nodes)),
+  ],
+  statusWriterTree: [
+    NODE_STATUS_TEST_GENERATOR.statusWriterTree().map((fixture) => pairedNodeNames(fixture.nodes)),
+  ],
+  statusWriterTreeUnderMethodology: Object.values(NODE_STATUS_CLAIM_SHAPE).map((shape) =>
+    NODE_STATUS_TEST_GENERATOR.statusWriterTreeUnderMethodology(shape).map(({ tree }) => pairedNodeNames(tree.nodes))
+  ),
+  untrackedNodeStatusPath: [
+    NODE_STATUS_TEST_GENERATOR.untrackedNodeStatusPath().map((statusPath) => [
+      { directoryPath: posix.dirname(statusPath), expectsSlug: false, expectsDirectory: true },
+    ]),
+  ],
+  pinnedNode: [
+    NODE_STATUS_TEST_GENERATOR.pinnedNode().map((node) => pairedNodeNames([node])),
+  ],
+  nestedPinnedNode: [
+    NODE_STATUS_TEST_GENERATOR.nestedPinnedNode().map((node) => [
+      {
+        slug: node.slug,
+        directoryPath: nodeDirectoryPath(
+          ...(node.ancestor === undefined ? [] : [node.ancestor.dirName]),
+          node.dirName,
+        ),
+        expectsSlug: true,
+        expectsDirectory: true,
+      },
+      {
+        slug: node.ancestor?.slug,
+        directoryPath: node.ancestor === undefined ? undefined : nodeDirectoryPath(node.ancestor.dirName),
+        expectsSlug: true,
+        expectsDirectory: true,
+      },
+    ]),
+  ],
+  variantParent: Object.values(VARIANT_PARTITION).map((partition) =>
+    NODE_STATUS_TEST_GENERATOR.variantParent(partition).map((parent) => [
+      {
+        slug: parent.parentSlug,
+        directoryPath: nodeDirectoryPath(parent.parentDirName),
+        expectsSlug: true,
+        expectsDirectory: true,
+      },
+      ...parent.variants.map((variant) => ({
+        slug: variant.slug,
+        directoryPath: nodeDirectoryPath(parent.parentDirName, variant.dirName),
+        expectsSlug: true,
+        expectsDirectory: true,
+      })),
+    ])
+  ),
+  claimComparison: [
+    NODE_STATUS_TEST_GENERATOR.claimComparison().map((fixture) =>
+      fixture.nodeIds.map((nodeId) => ({ slug: nodeId, expectsSlug: true, expectsDirectory: false }))
+    ),
+  ],
+  pinCurrencyCheckout: [
+    NODE_STATUS_TEST_GENERATOR.pinCurrencyCheckout().map(({ node }) => pairedNodeNames([node])),
+  ],
+  productName: [
+    NODE_STATUS_TEST_GENERATOR.productName().map((
+      name,
+    ) => [{ slug: name, expectsSlug: true, expectsDirectory: false }]),
+  ],
+  statusReference: undefined,
+  evidenceOutcome: undefined,
+  contradictingEvidenceOutcome: undefined,
+  stagedTrackedFiles: undefined,
+  nonSuccessGitExit: undefined,
+  gitRunnerFailure: undefined,
+  trackedFile: undefined,
+  trackedFileSet: undefined,
+  trackedPathProbe: undefined,
+  methodologyVersion: undefined,
+  methodologyVersionWithShape: undefined,
+  recordedRunSets: undefined,
+  trackedPathInclusionCase: undefined,
+  commitId: undefined,
+  committedClaimDrift: undefined,
+  recordedVerdict: undefined,
+};
 
 describe("node-status test support", () => {
   it("materializes generated classification facts and resolves recorded evidence", async () => {
+    let sawPassedRun = false;
+    let sawFailedRun = false;
+    let sawExcludedNode = false;
+    let sawNodeWithoutEvidence = false;
+
     await assertProperty(
       NODE_STATUS_TEST_GENERATOR.classificationTree(),
       async (fixture) => {
@@ -55,33 +199,24 @@ describe("node-status test support", () => {
               const expectation = expectations.find((candidate) => candidate.nodeId === node.dirName);
               expect(expectation?.facts).toStrictEqual(node.facts);
               const specText = await env.readFile(
-                [
-                  SPEC_TREE_CONFIG.ROOT_DIRECTORY,
-                  node.dirName,
-                  `${node.slug}${SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX}`,
-                ]
-                  .join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR),
+                nodeDirectoryPath(node.dirName, `${node.slug}${SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX}`),
               );
               expect(specText).toBe(CLASSIFICATION_SPEC);
               expect(node.evidenceReference !== undefined).toBe(node.facts.hasVerificationReferences);
               expect(expectation?.evidencePaths).toStrictEqual(
-                node.evidenceReference === undefined
-                  ? []
-                  : [
-                    [SPEC_TREE_CONFIG.ROOT_DIRECTORY, node.dirName, node.evidenceReference].join(
-                      SPEC_TREE_GRAMMAR.PATH_SEPARATOR,
-                    ),
-                  ],
+                node.evidenceReference === undefined ? [] : [nodeDirectoryPath(node.dirName, node.evidenceReference)],
               );
               for (const evidencePath of expectation?.evidencePaths ?? []) {
                 expect(await env.readFile(evidencePath)).toBe(CLASSIFICATION_TEST);
               }
             }
+            sawNodeWithoutEvidence = sawNodeWithoutEvidence
+              || fixture.nodes.some((node) => node.evidenceReference === undefined);
 
             const excludedNodeIds = fixture.nodes.filter((node) => node.facts.isExcluded).map((node) => node.dirName);
-            const excludeFilePath = [SPEC_TREE_CONFIG.ROOT_DIRECTORY, SPEC_TREE_GRAMMAR.EXCLUSION_REGISTRY_FILENAME]
-              .join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR);
+            const excludeFilePath = nodeDirectoryPath(SPEC_TREE_GRAMMAR.EXCLUSION_REGISTRY_FILENAME);
             if (excludedNodeIds.length > 0) {
+              sawExcludedNode = true;
               const excludeFile = await env.readFile(excludeFilePath);
               expect(
                 excludeFile.split(NODE_STATUS_EXCLUDE_LINE_GRAMMAR.ENTRY_SEPARATOR).filter((line) => line.length > 0)
@@ -97,17 +232,10 @@ describe("node-status test support", () => {
               );
             const materializedPaths = [
               ...fixture.nodes.flatMap((node) => [
-                [
-                  SPEC_TREE_CONFIG.ROOT_DIRECTORY,
-                  node.dirName,
-                  `${node.slug}${SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX}`,
-                ]
-                  .join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR),
+                nodeDirectoryPath(node.dirName, `${node.slug}${SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX}`),
                 ...(node.evidenceReference === undefined
                   ? []
-                  : [[SPEC_TREE_CONFIG.ROOT_DIRECTORY, node.dirName, node.evidenceReference].join(
-                    SPEC_TREE_GRAMMAR.PATH_SEPARATOR,
-                  )]),
+                  : [nodeDirectoryPath(node.dirName, node.evidenceReference)]),
               ]),
               ...(excludedNodeIds.length > 0 ? [excludeFilePath] : []),
             ];
@@ -144,6 +272,10 @@ describe("node-status test support", () => {
                   : TEST_RUN_STATE_STATUS.FAILED,
               );
             }
+            sawPassedRun = sawPassedRun
+              || runs.some((run) => run.result.recorded.status === TEST_RUN_STATE_STATUS.PASSED);
+            sawFailedRun = sawFailedRun
+              || runs.some((run) => run.result.recorded.status === TEST_RUN_STATE_STATUS.FAILED);
 
             const resolverAfterRecording = recordedOutcomeResolver();
             for (const expectation of expectations) {
@@ -172,13 +304,22 @@ describe("node-status test support", () => {
           },
         );
       },
-      { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
+      { level: PROPERTY_LEVEL.L1 },
     );
+
+    expect(sawPassedRun).toBe(true);
+    expect(sawFailedRun).toBe(true);
+    expect(sawExcludedNode).toBe(true);
+    expect(sawNodeWithoutEvidence).toBe(true);
   });
 
   it(
     "materializes generated status-writer trees outside any git repository with their committed claims and EXCLUDE membership",
     async () => {
+      let sawExcludedNode = false;
+      let sawLinkedCommittedClaim = false;
+      let sawUnlinkedClaim = false;
+
       await assertProperty(
         NODE_STATUS_TEST_GENERATOR.statusWriterTree(),
         async (fixture) => {
@@ -191,26 +332,20 @@ describe("node-status test support", () => {
 
             for (const node of fixture.nodes) {
               const expectation = expectations.find((candidate) => candidate.nodeId === node.dirName);
-              const specPath = [
-                SPEC_TREE_CONFIG.ROOT_DIRECTORY,
+              const specPath = nodeDirectoryPath(
                 node.dirName,
                 `${node.slug}${SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX}`,
-              ].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR);
+              );
               expect(await env.readFile(specPath)).toBe(CLASSIFICATION_SPEC);
               expect(expectation?.evidencePaths).toStrictEqual(
-                node.references.map(({ reference }) =>
-                  [SPEC_TREE_CONFIG.ROOT_DIRECTORY, node.dirName, reference].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR)
-                ),
+                node.references.map(({ reference }) => nodeDirectoryPath(node.dirName, reference)),
               );
               for (const evidencePath of expectation?.evidencePaths ?? []) {
                 expect(await env.readFile(evidencePath)).toBe(CLASSIFICATION_TEST);
               }
               if (node.unlinkedClaim !== undefined) {
-                const unlinkedPath = [
-                  SPEC_TREE_CONFIG.ROOT_DIRECTORY,
-                  node.dirName,
-                  node.unlinkedClaim.reference,
-                ].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR);
+                sawUnlinkedClaim = true;
+                const unlinkedPath = nodeDirectoryPath(node.dirName, node.unlinkedClaim.reference);
                 await expect(env.readFile(unlinkedPath)).rejects.toThrow();
               }
 
@@ -218,23 +353,16 @@ describe("node-status test support", () => {
                 ...node.references.flatMap(({ reference, committedOutcome }) =>
                   committedOutcome === undefined
                     ? []
-                    : [
-                      [
-                        [SPEC_TREE_CONFIG.ROOT_DIRECTORY, node.dirName, reference].join(
-                          SPEC_TREE_GRAMMAR.PATH_SEPARATOR,
-                        ),
-                        committedOutcome,
-                      ] as const,
-                    ]
+                    : [[nodeDirectoryPath(node.dirName, reference), committedOutcome] as const]
                 ),
-                ...(node.unlinkedClaim === undefined ? [] : [
-                  [
-                    [SPEC_TREE_CONFIG.ROOT_DIRECTORY, node.dirName, node.unlinkedClaim.reference].join(
-                      SPEC_TREE_GRAMMAR.PATH_SEPARATOR,
-                    ),
-                    node.unlinkedClaim.outcome,
-                  ] as const,
-                ]),
+                ...(node.unlinkedClaim === undefined
+                  ? []
+                  : [
+                    [
+                      nodeDirectoryPath(node.dirName, node.unlinkedClaim.reference),
+                      node.unlinkedClaim.outcome,
+                    ] as const,
+                  ]),
               ];
               const committedRecord = readVersion1NodeStatus(
                 join(env.productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY, node.dirName),
@@ -246,11 +374,15 @@ describe("node-status test support", () => {
                 ),
               ).toStrictEqual(committedClaims.length === 0 ? undefined : Object.fromEntries(committedClaims));
             }
+            sawLinkedCommittedClaim = sawLinkedCommittedClaim
+              || fixture.nodes.some((node) =>
+                node.references.some((reference) => reference.committedOutcome !== undefined)
+              );
 
             const excludedNodeIds = fixture.nodes.filter((node) => node.isExcluded).map((node) => node.dirName);
-            const excludeFilePath = [SPEC_TREE_CONFIG.ROOT_DIRECTORY, SPEC_TREE_GRAMMAR.EXCLUSION_REGISTRY_FILENAME]
-              .join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR);
+            const excludeFilePath = nodeDirectoryPath(SPEC_TREE_GRAMMAR.EXCLUSION_REGISTRY_FILENAME);
             if (excludedNodeIds.length > 0) {
+              sawExcludedNode = true;
               const excludeFile = await env.readFile(excludeFilePath);
               expect(
                 excludeFile.split(NODE_STATUS_EXCLUDE_LINE_GRAMMAR.ENTRY_SEPARATOR).filter((line) => line.length > 0)
@@ -263,12 +395,19 @@ describe("node-status test support", () => {
         },
         PROPERTY_CLASSIFICATION.SMALL_L1,
       );
+
+      expect(sawExcludedNode).toBe(true);
+      expect(sawLinkedCommittedClaim).toBe(true);
+      expect(sawUnlinkedClaim).toBe(true);
     },
   );
 
   it(
     "answers the status-writer controlled resolver for consulted references and omits covered-but-stale ones",
     async () => {
+      let sawStaleReference = false;
+      let sawAnsweredReference = false;
+
       await assertProperty(
         NODE_STATUS_TEST_GENERATOR.statusWriterTree(),
         async (fixture) => {
@@ -280,14 +419,7 @@ describe("node-status test support", () => {
                   node.references.flatMap(({ reference, resolverOutcome }) =>
                     resolverOutcome === undefined
                       ? []
-                      : [
-                        [
-                          [SPEC_TREE_CONFIG.ROOT_DIRECTORY, node.dirName, reference].join(
-                            SPEC_TREE_GRAMMAR.PATH_SEPARATOR,
-                          ),
-                          resolverOutcome,
-                        ] as const,
-                      ]
+                      : [[nodeDirectoryPath(node.dirName, reference), resolverOutcome] as const]
                   ),
                 ),
               );
@@ -302,10 +434,21 @@ describe("node-status test support", () => {
                 );
               }
             }
+            sawStaleReference = sawStaleReference
+              || fixture.nodes.some((node) =>
+                node.references.some((reference) => reference.resolverOutcome === undefined)
+              );
+            sawAnsweredReference = sawAnsweredReference
+              || fixture.nodes.some((node) =>
+                node.references.some((reference) => reference.resolverOutcome !== undefined)
+              );
           });
         },
         PROPERTY_CLASSIFICATION.SMALL_L1,
       );
+
+      expect(sawStaleReference).toBe(true);
+      expect(sawAnsweredReference).toBe(true);
     },
   );
 
@@ -336,9 +479,7 @@ describe("node-status test support", () => {
           const evidenceEntry = recognizeSpecTreeFilesystemEntry({
             type: SPEC_TREE_FILESYSTEM_RECORD_TYPE.FILE,
             parentId: node.dirName,
-            relativePath: [SPEC_TREE_CONFIG.ROOT_DIRECTORY, node.dirName, node.evidenceReference ?? ""].join(
-              SPEC_TREE_GRAMMAR.PATH_SEPARATOR,
-            ),
+            relativePath: nodeDirectoryPath(node.dirName, node.evidenceReference ?? ""),
           }, migratingRecognitionOptions());
           expect(evidenceEntry?.type).toBe(SPEC_TREE_ENTRY_TYPE.EVIDENCE);
         }
@@ -347,185 +488,32 @@ describe("node-status test support", () => {
     );
   });
 
-  it("generates node slugs from the readable slug domain for tree fixtures", () => {
+  it("keeps the readable slug domain free of punctuation and consecutive hyphens and classifies every generator", () => {
     expect(NODE_STATUS_READABLE_SLUGS).not.toHaveLength(0);
     for (const domainSlug of NODE_STATUS_READABLE_SLUGS) {
-      expect(domainSlug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u);
+      expect(domainSlug).toMatch(readableSlugPattern);
     }
-
-    for (
-      const generatedNodes of [
-        NODE_STATUS_TEST_GENERATOR.classificationTree().map((fixture) =>
-          fixture.nodes.map(({ slug, dirName }) => ({ slug, dirName }))
-        ),
-        NODE_STATUS_TEST_GENERATOR.classificationTreeWithVerificationReferences().map((fixture) =>
-          fixture.nodes.map(({ slug, dirName }) => ({ slug, dirName }))
-        ),
-        NODE_STATUS_TEST_GENERATOR.delegationTree().map((fixture) =>
-          fixture.nodes.map(({ slug, dirName }) => ({ slug, dirName }))
-        ),
-        NODE_STATUS_TEST_GENERATOR.statusWriterTree().map((fixture) =>
-          fixture.nodes.map(({ slug, dirName }) => ({ slug, dirName }))
-        ),
-      ]
-    ) {
-      assertProperty(
-        generatedNodes,
-        (nodes) => {
-          expect(nodes).not.toHaveLength(0);
-          for (const node of nodes) {
-            expect(NODE_STATUS_READABLE_SLUGS).toContain(node.slug);
-            expect(node.slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u);
-            const entry = recognizeSpecTreeFilesystemEntry({
-              type: SPEC_TREE_FILESYSTEM_RECORD_TYPE.DIRECTORY,
-              relativePath: [SPEC_TREE_CONFIG.ROOT_DIRECTORY, node.dirName].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR),
-            }, migratingRecognitionOptions());
-            expect(entry?.type).toBe(SPEC_TREE_ENTRY_TYPE.NODE);
-            const directorySlug = entry?.type === SPEC_TREE_ENTRY_TYPE.NODE ? entry.slug : undefined;
-            expect(directorySlug).toBe(node.slug);
-          }
-        },
-        { level: PROPERTY_LEVEL.L1 },
-      );
-    }
-  });
-
-  it("generates node slugs from the readable slug domain for methodology-versioned status-writer trees", () => {
-    for (const shape of Object.values(NODE_STATUS_CLAIM_SHAPE)) {
-      assertProperty(
-        NODE_STATUS_TEST_GENERATOR.statusWriterTreeUnderMethodology(shape),
-        ({ tree }) => {
-          expect(tree.nodes).not.toHaveLength(0);
-          for (const node of tree.nodes) {
-            expect(NODE_STATUS_READABLE_SLUGS).toContain(node.slug);
-            expect(node.slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u);
-            const entry = recognizeSpecTreeFilesystemEntry({
-              type: SPEC_TREE_FILESYSTEM_RECORD_TYPE.DIRECTORY,
-              relativePath: [SPEC_TREE_CONFIG.ROOT_DIRECTORY, node.dirName].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR),
-            }, migratingRecognitionOptions());
-            expect(entry?.type).toBe(SPEC_TREE_ENTRY_TYPE.NODE);
-            const directorySlug = entry?.type === SPEC_TREE_ENTRY_TYPE.NODE ? entry.slug : undefined;
-            expect(directorySlug).toBe(node.slug);
-          }
-        },
-        { level: PROPERTY_LEVEL.L1 },
-      );
-    }
-  });
-
-  it("generates node slugs from the readable slug domain for pinned, variant, comparison, checkout, and product generators", () => {
-    type GeneratedNodeNames = {
-      readonly pairedNodes: readonly {
-        readonly slug: string | undefined;
-        readonly directoryPath: string | undefined;
-      }[];
-      readonly standaloneSlugs: readonly (string | undefined)[];
-    };
-
-    for (
-      const generatedNames of [
-        NODE_STATUS_TEST_GENERATOR.pinnedNode().map((node): GeneratedNodeNames => ({
-          pairedNodes: [{
-            slug: node.slug,
-            directoryPath: [SPEC_TREE_CONFIG.ROOT_DIRECTORY, node.dirName].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR),
-          }],
-          standaloneSlugs: [],
-        })),
-        NODE_STATUS_TEST_GENERATOR.nestedPinnedNode().map((node): GeneratedNodeNames => ({
-          pairedNodes: [
-            {
-              slug: node.slug,
-              directoryPath: [
-                SPEC_TREE_CONFIG.ROOT_DIRECTORY,
-                ...(node.ancestor === undefined ? [] : [node.ancestor.dirName]),
-                node.dirName,
-              ].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR),
-            },
-            {
-              slug: node.ancestor?.slug,
-              directoryPath: node.ancestor === undefined
-                ? undefined
-                : [SPEC_TREE_CONFIG.ROOT_DIRECTORY, node.ancestor.dirName].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR),
-            },
-          ],
-          standaloneSlugs: [],
-        })),
-        ...Object.values(VARIANT_PARTITION).map((partition) =>
-          NODE_STATUS_TEST_GENERATOR.variantParent(partition).map((parent): GeneratedNodeNames => ({
-            pairedNodes: [
-              {
-                slug: parent.parentSlug,
-                directoryPath: [SPEC_TREE_CONFIG.ROOT_DIRECTORY, parent.parentDirName].join(
-                  SPEC_TREE_GRAMMAR.PATH_SEPARATOR,
-                ),
-              },
-              ...parent.variants.map((variant) => ({
-                slug: variant.slug,
-                directoryPath: [SPEC_TREE_CONFIG.ROOT_DIRECTORY, parent.parentDirName, variant.dirName].join(
-                  SPEC_TREE_GRAMMAR.PATH_SEPARATOR,
-                ),
-              })),
-            ],
-            standaloneSlugs: [],
-          }))
-        ),
-        NODE_STATUS_TEST_GENERATOR.claimComparison().map((fixture): GeneratedNodeNames => ({
-          pairedNodes: [],
-          standaloneSlugs: fixture.nodeIds,
-        })),
-        NODE_STATUS_TEST_GENERATOR.pinCurrencyCheckout().map(({ node }): GeneratedNodeNames => ({
-          pairedNodes: [{
-            slug: node.slug,
-            directoryPath: [SPEC_TREE_CONFIG.ROOT_DIRECTORY, node.dirName].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR),
-          }],
-          standaloneSlugs: [],
-        })),
-        NODE_STATUS_TEST_GENERATOR.productName().map((name): GeneratedNodeNames => ({
-          pairedNodes: [],
-          standaloneSlugs: [name],
-        })),
-      ]
-    ) {
-      assertProperty(
-        generatedNames,
-        ({ pairedNodes, standaloneSlugs }) => {
-          expect(pairedNodes.length + standaloneSlugs.length).toBeGreaterThan(0);
-          for (const { slug, directoryPath } of pairedNodes) {
-            expect(NODE_STATUS_READABLE_SLUGS).toContain(slug);
-            expect(slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u);
-            expect(directoryPath).toBeDefined();
-            const entry = recognizeSpecTreeFilesystemEntry({
-              type: SPEC_TREE_FILESYSTEM_RECORD_TYPE.DIRECTORY,
-              relativePath: directoryPath ?? "",
-            }, migratingRecognitionOptions());
-            expect(entry?.type).toBe(SPEC_TREE_ENTRY_TYPE.NODE);
-            const directorySlug = entry?.type === SPEC_TREE_ENTRY_TYPE.NODE ? entry.slug : undefined;
-            expect(directorySlug).toBe(slug);
-          }
-          for (const slug of standaloneSlugs) {
-            expect(NODE_STATUS_READABLE_SLUGS).toContain(slug);
-            expect(slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u);
-          }
-        },
-        { level: PROPERTY_LEVEL.L1 },
-      );
-    }
-  });
-
-  it("generates untracked node-status paths whose node directories carry readable slugs", () => {
-    assertProperty(
-      NODE_STATUS_TEST_GENERATOR.untrackedNodeStatusPath(),
-      (statusPath) => {
-        const entry = recognizeSpecTreeFilesystemEntry({
-          type: SPEC_TREE_FILESYSTEM_RECORD_TYPE.DIRECTORY,
-          relativePath: posix.dirname(statusPath),
-        }, migratingRecognitionOptions());
-        expect(entry?.type).toBe(SPEC_TREE_ENTRY_TYPE.NODE);
-        const slug = entry?.type === SPEC_TREE_ENTRY_TYPE.NODE ? entry.slug : undefined;
-        expect(NODE_STATUS_READABLE_SLUGS).toContain(slug);
-        expect(slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u);
-      },
-      { level: PROPERTY_LEVEL.L1 },
+    expect(Object.keys(nodeNameGenerators).sort(compareAsciiStrings)).toStrictEqual(
+      Object.keys(NODE_STATUS_TEST_GENERATOR).sort(compareAsciiStrings),
     );
+  });
+
+  it.each(
+    Object.entries(nodeNameGenerators).flatMap(([name, arbitraries]) =>
+      arbitraries === undefined ? [] : [[name, arbitraries] as const]
+    ),
+  )("generates node slugs from the readable slug domain: %s", (_name, arbitraries) => {
+    for (const arbitrary of arbitraries) {
+      assertProperty(
+        arbitrary,
+        (names) => {
+          expect(names).not.toHaveLength(0);
+          for (const name of names) {
+            assertReadableNodeName(name);
+          }
+        },
+        { level: PROPERTY_LEVEL.L1 },
+      );
+    }
   });
 });
