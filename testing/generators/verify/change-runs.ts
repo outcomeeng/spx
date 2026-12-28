@@ -10,7 +10,8 @@ import { type ChangesetEvidenceType, VERIFY_TEST_GENERATOR } from "@testing/gene
 /**
  * One repository layout for listing a Change's verification runs: the Change whose runs are
  * listed, a distinct Change, an identity that extends the first Change's issue number and so
- * names a different Change sharing its prefix, the branches and linked-worktree branch runs are
+ * names a different Change sharing its prefix, the first Change's identity with every letter in the
+ * other case, the branches and linked-worktree branch runs are
  * started on, the name a branch is renamed to, and a product-relative file a file-scoped run
  * verifies.
  */
@@ -18,6 +19,7 @@ export interface ChangeRunsScenario {
   readonly change: string;
   readonly otherChange: string;
   readonly prefixSharingChange: string;
+  readonly caseVariantChange: string;
   readonly firstBranch: string;
   readonly secondBranch: string;
   readonly worktreeBranch: string;
@@ -43,6 +45,13 @@ function arbitraryBranchName(): fc.Arbitrary<string> {
     .map(([first, rest]) => `${first}${rest.join("")}`);
 }
 
+/** `identity` with every upper-case letter in lower case and every lower-case letter in upper case. */
+function inOtherCase(identity: string): string {
+  return [...identity]
+    .map((character) => character === character.toLowerCase() ? character.toUpperCase() : character.toLowerCase())
+    .join("");
+}
+
 export function arbitraryChangeRunsScenario(): fc.Arbitrary<ChangeRunsScenario> {
   return fc
     .record({
@@ -55,10 +64,12 @@ export function arbitraryChangeRunsScenario(): fc.Arbitrary<ChangeRunsScenario> 
       filePath: arbitrarySourceFilePath(),
     })
     .filter(({ changes, extensionDigit }) => `${changes[0]}${extensionDigit}` !== changes[1])
+    .filter(({ changes }) => !changes.includes(inOtherCase(changes[0] ?? "")))
     .map(({ changes, extensionDigit, names, filePath }) => ({
       change: changes[0] ?? "",
       otherChange: changes[1] ?? "",
       prefixSharingChange: `${changes[0]}${extensionDigit}`,
+      caseVariantChange: inOtherCase(changes[0] ?? ""),
       firstBranch: names[0] ?? "",
       secondBranch: names[1] ?? "",
       worktreeBranch: names[2] ?? "",
@@ -112,6 +123,48 @@ export function arbitraryRunStartOrder(): fc.Arbitrary<RunStartOrder> {
       limit: fc.integer({ min: 2, max: count - 1 }),
     });
   });
+}
+
+/**
+ * A store with more runs that name no Change than a listing shows by default, limits below, above and
+ * beyond that default, and `--limit` values that are no positive whole number, one of each kind.
+ */
+export interface ListLimitScenario {
+  readonly population: number;
+  readonly limitBelowDefault: number;
+  readonly limitAboveDefault: number;
+  readonly limitBeyondPopulation: number;
+  readonly refusedLimits: readonly string[];
+}
+
+/** The limits a scenario draws lie on both sides of the number of runs a listing shows by default. */
+const LIST_LIMIT_BELOW_MAX = 19;
+const LIST_LIMIT_ABOVE_MIN = 21;
+const LIST_LIMIT_POPULATION_MARGIN = 3;
+const LIST_LIMIT_DRAW_MAX = 99;
+
+export function arbitraryListLimitScenario(): fc.Arbitrary<ListLimitScenario> {
+  const wholeNumber = fc.integer({ min: 1, max: LIST_LIMIT_DRAW_MAX });
+  return fc
+    .record({
+      limitBelowDefault: fc.integer({ min: 1, max: LIST_LIMIT_BELOW_MAX }),
+      limitAboveDefault: fc.constant(LIST_LIMIT_ABOVE_MIN),
+      margin: fc.integer({ min: 1, max: LIST_LIMIT_POPULATION_MARGIN }),
+      beyond: wholeNumber,
+      refusedLimits: fc.tuple(
+        fc.constant("0"),
+        fc.constant(""),
+        wholeNumber.map((value) => `-${value.toString()}`),
+        wholeNumber.map((value) => `+${value.toString()}`),
+        wholeNumber.map((value) => `${value.toString()}.5`),
+        fc.tuple(wholeNumber, arbitraryBranchName()).map(([value, word]) => `${value.toString()}${word}`),
+        arbitraryBranchName(),
+      ),
+    })
+    .map(({ margin, beyond, ...drawn }) => {
+      const population = drawn.limitAboveDefault + margin;
+      return { ...drawn, population, limitBeyondPopulation: population + beyond };
+    });
 }
 
 /** A file a run comparison commits: its product-relative path and the content written there. */
@@ -225,6 +278,7 @@ export function comparedRunCountViolations(): ComparedRunCountViolations {
 export const CHANGE_RUNS_TEST_GENERATOR = {
   scenario: (): fc.Arbitrary<ChangeRunsScenario> => arbitraryChangeRunsScenario(),
   startOrder: (): fc.Arbitrary<RunStartOrder> => arbitraryRunStartOrder(),
+  listLimit: (): fc.Arbitrary<ListLimitScenario> => arbitraryListLimitScenario(),
   runComparison: (): fc.Arbitrary<RunComparisonScenario> => arbitraryRunComparisonScenario(),
   runComparisonInvocation: (runCount: number): fc.Arbitrary<RunComparisonInvocation> =>
     arbitraryRunComparisonInvocation(runCount),

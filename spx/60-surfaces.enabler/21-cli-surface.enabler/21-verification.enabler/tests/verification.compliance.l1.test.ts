@@ -15,6 +15,7 @@ import { VERIFICATION_RUN_CLI_SURFACE, VERIFY_CLI } from "@/interfaces/cli/verif
 import { runFileName } from "@/lib/state-store";
 import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
 import { sampleGeneratedValue } from "@testing/generators/sample";
+import { CHANGE_RUNS_TEST_GENERATOR } from "@testing/generators/verify/change-runs";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { parseRunsWithoutChangeReport } from "@testing/harnesses/verify/change-runs";
 import { inspectVerificationRunCommandNames } from "@testing/harnesses/verify/harness";
@@ -25,8 +26,8 @@ import {
   createNonGitDependencies,
 } from "@testing/harnesses/verify/in-memory-cli";
 import {
+  createChangelessRunsCliFixture,
   createReadCountingFileSystem,
-  startChangelessReviewRun,
 } from "@testing/harnesses/verify/runs-without-change-cli";
 
 describe("verification command family compliance", () => {
@@ -78,27 +79,26 @@ describe("verification command family compliance", () => {
   });
 
   it("list-limit: lists 20 runs that name no Change unless --limit names another number, and rejects any other count before it reads any run", async () => {
-    const fixture = await createInMemoryChangeRunsCliFixture();
-    const started = 22;
-    const listed = async (options: readonly string[]) => {
-      const list = await fixture.cli.runVerify([VERIFY_CLI.listCommandName], [
-        VERIFY_CLI.withoutChangeOption,
-        ...options,
-      ]);
+    const scenario = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.listLimit());
+    const fixture = await createChangelessRunsCliFixture(scenario.population);
+    const accepted: readonly [readonly string[], number][] = [
+      [[], 20],
+      [[cliFlagOf(VERIFY_CLI.limitOption), scenario.limitBelowDefault.toString()], scenario.limitBelowDefault],
+      [[cliFlagOf(VERIFY_CLI.limitOption), scenario.limitAboveDefault.toString()], scenario.limitAboveDefault],
+      [[cliFlagOf(VERIFY_CLI.limitOption), scenario.limitBeyondPopulation.toString()], scenario.population],
+    ];
+    for (const [options, listedRuns] of accepted) {
+      const list = await fixture.cli.runVerify(
+        [VERIFY_CLI.listCommandName],
+        [VERIFY_CLI.withoutChangeOption, ...options],
+      );
       expect(list.exitCode, list.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
       const { runs, total } = parseRunsWithoutChangeReport(list.stdout);
-      expect(total).toBe(started);
-      return Object.values(runs).flat().length;
-    };
-    // The fixture holds one run that names no Change already.
-    for (let count = 1; count < started; count += 1) await startChangelessReviewRun(fixture);
+      expect(total).toBe(scenario.population);
+      expect(Object.values(runs).flat()).toHaveLength(listedRuns);
+    }
 
-    expect(await listed([])).toBe(20);
-    expect(await listed([cliFlagOf(VERIFY_CLI.limitOption), "3"])).toBe(3);
-    expect(await listed([cliFlagOf(VERIFY_CLI.limitOption), "21"])).toBe(21);
-    expect(await listed([cliFlagOf(VERIFY_CLI.limitOption), "50"])).toBe(started);
-
-    for (const count of ["0", "-1", "1.5", "2x", "all", ""]) {
+    for (const count of scenario.refusedLimits) {
       const reads = createReadCountingFileSystem(fixture.cli.fs);
       const list = await fixture.cli.runVerify(
         [VERIFY_CLI.listCommandName],

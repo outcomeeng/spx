@@ -27,6 +27,11 @@ describe("Change runs listing compliance", () => {
         scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
         change: scenario.prefixSharingChange,
       });
+      const caseVariant = await repository.startRun({
+        verificationType: VERIFY_VERIFICATION_TYPE.REVIEW,
+        scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
+        change: scenario.caseVariantChange,
+      });
       const other = await repository.startRun({
         verificationType: VERIFY_VERIFICATION_TYPE.REVIEW,
         scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
@@ -38,9 +43,12 @@ describe("Change runs listing compliance", () => {
       });
 
       const listings = await Promise.all(
-        [scenario.change, scenario.prefixSharingChange, scenario.otherChange].map(async (change) =>
-          repository.listChangeRuns(change)
-        ),
+        [
+          scenario.change,
+          scenario.prefixSharingChange,
+          scenario.caseVariantChange,
+          scenario.otherChange,
+        ].map(async (change) => repository.listChangeRuns(change)),
       );
 
       for (const listing of listings) expect(listing.exitCode, listing.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
@@ -48,7 +56,7 @@ describe("Change runs listing compliance", () => {
         listings.map((listing) =>
           Object.values(parseChangeRunsReport(listing.output).runs).flat().map((run) => run.runToken)
         ),
-      ).toEqual([[owned.runToken], [prefixSharing.runToken], [other.runToken]]);
+      ).toEqual([[owned.runToken], [prefixSharing.runToken], [caseVariant.runToken], [other.runToken]]);
       expect(
         listings.flatMap((listing) =>
           Object.values(parseChangeRunsReport(listing.output).runs).flat().map((run) => run.runToken)

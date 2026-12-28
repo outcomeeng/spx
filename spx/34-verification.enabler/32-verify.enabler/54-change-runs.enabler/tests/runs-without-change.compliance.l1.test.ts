@@ -4,7 +4,9 @@ import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
 import { VERIFY_SCOPE_TYPE, VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { CHANGE_RUNS_TEST_GENERATOR } from "@testing/generators/verify/change-runs";
+import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import {
+  jsonNodes,
   parseRunsWithoutChangeReport,
   type StartedChangeRun,
   withInMemoryChangeRunsRepository,
@@ -50,6 +52,36 @@ describe("Runs without a Change listing compliance", () => {
             new Set(expected.map((run) => run.runToken)),
           );
         }
+      }
+    });
+  });
+
+  it("no-finding-payloads: never carries a finding payload of a run that names no Change", async () => {
+    const scenario = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.scenario());
+    const { defects, filedOrStale } = sampleVerifyTestValue(
+      VERIFY_TEST_GENERATOR.mixedDispositionReviewFindingBatches(),
+    );
+    const findings = [...defects, ...filedOrStale];
+    await withInMemoryChangeRunsRepository(scenario, async (repository) => {
+      await repository.checkoutNewBranch(scenario.firstBranch);
+      const run = await repository.startRun({
+        verificationType: VERIFY_VERIFICATION_TYPE.REVIEW,
+        scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
+      });
+      await repository.appendFindings(run, findings);
+
+      const listed = await repository.listRunsWithoutChange();
+
+      expect(listed.exitCode, listed.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(
+        parseRunsWithoutChangeReport(listed.output).runs[VERIFY_VERIFICATION_TYPE.REVIEW].map((listedRun) =>
+          listedRun.findingCount
+        ),
+      ).toEqual([findings.length]);
+      const nodes = jsonNodes(JSON.parse(listed.output));
+      for (const entry of findings) {
+        expect(nodes).not.toContainEqual(entry.finding);
+        expect(nodes).not.toContainEqual(entry.finding.finding);
       }
     });
   });

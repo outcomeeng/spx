@@ -1,17 +1,21 @@
 /**
  * Operations the command tests of the listing of runs that name no Change take beside the in-memory
- * `spx verification` CLI: a file system that counts what a command reads, and one more run without a Change.
+ * `spx verification` CLI: a file system that counts what a command reads, and a store holding a given number of such runs.
  *
  * @module harnesses/verify/runs-without-change-cli
  */
 
-import { VERIFY_CLI_EXIT_CODE, type VerifyStartReport } from "@/commands/verify/cli";
+import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
 import { VERIFY_INPUT_SOURCE, VERIFY_SCOPE_TYPE, VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
 import { VERIFY_CLI } from "@/interfaces/cli/verify";
 import type { StateStoreFileSystem } from "@/lib/state-store";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { createDelegatingStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
-import { cliFlagOf, type InMemoryChangeRunsCliFixture } from "@testing/harnesses/verify/in-memory-cli";
+import {
+  cliFlagOf,
+  createInMemoryChangeRunsCliFixture,
+  type InMemoryChangeRunsCliFixture,
+} from "@testing/harnesses/verify/in-memory-cli";
 
 /** A file system that answers as `fs` does and counts the directory listings and file reads it answered. */
 export interface ReadCountingFileSystem {
@@ -37,8 +41,8 @@ export function createReadCountingFileSystem(fs: StateStoreFileSystem): ReadCoun
   };
 }
 
-/** Start one more review run without a Change in the fixture's repository and return its run token. */
-export async function startChangelessReviewRun(fixture: InMemoryChangeRunsCliFixture): Promise<string> {
+/** Start one more review run without a Change in the fixture's repository. */
+async function startChangelessReviewRun(fixture: InMemoryChangeRunsCliFixture): Promise<void> {
   const start = await fixture.cli.runVerify(
     [VERIFY_CLI.startCommandName],
     [
@@ -56,5 +60,12 @@ export async function startChangelessReviewRun(fixture: InMemoryChangeRunsCliFix
   if (start.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
     throw new Error(`runs-without-change-cli harness: start failed: ${start.stderr}`);
   }
-  return (JSON.parse(start.stdout) as VerifyStartReport).runToken;
+}
+
+/** The change-runs CLI fixture whose store holds `population` runs that name no Change beside those that name one. */
+export async function createChangelessRunsCliFixture(population: number): Promise<InMemoryChangeRunsCliFixture> {
+  const fixture = await createInMemoryChangeRunsCliFixture();
+  // The fixture holds one run that names no Change already.
+  for (let count = 1; count < population; count += 1) await startChangelessReviewRun(fixture);
+  return fixture;
 }
