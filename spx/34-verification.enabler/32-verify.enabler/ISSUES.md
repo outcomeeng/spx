@@ -1,28 +1,5 @@
 # Issues: verify
 
-## The verify module-structure decision carries no no-mocking rule of its own
-
-The ADR audit of
-[`spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md`](spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md)
-at `8942b1e2389757baedd91b6ecf68487993d061a7` returned `REJECTED` with the
-`missing-testability` finding: "The ADR's Audit verification rules mandate
-injected dependencies but include no no-mocking boundary, leaving the TypeScript
-testability constraint incomplete." Its structure, atemporal voice, and
-tag-validity checks passed.
-
-The governing root decision [`spx/12-test-infrastructure.adr.md`](spx/12-test-infrastructure.adr.md) prohibits
-`vi.mock()`, `jest.mock()`, framework module replacement, and filesystem
-replacement as substitutes for the production boundary under test. That rule
-reaches the verify node by index. Change #116 holds the verify decision's other
-verification rules unchanged.
-
-**Impact:** a TypeScript-composed audit of this decision rejects because the
-no-mocking rule resides in the governing root decision.
-
-**Settlement condition:** a Change frames either the auditor's reading of the
-governing root rule or an explicit cross-reference to it from this decision,
-and the resulting audit accepts that rule placement.
-
 ## Shared verification harness owns test predicates and unclassified Git doubles
 
 `testing/harnesses/verify/harness.ts` contains behavioral assertions and complete exported `assert*` test bodies. `assertFinishReportMatchesJournal` compares expected projection fields and throws on mismatch; functions such as `assertCallerDrivenRunAdvertisesEvidenceAppendActions` execute `expect` assertions. The executed test files must own those predicates under [`spx/12-test-infrastructure.adr.md`](spx/12-test-infrastructure.adr.md) and the TypeScript test standards.
@@ -88,9 +65,10 @@ sealing, is the mechanism.
 ## A generic journal seal of a verify run desyncs the run's projected sealed state
 
 `projectVerifyRun` (`src/domains/verify/verify.ts`) folds `sealed` from the
-presence of a terminal-completion event, which [`spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md`](spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md)
-decides deliberately — sealed folds from the terminal event, "independent of the
-journal seal marker." The generic `spx journal seal --type <verification-type>
+presence of a terminal-completion event, as the rules `status-fold` and
+`terminal-event-closes-run` of [`spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md`](spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md)
+demand: the terminal event closes a run, whether or not the journal's seal marker is
+written. The generic `spx journal seal --type <verification-type>
 --run <run-token>` verb (`src/interfaces/cli/journal.ts`) can seal a verify run's
 journal directly, writing the physical seal marker without a terminal-completion
 event. The projection then reports `sealed: false` and lists `finish`,
@@ -101,9 +79,9 @@ while its own projection claims otherwise.
 Cross-node, and not fixable inside the projection: `projectVerifyRun` receives only
 the event history, and a physically-sealed-without-terminal run is indistinguishable
 from an unsealed run from events alone, so detecting the state there would require
-reading the physical marker the ADR forbids the projection to read. The resolution is
+reading the physical marker, and `status-fold` lets the projection read the event history alone. The resolution is
 a design decision spanning the journal substrate and the verify lifecycle — either
-refine the ADR invariant and have `resolveExistingRun` treat a physically-sealed,
+refine the rule `status-fold` and have `resolveExistingRun` treat a physically-sealed,
 terminal-event-absent verify run as a distinct diagnosable state, or add and enforce a
 rule preventing `spx journal seal` from targeting a verify-owned run scope directly.
 Settle it against the journal-surface node (`spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler`)
@@ -117,8 +95,9 @@ on PR #346.
 domain registers under the name `verification` — its `Domain.name` is the root command name — while
 its modules are `src/domains/verify/`, `src/commands/verify/`, and `src/interfaces/cli/verify.ts`,
 so `{domain}` and the module segment disagree. [`spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md`](spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md)
-records the `verify` paths, which keeps that ADR self-consistent but not consistent with the
-composition ADR it cites.
+records the paths of the domain and the command modules, and
+[`spx/34-verification.enabler/18-verification-command-modules.adr.md`](spx/34-verification.enabler/18-verification-command-modules.adr.md)
+the path of the descriptor, so both decisions depart from the composition ADR in the same way.
 
 Renaming the three module segments to `verification` reconciles them, and touches every importer of
 the verify domain, the CLI registry, and the verify test harness. Settle whether the composition
@@ -141,3 +120,11 @@ This node's terminal output path passes values that originated outside the produ
 **Resolution:** compose the remaining terminal-destined text through `src/lib/terminal-text/`, declaring each interpolated value authored or external at the point of composition; then add the node's own compliance assertion and co-located evidence that a control-byte-bearing value renders escaped. [`spx/54-diagnose.domain`](spx/54-diagnose.domain/diagnose.spec.md) carries the migrated shape and its evidence, and `src/domains/verify/rejection-report.ts` now carries it for the rejection path.
 
 **Revisit condition:** before the next changeset touching one of the named unescaped sites.
+
+## The close-audit probe gate reads files and git inside the domain layer
+
+`src/domains/verify/probe-close-gate.ts` imports `nodeFileTree` from `src/lib/file-system/file-tree.ts`, `readProductConfigFile` from `src/config`, and `changedPathsForCommittedRange` and `classifyRevisionCommit` from `src/lib/git/`, and reads the product's files and commits through them. The rule `domain-without-access` of [`spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md`](spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md) forbids a module of `src/domains/verify/` to access the filesystem or a git process.
+
+**Impact:** an audit of the code against that rule rejects this module, and the rules of the gate can be tested only together with its reads.
+
+**Settlement condition:** the reads of the gate stand in `src/commands/verify/` behind injected dependencies, and the domain module decides from the values they return.
