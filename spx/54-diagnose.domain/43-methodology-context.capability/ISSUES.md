@@ -14,3 +14,11 @@
 **Impact:** the three rejection assertions are decided in infrastructure; the working-tree and user-scope clauses of the probe assertions, and the "before checks run" and "before the probe runs" clauses, have no falsifying case; the unrelated-defect key is harness case data; a change of the separator in the check does not fail the two scenario expectations that copy it.
 
 **Settlement condition:** the harness functions return the `diagnoseCommand` result and the linked tests own the `ok` and error expectations; a case plants a methodology tree under the product directory and asserts the probe reports the shipped tree only; a decoy sits in the user-scope directories; the injected probe records whether it was reached and the manifest-without-facts and legacy-section cases assert it was not; the unrelated defect key comes from a generator; the check exports its reading-list format and the scenario expectations import it.
+
+## A needless type assertion stops the update of typescript-eslint to 8.77.0
+
+**Evidence:** `@typescript-eslint/no-unnecessary-type-assertion` of typescript-eslint 8.77.0 reports an error at `tests/methodology-context.compliance.l1.test.ts` line 211, on the assertion `METHODOLOGY_CODING_AGENTS[0] as string`: <https://github.com/outcomeeng/spx/actions/runs/52351066955/job/161918570878>. The version on `main` reports none. The second error of that run stands in [spx/16-config.enabler/21-config-cli.enabler/ISSUES.md](spx/16-config.enabler/21-config-cli.enabler/ISSUES.md).
+
+**Impact:** `spx validation lint` fails with that version, so the update cannot merge. Removing the assertion changes no expectation, but one recorded audit of this node reads the file and has to be made again.
+
+**Settlement condition:** the assertion is gone, and `spx validation lint` reports no error on the file with typescript-eslint 8.77.0 or later. The removal goes along with the next change that touches the file.

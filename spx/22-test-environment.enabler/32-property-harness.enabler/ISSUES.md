@@ -29,3 +29,11 @@ The failing run of `tests/verifier.compliance.l1.test.ts` under `spx/60-surfaces
 **Impact:** the Scenario "Given `SPX_PROPERTY_SEED` holds an integer, when the harness runs, then the run uses that seed" and the invariant of [spx/22-test-environment.enabler/32-property-harness.enabler/21-property-runner.adr.md](spx/22-test-environment.enabler/32-property-harness.enabler/21-property-runner.adr.md) that the seed passed to a run is the seed reported when it fails stand without falsifying evidence, so a run that ignores its seed would reproduce no failure while every test passes.
 
 **Settlement condition:** a linked test fails when the run ignores the resolved seed, for example by showing that the case sequence under `SPX_PROPERTY_SEED=s` equals fast-check's own sequence for seed `s`.
+
+## A needless type assertion stops the update of fast-check to 4.11.1
+
+**Evidence:** with fast-check 4.11.1, `spx validation lint` reports an error at `testing/harnesses/property/property.ts` line 166, on the type assertion around `predicate` in the call of `fc.asyncProperty`: <https://github.com/outcomeeng/spx/actions/runs/52110084533/job/161130814939>. The version on `main` reports none. The commit `03829358e` on the branch `work/change-2122-fast-check-4.11.1` removes it; its tests have not run.
+
+**Impact:** the update cannot merge. Removing the assertion changes no behavior, but recorded audits of 36 nodes read the file, and all of them have to be made again.
+
+**Settlement condition:** the assertion is gone, and `spx validation lint` reports no error on the file with fast-check 4.11.1 or later. The removal goes along with the next change that renews those audits.
