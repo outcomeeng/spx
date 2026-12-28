@@ -182,10 +182,14 @@ Each outermost invocation outcome maps to its process exit code and terminal JSO
 - [nested-invalid-context](tests/nested.compliance.l1.test.ts): NEVER: a nested call whose descriptor is absent, changed, or no longer holds the lock starts its command; it fails `nested_context_invalid`, and a nested call resolving a different orchestration lock file fails `nested_lock_mismatch`.
 - [lock-file-discipline](tests/lock-file.compliance.l1.test.ts): NEVER: on macOS arm64, the guard starts its command through a lock file that fails to open, that another account owns, that is not a regular file, that lies on storage that is not local, or whose inode differs from the one it locked, or with a ticket directory or ticket that another account owns or that is a symbolic link; each fails before start and no alternate path is tried.
 
+## Test.Compliance: lock binding dependency
+
+- binding-version-pinned: ALWAYS: `package.json` declares `fs-native-extensions` under `dependencies` at exactly `1.5.3`, with no version range.
+
 ## Audit: kernel and lock discipline
 
 - lock-file-creation-and-rewrite: ALWAYS: missing lock directories are created with mode 0700 and the orchestration lock file with mode 0600, the lock file is opened without following a symbolic link, and the file is rewritten only in place and never unlinked, renamed, or replaced.
-- pinned-binding-flock-lifecycle: ALWAYS: the pinned binding loads from the installed package under Node 24 and takes, reports busy for, and releases at the last close a nonblocking exclusive lock that an inheriting child keeps after its parent closes its own copy.
+- pinned-binding-flock-lifecycle: ALWAYS: the binding `fs-native-extensions` 1.5.3 loads from the installed package under Node 24 and takes, reports busy for, and releases at the last close a nonblocking exclusive lock that an inheriting child keeps after its parent closes its own copy.
 - ticket-file-modes: ALWAYS: the ticket directory is created with mode 0700 and each ticket with mode 0600.
 - ticket-lifecycle: ALWAYS: a ticket is locked before it is linked under a number, and is unlinked only by a process that holds its lock and has found that the path still names the locked inode.
 - no-explicit-unlock: NEVER: a code path releases the lock explicitly through the binding's unlock.

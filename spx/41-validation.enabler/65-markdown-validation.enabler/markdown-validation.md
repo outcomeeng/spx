@@ -251,6 +251,10 @@ Inside `spx/`, under a methodology declaration that selects the 4.0 grammar, mar
 
 - [slug-scope](tests/markdown-validation.compliance.l1.test.ts): ALWAYS: markdown validation judges the leading slugs of every node spec and decision record inside `spx/` that a run validates, of either file form, and judges no leading slug in any other Markdown file, such as `ISSUES.md`, `PLAN.md`, an Outcome record, a Knowledge entry, or a file in `docs/`, nor any leading slug under a methodology declaration that selects only the 3.x grammar
 
+### Test.Compliance: linter dependencies
+
+- linter-production-dependencies: ALWAYS: `package.json` declares `markdownlint-cli2` and `markdownlint-rule-relative-links` under `dependencies`, so every installation of `spx` carries both
+
 ### Audit: installation
 
-- always-available: ALWAYS: markdown validation is available in every `spx` installation — no optional dependency, no runtime discovery, no skip path
+- always-available: ALWAYS: markdown validation runs through the linter packages it imports directly — no runtime discovery, no skip path
