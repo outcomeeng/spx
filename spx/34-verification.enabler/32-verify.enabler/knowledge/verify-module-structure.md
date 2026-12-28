@@ -1,18 +1,15 @@
 ---
 type: Decision Rationale
 description: Why the verify modules divide the work as they do, moved from the rationale of the module structure ADR.
-generated: { at: 2026-12-28T04:00:00Z }
 ---
 
 # Verify module structure
 
-This entry holds the basis of [`spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md`](spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md) and of the rules on the command family in [`spx/34-verification.enabler/18-verification-command-modules.adr.md`](spx/34-verification.enabler/18-verification-command-modules.adr.md).
+This entry holds the basis of [`spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md`](spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md).
 
 ## Layers
 
 The lifecycle of a verification run has rules of its own that the raw journal channel does not know: the verification types, the mapping of scopes, the evidence payloads, the terminal statuses, the legal order of operations, and appends that repeat without effect. Pure functions in `src/domains/verify/` let the public interface apply them without files, processes, or a backend, while the command layer composes the capabilities of the verification context and the journal.
-
-One Commander descriptor holds the whole family because the composition root registers each command domain at the root program, so a second descriptor has no `verification` command to attach to.
 
 ## Scope resolution
 

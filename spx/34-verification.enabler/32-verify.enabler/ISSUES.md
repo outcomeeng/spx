@@ -1,5 +1,15 @@
 # Issues: verify
 
+## The verify module-structure decision carries no no-mocking rule of its own
+
+The audit of [`spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md`](spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md) at `8942b1e2389757baedd91b6ecf68487993d061a7` returned `REJECTED` with the `missing-testability` finding: its Audit rules demand injected dependencies and set no boundary against mocks, which leaves the TypeScript testability constraint incomplete.
+
+The root decision [`spx/12-test-infrastructure.adr.md`](spx/12-test-infrastructure.adr.md) prohibits `vi.mock()`, `jest.mock()`, framework module replacement, and filesystem replacement in place of the production boundary under test. That rule reaches the verify Node by index. The decision in its 4.0 form names neither the rule nor the root decision. Its audit `2026-12-28_03-17-20-066-dc8d60ec1ce4` approved it without a finding and says nothing on the placement of the rule.
+
+**Impact:** a later audit of the decision that composes the TypeScript standards can reject it again, because the rule stands in the root decision alone.
+
+**Settlement condition:** a Change frames either the auditor's reading of the root rule or a reference to it from this decision, and the audit that follows accepts the placement by name.
+
 ## Shared verification harness owns test predicates and unclassified Git doubles
 
 `testing/harnesses/verify/harness.ts` contains behavioral assertions and complete exported `assert*` test bodies. `assertFinishReportMatchesJournal` compares expected projection fields and throws on mismatch; functions such as `assertCallerDrivenRunAdvertisesEvidenceAppendActions` execute `expect` assertions. The executed test files must own those predicates under [`spx/12-test-infrastructure.adr.md`](spx/12-test-infrastructure.adr.md) and the TypeScript test standards.
@@ -40,8 +50,8 @@ type. The public lifecycle rejects unsupported verification types at `start`, an
 operations reject a started run type that has no registered validator for the requested evidence
 kind, so a launcher that followed `status` for such a type would attempt an action the API rejects.
 
-Current verification-type vocabulary (`VERIFY_VERIFICATION_TYPE`) contains `audit`, `review`, and
-`test`. All three evidence boundaries register `scope`, `finding`, and terminal validators, so
+Current verification-type vocabulary (`VERIFY_VERIFICATION_TYPE`) contains `audit`, `review`,
+`test`, and `probe`. All four evidence boundaries register `scope`, `finding`, and terminal validators, so
 `scope add` and `finding add` are legal for every constructible run and the advertised next
 actions are correct. The gap surfaces when an additional caller-driven verification type registers
 only part of the evidence-action surface. Decide whether `status` and `render` next actions filter
@@ -55,10 +65,11 @@ run within one invocation, so no caller ever appends to it. A run left unsealed 
 invocation would still advertise `scope add` and `finding add` — actions no caller should invoke on
 a run spx drives. **Resolved and implemented:** `unsealedNextActionsForDriveMode` filters the next
 actions by the run's drive mode, recorded at `start`, so an unsealed spx-driven run advertises no
-caller evidence-append action — declared in `spx/34-verification.enabler/32-verify.enabler/verify.md`
-(`start` records drive mode; status and render filter by it), consumed by
+caller evidence-append action — declared in `run-context.md` of
+`21-run-context.enabler` (`start` records drive mode) and in `drive-mode-actions` of `terminal-projection.md` in
+`43-terminal-projection.enabler` (status and render filter by it), consumed by
 `spx/34-verification.enabler/43-execute.enabler`, and covered by
-`spx/34-verification.enabler/32-verify.enabler/32-evidence-append.enabler/tests/verify-drive-mode.compliance.l1.test.ts`.
+`spx/34-verification.enabler/32-verify.enabler/43-terminal-projection.enabler/tests/verify-drive-mode.compliance.l1.test.ts`.
 Seal-on-abort is best-effort only — a `SIGKILL` runs no cleanup — so the drive-mode filter, not
 sealing, is the mechanism.
 
@@ -121,10 +132,26 @@ This node's terminal output path passes values that originated outside the produ
 
 **Revisit condition:** before the next changeset touching one of the named unescaped sites.
 
-## The close-audit probe gate reads files and git inside the domain layer
+## The close-audit probe gate reads files, git, and the environment inside the domain layer
 
-`src/domains/verify/probe-close-gate.ts` imports `nodeFileTree` from `src/lib/file-system/file-tree.ts`, `readProductConfigFile` from `src/config`, and `changedPathsForCommittedRange` and `classifyRevisionCommit` from `src/lib/git/`, and reads the product's files and commits through them. The rule `domain-without-access` of [`spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md`](spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md) forbids a module of `src/domains/verify/` to access the filesystem or a git process.
+`src/domains/verify/probe-close-gate.ts` imports `nodeFileTree` from `src/lib/file-system/file-tree.ts`, `readProductConfigFile` from `src/config`, and `changedPathsForCommittedRange` and `classifyRevisionCommit` from `src/lib/git/`, and reads the product's files and commits through them. `resolveProbeTrustedPublicKey` in the same module reads `process.env`. A caller can supply the file tree, the environment, and the git runner; the module falls back to the real file tree and the real environment where it supplies none. The rule `domain-without-access` of [`spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md`](spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md) forbids a module of `src/domains/verify/` to access the filesystem, a git process, or a process global.
 
-**Impact:** an audit of the code against that rule rejects this module, and the rules of the gate can be tested only together with its reads.
+**Impact:** an audit of the code against that rule rejects this module, and a caller that leaves a dependency out gets the real one without a sign.
 
-**Settlement condition:** the reads of the gate stand in `src/commands/verify/` behind injected dependencies, and the domain module decides from the values they return.
+**Settlement condition:** the module decides from values it receives, and the reads of files, of git, and of the environment stand in `src/commands/verify/` behind injected dependencies.
+
+## The run-set architecture names the wrong decision for the one descriptor
+
+[`spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler/21-run-set-architecture.adr.md`](spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler/21-run-set-architecture.adr.md) says that `src/interfaces/cli/verify.ts` is the sole descriptor of the family per [`spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md`](spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md), and that a surface of its own would create the second descriptor that decision forbids. The rules `one-descriptor` and `no-second-descriptor` stand in [`spx/34-verification.enabler/18-verification-command-modules.adr.md`](spx/34-verification.enabler/18-verification-command-modules.adr.md). The module structure decision points there from `no-command-registration` and forbids no second descriptor itself.
+
+**Impact:** a reader who follows the citation finds the rule only through the pointer.
+
+**Settlement condition:** the run-set architecture names the decision that holds the two rules, at the latest when it takes its 4.0 form.
+
+## The descriptor of the verification family imports constants of the verify domain
+
+`src/interfaces/cli/verify.ts` imports vocabularies and field constants from `src/domains/verify/batch-seal`, `payload-fields`, and `verify`. The rule `one-descriptor` of [`spx/34-verification.enabler/18-verification-command-modules.adr.md`](spx/34-verification.enabler/18-verification-command-modules.adr.md) says that the descriptor imports command handlers rather than domain internals, and does not say whether a vocabulary is an internal.
+
+**Impact:** two audits of the descriptor can reach opposite verdicts on the same imports.
+
+**Settlement condition:** the rule names what of the domain the descriptor may import, and the imports meet it.
