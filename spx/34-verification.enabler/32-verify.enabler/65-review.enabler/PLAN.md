@@ -8,14 +8,14 @@ This node materializes `review` as a verification type-specific aggregate bounda
 
 ## Child work
 
-- Review evidence schema and validation: `spx/34-verification.enabler/32-verify.enabler/65-review.enabler/21-review-evidence-model.enabler` is passing with co-located payload evidence; the review-producer migration onto `spx verification run` is queued in the plugins repository's own session queue.
-- Review envelope, reviewed-unit, comment, and run-set projection: `spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler` is passing with co-located run-set connection evidence — the review-owned extractors for the run-set projection's finding identity and coverage keys are in place, and a Reviewer receives nothing of an earlier review: outcomeeng/changes#2131 carries the command that prints the comparison after the seal.
+- Review evidence schema and validation: `spx/34-verification.enabler/32-verify.enabler/65-review.enabler/21-review-evidence-model.enabler` holds the payload evidence; the review-producer migration onto `spx verification run` is queued in the plugins repository's own session queue.
+- Review envelope, reviewed-unit, finding, and run-set projection: `spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler` holds the run-set connection evidence — the review-owned extractors for the run-set projection's finding identity and coverage keys are in place, and a Reviewer receives nothing of an earlier review: outcomeeng/changes#2131 carries the command that prints the comparison after the seal.
 
 ## Ordering evidence
 
 | Predecessor                                                                                        | Basis               | Successor                                                                                          | Reason                                                                                                                                                |
 | -------------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `spx/34-verification.enabler/32-verify.enabler/65-review.enabler/21-review-evidence-model.enabler` | Provider / consumer | `spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler` | Review run projection consumes validated review envelopes, reviewed units, and review comments before it can project review evidence and clean units. |
+| `spx/34-verification.enabler/32-verify.enabler/65-review.enabler/21-review-evidence-model.enabler` | Provider / consumer | `spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler` | Review run projection consumes validated review envelopes, reviewed units, and review findings before it can project review evidence and clean units. |
 
 ## Sibling relationship
 
