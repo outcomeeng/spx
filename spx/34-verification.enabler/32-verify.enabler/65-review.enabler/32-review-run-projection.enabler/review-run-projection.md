@@ -21,7 +21,7 @@ CAN render formal-review-shaped evidence from individual verification runs and c
 
 ### Properties
 
-- For every review run set, run evidence projects through the review finding-identity extractor and reviewed-unit scope key into active, resolved, reopened, and coverage-gap groups ([test](tests/review-run-set.property.l1.test.ts))
+- For every review run set, run evidence projects through the review finding-identity extractor and reviewed-unit scope key into active, resolved, reopened, and coverage-gap groups, and the judgment of a run, which is no reviewed unit, opens no coverage gap ([test](tests/review-run-set.property.l1.test.ts))
 
 - Review finding identity composes the review verification type, a subject, and the SPX finding summary, where the subject is the form and the path of the first piece in `fault`, and the form alone for a piece of the record, and is invariant under changes to the line and the text of that piece, every other piece, `against`, ground, outcome, carrier, URL, provider identity, body, and original commit ([test](tests/review-run-set-identity.property.l1.test.ts))
 - The reviewed-unit scope key composes the anchor side and path and is invariant under changes to commit, coverage state, line, position, URL, and provider identity ([test](tests/review-run-set-identity.property.l1.test.ts))
