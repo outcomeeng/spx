@@ -267,9 +267,7 @@ describe("a parent whose variants' claims carry its entries", () => {
         const states = await tree.readStates();
 
         expect(states.variants).toEqual(
-          tree.variants.map((_, index) =>
-            index === 0 ? SPEC_TREE_NODE_STATE.SPECIFIED : SPEC_TREE_NODE_STATE.SPECIFIED
-          ),
+          tree.variants.map(() => SPEC_TREE_NODE_STATE.SPECIFIED),
         );
         expect(states.parent).toBe(SPEC_TREE_NODE_STATE.SPECIFIED);
       },
@@ -288,9 +286,7 @@ describe("a parent whose variants' claims carry its entries", () => {
         const states = await tree.readStates();
 
         expect(states.variants).toEqual(
-          tree.variants.map((_, index) =>
-            index === 0 ? SPEC_TREE_NODE_STATE.SPECIFIED : SPEC_TREE_NODE_STATE.SPECIFIED
-          ),
+          tree.variants.map(() => SPEC_TREE_NODE_STATE.SPECIFIED),
         );
         expect(states.parent).toBe(SPEC_TREE_NODE_STATE.SPECIFIED);
       },
@@ -308,7 +304,7 @@ describe("a parent whose variants' claims carry its entries", () => {
         const states = await tree.readStates();
 
         expect(states.variants).toEqual(
-          tree.variants.map((_, index) => index === 0 ? SPEC_TREE_NODE_STATE.PASSING : SPEC_TREE_NODE_STATE.PASSING),
+          tree.variants.map(() => SPEC_TREE_NODE_STATE.PASSING),
         );
         expect(states.parent).toBe(SPEC_TREE_NODE_STATE.PASSING);
       },
@@ -327,9 +323,7 @@ describe("a parent whose variants' claims carry its entries", () => {
         const states = await tree.readStates();
 
         expect(states.variants).toEqual(
-          tree.variants.map((_, index) =>
-            index === 0 ? SPEC_TREE_NODE_STATE.SPECIFIED : SPEC_TREE_NODE_STATE.SPECIFIED
-          ),
+          tree.variants.map(() => SPEC_TREE_NODE_STATE.SPECIFIED),
         );
         expect(states.parent).toBe(SPEC_TREE_NODE_STATE.DECLARED);
       },
