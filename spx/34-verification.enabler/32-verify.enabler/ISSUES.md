@@ -47,11 +47,11 @@ The inspected source and evidence subject is `c9b565f798325fa11b69e76828f2ca00ee
 
 Implementation audit `2026-09-08_06-18-55-520-09b5a967319d` sealed as `rejected` after recording 95 coverage units and three findings: the shared assertion ownership and Git-double issues above, plus the constant-only draft-command generators. Earlier empty implementation-audit runs establish no coverage.
 
-The audit-run-projection evidence auditor confirmed the selector enumeration repair, then returned an incomplete-audit rejection. It reported 316 resolved dependency modules with unfinished inspection and withdrew unsupported earlier inspection claims. That result is an audit execution limitation, not evidence of a defect in the projection implementation. A later audit must finish the required inspection and record an accurate inventory before claiming approval.
+The audit-run-projection evidence auditor confirmed the selector enumeration repair, then returned an incomplete-audit rejection. It reported 316 resolved dependency modules with unfinished inspection and withdrew unsupported earlier inspection claims. That result is an audit execution limitation, not evidence of a defect in the projection implementation. A later evidence audit, run `2026-12-24_23-17-53-515-3ca1222186f0` at `1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e`, approved the tests of the projection, and the status claim of its Node records it.
 
 On 2026-09-08 the operator authorized keeping the wider harness repair separate, recording the remaining test issues, and merging the prototype without further test refinement. This is an explicit delivery exception for these recorded rejected and incomplete audits over the unchanged source and test content; it is not an approval verdict. Subsequent coordination-note updates carry the disposition forward. Deterministic failures, new functional or safety defects, changeset review, and the remaining merge and release checks still require their ordinary handling.
 
-**Revisit condition:** before relying on these audits as approval evidence, or when the prototype is retained beyond its first-use evaluation. Complete the missing audit inspection and reassess the deferred evidence against the then-current contract. Keep verification records outside Change bodies and metadata.
+**Revisit condition:** before relying on these audits as approval evidence, or when the prototype is retained beyond its first-use evaluation. Reassess the deferred evidence against the then-current contract. Keep verification records outside Change bodies and metadata.
 
 ## `status` next-actions advertise evidence actions without registered validators
 

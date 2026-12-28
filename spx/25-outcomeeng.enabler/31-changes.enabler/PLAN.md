@@ -1,10 +1,10 @@
 # Plan: changes
 
-> Reconcile against `spx/PLAN.md` and `changes.md` of this node first. This note is coordination, not product truth.
+> Reconcile against `changes.md` of this node first. This note is coordination, not product truth.
 
 ## Structure
 
-This node holds what SPX says about Changes until another place in the tree takes it. `spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler` owns the storage of local drafts, and `spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler` owns the commands `spx draft create`, `list`, and `delete`. The kind this node takes in the target tree is governed by `spx/PLAN.md`.
+This node holds what SPX says about Changes until another place in the tree takes it. `spx/25-outcomeeng.enabler/31-changes.enabler/32-change-drafts.enabler` owns the storage of local drafts, and `spx/60-surfaces.enabler/21-cli-surface.enabler/21-draft.enabler` owns the commands `spx draft create`, `list`, and `delete`.
 
 ## Boundaries
 
