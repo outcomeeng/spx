@@ -453,8 +453,7 @@ export function parseJournalCursor(raw: string): Result<number> {
   return Number.isSafeInteger(value) ? { ok: true, value } : { ok: false, error: JOURNAL_CLI_ERROR.INVALID_CURSOR };
 }
 
-/** The run limit a listing's `--limit` value names, or the default limit when it is absent. */
-export function parseJournalRunLimit(raw: string | undefined): Result<number> {
+function parseJournalRunLimit(raw: string | undefined): Result<number> {
   if (raw === undefined) return { ok: true, value: JOURNAL_CLI_RUN_LIMIT.DEFAULT };
   if (!POSITIVE_INTEGER_PATTERN.test(raw)) {
     return { ok: false, error: JOURNAL_CLI_ERROR.INVALID_RUN_LIMIT };

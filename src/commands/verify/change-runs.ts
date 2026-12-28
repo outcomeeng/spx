@@ -1,4 +1,4 @@
-import { parseJournalRunLimit } from "@/commands/journal/cli";
+import { JOURNAL_CLI_RUN_LIMIT } from "@/commands/journal/cli";
 import { type JournalRunRef, listJournalRuns, readJournalEvents } from "@/commands/journal/runtime";
 import {
   readVerifyRecordedInput,
@@ -161,6 +161,16 @@ async function listedRuns<Run>(
   return { ok: true, value: listed };
 }
 
+/** A `--limit` value: a decimal whole number without sign, leading zero, or fraction. */
+const POSITIVE_WHOLE_NUMBER = /^[1-9]\d*$/u;
+
+/** The number a `--limit` value names, the default when it is absent, or `undefined` for any other value. */
+function listLimit(raw: string | undefined): number | undefined {
+  if (raw === undefined) return JOURNAL_CLI_RUN_LIMIT.DEFAULT;
+  const limit = POSITIVE_WHOLE_NUMBER.test(raw) ? Number(raw) : undefined;
+  return Number.isSafeInteger(limit) ? limit : undefined;
+}
+
 /** The runs a list invocation asks for: one Change's, or at most `limit` of those that name no Change. */
 type ListSelection = { readonly change: string } | { readonly limit: number };
 
@@ -176,10 +186,10 @@ function listSelection(options: VerifyChangeRunsCliOptions): Result<ListSelectio
       ? { ok: true, value: { change: options.change } }
       : { ok: false, error: VERIFY_CHANGE_RUNS_ERROR.CHANGE_IDENTITY_INVALID };
   }
-  const limit = parseJournalRunLimit(options.limit);
-  return limit.ok
-    ? { ok: true, value: { limit: limit.value } }
-    : { ok: false, error: VERIFY_CHANGE_RUNS_ERROR.LIMIT_INVALID };
+  const limit = listLimit(options.limit);
+  return limit === undefined
+    ? { ok: false, error: VERIFY_CHANGE_RUNS_ERROR.LIMIT_INVALID }
+    : { ok: true, value: { limit } };
 }
 
 /** The listing of one Change's runs, grouped by verification type. */

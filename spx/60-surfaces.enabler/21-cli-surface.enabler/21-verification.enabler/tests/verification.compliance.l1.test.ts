@@ -23,9 +23,11 @@ import {
   createInMemoryChangeRunsCliFixture,
   createInMemoryVerifyCli,
   createNonGitDependencies,
+} from "@testing/harnesses/verify/in-memory-cli";
+import {
   createReadCountingFileSystem,
   startChangelessReviewRun,
-} from "@testing/harnesses/verify/in-memory-cli";
+} from "@testing/harnesses/verify/runs-without-change-cli";
 
 describe("verification command family compliance", () => {
   it("keeps journal mechanics out of the public verification command paths and exposes no top-level verify verb", () => {
