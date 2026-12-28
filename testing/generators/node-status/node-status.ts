@@ -376,6 +376,17 @@ export function enumerateNestedDecisionPlacements(): readonly DecisionPlacement[
   return [...Object.values(DECISION_PLACEMENT), ...Object.values(ANCESTOR_DECISION_PLACEMENT)];
 }
 
+/** The combinations of `audit` entries and claim history a node whose only Assertions are keyed Audit Assertions stands in. */
+export const AUDIT_ONLY_STATE_CASE = {
+  ALL_PASSED: "all-passed",
+  ONE_NOT_RUN: "one-not-run",
+  ONE_FAILED: "one-failed",
+  ONE_STALE: "one-stale",
+  REGRESSED: "regressed",
+} as const;
+
+export type AuditOnlyStateCase = (typeof AUDIT_ONLY_STATE_CASE)[keyof typeof AUDIT_ONLY_STATE_CASE];
+
 /** A parent node with variants, each variant either passing or carrying a failed result. */
 export type VariantParentFixture = {
   readonly parentDirName: string;

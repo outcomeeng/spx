@@ -7,12 +7,17 @@ import {
   NODE_STATUS_CLAIM_SECTION,
   NODE_STATUS_CLAIM_SHAPE,
   NODE_STATUS_EVIDENCE_OUTCOME,
+  NODE_STATUS_MALLEABILITY,
   type NodeStatusEvidenceOutcome,
   readNodeStatus,
   updateNodeStatus,
 } from "@/lib/node-status";
 import { SPEC_TREE_NODE_STATE, type SpecTreeNodeState } from "@/lib/spec-tree";
-import { NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node-status";
+import {
+  AUDIT_ONLY_STATE_CASE,
+  type AuditOnlyStateCase,
+  NODE_STATUS_TEST_GENERATOR,
+} from "@testing/generators/node-status/node-status";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
   currentMethodologyConfig,
@@ -20,43 +25,6 @@ import {
   UNLINKED_SPEC_FIXTURE,
   withPinnedNodeRepository,
 } from "@testing/harnesses/node-status/node-status";
-
-const AUDIT_ONLY_STATE_CASE = {
-  ALL_PASSED: "all-passed",
-  ONE_NOT_RUN: "one-not-run",
-  ONE_FAILED: "one-failed",
-  ONE_STALE: "one-stale",
-  REGRESSED: "regressed",
-} as const;
-
-type AuditOnlyStateCase = (typeof AUDIT_ONLY_STATE_CASE)[keyof typeof AUDIT_ONLY_STATE_CASE];
-
-/** The Mapping table's State, the same at `verification` and `implementation`. */
-const EXPECTED_STATE: Readonly<Record<AuditOnlyStateCase, SpecTreeNodeState>> = {
-  [AUDIT_ONLY_STATE_CASE.ALL_PASSED]: SPEC_TREE_NODE_STATE.PASSING,
-  [AUDIT_ONLY_STATE_CASE.ONE_NOT_RUN]: SPEC_TREE_NODE_STATE.SPECIFIED,
-  [AUDIT_ONLY_STATE_CASE.ONE_FAILED]: SPEC_TREE_NODE_STATE.SPECIFIED,
-  [AUDIT_ONLY_STATE_CASE.ONE_STALE]: SPEC_TREE_NODE_STATE.SPECIFIED,
-  [AUDIT_ONLY_STATE_CASE.REGRESSED]: SPEC_TREE_NODE_STATE.FAILING,
-};
-
-const MALLEABILITY_COLUMNS = [
-  { column: "verification", specFixture: UNLINKED_SPEC_FIXTURE.AUDIT_ONLY_VERIFICATION_MALLEABLE },
-  { column: "implementation", specFixture: UNLINKED_SPEC_FIXTURE.AUDIT_ONLY },
-] as const;
-
-/** Specs outside the Mapping's set: the Audit-only spec's rows beside a plain Test row that links no test. */
-const PLAIN_TEST_AND_AUDIT_COLUMNS = [
-  { column: "verification", specFixture: UNLINKED_SPEC_FIXTURE.PLAIN_TEST_AND_AUDIT_VERIFICATION_MALLEABLE },
-  { column: "implementation", specFixture: UNLINKED_SPEC_FIXTURE.PLAIN_TEST_AND_AUDIT },
-] as const;
-
-/** Specs outside the Mapping's set: the Audit-only spec's rows beside one Assertion that takes no `audit` entry. */
-const UNKEYED_ASSERTION_SPECS = [
-  UNLINKED_SPEC_FIXTURE.PLAIN_AUDIT_TAG,
-  UNLINKED_SPEC_FIXTURE.UNTAGGED_ASSERTION,
-  UNLINKED_SPEC_FIXTURE.UNSLUGGED_AUDIT_ROW,
-] as const;
 
 /** Run `spx spec status --update` with the audit verdicts given for each slug, each reading `read`, and commit it. */
 async function projectAudits(
@@ -118,41 +86,54 @@ async function arrange(
   }
 }
 
-describe("audit-only-state", () => {
-  it.each(
-    Object.values(AUDIT_ONLY_STATE_CASE).flatMap((caseSlug) =>
-      MALLEABILITY_COLUMNS.map(({ column, specFixture }) => [caseSlug, column, specFixture] as const)
-    ),
-  )(
-    "%s at %s: `--update` and `spx spec status` resolve the State from the audit entries alone",
-    async (caseSlug, _column, specFixture) => {
+describe.each([
+  {
+    malleability: NODE_STATUS_MALLEABILITY.VERIFICATION,
+    auditOnlySpec: UNLINKED_SPEC_FIXTURE.AUDIT_ONLY_VERIFICATION_MALLEABLE,
+    plainTestSpec: UNLINKED_SPEC_FIXTURE.PLAIN_TEST_AND_AUDIT_VERIFICATION_MALLEABLE,
+  },
+  {
+    malleability: NODE_STATUS_MALLEABILITY.IMPLEMENTATION,
+    auditOnlySpec: UNLINKED_SPEC_FIXTURE.AUDIT_ONLY,
+    plainTestSpec: UNLINKED_SPEC_FIXTURE.PLAIN_TEST_AND_AUDIT,
+  },
+])("audit-only-state at $malleability", ({ auditOnlySpec, plainTestSpec }) => {
+  it.each([
+    { caseSlug: AUDIT_ONLY_STATE_CASE.ALL_PASSED, state: SPEC_TREE_NODE_STATE.PASSING },
+    { caseSlug: AUDIT_ONLY_STATE_CASE.ONE_NOT_RUN, state: SPEC_TREE_NODE_STATE.SPECIFIED },
+    { caseSlug: AUDIT_ONLY_STATE_CASE.ONE_FAILED, state: SPEC_TREE_NODE_STATE.SPECIFIED },
+    { caseSlug: AUDIT_ONLY_STATE_CASE.ONE_STALE, state: SPEC_TREE_NODE_STATE.SPECIFIED },
+    { caseSlug: AUDIT_ONLY_STATE_CASE.REGRESSED, state: SPEC_TREE_NODE_STATE.FAILING },
+  ])(
+    "$caseSlug: `--update` and `spx spec status` resolve the State from the audit entries alone",
+    async ({ caseSlug, state }) => {
       const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
       await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
         expect(repository.testPaths).toEqual([]);
 
         const recorded = await arrange(repository, caseSlug);
 
-        expect(recorded).toBe(EXPECTED_STATE[caseSlug]);
-        expect(await repository.readState()).toBe(EXPECTED_STATE[caseSlug]);
-      }, specFixture);
+        expect(recorded).toBe(state);
+        expect(await repository.readState()).toBe(state);
+      }, auditOnlySpec);
     },
   );
 
-  it.each(MALLEABILITY_COLUMNS)(
-    "one-stale at $column: `spx spec status` reads the committed stale `passed` entry as `specified` before any `--update`",
-    async ({ specFixture }) => {
+  it(
+    "one-stale: `spx spec status` reads the committed stale `passed` entry as `specified` before any `--update`",
+    async () => {
       const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
       await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
         await commitStaleClaim(repository);
 
-        expect(await repository.readState()).toBe(EXPECTED_STATE[AUDIT_ONLY_STATE_CASE.ONE_STALE]);
-      }, specFixture);
+        expect(await repository.readState()).toBe(SPEC_TREE_NODE_STATE.SPECIFIED);
+      }, auditOnlySpec);
     },
   );
 
-  it.each(PLAIN_TEST_AND_AUDIT_COLUMNS)(
-    "a node whose plain Test row links no test beside passed Audit rows stays `declared` at $column",
-    async ({ specFixture }) => {
+  it(
+    "a node whose plain Test row links no test beside passed Audit rows stays `declared`",
+    async () => {
       const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
       await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
         const [firstRow = "", secondRow = ""] = repository.auditRuleSlugs;
@@ -168,11 +149,17 @@ describe("audit-only-state", () => {
 
         expect(recorded).toBe(SPEC_TREE_NODE_STATE.DECLARED);
         expect(await repository.readState()).toBe(SPEC_TREE_NODE_STATE.DECLARED);
-      }, specFixture);
+      }, plainTestSpec);
     },
   );
+});
 
-  it.each(UNKEYED_ASSERTION_SPECS)(
+describe("a node outside audit-only-state", () => {
+  it.each([
+    UNLINKED_SPEC_FIXTURE.PLAIN_AUDIT_TAG,
+    UNLINKED_SPEC_FIXTURE.UNTAGGED_ASSERTION,
+    UNLINKED_SPEC_FIXTURE.UNSLUGGED_AUDIT_ROW,
+  ])(
     "a node whose spec holds an Assertion without an audit entry beside passed Audit rows stays `declared`: $name",
     async (specFixture) => {
       const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());

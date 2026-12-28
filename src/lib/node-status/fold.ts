@@ -203,9 +203,7 @@ export async function foldNodeClaim(input: NodeClaimFoldInput): Promise<NodeStat
     ),
   );
   const facts = {
-    // A node whose only Assertions are keyed Audit Assertions links no artifact and lacks none.
-    requiredArtifactsMissing: input.evidencePaths.length === 0
-      && !input.declaration.declaresOnlyKeyedAuditAssertions,
+    requiredArtifactsMissing: lacksRequiredArtifacts(input),
     results,
   };
   let state = classifyNodeClaim({ ...facts, recordedPassingAtOrAfterDeclaration: false });
@@ -223,6 +221,11 @@ export async function foldNodeClaim(input: NodeClaimFoldInput): Promise<NodeStat
     [NODE_STATUS_CLAIM_FIELD.MALLEABILITY]: input.declaration.malleability,
     [NODE_STATUS_CLAIM_FIELD.VERIFICATION]: verification,
   };
+}
+
+/** Whether the node links no artifact although its spec requires one; only keyed Audit Assertions require none. */
+function lacksRequiredArtifacts({ evidencePaths, declaration }: NodeClaimFoldInput): boolean {
+  return evidencePaths.length === 0 && !declaration.declaresOnlyKeyedAuditAssertions;
 }
 
 type PinCandidate = {

@@ -1161,8 +1161,7 @@ export async function withVariantTree(
             ),
           ),
         ),
-      writeUnlinkedTest: (nodeId) =>
-        env.writeNode(pathOf(nodeId, testKeyOf(fixture.parentSlug)), CLASSIFICATION_TEST),
+      writeUnlinkedTest: (nodeId) => env.writeNode(pathOf(nodeId, testKeyOf(fixture.parentSlug)), CLASSIFICATION_TEST),
       writeUntrackedVariant: () =>
         env.writeNode(
           pathOf(
