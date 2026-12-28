@@ -5,7 +5,7 @@
 ## Remaining lifecycle work
 
 1. Settle the entry on `status` next-actions in `spx/34-verification.enabler/32-verify.enabler/ISSUES.md` before a verification type registers only part of the evidence-action surface.
-2. The work on the payloads of the audit type stands in `spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/PLAN.md`.
+2. The work on the payloads of the review and audit types stands in `spx/34-verification.enabler/32-verify.enabler/65-review.enabler/PLAN.md` and `spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/PLAN.md`.
 
 ## Boundaries
 
