@@ -4,9 +4,9 @@
 
 ## Delivered lifecycle slice
 
-1. `spx verification run` owns the individual verification-run lifecycle: `start`, `input`, `scope add`, `finding add`, `finish`, `status`, and `render`.
+1. `spx verification run` owns the individual verification-run lifecycle: `paths`, `start`, `input`, `scope add`, `finding add`, `reconcile`, `finish`, `status`, `render`, `list`, `compare`, and `batch`.
 2. Scope, finding, and terminal metadata validation dispatch through the shared evidence-validator registry keyed by verification type and evidence kind.
-3. Registered verification types are `review`, `audit`, and `test`; each validates scope and finding payloads, and each participates in terminal-status validation.
+3. Registered verification types are `review`, `audit`, `test`, and `probe`; each validates scope and finding payloads, and each participates in terminal-status validation.
 4. Evidence validation is reasoned: a scope, finding, or terminal metadata validator returns the accepted value or a reason naming the failing payload field path or the unmet structural requirement, and the command layer renders that reason in a labeled rejection block on standard error composed through `src/lib/terminal-text/`.
 5. CLI command vocabulary stays under `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler`; this node owns the library and command-layer lifecycle behavior behind that surface.
 
