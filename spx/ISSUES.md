@@ -351,7 +351,22 @@ product's declarations.
 | `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler`         | `2026-12-24_23-17-58-084-00d533a9c39c` | `2026-12-24_22-30-39-076-b96d21afed42` |
 | `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-verification-input.enabler` | `2026-12-24_23-18-08-050-68e647220f36` | `2026-12-24_20-35-55-113-cf8bcc859ddb` |
 
-Two of these Nodes had a new evidence Audit on `main` at `9719bc8d4`, and both were rejected: `spx/34-verification.enabler/43-execute.enabler` and `spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler`. The run of the first is `2026-12-28_10-02-46-171-4f2d770e6c44` with 12 blocking findings, and the run of the second is `2026-12-28_10-10-02-754-554332fc4dec` with 11. All of them stand in the tests. The evidence Audits of `spx/31-spec-domain.enabler/21-node-status.enabler` and its test support, made for the branch `apply/1055`, found gaps that `main` has too. Whether the other 15 originals missed a fault is not checked.
+Four of these Nodes have had a new evidence Audit since, and all four were rejected:
+
+- `spx/34-verification.enabler/43-execute.enabler`: run `2026-12-28_10-02-46-171-4f2d770e6c44`, judged on `main` at `9719bc8d4`, 12 blocking findings, all in the tests.
+- `spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler`: run `2026-12-28_10-10-02-754-554332fc4dec`, judged on `main` at `9719bc8d4`, 11 blocking findings, all in the tests.
+- `spx/31-spec-domain.enabler/21-node-status.enabler`: run `2026-12-28_11-00-36-589-139ca7b1a655`, judged on the branch `apply/1055` at `b837dde76`, 8 blocking findings.
+- `spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler`: run `2026-12-28_10-57-04-847-40fa3f600e1b`, judged on the branch `apply/1055` at `b837dde76`, 3 blocking findings.
+
+The code faults behind five of the last eleven findings are the subject of outcomeeng/changes#2163. One finding, on the case list of the readable-slug property, concerns the branch alone. The other five gaps stand in the tests on `main` too:
+
+- `tests/assertion-audit-fold.mapping.l1.test.ts` of `spx/31-spec-domain.enabler/21-node-status.enabler`: every recorded finding is a blocking one, so a fold that fails a unit for any finding passes.
+- `tests/claim-comparison.compliance.l1.test.ts` of the same Node: a differing read set only ever gains a path, and no case has a `compositePin` on one side alone.
+- `tests/node-status.property.l1.test.ts` of the same Node: all generated cases of the pinned-entry property share one repository, and the expected value comes from the claim that earlier cases wrote.
+- `tests/node-status-test-support.property.l1.test.ts` of `spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler`, the status-writer tree: `toEqual` ignores a key whose value is `undefined`, so a resolver that returns a stale reference as `undefined` passes.
+- The same file, the classification tree: the resolver is asked only after the evidence is recorded, so one that never reads the recorded evidence passes.
+
+Whether the other 15 originals missed a fault is not checked.
 
 **Impact:** a copy carries the date, the commit and the word `approved` of a new Audit, so a reader of the status file takes it for one. No report may lean on these approvals.
 
