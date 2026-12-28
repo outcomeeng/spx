@@ -73,16 +73,18 @@ the applying audit gates between:
 
 ## After the reporter
 
-The reporter is the per-reference-evidence prerequisite for the rest of slice 1:
-the executor (`spx/34-verification.enabler/43-execute.enabler`), the
+The reporter is the per-reference-evidence prerequisite for the executor
+(`spx/34-verification.enabler/43-execute.enabler`), the
 `spx verification test run` command path
 (`spx/60-surfaces.enabler/21-cli-surface.enabler`), and the fold path in
 `spx spec status --update`
-(`spx/31-spec-domain.enabler/54-spec-cli-commands.enabler`). See
-`spx/34-verification.enabler/PLAN.md` for the full node set and order.
+(`spx/31-spec-domain.enabler/54-spec-cli-commands.enabler`).
+`spx/34-verification.enabler/PLAN.md` names what is delivered and the work
+that is still open.
 
-## Reserved horizon (out of slice 1)
+## Reserved horizon
 
 Reporters/adapters for `validation`, `evaluation`, `audit`, and `review` are the
 executor's reserved horizon, not children of this node. Python's pytest reporter
-is a later slice. Only the TypeScript/Vitest reporter is in slice 1.
+is open work of `spx/34-verification.enabler/PLAN.md`. This node holds the
+TypeScript/Vitest reporter alone.

@@ -10,7 +10,7 @@
 
 ### Boundaries that hold for the open work
 
-- **Who drives a run is independent of who judges it.** `spx verification <type> run` is the slot for every type spx executes, and an agentic type occupies the same slot once spx drives an agent harness. No record of this program forbids `spx verification audit run`; nothing builds it yet.
+- **Who drives a run is independent of who judges it.** `spx verification <type> run` is the slot for every type spx executes, and [`spx/60-surfaces.enabler/21-cli-surface.enabler/13-verify-command-surface.pdr.md`](spx/60-surfaces.enabler/21-cli-surface.enabler/13-verify-command-surface.pdr.md) reserves the same slot for an agentic type that spx drives through an agent harness. Nothing fills it today: [`spx/34-verification.enabler/43-execute.enabler/execute.md`](spx/34-verification.enabler/43-execute.enabler/execute.md) and [`spx/34-verification.enabler/43-execute.enabler/21-executor-architecture.adr.md`](spx/34-verification.enabler/43-execute.enabler/21-executor-architecture.adr.md) forbid the executor to drive a verification agent, so both rules have to change before `spx verification audit run` can be built.
 - **A type has one name, and it is a noun.** The token in `VERIFY_VERIFICATION_TYPE` is the token of the command path: `validation` and `evaluation`, never `validate` and `eval`.
 - **Every type records scope, findings, and a terminal event in the run journal.** Whether an adapter streams them one by one or appends them at the end is a property of the adapter.
 - **Path operands stay positional**, per [`spx/29-verification-path-scope.pdr.md`](spx/29-verification-path-scope.pdr.md).
@@ -22,7 +22,7 @@
 3. **`TestRunState`.** Once `spx test` retires, the per-group recording of `spx/41-test.enabler/43-last-run-evidence.enabler` goes. Until then [`spx/41-test.enabler/43-last-run-evidence.enabler/11-last-run-file.adr.md`](spx/41-test.enabler/43-last-run-evidence.enabler/11-last-run-file.adr.md) keeps `.spx/worktree/test/runs/` for it.
 4. **Python.** The pytest adapter records no run in the journal. It takes a reporter of its own, registered through `src/test/registry.ts` as [`spx/19-language-registration.adr.md`](spx/19-language-registration.adr.md) requires.
 5. **The graph from spec to test to source.** `spx/25-outcomeeng.enabler/31-spec-tree.enabler/21-graph.enabler` is to replace the TypeScript import closure that finds the tests of a changed file, and to tell from the source which results are stale.
-6. **A run readable from elsewhere while it lasts.** A long run that spx drives is to be followed from outside the machine. `src/domains/journal/backend-selection.ts` binds a pull-request backend under continuous integration; whether a run that spx drives streams through it is not checked.
+6. **A run readable from elsewhere while it lasts.** A long run that spx drives is to be followed from outside the machine. `src/domains/journal/backend-selection.ts` binds the pull-request backend when a continuous-integration run targets a pull request, or when `SPX_VERIFY_BACKEND` names it. The executor chooses no backend of its own: its recorder operations call the `start`, append, and `finish` commands of a caller-driven run, and those resolve the backend. That was read in the code; no run that spx drives was observed under continuous integration.
 
 ### Question for the owner of the status file
 

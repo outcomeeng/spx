@@ -29,7 +29,7 @@ Both patterns exist in the base branch of the local Change draft prototype. That
 
 ## Local Change prototype audit limitations and delivery exception
 
-The inspected source and evidence subject is `c9b565f798325fa11b69e76828f2ca00ee3a8465`. Build, source validation, and 158 focused tests passed. The audit evidence model and terminal-reason evidence audits approved it. The CLI and storage evidence audits rejected it for gaps whose record, the `ISSUES.md` of the former `31-changes.enabler`, is no longer in the tree.
+The inspected source and evidence subject is `c9b565f798325fa11b69e76828f2ca00ee3a8465`. Build, source validation, and 158 focused tests passed. The audit evidence model and terminal-reason evidence audits approved it. The CLI and storage evidence audits rejected it for gaps recorded in the `ISSUES.md` of `spx/25-outcomeeng.enabler/31-changes.enabler`, which commit `e7331883d` removed; its text stands in the history before that commit.
 
 Implementation audit `2026-09-08_06-18-55-520-09b5a967319d` sealed as `rejected` after recording 95 coverage units and three findings: the shared assertion ownership and Git-double issues above, plus the constant-only draft-command generators. Earlier empty implementation-audit runs establish no coverage.
 
@@ -107,8 +107,9 @@ name that differs from the command name, before renaming.
 
 **Not migrated:**
 
-- `src/commands/verify/cli.ts`, the diagnostics: run not found, payload read, append failure, and the failures of `finish`, `status`, `render`, and `reconcile` join a caught error or a selector value into a plain string.
-- `src/commands/verify/cli.ts`, the JSON reports: `start`, `input`, `finish`, `status`, and `render` print `JSON.stringify` of their report, where the architecture decision asks for the composition of the primitive. JSON escapes every byte below `0x20`; the byte `0x7f` passes as it is.
+- `src/commands/verify/cli.ts`, the diagnostics that join a caught error or a selector value into a plain string, among them: run not found, payload read, payload directory, input persist and input read, changed scope, append failure, and the failures of `finish`, `status`, `render`, `reconcile`, and `paths`.
+- `src/commands/verify/cli.ts`, the JSON reports: `start`, `input` with its `--check-file` form, `scope add`, `finding add`, `finish`, `status`, `render`, `reconcile`, and `paths` print `JSON.stringify` of their report, where the architecture decision asks for the composition of the primitive. JSON escapes every byte below `0x20`; the byte `0x7f` passes as it is.
+- `src/commands/verify/batch-seal.ts`: `batch` prints `JSON.stringify` of its report, and its diagnostic for a manifest it cannot read joins the caught error into a plain string.
 
 **Impact:** a diagnostic that carries an escape byte (`0x1b`) can move the cursor, recolor the terminal, or clear the screen, and one that carries a line feed can forge a further line that reads as if spx wrote it.
 
