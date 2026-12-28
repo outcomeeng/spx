@@ -2,7 +2,7 @@
 
 PROVIDES review envelope, reviewed-unit, and finding projection over validated review terminal metadata and review evidence from `spx/34-verification.enabler/32-verify.enabler/65-review.enabler/21-review-evidence-model.enabler`, plus review's finding-identity and reviewed-unit connection to the run-set context projection from `spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler`
 SO THAT review producers, GitHub backends, local renderers, and other delivery surfaces
-CAN render formal-review-shaped evidence from individual verification runs and restore prior-run review context without parsing rendered review text
+CAN render formal-review-shaped evidence from individual verification runs and compare a sealed review with the earlier ones of its merge period without parsing rendered review text
 
 ## Assertions
 
@@ -16,7 +16,7 @@ CAN render formal-review-shaped evidence from individual verification runs and r
 - The findings of a review run map to its terminal status: at least one finding with the outcome `blocks` maps to `rejected`, and none, with or without `older` findings, maps to `approved`; `finish` refuses a supplied terminal status and an envelope state `approved` or `changes_requested` that says otherwise, while the envelope state `commented` and the coverage state of a reviewed unit change nothing ([test](tests/review-envelope.mapping.l1.test.ts))
 - An unsealed review run that holds a finding with a disposition maps to a refused `finish` that names the finding, seals nothing, and records no terminal completion; a run sealed with such findings maps to the terminal status it was sealed with ([test](tests/review-envelope.mapping.l1.test.ts))
 - The findings of the judgment map to a sealed or a refused `finish`: each one recorded or withdrawn with a reason and a confirming session maps to the terminal status the outcomes give; one that is neither, one that is both, a run without a judgment, terminal metadata without a judge, and a second look or a withdrawal whose session is the first of `judges` or stands not in it map to a refused `finish` that names what is missing, seals nothing, and records no terminal completion ([test](tests/review-envelope.mapping.l1.test.ts))
-- Review finding input maps provider identity when present, original commit identity, body, URL when present, and the SPX finding metadata — `ground`, `fault`, `against`, `outcome`, `summary`, the `carrier` of an `older` finding, the `secondLook` of a finding that had one, and the `from` of one an earlier run held — into the review run projection, with each piece in the fields of its form and in its order, so the projection invents no field ([test](tests/review-comment.mapping.l1.test.ts))
+- Review finding input maps provider identity when present, original commit identity, body, URL when present, and the SPX finding metadata — `ground`, `fault`, `against`, `outcome`, `summary`, the `carrier` of an `older` finding, and the `secondLook` of a finding that had one — into the review run projection, with each piece in the fields of its form and in its order, so the projection invents no field ([test](tests/review-comment.mapping.l1.test.ts))
 - The judgment maps its Change reference and checksum, or the reason why there is none, into the review run projection, and the terminal metadata maps `judges` in order and each withdrawn finding with its reason and session beside the findings ([test](tests/review-comment.mapping.l1.test.ts))
 
 ### Properties
