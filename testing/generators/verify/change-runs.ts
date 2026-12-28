@@ -1,11 +1,16 @@
 import * as fc from "fast-check";
 
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
-import { REVIEW_TERMINAL_STATUSES, VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
+import { VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
 import { VERIFY_CLI } from "@/interfaces/cli/verify";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import { arbitrarySourceFilePath } from "@testing/generators/literal/literal";
-import { type ChangesetEvidenceType, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import {
+  arbitraryFaultlessReviewCase,
+  type ChangesetEvidenceType,
+  type TerminalCase,
+  VERIFY_TEST_GENERATOR,
+} from "@testing/generators/verify/verify";
 
 /**
  * One repository layout for listing a Change's verification runs: the Change whose runs are
@@ -69,22 +74,22 @@ export function arbitraryChangeRunsScenario(): fc.Arbitrary<ChangeRunsScenario> 
 }
 
 /**
- * For every verification type whose run `finish` seals with no scope or finding evidence, a terminal
- * status it seals with: any status of the review vocabulary for a review run, which no evidence
- * constrains; `rejected` for an audit run, because an audit that recorded no scope unit covered
- * nothing; and any status of the deterministic runner vocabulary for a test run, whose evidence-free
- * run records no failure. A `probe` run has none: `finish` seals it only once it recorded an artifact
- * and an assertion unit.
+ * For every verification type whose changeset-scoped run records evidence, the least a run started with
+ * `change`, or without one, holds and supplies to finish: a judgment that found no fault, with its
+ * metadata, for a review; no evidence for an audit, which seals `rejected` because it covered nothing;
+ * and no evidence for a test run, which seals with any status of the deterministic runner vocabulary
+ * because it records no failure.
  */
-export function arbitraryEvidenceFreeTerminalStatuses(): fc.Arbitrary<
-  Readonly<Record<ChangesetEvidenceType, string>>
-> {
+export function arbitraryLeastTerminalCases(
+  change?: string,
+): fc.Arbitrary<Readonly<Record<ChangesetEvidenceType, TerminalCase>>> {
   return fc.record(
     {
-      [VERIFY_VERIFICATION_TYPE.REVIEW]: fc.constantFrom(...REVIEW_TERMINAL_STATUSES),
-      [VERIFY_VERIFICATION_TYPE.AUDIT]: fc.constant(JOURNAL_RUN_STATE_STATUS.REJECTED),
-      [VERIFY_VERIFICATION_TYPE.TEST]: fc.constantFrom(...Object.values(JOURNAL_RUN_TERMINAL_STATUS)),
-    } satisfies Record<ChangesetEvidenceType, fc.Arbitrary<string>>,
+      [VERIFY_VERIFICATION_TYPE.REVIEW]: arbitraryFaultlessReviewCase(change),
+      [VERIFY_VERIFICATION_TYPE.AUDIT]: fc.constant({ terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED }),
+      [VERIFY_VERIFICATION_TYPE.TEST]: fc.constantFrom(...Object.values(JOURNAL_RUN_TERMINAL_STATUS))
+        .map((terminalStatus) => ({ terminalStatus })),
+    } satisfies Record<ChangesetEvidenceType, fc.Arbitrary<TerminalCase>>,
   );
 }
 
@@ -202,6 +207,6 @@ export const CHANGE_RUNS_TEST_GENERATOR = {
   runComparisonInvocation: (runCount: number): fc.Arbitrary<RunComparisonInvocation> =>
     arbitraryRunComparisonInvocation(runCount),
   comparedRunCountViolations: (): ComparedRunCountViolations => comparedRunCountViolations(),
-  evidenceFreeTerminalStatuses: (): fc.Arbitrary<Readonly<Record<ChangesetEvidenceType, string>>> =>
-    arbitraryEvidenceFreeTerminalStatuses(),
+  leastTerminalCases: (change?: string): fc.Arbitrary<Readonly<Record<ChangesetEvidenceType, TerminalCase>>> =>
+    arbitraryLeastTerminalCases(change),
 } as const;

@@ -7,7 +7,9 @@ import {
   verifyAppendFindingCommand,
   verifyAppendScopeCommand,
 } from "@/commands/verify/cli";
-import { REVIEW_SCOPE_COVERAGE_STATE, VERIFY_APPEND_EVENT_TYPE } from "@/domains/verify/verify";
+import { REVIEW_SCOPE_COVERAGE_STATE } from "@/domains/verify/review-payload";
+import { VERIFY_APPEND_EVENT_TYPE } from "@/domains/verify/verify";
+import { REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import {
@@ -19,6 +21,7 @@ import {
   VERIFY_EVIDENCE_APPEND_COMMANDS,
 } from "@testing/harnesses/verify/evidence-append-observations";
 import {
+  appendJudgment,
   createVerifyAppendScenario,
   createVerifyRunContextScenario,
   parseAppendReport,
@@ -36,7 +39,7 @@ describe("verify append idempotency compliance", () => {
   it("rejects unsupported verification types before reading payloads for every append verb", async () => {
     const scenario = createVerifyRunContextScenario();
     const unsupportedType = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.unsupportedVerificationType());
-    const payload = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload()));
+    const payload = JSON.stringify(sampleVerifyTestValue(REVIEW_TEST_GENERATOR.scopeUnit()));
     const deps = {
       ...createVerifyAppendScenario(scenario).deps,
       readPayloadSource: async () => {
@@ -64,7 +67,7 @@ describe("verify append idempotency compliance", () => {
 
   it("requires --idempotency-key for every append verb", async () => {
     const scenario = createVerifyRunContextScenario();
-    const payload = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload()));
+    const payload = JSON.stringify(sampleVerifyTestValue(REVIEW_TEST_GENERATOR.scopeUnit()));
 
     for (const command of VERIFY_EVIDENCE_APPEND_COMMANDS) {
       await assertProperty(
@@ -87,7 +90,7 @@ describe("verify append idempotency compliance", () => {
     const run = await attemptAppendRun(reviewRunScenario());
     expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
     const keys = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKeyPair());
-    const payload = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload()));
+    const payload = JSON.stringify(sampleVerifyTestValue(REVIEW_TEST_GENERATOR.scopeUnit()));
 
     const first = await verifyAppendScopeCommand(
       verifyAppendOptions(run.scenario, { run: run.runToken, payload, idempotencyKey: keys.first }),
@@ -122,9 +125,11 @@ describe("verify append idempotency compliance", () => {
   it("deduplicates repeated finding evidence by idempotency key", async () => {
     const run = await attemptAppendRun(reviewRunScenario());
     expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    const { judged, finding } = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.findingCase());
+    await appendJudgment(run.scenario, run.deps, run.runToken, [judged]);
     const options = verifyAppendOptions(run.scenario, {
       run: run.runToken,
-      payload: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFinding())),
+      payload: JSON.stringify(finding),
       idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
     });
 
@@ -142,10 +147,13 @@ describe("verify append idempotency compliance", () => {
     expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
     const sharedKey = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey());
     const scopePayload = JSON.stringify({
-      ...sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewScopeUnit()),
+      ...sampleVerifyTestValue(REVIEW_TEST_GENERATOR.scopeUnit()),
       coverageState: REVIEW_SCOPE_COVERAGE_STATE.CLEAN,
     });
-    const findingPayload = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFinding()));
+    const { judged, finding } = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.findingCase());
+    await appendJudgment(run.scenario, run.deps, run.runToken, [judged]);
+    const evidenceBefore = await evidenceEventCount(run);
+    const findingPayload = JSON.stringify(finding);
 
     const scopeAppend = await verifyAppendScopeCommand(
       verifyAppendOptions(run.scenario, { run: run.runToken, payload: scopePayload, idempotencyKey: sharedKey }),
@@ -159,8 +167,7 @@ describe("verify append idempotency compliance", () => {
     expect(scopeAppend.exitCode, scopeAppend.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
     expect(findingAppend.exitCode, findingAppend.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
     expect(parseAppendReport(findingAppend.output).idempotent).toBe(false);
-    const events = await runEvents(run);
-    expect(eventsOfType(events, VERIFY_APPEND_EVENT_TYPE.SCOPE)).toHaveLength(1);
-    expect(eventsOfType(events, VERIFY_APPEND_EVENT_TYPE.FINDING)).toHaveLength(1);
+    expect(eventsOfType(await runEvents(run), VERIFY_APPEND_EVENT_TYPE.FINDING)).toHaveLength(1);
+    expect(await evidenceEventCount(run)).toBe(evidenceBefore + 2);
   });
 });

@@ -2,10 +2,10 @@ import * as fc from "fast-check";
 
 import type { VerifyDriftedEntry, VerifyScopeReconciliationInput } from "@/domains/verify/reconciliation";
 import { VERIFY_RECONCILIATION_INVENTORY } from "@/domains/verify/reconciliation";
+import { REVIEW_SCOPE_COVERAGE_STATE } from "@/domains/verify/review-payload";
 import {
   buildAppendEvent,
   buildRunContextEvent,
-  REVIEW_SCOPE_COVERAGE_STATE,
   VERIFY_APPEND_EVENT_TYPE,
   VERIFY_CHANGE_KIND,
   VERIFY_DRIVE_MODE,

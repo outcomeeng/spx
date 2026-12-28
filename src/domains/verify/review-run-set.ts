@@ -1,39 +1,33 @@
-import type { FindingIdentityFields } from "@/domains/verify/run-set";
 import {
+  isReviewJudgmentPayload,
   type ReviewFinding,
+  reviewPieceForm,
   type ReviewScopeUnit,
   validateReviewFinding,
+  validateReviewJudgment,
   validateReviewScope,
-  VERIFY_VERIFICATION_TYPE,
-} from "@/domains/verify/verify";
+} from "@/domains/verify/review-payload";
+import type { FindingIdentityFields } from "@/domains/verify/run-set";
+import { VERIFY_SCOPE_PAYLOAD_FIELD, VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
 import type { JsonValue } from "@/lib/agent-run-journal";
 
 /** Review defines no rule vocabulary; the identity record's rule component is this review-owned constant. */
 export const REVIEW_FINDING_IDENTITY_RULE = "";
 
 /**
- * The normalized subject of a review anchor: the side and path name where a defect lives across
- * commits, while line, position, and provider anchors move with each re-publication.
+ * The key of every judgment. A judgment is no reviewed unit, so two runs share it and its presence
+ * opens no coverage gap; the key of a reviewed unit is a list of two entries and never equals it.
  */
-function reviewAnchorSubject(side: string, path: string): string {
-  return JSON.stringify([side, path]);
-}
-
-/** The subject of a finding that concerns the changeset as a whole and carries no path. */
-export const REVIEW_CHANGESET_FINDING_SUBJECT = JSON.stringify(["changeset"]);
+export const REVIEW_JUDGMENT_SCOPE_KEY = JSON.stringify(["judgment"]);
 
 /**
- * The subject of an unanchored finding that concerns one path and carries no side. The object
- * shape differs from the array shapes of the anchored and changeset-wide subjects, so no path
- * value can make this subject equal either.
+ * The subject of a finding: the form and the path of the first piece that shows the fault, and the
+ * form alone for wording of the record, which has no path.
  */
-function reviewPathSubject(path: string): string {
-  return JSON.stringify({ path });
-}
-
 function reviewFindingSubject(finding: ReviewFinding): string {
-  if (finding.side !== undefined) return reviewAnchorSubject(finding.side, finding.path);
-  return finding.path === undefined ? REVIEW_CHANGESET_FINDING_SUBJECT : reviewPathSubject(finding.path);
+  const [first] = finding.finding.fault;
+  const form = reviewPieceForm(first);
+  return JSON.stringify("path" in first ? [form, first.path] : [form]);
 }
 
 /** Map a validated review finding to its run-set identity fields. */
@@ -48,7 +42,7 @@ export function reviewFindingIdentityFields(finding: ReviewFinding): FindingIden
 
 /** Map a validated reviewed unit to its run-set coverage key. */
 export function reviewScopeUnitKey(unit: ReviewScopeUnit): string {
-  return reviewAnchorSubject(unit.side, unit.path);
+  return JSON.stringify([unit.side, unit.path]);
 }
 
 function wholePayloadIdentity(payload: JsonValue): FindingIdentityFields {
@@ -71,8 +65,13 @@ export function reviewRunSetFindingIdentity(payload: JsonValue): FindingIdentity
   return finding.ok ? reviewFindingIdentityFields(finding.value) : wholePayloadIdentity(payload);
 }
 
-/** Total payload-shaped reviewed-unit key adapter for the run-set projection. */
+/** Total payload-shaped scope key adapter for the run-set projection, over reviewed units and judgments. */
 export function reviewRunSetScopeUnitKey(payload: JsonValue): string {
+  if (isReviewJudgmentPayload(payload)) {
+    return validateReviewJudgment(payload, Object.values(VERIFY_SCOPE_PAYLOAD_FIELD)).ok
+      ? REVIEW_JUDGMENT_SCOPE_KEY
+      : JSON.stringify(payload);
+  }
   const unit = validateReviewScope(payload);
   return unit.ok ? reviewScopeUnitKey(unit.value) : JSON.stringify(payload);
 }

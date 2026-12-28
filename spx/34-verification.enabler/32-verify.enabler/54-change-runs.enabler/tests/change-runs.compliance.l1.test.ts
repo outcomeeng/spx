@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
-import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import { VERIFY_SCOPE_TYPE, VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { CHANGE_RUNS_TEST_GENERATOR } from "@testing/generators/verify/change-runs";
-import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import { REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
+import { sampleVerifyTestValue } from "@testing/generators/verify/verify";
 import {
+  blockedReviewFinish,
   jsonNodes,
   parseChangeRunsReport,
   withInMemoryChangeRunsRepository,
@@ -100,7 +101,7 @@ describe("Change runs listing compliance", () => {
 
   it("lists a run that serves the Change but has no recorded-input sidecar with its journal-derived fields and no scope fields, without failing the listing", async () => {
     const scenario = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.scenario());
-    const findings = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFindingBatch());
+    const findings = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.blockingFindingBatch());
     await withInMemoryChangeRunsRepository(scenario, async (repository) => {
       await repository.checkoutNewBranch(scenario.firstBranch);
       const withoutSidecar = await repository.startRun({
@@ -109,7 +110,7 @@ describe("Change runs listing compliance", () => {
         change: scenario.change,
       });
       await repository.appendFindings(withoutSidecar, findings);
-      await repository.finish(withoutSidecar, JOURNAL_RUN_STATE_STATUS.REJECTED);
+      await repository.finish(withoutSidecar, blockedReviewFinish(findings));
       const statusBeforeRemoval = await repository.status(withoutSidecar);
       await repository.removeRecordedInput(withoutSidecar);
       const withSidecar = await repository.startRun({
@@ -143,7 +144,7 @@ describe("Change runs listing compliance", () => {
 
   it("never carries a listed run's finding payloads", async () => {
     const scenario = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.scenario());
-    const findings = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFindingBatch());
+    const findings = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.blockingFindingBatch());
     await withInMemoryChangeRunsRepository(scenario, async (repository) => {
       await repository.checkoutNewBranch(scenario.firstBranch);
       const run = await repository.startRun({

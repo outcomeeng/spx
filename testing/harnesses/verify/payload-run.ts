@@ -22,6 +22,7 @@ import {
 } from "@/commands/verify/cli";
 import type { CliCommandResult } from "@/config/types";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
+import { REVIEW_TERMINAL_STATE } from "@/domains/verify/review-payload";
 import {
   buildTerminalEvent,
   VERIFY_PAYLOAD_PATH,
@@ -32,7 +33,8 @@ import {
 import type { GitDependencies } from "@/lib/git/root";
 import { STATE_STORE_PATH, STATE_STORE_SCOPE_PATH, type StateStoreFileSystem } from "@/lib/state-store";
 import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
-import { type FindingWithKey, sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import { type FindingWithKey, REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
+import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { createDelegatingStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
 
 const PAYLOAD_FILE_EXTENSION = ".json";
@@ -184,6 +186,8 @@ export interface PayloadRunLifecycle {
   addScopeUnit(run: PayloadRun): Promise<CliCommandResult>;
   /** Record `entry`'s finding on `run` through the production `finding add` with an inline `--payload`. */
   addFinding(run: PayloadRun, entry: FindingWithKey): Promise<CliCommandResult>;
+  /** Record the judgment that holds `findings` on `run` through the production `scope add` with an inline `--payload`. */
+  addJudgment(run: PayloadRun, findings: readonly FindingWithKey[]): Promise<CliCommandResult>;
   /** Append a terminal-completion event to `run`'s journal through the production event builder, leaving it unsealed. */
   recordTerminalEventOnly(run: PayloadRun): Promise<CliCommandResult>;
   /** Seal `run`'s journal through the journal substrate without recording terminal completion. */
@@ -196,6 +200,17 @@ export interface PayloadRunLifecycle {
 export interface StagingPayloadRunLifecycle extends PayloadRunLifecycle {
   /** Write `content` as a generated file name in `run`'s payload directory, and return that run-relative name. */
   stageRunPayload(run: PayloadRun, content: string): Promise<string>;
+  /**
+   * Record on the review `run` the judgment that holds `findings` and each finding, stage the terminal metadata
+   * in its payload directory, and return what finishes the run `rejected`. The default batch holds findings that block.
+   */
+  recordBlockedReview(run: PayloadRun, findings?: readonly FindingWithKey[]): Promise<ReviewFinishOptions>;
+}
+
+/** The terminal status a review run finishes with, and the run-relative name of its terminal metadata. */
+export interface ReviewFinishOptions {
+  readonly terminalStatus: string;
+  readonly runPayload: string;
 }
 
 /**
@@ -287,12 +302,34 @@ export function createPayloadDirectoryRepository(world: PayloadDirectoryWorld): 
 
 /** The payload-directory lifecycle over `binding`, staging each payload file through the binding's file system. */
 export function createStagingPayloadRunLifecycle(binding: PayloadRunBinding): StagingPayloadRunLifecycle {
+  const lifecycle = createPayloadRunLifecycle(binding);
+  const stageRunPayload = async (run: PayloadRun, content: string): Promise<string> => {
+    const name = samplePayloadFileName();
+    await binding.fs.writeFile(join(payloadDirectoryOf(run), name), content);
+    return name;
+  };
   return {
-    ...createPayloadRunLifecycle(binding),
-    stageRunPayload: async (run, content) => {
-      const name = samplePayloadFileName();
-      await binding.fs.writeFile(join(payloadDirectoryOf(run), name), content);
-      return name;
+    ...lifecycle,
+    stageRunPayload,
+    recordBlockedReview: async (
+      run,
+      findings = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.blockingFindingBatch()),
+    ) => {
+      const results = [await lifecycle.addJudgment(run, findings)];
+      for (const entry of findings) results.push(await lifecycle.addFinding(run, entry));
+      for (const { exitCode, output } of results) {
+        if (exitCode !== VERIFY_CLI_EXIT_CODE.OK) throw new Error(`payload run harness: ${output}`);
+      }
+      const metadata = sampleVerifyTestValue(
+        REVIEW_TEST_GENERATOR.terminalMetadata({
+          state: REVIEW_TERMINAL_STATE.CHANGES_REQUESTED,
+          findings: findings.map(({ finding }) => finding),
+        }),
+      );
+      return {
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED,
+        runPayload: await stageRunPayload(run, JSON.stringify(metadata)),
+      };
     },
   };
 }
@@ -354,6 +391,17 @@ export function createPayloadRunLifecycle(binding: PayloadRunBinding): PayloadRu
                 binding.filePath,
               ),
             ),
+          ),
+          idempotencyKey: sampleIdempotencyKey(),
+        },
+        branchDeps(run.branch, { readPayloadSource: async (source) => source }),
+      ),
+    addJudgment: async (run, findings) =>
+      verifyAppendScopeCommand(
+        {
+          ...run.selectors,
+          payload: JSON.stringify(
+            sampleVerifyTestValue(REVIEW_TEST_GENERATOR.judgment(findings.map(({ judged }) => judged))),
           ),
           idempotencyKey: sampleIdempotencyKey(),
         },

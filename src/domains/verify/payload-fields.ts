@@ -9,6 +9,17 @@
 
 import { PROBE_MANIFEST_FIELD } from "@/domains/verify/probe-manifest";
 import {
+  REVIEW_ANCHOR_SIDE,
+  REVIEW_FINDING_GROUND,
+  REVIEW_FINDING_OUTCOME,
+  REVIEW_PAYLOAD_FIELD,
+  REVIEW_PIECE_FORM,
+  REVIEW_PIECE_FORM_FIELDS,
+  REVIEW_REMOVED_SIDE,
+  REVIEW_SCOPE_COVERAGE_STATE,
+  type ReviewPieceForm,
+} from "@/domains/verify/review-payload";
+import {
   AUDIT_CLASS,
   AUDIT_COVERAGE_REQUIREMENT,
   AUDIT_COVERAGE_STATUS,
@@ -18,10 +29,6 @@ import {
   ISSUES_ENTRY_FIELD,
   PROBE_PAYLOAD_FIELD,
   PROBE_UNIT_KIND,
-  REVIEW_ANCHOR_SIDE,
-  REVIEW_FINDING_DISPOSITION,
-  REVIEW_PAYLOAD_FIELD,
-  REVIEW_SCOPE_COVERAGE_STATE,
   TEST_PAYLOAD_FIELD,
   VERIFY_EVIDENCE_KIND,
   VERIFY_FINDING_DISPOSITION,
@@ -36,7 +43,10 @@ export const EVIDENCE_FIELD_VALUE = {
   NON_EMPTY_STRING: "non-empty string",
   POSITIVE_INTEGER: "positive integer",
   OBJECT: "object",
+  TRUE: "true",
   STRING_ARRAY: "array of strings",
+  OBJECT_ARRAY: "array of objects",
+  NON_EMPTY_OBJECT_ARRAY: "non-empty array of objects",
   PATH_ARRAY: "non-empty array of product-relative paths",
 } as const;
 
@@ -104,23 +114,9 @@ function quotedValues(values: readonly string[]): string {
 }
 
 const AUDIT_ENTRY_SEVERITIES = [VERIFY_FINDING_DISPOSITION.FILED, VERIFY_FINDING_DISPOSITION.STALE] as const;
-const REVIEW_ENTRY_DISPOSITIONS = [REVIEW_FINDING_DISPOSITION.FILED, REVIEW_FINDING_DISPOSITION.STALE] as const;
 
 const AUDIT_ISSUES_ENTRY_CONDITION = `when ${AUDIT_PAYLOAD_FIELD.SEVERITY} is ${quotedValues(AUDIT_ENTRY_SEVERITIES)}`;
 const AUDIT_BASE_REF_CONDITION = `when ${AUDIT_PAYLOAD_FIELD.SEVERITY} is ${VERIFY_FINDING_DISPOSITION.FILED}`;
-const REVIEW_DISPOSITION_PATH = `${REVIEW_PAYLOAD_FIELD.FINDING}.${REVIEW_PAYLOAD_FIELD.DISPOSITION}`;
-const REVIEW_ISSUES_ENTRY_CONDITION = `when ${REVIEW_DISPOSITION_PATH} is ${quotedValues(REVIEW_ENTRY_DISPOSITIONS)}`;
-const REVIEW_BASE_REF_CONDITION = `when ${REVIEW_DISPOSITION_PATH} is ${REVIEW_FINDING_DISPOSITION.FILED}`;
-const REVIEW_ANCHOR_FIELDS = [
-  REVIEW_PAYLOAD_FIELD.LINE,
-  REVIEW_PAYLOAD_FIELD.POSITION,
-  REVIEW_PAYLOAD_FIELD.SIDE,
-  REVIEW_PAYLOAD_FIELD.DIFF_HUNK,
-] as const;
-const REVIEW_ANCHORED_CONDITION = `when the finding is anchored, carrying any of ${REVIEW_ANCHOR_FIELDS.join(", ")}`;
-const REVIEW_ANCHOR_SHORT_CONDITION = "when the finding is anchored";
-const REVIEW_LINE_CONDITION = `${REVIEW_ANCHOR_SHORT_CONDITION} and carries no ${REVIEW_PAYLOAD_FIELD.POSITION}`;
-const REVIEW_POSITION_CONDITION = `${REVIEW_ANCHOR_SHORT_CONDITION} and carries no ${REVIEW_PAYLOAD_FIELD.LINE}`;
 const AUDIT_KIND_CONSTRAINT = `compatible with ${AUDIT_PAYLOAD_FIELD.AUDIT_CLASS}`;
 
 function auditProducerIdentityFields(root: string): readonly EvidencePayloadField[] {
@@ -197,13 +193,97 @@ const AUDIT_FINDING_FIELDS: readonly EvidencePayloadField[] = [
   required([AUDIT_PAYLOAD_FIELD.EVIDENCE, AUDIT_PAYLOAD_FIELD.EXPECTED], EVIDENCE_FIELD_VALUE.STRING),
 ];
 
-const REVIEW_SCOPE_FIELDS: readonly EvidencePayloadField[] = [
-  required([REVIEW_PAYLOAD_FIELD.PATH], EVIDENCE_FIELD_VALUE.STRING),
-  required([REVIEW_PAYLOAD_FIELD.COMMIT], EVIDENCE_FIELD_VALUE.STRING),
-  required([REVIEW_PAYLOAD_FIELD.SIDE], EVIDENCE_FIELD_VALUE.STRING, Object.values(REVIEW_ANCHOR_SIDE)),
-  required(
+/** The path segment that stands for the position of an entry in a list. */
+export const EVIDENCE_FIELD_INDEX = "<n>";
+
+const REVIEWED_UNIT_CONDITION = "when the payload records a reviewed unit";
+const JUDGMENT_CONDITION = "when the payload records the judgment";
+const JUDGED_REFERENCE_CONDITION = "when the judgment names a Change";
+const JUDGED_NONE_CONDITION = "when the judgment names no Change";
+const RECORD_PIECE_CONSTRAINT = "a record piece stands only where the judgment names a Change";
+const CHANGE_IDENTITY_CONSTRAINT = "the canonical owner/repo#number form";
+const LINE_NUMBER_CONSTRAINT = "a whole number from 1";
+const REPOSITORY_PATH_CONSTRAINT = "a path relative to the repository that stays inside it";
+
+/** The forms a piece takes on a side: a missing thing stands in `fault` alone. */
+const FAULT_PIECE_FORMS: readonly ReviewPieceForm[] = Object.values(REVIEW_PIECE_FORM);
+const AGAINST_PIECE_FORMS = FAULT_PIECE_FORMS.filter((form) => form !== REVIEW_PIECE_FORM.MISSING_THING);
+
+type ReviewPieceField = (typeof REVIEW_PIECE_FORM_FIELDS)[ReviewPieceForm][number];
+
+/** What a field of a piece holds, apart from the forms that carry it. */
+interface PieceFieldValue {
+  readonly value: EvidenceFieldValue;
+  readonly values?: readonly string[];
+  readonly constraint?: string;
+}
+
+/** What each field of a piece holds, whichever form carries it. */
+const PIECE_FIELD_VALUES: Readonly<Record<ReviewPieceField, PieceFieldValue>> = {
+  [REVIEW_PAYLOAD_FIELD.PATH]: { value: EVIDENCE_FIELD_VALUE.STRING, constraint: REPOSITORY_PATH_CONSTRAINT },
+  [REVIEW_PAYLOAD_FIELD.LINE]: { value: EVIDENCE_FIELD_VALUE.POSITIVE_INTEGER, constraint: LINE_NUMBER_CONSTRAINT },
+  [REVIEW_PAYLOAD_FIELD.TEXT]: { value: EVIDENCE_FIELD_VALUE.NON_EMPTY_STRING },
+  [REVIEW_PAYLOAD_FIELD.SIDE]: { value: EVIDENCE_FIELD_VALUE.STRING, values: [REVIEW_REMOVED_SIDE] },
+  [REVIEW_PAYLOAD_FIELD.ABSENT]: { value: EVIDENCE_FIELD_VALUE.TRUE },
+  [REVIEW_PAYLOAD_FIELD.MISSING]: { value: EVIDENCE_FIELD_VALUE.NON_EMPTY_STRING },
+  [REVIEW_PAYLOAD_FIELD.REPOSITORY]: { value: EVIDENCE_FIELD_VALUE.STRING, constraint: "the owner/repo form" },
+  [REVIEW_PAYLOAD_FIELD.COMMIT]: { value: EVIDENCE_FIELD_VALUE.STRING, constraint: "a full commit identity" },
+  [REVIEW_PAYLOAD_FIELD.RECORD]: { value: EVIDENCE_FIELD_VALUE.TRUE, constraint: RECORD_PIECE_CONSTRAINT },
+};
+
+/** A piece of a list, then its fields: each is required in the forms that name it, and refused in the others. */
+function reviewPieceFields(
+  list: readonly string[],
+  forms: readonly ReviewPieceForm[],
+): readonly EvidencePayloadField[] {
+  const piece = {
+    ...conditional([...list, EVIDENCE_FIELD_INDEX], EVIDENCE_FIELD_VALUE.OBJECT, "when the list holds a piece"),
+    constraint: `exactly the fields of one form, ${quotedValues(forms)}`,
+  };
+  const fields = (Object.keys(PIECE_FIELD_VALUES) as ReviewPieceField[]).flatMap((field) => {
+    const naming = forms.filter((form) => (REVIEW_PIECE_FORM_FIELDS[form] as readonly string[]).includes(field));
+    if (naming.length === 0) return [];
+    return [{
+      path: [...list, EVIDENCE_FIELD_INDEX, field],
+      presence: EVIDENCE_FIELD_PRESENCE.CONDITIONAL,
+      condition: `when the piece has the form ${quotedValues(naming)}`,
+      ...PIECE_FIELD_VALUES[field],
+    }];
+  });
+  return [piece, ...fields];
+}
+
+/** The fields a finding of the judgment and a recorded finding hold alike, under `root`. */
+function reviewFindingCoreFields(root: readonly string[]): readonly EvidencePayloadField[] {
+  const fault = [...root, REVIEW_PAYLOAD_FIELD.FAULT];
+  const against = [...root, REVIEW_PAYLOAD_FIELD.AGAINST];
+  return [
+    required(
+      [...root, REVIEW_PAYLOAD_FIELD.GROUND],
+      EVIDENCE_FIELD_VALUE.STRING,
+      Object.values(REVIEW_FINDING_GROUND),
+    ),
+    required(fault, EVIDENCE_FIELD_VALUE.NON_EMPTY_OBJECT_ARRAY),
+    ...reviewPieceFields(fault, FAULT_PIECE_FORMS),
+    required(against, EVIDENCE_FIELD_VALUE.NON_EMPTY_OBJECT_ARRAY),
+    ...reviewPieceFields(against, AGAINST_PIECE_FORMS),
+    required([...root, REVIEW_PAYLOAD_FIELD.SUMMARY], EVIDENCE_FIELD_VALUE.NON_EMPTY_STRING),
+  ];
+}
+
+const REVIEWED_UNIT_FIELDS: readonly EvidencePayloadField[] = [
+  conditional([REVIEW_PAYLOAD_FIELD.PATH], EVIDENCE_FIELD_VALUE.STRING, REVIEWED_UNIT_CONDITION),
+  conditional([REVIEW_PAYLOAD_FIELD.COMMIT], EVIDENCE_FIELD_VALUE.STRING, REVIEWED_UNIT_CONDITION),
+  conditional(
+    [REVIEW_PAYLOAD_FIELD.SIDE],
+    EVIDENCE_FIELD_VALUE.STRING,
+    REVIEWED_UNIT_CONDITION,
+    Object.values(REVIEW_ANCHOR_SIDE),
+  ),
+  conditional(
     [REVIEW_PAYLOAD_FIELD.COVERAGE_STATE],
     EVIDENCE_FIELD_VALUE.STRING,
+    REVIEWED_UNIT_CONDITION,
     Object.values(REVIEW_SCOPE_COVERAGE_STATE),
   ),
   optional([REVIEW_PAYLOAD_FIELD.LINE], EVIDENCE_FIELD_VALUE.POSITIVE_INTEGER),
@@ -212,46 +292,97 @@ const REVIEW_SCOPE_FIELDS: readonly EvidencePayloadField[] = [
   optional([REVIEW_PAYLOAD_FIELD.URL], EVIDENCE_FIELD_VALUE.STRING),
 ];
 
+const JUDGED_FINDING_ROOT = [REVIEW_PAYLOAD_FIELD.FINDINGS, EVIDENCE_FIELD_INDEX] as const;
+
+const JUDGMENT_FIELDS: readonly EvidencePayloadField[] = [
+  conditional([REVIEW_PAYLOAD_FIELD.FINDINGS], EVIDENCE_FIELD_VALUE.OBJECT_ARRAY, JUDGMENT_CONDITION),
+  ...reviewFindingCoreFields(JUDGED_FINDING_ROOT),
+  required([...JUDGED_FINDING_ROOT, REVIEW_PAYLOAD_FIELD.BODY], EVIDENCE_FIELD_VALUE.NON_EMPTY_STRING),
+  conditional([REVIEW_PAYLOAD_FIELD.CHANGE], EVIDENCE_FIELD_VALUE.OBJECT, JUDGMENT_CONDITION),
+  {
+    ...conditional(
+      [REVIEW_PAYLOAD_FIELD.CHANGE, REVIEW_PAYLOAD_FIELD.REFERENCE],
+      EVIDENCE_FIELD_VALUE.STRING,
+      JUDGED_REFERENCE_CONDITION,
+    ),
+    constraint: `${CHANGE_IDENTITY_CONSTRAINT}, equal to the Change identity the run was started with`,
+  },
+  {
+    ...conditional(
+      [REVIEW_PAYLOAD_FIELD.CHANGE, REVIEW_PAYLOAD_FIELD.BODY_SHA256],
+      EVIDENCE_FIELD_VALUE.STRING,
+      JUDGED_REFERENCE_CONDITION,
+    ),
+    constraint: "64 lowercase hexadecimal characters",
+  },
+  {
+    ...conditional(
+      [REVIEW_PAYLOAD_FIELD.CHANGE, REVIEW_PAYLOAD_FIELD.NONE],
+      EVIDENCE_FIELD_VALUE.NON_EMPTY_STRING,
+      JUDGED_NONE_CONDITION,
+    ),
+    constraint: "the reason, in a run started without a Change identity",
+  },
+];
+
+const REVIEW_SCOPE_FIELDS: readonly EvidencePayloadField[] = [...REVIEWED_UNIT_FIELDS, ...JUDGMENT_FIELDS];
+
+const REVIEW_OUTCOME_PATH = `${REVIEW_PAYLOAD_FIELD.FINDING}.${REVIEW_PAYLOAD_FIELD.OUTCOME}`;
+const REVIEW_OLDER_CONDITION = `when ${REVIEW_OUTCOME_PATH} is ${REVIEW_FINDING_OUTCOME.OLDER}`;
+const REVIEW_CARRIER_PATH = [REVIEW_PAYLOAD_FIELD.FINDING, REVIEW_PAYLOAD_FIELD.CARRIER] as const;
+const REVIEW_LOOK_PATH = [REVIEW_PAYLOAD_FIELD.FINDING, REVIEW_PAYLOAD_FIELD.SECOND_LOOK] as const;
+const REVIEW_LOOK_CONDITION = `when ${REVIEW_LOOK_PATH.join(".")} is present`;
+
 const REVIEW_FINDING_FIELDS: readonly EvidencePayloadField[] = [
   required([REVIEW_PAYLOAD_FIELD.ORIGINAL_COMMIT], EVIDENCE_FIELD_VALUE.STRING),
-  required([REVIEW_PAYLOAD_FIELD.BODY], EVIDENCE_FIELD_VALUE.STRING),
+  required([REVIEW_PAYLOAD_FIELD.BODY], EVIDENCE_FIELD_VALUE.NON_EMPTY_STRING),
   required([REVIEW_PAYLOAD_FIELD.FINDING], EVIDENCE_FIELD_VALUE.OBJECT),
+  ...reviewFindingCoreFields([REVIEW_PAYLOAD_FIELD.FINDING]),
   required(
-    [REVIEW_PAYLOAD_FIELD.FINDING, REVIEW_PAYLOAD_FIELD.DISPOSITION],
+    [REVIEW_PAYLOAD_FIELD.FINDING, REVIEW_PAYLOAD_FIELD.OUTCOME],
     EVIDENCE_FIELD_VALUE.STRING,
-    Object.values(REVIEW_FINDING_DISPOSITION),
+    Object.values(REVIEW_FINDING_OUTCOME),
   ),
-  required([REVIEW_PAYLOAD_FIELD.FINDING, REVIEW_PAYLOAD_FIELD.SUMMARY], EVIDENCE_FIELD_VALUE.NON_EMPTY_STRING),
+  {
+    ...conditional(REVIEW_CARRIER_PATH, EVIDENCE_FIELD_VALUE.OBJECT, REVIEW_OLDER_CONDITION),
+    constraint: "exactly one of its two fields",
+  },
+  {
+    ...conditional(
+      [...REVIEW_CARRIER_PATH, REVIEW_PAYLOAD_FIELD.CHANGE],
+      EVIDENCE_FIELD_VALUE.STRING,
+      "when an open Change covers the fault",
+    ),
+    constraint: CHANGE_IDENTITY_CONSTRAINT,
+  },
+  {
+    ...conditional(
+      [...REVIEW_CARRIER_PATH, REVIEW_PAYLOAD_FIELD.LIST],
+      EVIDENCE_FIELD_VALUE.STRING,
+      "when the list put to the Operator holds the fault",
+    ),
+    constraint: "an https:// URL",
+  },
   conditional(
-    [REVIEW_PAYLOAD_FIELD.FINDING, REVIEW_PAYLOAD_FIELD.ISSUES_ENTRY],
+    REVIEW_LOOK_PATH,
     EVIDENCE_FIELD_VALUE.OBJECT,
-    REVIEW_ISSUES_ENTRY_CONDITION,
+    `${REVIEW_OLDER_CONDITION}, or a second session found the change behind the fault`,
   ),
   conditional(
-    [REVIEW_PAYLOAD_FIELD.FINDING, REVIEW_PAYLOAD_FIELD.ISSUES_ENTRY, ISSUES_ENTRY_FIELD.PATH],
-    EVIDENCE_FIELD_VALUE.STRING,
-    `when ${REVIEW_PAYLOAD_FIELD.FINDING}.${REVIEW_PAYLOAD_FIELD.ISSUES_ENTRY} is present`,
+    [...REVIEW_LOOK_PATH, REVIEW_PAYLOAD_FIELD.SESSION],
+    EVIDENCE_FIELD_VALUE.NON_EMPTY_STRING,
+    REVIEW_LOOK_CONDITION,
   ),
-  conditional(
-    [REVIEW_PAYLOAD_FIELD.FINDING, REVIEW_PAYLOAD_FIELD.ISSUES_ENTRY, ISSUES_ENTRY_FIELD.HEADING],
-    EVIDENCE_FIELD_VALUE.STRING,
-    `when ${REVIEW_PAYLOAD_FIELD.FINDING}.${REVIEW_PAYLOAD_FIELD.ISSUES_ENTRY} is present`,
-  ),
-  conditional(
-    [REVIEW_PAYLOAD_FIELD.FINDING, REVIEW_PAYLOAD_FIELD.BASE_REF_EVIDENCE],
-    EVIDENCE_FIELD_VALUE.STRING,
-    REVIEW_BASE_REF_CONDITION,
-  ),
-  conditional([REVIEW_PAYLOAD_FIELD.PATH], EVIDENCE_FIELD_VALUE.STRING, REVIEW_ANCHORED_CONDITION),
-  conditional(
-    [REVIEW_PAYLOAD_FIELD.SIDE],
-    EVIDENCE_FIELD_VALUE.STRING,
-    REVIEW_ANCHORED_CONDITION,
-    Object.values(REVIEW_ANCHOR_SIDE),
-  ),
-  conditional([REVIEW_PAYLOAD_FIELD.DIFF_HUNK], EVIDENCE_FIELD_VALUE.STRING, REVIEW_ANCHORED_CONDITION),
-  conditional([REVIEW_PAYLOAD_FIELD.LINE], EVIDENCE_FIELD_VALUE.POSITIVE_INTEGER, REVIEW_LINE_CONDITION),
-  conditional([REVIEW_PAYLOAD_FIELD.POSITION], EVIDENCE_FIELD_VALUE.POSITIVE_INTEGER, REVIEW_POSITION_CONDITION),
+  {
+    ...conditional(
+      [...REVIEW_LOOK_PATH, REVIEW_PAYLOAD_FIELD.CHANGE],
+      EVIDENCE_FIELD_VALUE.OBJECT_ARRAY,
+      REVIEW_LOOK_CONDITION,
+    ),
+    constraint:
+      `empty for ${REVIEW_FINDING_OUTCOME.OLDER}; for ${REVIEW_FINDING_OUTCOME.BLOCKS}, the last pieces of ${REVIEW_PAYLOAD_FIELD.FINDING}.${REVIEW_PAYLOAD_FIELD.FAULT}`,
+  },
+  ...reviewPieceFields([...REVIEW_LOOK_PATH, REVIEW_PAYLOAD_FIELD.CHANGE], FAULT_PIECE_FORMS),
   optional([REVIEW_PAYLOAD_FIELD.PROVIDER_IDENTITY], EVIDENCE_FIELD_VALUE.STRING),
   optional([REVIEW_PAYLOAD_FIELD.URL], EVIDENCE_FIELD_VALUE.STRING),
 ];

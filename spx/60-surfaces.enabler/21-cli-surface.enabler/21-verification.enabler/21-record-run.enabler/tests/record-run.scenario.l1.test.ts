@@ -57,7 +57,9 @@ async function startBoundReviewRun(
   headCommit: string,
   judgedPaths: readonly string[],
   expectationsFile: string,
-): Promise<{ readonly runSelectors: readonly string[]; readonly terminalStatus: string }> {
+): Promise<
+  { readonly runSelectors: readonly string[]; readonly finish: () => ReturnType<InMemoryVerifyCli["runVerify"]> }
+> {
   const selectors = changesetReviewSelectors(baseCommit, headCommit);
   const scopeIdentity = `${baseCommit}${VERIFY_SCOPE_SEPARATOR}${headCommit}`;
   const evidence = sampleVerifyTestValue(
@@ -89,7 +91,33 @@ async function startBoundReviewRun(
     { input: JSON.stringify(evidence.payload) },
   );
   expect(scopeAdd.exitCode, scopeAdd.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  return { runSelectors, terminalStatus: evidence.terminalStatus };
+  const findingAdd = await cli.runVerify(
+    [VERIFY_CLI.findingCommandName, VERIFY_CLI.addCommandName],
+    [
+      ...runSelectors,
+      cliFlagOf(VERIFY_CLI.payloadOption),
+      VERIFY_INPUT_SOURCE.STDIN,
+      cliFlagOf(VERIFY_CLI.idempotencyKeyOption),
+      sampleVerifyTestValue(VERIFY_TEST_GENERATOR.argvIdempotencyKey()),
+    ],
+    { input: JSON.stringify(evidence.finding) },
+  );
+  expect(findingAdd.exitCode, findingAdd.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
+  return {
+    runSelectors,
+    finish: () =>
+      cli.runVerify(
+        [VERIFY_CLI.finishCommandName],
+        [
+          ...runSelectors,
+          cliFlagOf(VERIFY_CLI.terminalStatusOption),
+          evidence.terminalStatus,
+          cliFlagOf(VERIFY_CLI.terminalMetadataOption),
+          VERIFY_INPUT_SOURCE.STDIN,
+        ],
+        { input: JSON.stringify(evidence.terminalMetadata) },
+      ),
+  };
 }
 
 describe("record-run lifecycle scenarios (L1 in-memory)", () => {
@@ -213,10 +241,7 @@ describe("record-run lifecycle scenarios (L1 in-memory)", () => {
     );
 
     const reconcile = await cli.runVerify([VERIFY_CLI.reconcileCommandName], bound.runSelectors);
-    const finish = await cli.runVerify(
-      [VERIFY_CLI.finishCommandName],
-      [...bound.runSelectors, cliFlagOf(VERIFY_CLI.terminalStatusOption), bound.terminalStatus],
-    );
+    const finish = await bound.finish();
     const status = await cli.runVerify([VERIFY_CLI.statusCommandName], bound.runSelectors);
 
     expect(reconcile.exitCode, reconcile.stderr).not.toBe(VERIFY_CLI_EXIT_CODE.OK);
@@ -268,10 +293,7 @@ describe("record-run lifecycle scenarios (L1 in-memory)", () => {
       expectationsFile,
     );
 
-    const finish = await cli.runVerify(
-      [VERIFY_CLI.finishCommandName],
-      [...bound.runSelectors, cliFlagOf(VERIFY_CLI.terminalStatusOption), bound.terminalStatus],
-    );
+    const finish = await bound.finish();
     const status = await cli.runVerify([VERIFY_CLI.statusCommandName], bound.runSelectors);
 
     expect(finish.exitCode, finish.stderr).not.toBe(VERIFY_CLI_EXIT_CODE.OK);

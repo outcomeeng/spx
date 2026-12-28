@@ -8,11 +8,8 @@ import {
   VERIFICATION_CONTEXT_SUBJECT_KIND,
   type VerificationContextSubject,
 } from "@/domains/verification-context/context";
-import { evidenceFieldPath } from "@/domains/verify/evidence-rejection";
-import { REVIEW_CHANGESET_FINDING_SUBJECT } from "@/domains/verify/review-run-set";
-import { MERGE_PERIOD_BACKEND, type RunSetRunEvidence, type RunSetSelector } from "@/domains/verify/run-set";
+import { REVIEW_TERMINAL_STATE } from "@/domains/verify/review-payload";
 import {
-  type AnchoredReviewFinding,
   AUDIT_CLASS,
   AUDIT_COVERAGE_REQUIREMENT,
   AUDIT_COVERAGE_STATUS,
@@ -25,19 +22,8 @@ import {
   type IssuesEntryReference,
   PROBE_PAYLOAD_FIELD,
   PROBE_UNIT_KIND,
-  REVIEW_ANCHOR_SIDE,
-  REVIEW_FINDING_DISPOSITION,
-  REVIEW_PAYLOAD_FIELD,
-  REVIEW_SCOPE_COVERAGE_STATE,
-  REVIEW_TERMINAL_STATE,
   REVIEW_TERMINAL_STATUSES,
-  type ReviewAnchorSide,
-  type ReviewFinding,
-  type ReviewScopeUnit,
-  type ReviewTerminalMetadata,
-  type ReviewTerminalState,
   TEST_PAYLOAD_FIELD,
-  type UnanchoredReviewFinding,
   VERIFY_CHANGE_KIND,
   VERIFY_EXPECTATIONS_FIELD,
   VERIFY_EXPECTATIONS_SCHEMA_VERSION,
@@ -58,38 +44,23 @@ import { GIT_ROOT_COMMAND } from "@/lib/git/root";
 import { SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
 import { arbitrarySourceFilePath, arbitraryTestFilePath } from "@testing/generators/literal/literal";
 import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
+import {
+  arbitraryChangeIdentity,
+  arbitraryNonCanonicalChangeIdentity,
+} from "@testing/generators/verify/change-identity";
+import { asJsonPayload } from "@testing/generators/verify/nested-payload";
 import { PROBE_TEST_GENERATOR } from "@testing/generators/verify/probe";
+import { REVIEW_FINDING_COURSE, REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
 
 const VERIFY_VERIFICATION_TYPES: readonly string[] = Object.values(VERIFY_VERIFICATION_TYPE);
 const VERIFY_SCOPE_TYPES = Object.values(VERIFY_SCOPE_TYPE);
 const SUPPORTED_SCOPE_TYPES: ReadonlySet<string> = new Set(VERIFY_SCOPE_TYPES);
-const REVIEW_RUN_SET_RUN_INTERVAL_MS = 60_000;
-const REVIEW_FINDING_DISPOSITIONS = Object.values(REVIEW_FINDING_DISPOSITION);
-/** The dispositions the review payload decision names as defects of the changeset, enumerated from the vocabulary members. */
-const DEFECT_REVIEW_FINDING_DISPOSITIONS: readonly ReviewFinding["finding"]["disposition"][] = [
-  REVIEW_FINDING_DISPOSITION.BLOCKING,
-  REVIEW_FINDING_DISPOSITION.DEBT,
-];
-/** The dispositions the review payload decision names as entry-referencing, enumerated from the vocabulary members. */
-const FILED_OR_STALE_REVIEW_FINDING_DISPOSITIONS: readonly ReviewFinding["finding"]["disposition"][] = [
-  REVIEW_FINDING_DISPOSITION.FILED,
-  REVIEW_FINDING_DISPOSITION.STALE,
-];
-const REVIEW_ANCHOR_SIDES = Object.values(REVIEW_ANCHOR_SIDE);
-const REVIEW_SCOPE_COVERAGE_STATES = Object.values(REVIEW_SCOPE_COVERAGE_STATE);
 const AUDIT_COVERAGE_REQUIREMENTS = Object.values(AUDIT_COVERAGE_REQUIREMENT);
 const AUDIT_COVERAGE_STATUSES = Object.values(AUDIT_COVERAGE_STATUS);
 const AUDIT_UNCOVERED_COVERAGE_STATUSES = AUDIT_COVERAGE_STATUSES.filter((status) =>
   status !== AUDIT_COVERAGE_STATUS.AUDITED && status !== AUDIT_COVERAGE_STATUS.NOT_APPLICABLE
 );
 const TERMINAL_STATUSES: readonly string[] = Object.values(JOURNAL_RUN_STATE_STATUS);
-const EMPTY_SUMMARY = "";
-const EMPTY_REVIEW_BODY = "";
-
-/** A string outside the valid review-finding disposition set — an invalid `disposition` value. */
-function arbitraryNonDisposition(): fc.Arbitrary<string> {
-  return fc.string().filter((value) => !(REVIEW_FINDING_DISPOSITIONS as readonly string[]).includes(value));
-}
 
 /** An `ISSUES.md` entry reference: the issues note's path under a node plus the entry's heading. */
 export function arbitraryIssuesEntryReference(): fc.Arbitrary<IssuesEntryReference> {
@@ -118,462 +89,6 @@ export function findingDispositionEvidenceFor(
   if (disposition === VERIFY_FINDING_DISPOSITION.FILED) return { issuesEntry, baseRefEvidence };
   if (disposition === VERIFY_FINDING_DISPOSITION.STALE) return { issuesEntry };
   return {};
-}
-
-/**
- * The evidence a review disposition demands, by the declared relationship on the review axis: a
- * `FILED` finding names its entry and base-ref evidence, a `STALE` finding names its entry, and a
- * defect finding names neither.
- */
-export function reviewFindingDispositionEvidenceFor(
-  disposition: ReviewFinding["finding"]["disposition"],
-  issuesEntry: IssuesEntryReference,
-  baseRefEvidence: string,
-): FindingDispositionEvidence {
-  if (disposition === REVIEW_FINDING_DISPOSITION.FILED) return { issuesEntry, baseRefEvidence };
-  if (disposition === REVIEW_FINDING_DISPOSITION.STALE) return { issuesEntry };
-  return {};
-}
-
-function arbitraryReviewFindingMetadataWith(
-  dispositions: readonly ReviewFinding["finding"]["disposition"][],
-): fc.Arbitrary<ReviewFinding["finding"]> {
-  return fc
-    .tuple(
-      fc.constantFrom(...dispositions),
-      STATE_STORE_TEST_GENERATOR.scopeToken(),
-      arbitraryIssuesEntryReference(),
-      arbitraryBaseRefEvidence(),
-    )
-    .map(([disposition, summary, issuesEntry, baseRefEvidence]) => ({
-      disposition,
-      summary,
-      ...reviewFindingDispositionEvidenceFor(disposition, issuesEntry, baseRefEvidence),
-    }));
-}
-
-function arbitraryReviewFindingMetadata(): fc.Arbitrary<ReviewFinding["finding"]> {
-  return arbitraryReviewFindingMetadataWith(REVIEW_FINDING_DISPOSITIONS);
-}
-
-/** A valid anchored review finding: a path, side, diff hunk, and a line or position, with SPX finding metadata. */
-function arbitraryAnchoredReviewFindingWith(
-  finding: fc.Arbitrary<ReviewFinding["finding"]>,
-): fc.Arbitrary<AnchoredReviewFinding> {
-  const base = {
-    path: arbitrarySourceFilePath(),
-    side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
-    originalCommit: STATE_STORE_TEST_GENERATOR.headSha(),
-    diffHunk: STATE_STORE_TEST_GENERATOR.scopeToken(),
-    body: STATE_STORE_TEST_GENERATOR.scopeToken(),
-    finding,
-  };
-  return fc.oneof(
-    fc.record({
-      ...base,
-      line: fc.integer({ min: 1 }),
-    }),
-    fc.record({
-      ...base,
-      position: fc.integer({ min: 1 }),
-      providerIdentity: STATE_STORE_TEST_GENERATOR.scopeToken(),
-      url: STATE_STORE_TEST_GENERATOR.scopeToken(),
-    }),
-    fc.record({
-      ...base,
-      line: fc.integer({ min: 1 }),
-      position: fc.integer({ min: 1 }),
-      providerIdentity: STATE_STORE_TEST_GENERATOR.scopeToken(),
-      url: STATE_STORE_TEST_GENERATOR.scopeToken(),
-    }),
-  );
-}
-
-/** A valid unanchored review finding: no line, position, side, or diff hunk; a path only when it concerns one path. */
-function arbitraryUnanchoredReviewFindingWith(
-  finding: fc.Arbitrary<ReviewFinding["finding"]>,
-): fc.Arbitrary<UnanchoredReviewFinding> {
-  const base = {
-    originalCommit: STATE_STORE_TEST_GENERATOR.headSha(),
-    body: STATE_STORE_TEST_GENERATOR.scopeToken(),
-    finding,
-  };
-  return fc.oneof(
-    fc.record({ ...base, path: arbitrarySourceFilePath() }),
-    fc.record(base),
-    fc.record({
-      ...base,
-      path: arbitrarySourceFilePath(),
-      providerIdentity: STATE_STORE_TEST_GENERATOR.scopeToken(),
-      url: STATE_STORE_TEST_GENERATOR.scopeToken(),
-    }),
-  );
-}
-
-/** A valid review finding, anchored or unanchored, with SPX finding metadata. */
-function arbitraryReviewFindingWith(finding: fc.Arbitrary<ReviewFinding["finding"]>): fc.Arbitrary<ReviewFinding> {
-  return fc.oneof(arbitraryAnchoredReviewFindingWith(finding), arbitraryUnanchoredReviewFindingWith(finding));
-}
-
-function arbitraryAnchoredReviewFinding(): fc.Arbitrary<AnchoredReviewFinding> {
-  return arbitraryAnchoredReviewFindingWith(arbitraryReviewFindingMetadata());
-}
-
-function arbitraryUnanchoredReviewFinding(): fc.Arbitrary<UnanchoredReviewFinding> {
-  return arbitraryUnanchoredReviewFindingWith(arbitraryReviewFindingMetadata());
-}
-
-/**
- * A review finding that shares the identity subject of `identity` — its anchor side and path, or
- * its path, or the changeset — and its summary, while every other field comes from `shell`.
- */
-export function reviewFindingSharingIdentity(identity: ReviewFinding, shell: ReviewFinding): ReviewFinding {
-  const common = {
-    originalCommit: shell.originalCommit,
-    body: shell.body,
-    finding: { ...shell.finding, summary: identity.finding.summary },
-    ...(shell.providerIdentity === undefined ? {} : { providerIdentity: shell.providerIdentity }),
-    ...(shell.url === undefined ? {} : { url: shell.url }),
-  };
-  if (identity.side === undefined) {
-    return { ...common, ...(identity.path === undefined ? {} : { path: identity.path }) };
-  }
-  const line = shell.line ?? identity.line;
-  const position = shell.position ?? identity.position;
-  return {
-    ...common,
-    path: identity.path,
-    side: identity.side,
-    diffHunk: shell.diffHunk ?? identity.diffHunk,
-    ...(line === undefined ? {} : { line }),
-    ...(position === undefined ? {} : { position }),
-  };
-}
-
-function arbitraryReviewFinding(): fc.Arbitrary<ReviewFinding> {
-  return arbitraryReviewFindingWith(arbitraryReviewFindingMetadata());
-}
-
-/** A review finding whose disposition records a defect the changeset introduces, so the run it enters rejects. */
-function arbitraryDefectReviewFinding(): fc.Arbitrary<ReviewFinding> {
-  return arbitraryReviewFindingWith(arbitraryReviewFindingMetadataWith(DEFECT_REVIEW_FINDING_DISPOSITIONS));
-}
-
-/** A review finding whose disposition is `FILED` or `STALE`, so it determines no terminal status. */
-function arbitraryFiledOrStaleReviewFinding(): fc.Arbitrary<ReviewFinding> {
-  return arbitraryReviewFindingWith(arbitraryReviewFindingMetadataWith(FILED_OR_STALE_REVIEW_FINDING_DISPOSITIONS));
-}
-
-function arbitraryLineReviewFinding(): fc.Arbitrary<ReviewFinding> {
-  return arbitraryReviewFinding().filter((finding) =>
-    finding.line !== undefined && finding.position === undefined && finding.providerIdentity === undefined
-  );
-}
-
-function arbitraryProviderPositionReviewFinding(): fc.Arbitrary<ReviewFinding> {
-  return arbitraryReviewFinding().filter((finding) =>
-    finding.line === undefined && finding.position !== undefined && finding.providerIdentity !== undefined
-  );
-}
-
-function arbitraryProviderLineAndPositionReviewFinding(): fc.Arbitrary<ReviewFinding> {
-  return arbitraryReviewFinding().filter((finding) =>
-    finding.line !== undefined && finding.position !== undefined && finding.providerIdentity !== undefined
-  );
-}
-
-function arbitraryReviewScopeUnit(): fc.Arbitrary<ReviewScopeUnit> {
-  const base = {
-    path: arbitrarySourceFilePath(),
-    side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
-    commit: STATE_STORE_TEST_GENERATOR.headSha(),
-    coverageState: fc.constantFrom(...REVIEW_SCOPE_COVERAGE_STATES),
-  };
-  return fc.oneof(
-    fc.record({
-      ...base,
-      line: fc.integer({ min: 1 }),
-    }),
-    fc.record({
-      ...base,
-      position: fc.integer({ min: 1 }),
-      providerIdentity: STATE_STORE_TEST_GENERATOR.scopeToken(),
-      url: STATE_STORE_TEST_GENERATOR.scopeToken(),
-    }),
-    fc.record(base),
-  );
-}
-
-function arbitraryReviewTerminalMetadata(state: string): fc.Arbitrary<ReviewTerminalMetadata> {
-  return fc.record({
-    actor: STATE_STORE_TEST_GENERATOR.scopeToken(),
-    state: fc.constant(state),
-    body: fc.oneof(STATE_STORE_TEST_GENERATOR.scopeToken(), fc.constant(EMPTY_REVIEW_BODY)),
-    submittedAt: VERIFY_TEST_GENERATOR.launchedAt().map((date) => date.toISOString()),
-    commit: STATE_STORE_TEST_GENERATOR.headSha(),
-  }) as fc.Arbitrary<ReviewTerminalMetadata>;
-}
-
-function arbitraryReviewTerminalMetadataWithProvider(state: string): fc.Arbitrary<ReviewTerminalMetadata> {
-  return fc.record({
-    actor: STATE_STORE_TEST_GENERATOR.scopeToken(),
-    state: fc.constant(state),
-    body: fc.oneof(STATE_STORE_TEST_GENERATOR.scopeToken(), fc.constant(EMPTY_REVIEW_BODY)),
-    submittedAt: VERIFY_TEST_GENERATOR.launchedAt().map((date) => date.toISOString()),
-    commit: STATE_STORE_TEST_GENERATOR.headSha(),
-    providerIdentity: STATE_STORE_TEST_GENERATOR.scopeToken(),
-    url: STATE_STORE_TEST_GENERATOR.scopeToken(),
-  }) as fc.Arbitrary<ReviewTerminalMetadata>;
-}
-
-/** One review finding beside a display variant sharing its anchor side, path, and SPX summary. */
-function arbitraryReviewFindingDisplayVariantPair(): fc.Arbitrary<{
-  readonly base: ReviewFinding;
-  readonly variant: ReviewFinding;
-}> {
-  return fc.tuple(arbitraryReviewFinding(), arbitraryReviewFinding()).map(([base, shell]) => ({
-    base,
-    variant: reviewFindingSharingIdentity(base, shell),
-  }));
-}
-
-/** A review finding beside a copy of itself differing in exactly one identity axis. */
-export interface ReviewFindingAxisPair {
-  readonly base: ReviewFinding;
-  readonly divergent: ReviewFinding;
-}
-
-function otherAnchorSide(side: ReviewAnchorSide): ReviewAnchorSide {
-  return side === REVIEW_ANCHOR_SIDE.LEFT ? REVIEW_ANCHOR_SIDE.RIGHT : REVIEW_ANCHOR_SIDE.LEFT;
-}
-
-/** An anchored review finding beside a copy differing only in anchor side. */
-function arbitraryReviewFindingSideDivergentPair(): fc.Arbitrary<ReviewFindingAxisPair> {
-  return arbitraryAnchoredReviewFinding().map((base) => ({
-    base,
-    divergent: { ...base, side: otherAnchorSide(base.side) },
-  }));
-}
-
-/** A review finding that concerns a path beside a copy differing only in that path. */
-function arbitraryReviewFindingPathDivergentPair(): fc.Arbitrary<ReviewFindingAxisPair> {
-  return fc
-    .tuple(arbitraryReviewFinding(), arbitrarySourceFilePath())
-    .filter(([base, path]) => base.path !== undefined && base.path !== path)
-    .map(([base, path]) => ({ base, divergent: { ...base, path } }));
-}
-
-/** A review finding beside a copy differing only in its SPX summary. */
-function arbitraryReviewFindingSummaryDivergentPair(): fc.Arbitrary<ReviewFindingAxisPair> {
-  return fc
-    .tuple(arbitraryReviewFinding(), STATE_STORE_TEST_GENERATOR.scopeToken())
-    .filter(([base, summary]) => base.finding.summary !== summary)
-    .map(([base, summary]) => ({
-      base,
-      divergent: { ...base, finding: { ...base.finding, summary } },
-    }));
-}
-
-/**
- * Two review findings of different subject shapes — anchored, unanchored with a path, and
- * unanchored without a path — sharing the SPX summary and, where both carry one, the path.
- */
-function arbitraryReviewFindingShapeDivergentPair(): fc.Arbitrary<ReviewFindingAxisPair> {
-  return fc
-    .tuple(
-      arbitraryAnchoredReviewFinding(),
-      arbitraryUnanchoredReviewFinding().filter((finding) => finding.path !== undefined),
-      arbitraryUnanchoredReviewFinding().filter((finding) => finding.path === undefined),
-    )
-    .chain(([anchored, pathed, pathless]) => {
-      const sharedSummary = { ...anchored.finding };
-      const asPathed = { ...pathed, path: anchored.path, finding: sharedSummary };
-      const asPathless = { ...pathless, finding: sharedSummary };
-      return fc.constantFrom<ReviewFindingAxisPair>(
-        { base: anchored, divergent: asPathed },
-        { base: anchored, divergent: asPathless },
-        { base: asPathed, divergent: asPathless },
-      );
-    });
-}
-
-/**
- * A changeset-wide unanchored review finding beside a path-only unanchored copy whose path is the
- * text the changeset-wide subject encodes, sharing the SPX summary.
- */
-function arbitraryChangesetNamedPathDivergentPair(): fc.Arbitrary<ReviewFindingAxisPair> {
-  const [changesetSubjectText] = JSON.parse(REVIEW_CHANGESET_FINDING_SUBJECT) as readonly string[];
-  return arbitraryUnanchoredReviewFinding()
-    .filter((finding) => finding.path === undefined)
-    .map((base) => ({ base, divergent: { ...base, path: changesetSubjectText } }));
-}
-
-/** An unanchored changeset-wide review finding beside a display variant of itself. */
-function arbitraryChangesetFindingDisplayVariantPair(): fc.Arbitrary<{
-  readonly base: ReviewFinding;
-  readonly variant: ReviewFinding;
-}> {
-  return fc
-    .tuple(
-      arbitraryUnanchoredReviewFinding().filter((finding) => finding.path === undefined),
-      arbitraryReviewFinding(),
-    )
-    .map(([base, shell]) => ({ base, variant: reviewFindingSharingIdentity(base, shell) }));
-}
-
-/** One reviewed unit beside a display variant sharing its anchor side and path. */
-function arbitraryReviewScopeUnitDisplayVariantPair(): fc.Arbitrary<{
-  readonly base: ReviewScopeUnit;
-  readonly variant: ReviewScopeUnit;
-}> {
-  return fc.tuple(arbitraryReviewScopeUnit(), arbitraryReviewScopeUnit()).map(([base, shell]) => ({
-    base,
-    variant: { ...shell, side: base.side, path: base.path },
-  }));
-}
-
-/** A reviewed unit beside a copy differing only in anchor side. */
-function arbitraryReviewScopeUnitSideDivergentPair(): fc.Arbitrary<{
-  readonly base: ReviewScopeUnit;
-  readonly divergent: ReviewScopeUnit;
-}> {
-  return arbitraryReviewScopeUnit().map((base) => ({
-    base,
-    divergent: { ...base, side: otherAnchorSide(base.side) },
-  }));
-}
-
-/** A reviewed unit beside a copy differing only in path. */
-function arbitraryReviewScopeUnitPathDivergentPair(): fc.Arbitrary<{
-  readonly base: ReviewScopeUnit;
-  readonly divergent: ReviewScopeUnit;
-}> {
-  return fc
-    .tuple(arbitraryReviewScopeUnit(), arbitrarySourceFilePath())
-    .filter(([base, path]) => base.path !== path)
-    .map(([base, path]) => ({ base, divergent: { ...base, path } }));
-}
-
-/** A review run set with prior and current runs plus the construction-derived expected groups. */
-export interface ReviewRunSetScenario {
-  readonly runs: readonly RunSetRunEvidence<JsonValue, JsonValue>[];
-  readonly selector: RunSetSelector;
-  readonly expectedActive: readonly JsonValue[];
-  readonly expectedResolved: readonly JsonValue[];
-  readonly expectedReopened: readonly JsonValue[];
-  readonly expectedCoverageGaps: readonly JsonValue[];
-}
-
-function reviewRunSetRun(args: {
-  readonly selector: RunSetSelector;
-  readonly runToken: string;
-  readonly scopeIdentity: string;
-  readonly recordedAt: string;
-  readonly scopeUnits: readonly ReviewScopeUnit[];
-  readonly findings: readonly ReviewFinding[];
-}): RunSetRunEvidence<JsonValue, JsonValue> {
-  return {
-    mergePeriod: args.selector.mergePeriod,
-    verificationType: args.selector.verificationType,
-    scopeType: args.selector.scopeType,
-    runSetScopeKey: args.selector.runSetScopeKey,
-    runToken: args.runToken,
-    scopeIdentity: args.scopeIdentity,
-    recordedAt: args.recordedAt,
-    scopeUnits: args.scopeUnits as unknown as readonly JsonValue[],
-    findings: args.findings as unknown as readonly JsonValue[],
-  };
-}
-
-/**
- * One coherent review run set: two prior runs and a current run whose findings cover every
- * placement class — fresh, carried from the latest prior run, resolved before the current run,
- * and reopened after skipping the latest prior run — plus a reviewed unit prior runs cover that
- * the current run does not. Expected groups derive from that construction, independent of the
- * projection under test.
- */
-function arbitraryReviewRunSetScenario(): fc.Arbitrary<ReviewRunSetScenario> {
-  return fc
-    .record({
-      identities: fc.tuple(
-        arbitraryReviewFinding(),
-        arbitraryReviewFinding(),
-        arbitraryReviewFinding(),
-        arbitraryReviewFinding(),
-      ),
-      shells: fc.tuple(arbitraryReviewFinding(), arbitraryReviewFinding()),
-      units: fc.tuple(arbitraryReviewScopeUnit(), arbitraryReviewScopeUnit()),
-      branch: STATE_STORE_TEST_GENERATOR.scopeToken(),
-      runSetScopeKey: STATE_STORE_TEST_GENERATOR.scopeToken(),
-      runToken: STATE_STORE_TEST_GENERATOR.scopeToken(),
-      scopeIdentities: fc.tuple(
-        STATE_STORE_TEST_GENERATOR.scopeToken(),
-        STATE_STORE_TEST_GENERATOR.scopeToken(),
-        STATE_STORE_TEST_GENERATOR.scopeToken(),
-      ),
-      scopeType: fc.constantFrom(...VERIFY_SCOPE_TYPES),
-      launchedAt: VERIFY_TEST_GENERATOR.launchedAt(),
-    })
-    .map(({ identities, shells, units, branch, runSetScopeKey, runToken, scopeIdentities, scopeType, launchedAt }) => {
-      const distinct = (finding: ReviewFinding, index: number): ReviewFinding => ({
-        ...finding,
-        finding: { ...finding.finding, summary: `${finding.finding.summary}-f${index}` },
-      });
-      const variantOf = reviewFindingSharingIdentity;
-      const [active0, carried0, resolved0, reopened0] = identities;
-      const findingActive = distinct(active0, 0);
-      const findingCarriedPrior = distinct(carried0, 1);
-      const findingResolved = distinct(resolved0, 2);
-      const findingReopenedPrior = distinct(reopened0, 3);
-      const [carriedShell, reopenedShell] = shells;
-      const findingCarriedCurrent = variantOf(findingCarriedPrior, carriedShell);
-      const findingReopenedCurrent = variantOf(findingReopenedPrior, reopenedShell);
-      const [shared0, gap0] = units;
-      const unitShared = { ...shared0, path: `${shared0.path}-shared` };
-      const unitGap = { ...gap0, path: `${gap0.path}-gap` };
-      const selector: RunSetSelector = {
-        mergePeriod: { backend: MERGE_PERIOD_BACKEND.LOCAL, branch },
-        verificationType: VERIFY_VERIFICATION_TYPE.REVIEW,
-        scopeType,
-        runSetScopeKey,
-      };
-      const recordedAt = (index: number): string =>
-        new Date(launchedAt.getTime() + index * REVIEW_RUN_SET_RUN_INTERVAL_MS).toISOString();
-      const [scopeIdentityA, scopeIdentityB, scopeIdentityC] = scopeIdentities;
-      return {
-        runs: [
-          reviewRunSetRun({
-            selector,
-            runToken: `${runToken}-r0`,
-            scopeIdentity: scopeIdentityA,
-            recordedAt: recordedAt(0),
-            scopeUnits: [unitShared, unitGap],
-            findings: [findingResolved, findingReopenedPrior],
-          }),
-          reviewRunSetRun({
-            selector,
-            runToken: `${runToken}-r1`,
-            scopeIdentity: scopeIdentityB,
-            recordedAt: recordedAt(1),
-            scopeUnits: [unitShared, unitGap],
-            findings: [findingCarriedPrior, findingResolved],
-          }),
-          reviewRunSetRun({
-            selector,
-            runToken: `${runToken}-r2`,
-            scopeIdentity: scopeIdentityC,
-            recordedAt: recordedAt(2),
-            scopeUnits: [unitShared],
-            findings: [findingActive, findingCarriedCurrent, findingReopenedCurrent],
-          }),
-        ],
-        selector,
-        expectedActive: [findingActive, findingCarriedCurrent] as unknown as readonly JsonValue[],
-        expectedResolved: [findingResolved] as unknown as readonly JsonValue[],
-        expectedReopened: [findingReopenedCurrent] as unknown as readonly JsonValue[],
-        expectedCoverageGaps: [unitGap],
-      };
-    });
 }
 
 function arbitraryAuditProducerIdentity(): fc.Arbitrary<AuditProducerIdentity> {
@@ -736,22 +251,8 @@ function idempotencyKeyPair(
 const SAMPLE_SEED = 0x5645524659;
 const CHANGED_PATH_MIN = 1;
 const CHANGED_PATH_MAX = 5;
-const FINDING_BATCH_MIN = 1;
-const FINDING_BATCH_MAX = 4;
 const BLANK_CHARACTERS = [" ", "\t", "\n", "\r"] as const;
 const BLANK_ARGUMENT_MAX = 4;
-
-/** A review finding paired with the caller idempotency key that appends it. */
-export interface FindingWithKey {
-  readonly finding: ReviewFinding;
-  readonly idempotencyKey: string;
-}
-
-/** Two review finding batches for one run — defect findings and filed-or-stale findings — with idempotency keys unique across both. */
-export interface MixedDispositionReviewFindingBatches {
-  readonly defects: readonly FindingWithKey[];
-  readonly filedOrStale: readonly FindingWithKey[];
-}
 
 export interface FileScopeIdentityScenario {
   readonly input: string;
@@ -977,12 +478,6 @@ export const VERIFY_CHANGESET_EVIDENCE_TYPES: readonly ChangesetEvidenceType[] =
 );
 
 /**
- * The verification types whose run `finish` seals with no scope or finding evidence: every type but
- * `probe`, which `finish` seals only once the run recorded an artifact and an assertion unit.
- */
-export const VERIFY_EVIDENCE_FREE_SEALING_TYPES: readonly ChangesetEvidenceType[] = VERIFY_CHANGESET_EVIDENCE_TYPES;
-
-/**
  * A valid scope unit of each verification type that a run may record as its first unit, given the
  * run's scope identity: a parentless, required audit unit whose subject is the run's scope identity
  * (the anchoring a file-scoped audit run demands of its root), a review unit, and a test module.
@@ -996,7 +491,7 @@ const RUN_FIRST_SCOPE_UNIT: {
       subject: scopeIdentity,
       coverageRequirement: AUDIT_COVERAGE_REQUIREMENT.REQUIRED,
     })),
-  [VERIFY_VERIFICATION_TYPE.REVIEW]: () => arbitraryReviewScopeUnit(),
+  [VERIFY_VERIFICATION_TYPE.REVIEW]: () => REVIEW_TEST_GENERATOR.scopeUnit(),
   [VERIFY_VERIFICATION_TYPE.TEST]: () => fc.record({ [TEST_PAYLOAD_FIELD.MODULE_ID]: arbitraryTestFilePath() }),
   [VERIFY_VERIFICATION_TYPE.PROBE]: (scopeIdentity) =>
     fc.constant({
@@ -1186,44 +681,95 @@ export interface VerifyChangeOperationPaths {
   readonly targetPath: string;
 }
 
-/** A judged scope unit payload beside a terminal status the unit's verification type accepts for a run recording it. */
-export interface JudgedEvidenceTerminalCase {
-  readonly payload: JsonValue;
+/** The evidence a run records and what its `finish` supplies, so the run seals with `terminalStatus`. */
+export interface TerminalCase {
+  /** The scope evidence the run records first; absent where the type seals a run that holds none. */
+  readonly payload?: JsonValue;
+  /** The finding the run records after `payload`, where the terminal status rests on one. */
+  readonly finding?: JsonValue;
   readonly terminalStatus: string;
+  readonly terminalMetadata?: JsonValue;
+}
+
+/** A terminal case whose scope evidence names judged paths. */
+export interface JudgedEvidenceTerminalCase extends TerminalCase {
+  readonly payload: JsonValue;
 }
 
 /**
- * A judged scope unit of a run of `verificationType` naming `judgedPaths`, with a terminal status
- * that type accepts for the run it opens: `rejected` for an audit run whose only unit is an
- * uncovered required coverage gap and for a review run, whose `rejected` status no recorded unit
- * conflicts with, and `failed` for a test run, whose runner vocabulary has no agentic disposition.
+ * The least a review started with `change`, or without one, holds and supplies to finish: a judgment
+ * that found no fault, and the metadata of a review nobody looked at a second time.
+ */
+export function arbitraryFaultlessReviewCase(change?: string): fc.Arbitrary<JudgedEvidenceTerminalCase> {
+  return fc
+    .record({
+      judgment: REVIEW_TEST_GENERATOR.judgment([], change),
+      metadata: REVIEW_TEST_GENERATOR.terminalMetadata({ state: REVIEW_TERMINAL_STATE.APPROVED }),
+    })
+    .map(({ judgment, metadata }) => ({
+      payload: asJsonPayload(judgment),
+      terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
+      terminalMetadata: asJsonPayload(metadata),
+    }));
+}
+
+/**
+ * A review started with `change`, or without one, whose judgment holds one finding, recorded as one that
+ * blocks, with the metadata to finish it `rejected`.
+ */
+export function arbitraryBlockedReviewCase(change?: string): fc.Arbitrary<JudgedEvidenceTerminalCase> {
+  return REVIEW_TEST_GENERATOR.findingCase(REVIEW_FINDING_COURSE.BLOCKS).chain(({ judged, finding }) =>
+    fc
+      .record({
+        judgment: REVIEW_TEST_GENERATOR.judgment([judged], change),
+        metadata: REVIEW_TEST_GENERATOR.terminalMetadata({
+          state: REVIEW_TERMINAL_STATE.CHANGES_REQUESTED,
+          findings: [finding],
+        }),
+      })
+      .map(({ judgment, metadata }) => ({
+        payload: asJsonPayload(judgment),
+        finding: asJsonPayload(finding),
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED,
+        terminalMetadata: asJsonPayload(metadata),
+      }))
+  );
+}
+
+/**
+ * Scope evidence of a run of `verificationType` naming `judgedPaths`, with a terminal status that type
+ * accepts for the run it opens: `rejected` for an audit run whose only unit is an uncovered required
+ * coverage gap, and for a review run whose judgment holds a finding that blocks, and `failed` for a
+ * test run, whose runner vocabulary has no agentic disposition.
  */
 function arbitraryJudgedEvidenceTerminalCase(
   verificationType: VerifyVerificationType,
   scopeIdentity: string,
   judgedPaths: readonly string[],
 ): fc.Arbitrary<JudgedEvidenceTerminalCase> {
-  const unit: Readonly<Record<VerifyVerificationType, fc.Arbitrary<object>>> = {
+  const failedCase = (type: VerifyVerificationType): fc.Arbitrary<JudgedEvidenceTerminalCase> =>
+    RUN_FIRST_SCOPE_UNIT[type](scopeIdentity).map((unit) => ({
+      payload: asJsonPayload(unit),
+      terminalStatus: JOURNAL_RUN_STATE_STATUS.FAILED,
+    }));
+  const cases: Readonly<Record<VerifyVerificationType, fc.Arbitrary<JudgedEvidenceTerminalCase>>> = {
     [VERIFY_VERIFICATION_TYPE.AUDIT]: arbitraryCoverageGapAuditScopeUnit().map(
       ({ parentUnitId: _parentUnitId, ...rest }) => ({
-        ...rest,
-        subject: scopeIdentity,
-        coverageRequirement: AUDIT_COVERAGE_REQUIREMENT.REQUIRED,
+        payload: asJsonPayload({
+          ...rest,
+          subject: scopeIdentity,
+          coverageRequirement: AUDIT_COVERAGE_REQUIREMENT.REQUIRED,
+        }),
+        terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED,
       }),
     ),
-    [VERIFY_VERIFICATION_TYPE.REVIEW]: RUN_FIRST_SCOPE_UNIT[VERIFY_VERIFICATION_TYPE.REVIEW](scopeIdentity),
-    [VERIFY_VERIFICATION_TYPE.TEST]: RUN_FIRST_SCOPE_UNIT[VERIFY_VERIFICATION_TYPE.TEST](scopeIdentity),
-    [VERIFY_VERIFICATION_TYPE.PROBE]: RUN_FIRST_SCOPE_UNIT[VERIFY_VERIFICATION_TYPE.PROBE](scopeIdentity),
+    [VERIFY_VERIFICATION_TYPE.REVIEW]: arbitraryBlockedReviewCase(),
+    [VERIFY_VERIFICATION_TYPE.TEST]: failedCase(VERIFY_VERIFICATION_TYPE.TEST),
+    [VERIFY_VERIFICATION_TYPE.PROBE]: failedCase(VERIFY_VERIFICATION_TYPE.PROBE),
   };
-  const terminalStatus: Readonly<Record<VerifyVerificationType, string>> = {
-    [VERIFY_VERIFICATION_TYPE.AUDIT]: JOURNAL_RUN_STATE_STATUS.REJECTED,
-    [VERIFY_VERIFICATION_TYPE.REVIEW]: JOURNAL_RUN_STATE_STATUS.REJECTED,
-    [VERIFY_VERIFICATION_TYPE.TEST]: JOURNAL_RUN_STATE_STATUS.FAILED,
-    [VERIFY_VERIFICATION_TYPE.PROBE]: JOURNAL_RUN_STATE_STATUS.FAILED,
-  };
-  return unit[verificationType].map((drawn) => ({
-    payload: scopeUnitWithJudgedPaths(drawn, judgedPaths),
-    terminalStatus: terminalStatus[verificationType],
+  return cases[verificationType].map((drawn) => ({
+    ...drawn,
+    payload: scopeUnitWithJudgedPaths(drawn.payload as object, judgedPaths),
   }));
 }
 
@@ -1607,7 +1153,6 @@ export const VERIFY_TEST_GENERATOR = {
     idempotencyKeyPair(arbitraryArgvSafeToken()),
   blankIdempotencyKey: (): fc.Arbitrary<string> => arbitraryBlankArgument(),
   blankPayloadSource: (): fc.Arbitrary<string> => arbitraryBlankArgument(),
-  reviewFinding: (): fc.Arbitrary<ReviewFinding> => arbitraryReviewFinding(),
   reviewTerminalStatus: (): fc.Arbitrary<string> => fc.constantFrom(...REVIEW_TERMINAL_STATUSES),
   distinctReviewTerminalStatuses: (): fc.Arbitrary<{ readonly first: string; readonly second: string }> =>
     fc
@@ -1617,182 +1162,6 @@ export const VERIFY_TEST_GENERATOR = {
   invalidTerminalStatus: (): fc.Arbitrary<string> =>
     STATE_STORE_TEST_GENERATOR.scopeToken().filter((value) => !TERMINAL_STATUSES.includes(value)),
   blankTerminalStatus: (): fc.Arbitrary<string> => arbitraryBlankArgument(),
-  reviewFindingBatch: (): fc.Arbitrary<readonly FindingWithKey[]> =>
-    fc.uniqueArray(
-      fc.record({ finding: arbitraryDefectReviewFinding(), idempotencyKey: STATE_STORE_TEST_GENERATOR.scopeToken() }),
-      { selector: (entry) => entry.idempotencyKey, minLength: FINDING_BATCH_MIN, maxLength: FINDING_BATCH_MAX },
-    ),
-  mixedDispositionReviewFindingBatches: (): fc.Arbitrary<MixedDispositionReviewFindingBatches> =>
-    fc
-      .uniqueArray(
-        fc.record({
-          finding: fc.oneof(arbitraryDefectReviewFinding(), arbitraryFiledOrStaleReviewFinding()),
-          idempotencyKey: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        }),
-        {
-          selector: (entry) => entry.idempotencyKey,
-          minLength: FINDING_BATCH_MIN + FINDING_BATCH_MIN,
-          maxLength: FINDING_BATCH_MAX + FINDING_BATCH_MAX,
-        },
-      )
-      .filter((entries) =>
-        entries.some((entry) => DEFECT_REVIEW_FINDING_DISPOSITIONS.includes(entry.finding.finding.disposition))
-        && entries.some((entry) => !DEFECT_REVIEW_FINDING_DISPOSITIONS.includes(entry.finding.finding.disposition))
-      )
-      .map((entries) => ({
-        defects: entries.filter((entry) =>
-          DEFECT_REVIEW_FINDING_DISPOSITIONS.includes(entry.finding.finding.disposition)
-        ),
-        filedOrStale: entries.filter((entry) =>
-          !DEFECT_REVIEW_FINDING_DISPOSITIONS.includes(entry.finding.finding.disposition)
-        ),
-      })),
-  filedOrStaleReviewFindingBatch: (): fc.Arbitrary<readonly FindingWithKey[]> =>
-    fc.uniqueArray(
-      fc.record({
-        finding: arbitraryFiledOrStaleReviewFinding(),
-        idempotencyKey: STATE_STORE_TEST_GENERATOR.scopeToken(),
-      }),
-      { selector: (entry) => entry.idempotencyKey, minLength: FINDING_BATCH_MIN, maxLength: FINDING_BATCH_MAX },
-    ),
-  unanchoredReviewFindingBatch: (): fc.Arbitrary<readonly FindingWithKey[]> =>
-    fc
-      .tuple(
-        arbitraryUnanchoredReviewFinding().filter((finding) => finding.path !== undefined),
-        arbitraryUnanchoredReviewFinding().filter((finding) => finding.path === undefined),
-        fc.uniqueArray(STATE_STORE_TEST_GENERATOR.scopeToken(), { minLength: 2, maxLength: 2 }),
-      )
-      .map(([pathed, pathless, keys]) => [
-        { finding: pathed, idempotencyKey: keys[0] },
-        { finding: pathless, idempotencyKey: keys[1] },
-      ]),
-  anchoredReviewFinding: (): fc.Arbitrary<ReviewFinding> => arbitraryAnchoredReviewFinding(),
-  unanchoredReviewFinding: (): fc.Arbitrary<ReviewFinding> => arbitraryUnanchoredReviewFinding(),
-  defectReviewFinding: (): fc.Arbitrary<ReviewFinding> => arbitraryDefectReviewFinding(),
-  filedOrStaleReviewFinding: (): fc.Arbitrary<ReviewFinding> => arbitraryFiledOrStaleReviewFinding(),
-  reviewFindingAnchorVariants: (): fc.Arbitrary<readonly ReviewFinding[]> =>
-    fc.tuple(
-      arbitraryLineReviewFinding(),
-      arbitraryProviderPositionReviewFinding(),
-      arbitraryProviderLineAndPositionReviewFinding(),
-    ),
-  reviewFindingDisplayVariantPair: (): fc.Arbitrary<{
-    readonly base: ReviewFinding;
-    readonly variant: ReviewFinding;
-  }> => arbitraryReviewFindingDisplayVariantPair(),
-  reviewFindingSideDivergentPair: (): fc.Arbitrary<ReviewFindingAxisPair> => arbitraryReviewFindingSideDivergentPair(),
-  reviewFindingPathDivergentPair: (): fc.Arbitrary<ReviewFindingAxisPair> => arbitraryReviewFindingPathDivergentPair(),
-  reviewFindingSummaryDivergentPair: (): fc.Arbitrary<ReviewFindingAxisPair> =>
-    arbitraryReviewFindingSummaryDivergentPair(),
-  reviewFindingShapeDivergentPair: (): fc.Arbitrary<ReviewFindingAxisPair> =>
-    arbitraryReviewFindingShapeDivergentPair(),
-  reviewFindingChangesetNamedPathDivergentPair: (): fc.Arbitrary<ReviewFindingAxisPair> =>
-    arbitraryChangesetNamedPathDivergentPair(),
-  changesetFindingDisplayVariantPair: (): fc.Arbitrary<{
-    readonly base: ReviewFinding;
-    readonly variant: ReviewFinding;
-  }> => arbitraryChangesetFindingDisplayVariantPair(),
-  reviewScopeUnitDisplayVariantPair: (): fc.Arbitrary<{
-    readonly base: ReviewScopeUnit;
-    readonly variant: ReviewScopeUnit;
-  }> => arbitraryReviewScopeUnitDisplayVariantPair(),
-  reviewScopeUnitSideDivergentPair: (): fc.Arbitrary<{
-    readonly base: ReviewScopeUnit;
-    readonly divergent: ReviewScopeUnit;
-  }> => arbitraryReviewScopeUnitSideDivergentPair(),
-  reviewScopeUnitPathDivergentPair: (): fc.Arbitrary<{
-    readonly base: ReviewScopeUnit;
-    readonly divergent: ReviewScopeUnit;
-  }> => arbitraryReviewScopeUnitPathDivergentPair(),
-  reviewRunSetScenario: (): fc.Arbitrary<ReviewRunSetScenario> => arbitraryReviewRunSetScenario(),
-  invalidReviewFinding: (): fc.Arbitrary<unknown> =>
-    fc.oneof(
-      fc.constant(null),
-      fc.integer(),
-      fc.array(STATE_STORE_TEST_GENERATOR.scopeToken()),
-      fc.record({ path: arbitrarySourceFilePath(), body: STATE_STORE_TEST_GENERATOR.scopeToken() }),
-      fc.record({
-        path: arbitrarySourceFilePath(),
-        side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
-        originalCommit: STATE_STORE_TEST_GENERATOR.headSha(),
-        diffHunk: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        body: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        line: fc.integer({ min: 1 }),
-      }),
-      fc.record({
-        path: arbitrarySourceFilePath(),
-        side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
-        originalCommit: STATE_STORE_TEST_GENERATOR.headSha(),
-        diffHunk: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        body: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        finding: fc.record({
-          disposition: arbitraryNonDisposition(),
-          summary: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        }),
-        line: fc.integer({ min: 1 }),
-      }),
-      fc.record({
-        path: arbitrarySourceFilePath(),
-        side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
-        originalCommit: STATE_STORE_TEST_GENERATOR.headSha(),
-        diffHunk: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        body: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        finding: fc.record({
-          disposition: fc.constantFrom(...REVIEW_FINDING_DISPOSITIONS),
-          summary: fc.constant(EMPTY_SUMMARY),
-        }),
-        line: fc.integer({ min: 1 }),
-      }),
-      arbitraryReviewFindingMissingDispositionEvidence().map((scenario) => scenario.payload),
-      fc.record({
-        path: arbitrarySourceFilePath(),
-        side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
-        originalCommit: STATE_STORE_TEST_GENERATOR.headSha(),
-        diffHunk: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        body: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        finding: arbitraryReviewFindingMetadata(),
-      }),
-      fc.record({
-        path: arbitrarySourceFilePath(),
-        side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
-        originalCommit: STATE_STORE_TEST_GENERATOR.headSha(),
-        diffHunk: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        body: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        finding: arbitraryReviewFindingMetadata(),
-        line: fc.constant(0),
-      }),
-      fc.record({
-        path: arbitrarySourceFilePath(),
-        side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
-        originalCommit: STATE_STORE_TEST_GENERATOR.headSha(),
-        diffHunk: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        body: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        finding: arbitraryReviewFindingMetadata(),
-        line: fc.integer({ min: 1 }),
-        providerIdentity: fc.integer(),
-      }),
-      fc.record({
-        path: arbitrarySourceFilePath(),
-        side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
-        originalCommit: STATE_STORE_TEST_GENERATOR.headSha(),
-        diffHunk: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        body: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        finding: arbitraryReviewFindingMetadata(),
-        line: fc.integer({ min: 1 }),
-        providerIdentity: fc.constant(EMPTY_REVIEW_BODY),
-      }),
-      fc.record({
-        path: arbitrarySourceFilePath(),
-        side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
-        originalCommit: STATE_STORE_TEST_GENERATOR.headSha(),
-        diffHunk: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        body: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        finding: arbitraryReviewFindingMetadata(),
-        line: fc.integer({ min: 1 }),
-        url: fc.constant(EMPTY_REVIEW_BODY),
-      }),
-    ),
-  reviewScopeUnit: (): fc.Arbitrary<ReviewScopeUnit> => arbitraryReviewScopeUnit(),
   auditScopeUnit: (): fc.Arbitrary<AuditScopeUnit> => arbitraryAuditScopeUnit(),
   auditScopeUnitWithoutOptionalFields: (): fc.Arbitrary<AuditScopeUnit> =>
     arbitraryAuditScopeUnitWithoutOptionalFields(),
@@ -1855,115 +1224,9 @@ export const VERIFY_TEST_GENERATOR = {
         producerProvenance: undefined,
       })),
     ),
-  invalidReviewScopeUnit: (): fc.Arbitrary<unknown> =>
-    fc.oneof(
-      fc.constant(null),
-      fc.integer(),
-      fc.array(STATE_STORE_TEST_GENERATOR.scopeToken()),
-      fc.record({ path: arbitrarySourceFilePath(), commit: STATE_STORE_TEST_GENERATOR.headSha() }),
-      fc.record({
-        path: arbitrarySourceFilePath(),
-        side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
-        commit: STATE_STORE_TEST_GENERATOR.headSha(),
-        coverageState: STATE_STORE_TEST_GENERATOR.scopeToken().filter(
-          (value) => !(REVIEW_SCOPE_COVERAGE_STATES as readonly string[]).includes(value),
-        ),
-      }),
-      fc.record({
-        path: arbitrarySourceFilePath(),
-        side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
-        commit: STATE_STORE_TEST_GENERATOR.headSha(),
-        coverageState: fc.constantFrom(...REVIEW_SCOPE_COVERAGE_STATES),
-        position: fc.constant(0),
-      }),
-      fc.record({
-        path: arbitrarySourceFilePath(),
-        side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
-        commit: STATE_STORE_TEST_GENERATOR.headSha(),
-        coverageState: fc.constantFrom(...REVIEW_SCOPE_COVERAGE_STATES),
-        providerIdentity: fc.integer(),
-      }),
-      fc.record({
-        path: arbitrarySourceFilePath(),
-        side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
-        commit: STATE_STORE_TEST_GENERATOR.headSha(),
-        coverageState: fc.constantFrom(...REVIEW_SCOPE_COVERAGE_STATES),
-        providerIdentity: fc.constant(EMPTY_REVIEW_BODY),
-      }),
-      fc.record({
-        path: arbitrarySourceFilePath(),
-        side: fc.constantFrom(...REVIEW_ANCHOR_SIDES),
-        commit: STATE_STORE_TEST_GENERATOR.headSha(),
-        coverageState: fc.constantFrom(...REVIEW_SCOPE_COVERAGE_STATES),
-        url: fc.constant(EMPTY_REVIEW_BODY),
-      }),
-    ),
-  reviewTerminalMetadataVariants: (): fc.Arbitrary<readonly ReviewTerminalMetadata[]> =>
-    fc.tuple(
-      arbitraryReviewTerminalMetadata(REVIEW_TERMINAL_STATE.APPROVED),
-      arbitraryReviewTerminalMetadataWithProvider(REVIEW_TERMINAL_STATE.APPROVED),
-      arbitraryReviewTerminalMetadata(REVIEW_TERMINAL_STATE.CHANGES_REQUESTED),
-      arbitraryReviewTerminalMetadata(REVIEW_TERMINAL_STATE.COMMENTED),
-    ),
-  reviewTerminalMetadataForState: (state: ReviewTerminalState): fc.Arbitrary<ReviewTerminalMetadata> =>
-    arbitraryReviewTerminalMetadata(state),
-  findingReviewScopeUnit: (): fc.Arbitrary<ReviewScopeUnit> =>
-    arbitraryReviewScopeUnit().map((unit) => ({ ...unit, coverageState: REVIEW_SCOPE_COVERAGE_STATE.FINDING })),
-  reviewApprovedTerminalMetadata: (): fc.Arbitrary<ReviewTerminalMetadata> =>
-    arbitraryReviewTerminalMetadata(REVIEW_TERMINAL_STATE.APPROVED),
-  reviewApprovedTerminalMetadataWithProvider: (): fc.Arbitrary<ReviewTerminalMetadata> =>
-    arbitraryReviewTerminalMetadataWithProvider(REVIEW_TERMINAL_STATE.APPROVED),
-  reviewChangesRequestedTerminalMetadata: (): fc.Arbitrary<ReviewTerminalMetadata> =>
-    arbitraryReviewTerminalMetadata(REVIEW_TERMINAL_STATE.CHANGES_REQUESTED),
-  reviewCommentedTerminalMetadata: (): fc.Arbitrary<ReviewTerminalMetadata> =>
-    arbitraryReviewTerminalMetadata(REVIEW_TERMINAL_STATE.COMMENTED),
-  invalidReviewTerminalMetadata: (): fc.Arbitrary<unknown> =>
-    fc.oneof(
-      fc.constant(null),
-      fc.integer(),
-      fc.array(STATE_STORE_TEST_GENERATOR.scopeToken()),
-      fc.record({ actor: STATE_STORE_TEST_GENERATOR.scopeToken(), body: STATE_STORE_TEST_GENERATOR.scopeToken() }),
-      fc.record({
-        actor: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        state: STATE_STORE_TEST_GENERATOR.scopeToken().filter(
-          (value) => !(Object.values(REVIEW_TERMINAL_STATE) as readonly string[]).includes(value),
-        ),
-        body: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        submittedAt: VERIFY_TEST_GENERATOR.launchedAt().map((date) => date.toISOString()),
-        commit: STATE_STORE_TEST_GENERATOR.headSha(),
-      }),
-      fc.record({
-        actor: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        state: fc.constantFrom(...Object.values(REVIEW_TERMINAL_STATE)),
-        body: fc.constant(EMPTY_REVIEW_BODY),
-        submittedAt: VERIFY_TEST_GENERATOR.launchedAt().map((date) => date.toISOString()),
-        commit: STATE_STORE_TEST_GENERATOR.headSha(),
-        url: fc.integer(),
-      }),
-      fc.record({
-        actor: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        state: fc.constantFrom(...Object.values(REVIEW_TERMINAL_STATE)),
-        body: fc.constant(EMPTY_REVIEW_BODY),
-        submittedAt: VERIFY_TEST_GENERATOR.launchedAt().map((date) => date.toISOString()),
-        commit: STATE_STORE_TEST_GENERATOR.headSha(),
-        providerIdentity: fc.constant(EMPTY_REVIEW_BODY),
-      }),
-      fc.record({
-        actor: STATE_STORE_TEST_GENERATOR.scopeToken(),
-        state: fc.constantFrom(...Object.values(REVIEW_TERMINAL_STATE)),
-        body: fc.constant(EMPTY_REVIEW_BODY),
-        submittedAt: VERIFY_TEST_GENERATOR.launchedAt().map((date) => date.toISOString()),
-        commit: STATE_STORE_TEST_GENERATOR.headSha(),
-        url: fc.constant(EMPTY_REVIEW_BODY),
-      }),
-    ),
-  scopePayload: (): fc.Arbitrary<ReviewScopeUnit> => arbitraryReviewScopeUnit(),
   unsupportedVerificationType: (): fc.Arbitrary<string> =>
     STATE_STORE_TEST_GENERATOR.scopeToken().filter((value) => !VERIFY_VERIFICATION_TYPES.includes(value)),
-  changeIdentity: (): fc.Arbitrary<string> =>
-    arbitraryChangeIdentityParts().map(({ owner, repository, number }) =>
-      composeChangeIdentity(owner, repository, String(number))
-    ),
+  changeIdentity: (): fc.Arbitrary<string> => arbitraryChangeIdentity(),
   nonCanonicalChangeIdentity: (): fc.Arbitrary<string> => arbitraryNonCanonicalChangeIdentity(),
   verifier: (): fc.Arbitrary<VerifierIdentity> => arbitraryVerifier(),
   invalidVerifier: (): fc.Arbitrary<VerifierIdentity> =>
@@ -2033,219 +1296,8 @@ function arbitraryInvalidVerifier(kindToken: fc.Arbitrary<string>): fc.Arbitrary
   );
 }
 
-/** The separator between a Change identity's owner and repository name, per the `owner/repo#N` form. */
-const CHANGE_IDENTITY_OWNER_SEPARATOR = "/";
-/** The separator between a Change identity's repository name and issue number, per the `owner/repo#N` form. */
-const CHANGE_IDENTITY_NUMBER_SEPARATOR = "#";
-const CHANGE_IDENTITY_SEGMENT_MAX_LENGTH = 24;
-const CHANGE_IDENTITY_NUMBER_MAX = 999_999;
-const CHANGE_IDENTITY_SEGMENT_FIRST_CHARACTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-const CHANGE_IDENTITY_SEGMENT_CHARACTERS = `${CHANGE_IDENTITY_SEGMENT_FIRST_CHARACTERS}-_.`;
-const NON_POSITIVE_ISSUE_NUMBER_MIN = -CHANGE_IDENTITY_NUMBER_MAX;
-
-interface ChangeIdentityParts {
-  readonly owner: string;
-  readonly repository: string;
-  readonly number: number;
-}
-
-function composeChangeIdentity(owner: string, repository: string, number: string): string {
-  return `${owner}${CHANGE_IDENTITY_OWNER_SEPARATOR}${repository}${CHANGE_IDENTITY_NUMBER_SEPARATOR}${number}`;
-}
-
-/** A GitHub-style owner or repository name: a leading alphanumeric followed by alphanumerics, `-`, `_`, or `.`. */
-function arbitraryChangeIdentitySegment(): fc.Arbitrary<string> {
-  return fc
-    .tuple(
-      fc.constantFrom(...CHANGE_IDENTITY_SEGMENT_FIRST_CHARACTERS),
-      fc.array(fc.constantFrom(...CHANGE_IDENTITY_SEGMENT_CHARACTERS), {
-        maxLength: CHANGE_IDENTITY_SEGMENT_MAX_LENGTH,
-      }),
-    )
-    .map(([first, rest]) => `${first}${rest.join("")}`);
-}
-
-function arbitraryChangeIdentityParts(): fc.Arbitrary<ChangeIdentityParts> {
-  return fc.record({
-    owner: arbitraryChangeIdentitySegment(),
-    repository: arbitraryChangeIdentitySegment(),
-    number: fc.integer({ min: 1, max: CHANGE_IDENTITY_NUMBER_MAX }),
-  });
-}
-
-/**
- * Change identities outside the canonical `owner/repo#N` form, each branch removing or corrupting
- * exactly one of the three parts the form requires: the owner, the repository name, or the
- * positive issue number, or the separators that delimit them.
- */
-function arbitraryNonCanonicalChangeIdentity(): fc.Arbitrary<string> {
-  return arbitraryChangeIdentityParts().chain(({ owner, repository, number }) =>
-    fc.oneof(
-      fc.constant(composeChangeIdentity("", repository, String(number))),
-      fc.constant(composeChangeIdentity(owner, "", String(number))),
-      fc.constant(composeChangeIdentity(owner, repository, "")),
-      fc.constant(`${owner}${CHANGE_IDENTITY_OWNER_SEPARATOR}${repository}${String(number)}`),
-      fc.constant(`${owner}${repository}${CHANGE_IDENTITY_NUMBER_SEPARATOR}${String(number)}`),
-      fc
-        .integer({ min: NON_POSITIVE_ISSUE_NUMBER_MIN, max: 0 })
-        .map((nonPositive) => composeChangeIdentity(owner, repository, String(nonPositive))),
-      fc.constant(composeChangeIdentity(owner, repository, `0${String(number)}`)),
-      arbitraryChangeIdentitySegment().map((suffix) => composeChangeIdentity(owner, repository, `${number}${suffix}`))
-        .filter((value) => !/#[0-9]+$/.test(value)),
-      arbitraryChangeIdentitySegment().map((middle) =>
-        composeChangeIdentity(`${owner}${CHANGE_IDENTITY_OWNER_SEPARATOR}${middle}`, repository, String(number))
-      ),
-      fc.constant(` ${composeChangeIdentity(owner, repository, String(number))}`),
-      fc.constant(`${composeChangeIdentity(owner, repository, String(number))}\n`),
-    )
-  );
-}
-
 export function sampleVerifyTestValue<T>(arbitrary: fc.Arbitrary<T>): T {
   const [value] = fc.sample(arbitrary, { seed: SAMPLE_SEED, numRuns: 1 });
   if (value === undefined) throw new Error("Verify test generator returned no sample");
   return value;
-}
-
-/** The required top-level fields of the review scope schema, drawn from the production vocabulary. */
-const REQUIRED_REVIEW_SCOPE_FIELDS = [
-  REVIEW_PAYLOAD_FIELD.PATH,
-  REVIEW_PAYLOAD_FIELD.COMMIT,
-  REVIEW_PAYLOAD_FIELD.SIDE,
-  REVIEW_PAYLOAD_FIELD.COVERAGE_STATE,
-] as const;
-
-/** The required top-level fields of the review finding schema. */
-const REQUIRED_REVIEW_FINDING_FIELDS = [
-  REVIEW_PAYLOAD_FIELD.PATH,
-  REVIEW_PAYLOAD_FIELD.ORIGINAL_COMMIT,
-  REVIEW_PAYLOAD_FIELD.DIFF_HUNK,
-  REVIEW_PAYLOAD_FIELD.BODY,
-  REVIEW_PAYLOAD_FIELD.SIDE,
-  REVIEW_PAYLOAD_FIELD.FINDING,
-] as const;
-
-/** One otherwise-valid review payload with a single named required field removed. */
-export interface ReviewMissingFieldScenario {
-  readonly payload: JsonValue;
-  readonly missingField: string;
-}
-
-function reviewPayloadWithoutField(payload: unknown, field: string): JsonValue {
-  const { [field]: _removed, ...rest } = JSON.parse(JSON.stringify(payload)) as { readonly [key: string]: JsonValue };
-  return rest;
-}
-
-/** Review scope payloads each missing exactly one required field the schema declares. */
-export function arbitraryReviewScopeMissingRequiredField(): fc.Arbitrary<ReviewMissingFieldScenario> {
-  return fc
-    .tuple(arbitraryReviewScopeUnit(), fc.constantFrom(...REQUIRED_REVIEW_SCOPE_FIELDS))
-    .map(([unit, missingField]) => ({ payload: reviewPayloadWithoutField(unit, missingField), missingField }));
-}
-
-/** Review finding payloads each missing exactly one required field the schema declares. */
-export function arbitraryReviewFindingMissingRequiredField(): fc.Arbitrary<ReviewMissingFieldScenario> {
-  return fc
-    .tuple(arbitraryAnchoredReviewFinding(), fc.constantFrom(...REQUIRED_REVIEW_FINDING_FIELDS))
-    .map(([finding, missingField]) => ({ payload: reviewPayloadWithoutField(finding, missingField), missingField }));
-}
-
-/**
- * The evidence field each entry-referencing disposition demands, as the dotted payload path a
- * rejection names: the entry itself, its path or heading, or the base-ref evidence a `filed`
- * finding carries. The field list is the declared relationship, not the validator's branch order.
- */
-function missingDispositionEvidencePaths(
-  disposition: ReviewFinding["finding"]["disposition"],
-): readonly (readonly string[])[] {
-  const entry = [REVIEW_PAYLOAD_FIELD.ISSUES_ENTRY];
-  const entryFields = [
-    entry,
-    [...entry, ISSUES_ENTRY_FIELD.PATH],
-    [...entry, ISSUES_ENTRY_FIELD.HEADING],
-  ];
-  return disposition === REVIEW_FINDING_DISPOSITION.FILED
-    ? [...entryFields, [REVIEW_PAYLOAD_FIELD.BASE_REF_EVIDENCE]]
-    : entryFields;
-}
-
-/** Remove one nested field named by its path segments from a JSON record. */
-export function withoutNestedField(payload: JsonValue, path: readonly string[]): JsonValue {
-  if (path.length === 0) return payload;
-  const record = payload as { readonly [key: string]: JsonValue };
-  const [head, ...rest] = path;
-  if (rest.length === 0) {
-    const { [head]: _removed, ...remaining } = record;
-    return remaining;
-  }
-  return { ...record, [head]: withoutNestedField(record[head] ?? {}, rest) };
-}
-
-/** One review finding whose `FILED` or `STALE` disposition lacks exactly one field the disposition demands. */
-export interface ReviewMissingDispositionEvidenceScenario {
-  readonly payload: JsonValue;
-  readonly missingField: string;
-}
-
-/** Review findings each missing one piece of the evidence their `FILED` or `STALE` disposition demands. */
-export function arbitraryReviewFindingMissingDispositionEvidence(): fc.Arbitrary<
-  ReviewMissingDispositionEvidenceScenario
-> {
-  return arbitraryFiledOrStaleReviewFinding()
-    .chain((finding) =>
-      fc
-        .constantFrom(...missingDispositionEvidencePaths(finding.finding.disposition))
-        .map((path) => ({
-          payload: withoutNestedField(JSON.parse(JSON.stringify(finding)) as JsonValue, [
-            REVIEW_PAYLOAD_FIELD.FINDING,
-            ...path,
-          ]),
-          missingField: evidenceFieldPath(REVIEW_PAYLOAD_FIELD.FINDING, ...path),
-        }))
-    );
-}
-
-/**
- * A review finding payload anchored to neither a line nor a position. Every other required field
- * is present, so the payload reaches the anchor requirement rather than failing a field check.
- */
-export function arbitraryReviewFindingWithoutAnchor(): fc.Arbitrary<JsonValue> {
-  return arbitraryAnchoredReviewFinding().map((finding) => {
-    const {
-      [REVIEW_PAYLOAD_FIELD.LINE]: _line,
-      [REVIEW_PAYLOAD_FIELD.POSITION]: _position,
-      ...anchorless
-    } = JSON.parse(JSON.stringify(finding)) as { readonly [key: string]: JsonValue };
-    return anchorless;
-  });
-}
-
-/** One review finding payload carrying part, but not all, of its anchor, and the anchor fields it lacks. */
-export interface ReviewPartialAnchorScenario {
-  readonly payload: JsonValue;
-  readonly missingFields: readonly string[];
-}
-
-const REVIEW_ANCHOR_FIELD_GROUPS = [
-  [REVIEW_PAYLOAD_FIELD.SIDE],
-  [REVIEW_PAYLOAD_FIELD.DIFF_HUNK],
-  [REVIEW_PAYLOAD_FIELD.LINE, REVIEW_PAYLOAD_FIELD.POSITION],
-] as const;
-
-/**
- * Review finding payloads carrying some but not all of line-or-position, side, and diff hunk: an
- * anchored finding with a non-empty proper subset of its anchor groups removed.
- */
-export function arbitraryReviewFindingWithPartialAnchor(): fc.Arbitrary<ReviewPartialAnchorScenario> {
-  return fc
-    .tuple(
-      arbitraryAnchoredReviewFinding(),
-      fc.subarray([0, 1, 2], { minLength: 1, maxLength: 2 }),
-    )
-    .map(([finding, removedGroups]) => {
-      const removed = removedGroups.flatMap((group) => REVIEW_ANCHOR_FIELD_GROUPS[group]);
-      const kept = structuredClone(finding) as unknown as { [key: string]: JsonValue };
-      for (const field of removed) delete kept[field];
-      return { payload: kept, missingFields: removed };
-    });
 }

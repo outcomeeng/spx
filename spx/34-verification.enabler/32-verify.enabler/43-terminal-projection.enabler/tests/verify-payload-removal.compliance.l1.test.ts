@@ -10,7 +10,9 @@ import {
   type VerifyStatusReport,
 } from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
-import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import { REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
+import { sampleVerifyTestValue } from "@testing/generators/verify/verify";
+import { reviewMetadataFor } from "@testing/harnesses/verify/harness";
 import { withInMemoryPayloadDirectoryRepository } from "@testing/harnesses/verify/in-memory-payload-directory";
 import { payloadDirectoryOf, samplePayloadFileName } from "@testing/harnesses/verify/payload-run";
 
@@ -18,16 +20,15 @@ describe("verify finish payload-directory removal", () => {
   it("removes the payload directory when finish seals the run from a linked worktree, and render and input still succeed", async () => {
     await withInMemoryPayloadDirectoryRepository(async (payloads) => {
       const run = await payloads.startRun();
-      const added = await payloads.addScopeUnit(run);
+      const review = await payloads.recordBlockedReview(run);
       const linkedWorktreeDir = payloads.linkWorktree();
-      const finishOptions = { ...run.selectors, terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED };
+      const finishOptions = { ...run.selectors, ...review };
 
       const finished = await verifyFinishCommand(finishOptions, payloads.deps({ cwd: linkedWorktreeDir }));
       const rendered = await verifyRenderCommand(run.selectors, payloads.deps());
       const replayed = await verifyInputCommand(run.selectors, payloads.deps());
 
       expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-      expect(added.exitCode, added.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
       expect(finished.exitCode, finished.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
       expect(finished.payloadRemovalFailure).toBeUndefined();
       expect((JSON.parse(finished.output) as VerifyFinishReport).sealed).toBe(true);
@@ -87,8 +88,8 @@ describe("verify finish payload-directory removal", () => {
   it("leaves the run sealed with its terminal projection and names the directory when removal fails, and a later start removes it", async () => {
     await withInMemoryPayloadDirectoryRepository(async (payloads) => {
       const run = await payloads.startRun();
-      const added = await payloads.addScopeUnit(run);
-      const finishOptions = { ...run.selectors, terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED };
+      const review = await payloads.recordBlockedReview(run);
+      const finishOptions = { ...run.selectors, ...review };
 
       const finished = await verifyFinishCommand(finishOptions, payloads.payloadRemovalRefusingDeps());
       const status = await payloads.status(run);
@@ -97,7 +98,6 @@ describe("verify finish payload-directory removal", () => {
       const next = await payloads.startRun();
 
       expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-      expect(added.exitCode, added.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
       expect(finished.exitCode, finished.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
       expect(finished.payloadRemovalFailure?.reason).not.toHaveLength(0);
       expect(finished.payloadRemovalFailure?.directory).toBe(payloadDirectoryOf(run));
@@ -112,12 +112,16 @@ describe("verify finish payload-directory removal", () => {
 
   it("reads the terminal metadata a run-relative name selects, and rejects a name resolving outside the payload directory before recording terminal completion", async () => {
     await withInMemoryPayloadDirectoryRepository(async (payloads) => {
-      const metadata = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewChangesRequestedTerminalMetadata());
+      const findings = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.blockingFindingBatch());
       const rejected = await payloads.startRun();
-      const rejectedAdded = await payloads.addScopeUnit(rejected);
+      await payloads.recordBlockedReview(rejected, findings);
+      const metadata = reviewMetadataFor(
+        JOURNAL_RUN_STATE_STATUS.REJECTED,
+        findings.map(({ finding }) => finding),
+      );
       const { outsidePath, linkName } = await payloads.stageEscapingPayload(rejected, JSON.stringify(metadata));
       const accepted = await payloads.startRun();
-      const acceptedAdded = await payloads.addScopeUnit(accepted);
+      await payloads.recordBlockedReview(accepted, findings);
       const metadataName = await payloads.stageRunPayload(accepted, JSON.stringify(metadata));
 
       const escapes = [];
@@ -139,8 +143,6 @@ describe("verify finish payload-directory removal", () => {
       for (const run of [rejected, accepted]) {
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
       }
-      expect(rejectedAdded.exitCode, rejectedAdded.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-      expect(acceptedAdded.exitCode, acceptedAdded.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
       for (const escape of escapes) {
         expect(escape.finished.exitCode, escape.name).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
         expect(escape.finished.output, escape.name).toContain(VERIFY_CLI_ERROR.RUN_PAYLOAD_REJECTED);

@@ -4,31 +4,28 @@ import {
   VERIFY_CLI_ERROR,
   VERIFY_CLI_EXIT_CODE,
   verifyAppendScopeCommand,
-  verifyFinishCommand,
   verifyStartCommand,
 } from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
-import {
-  findTerminalEvent,
-  REVIEW_SCOPE_COVERAGE_STATE,
-  VERIFY_APPEND_EVENT_TYPE,
-  VERIFY_VERIFICATION_TYPE,
-} from "@/domains/verify/verify";
+import { REVIEW_SCOPE_COVERAGE_STATE } from "@/domains/verify/review-payload";
+import { findTerminalEvent, VERIFY_APPEND_EVENT_TYPE, VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
 import {
   APPENDABLE_JOURNAL_SEAL_MARKER_CONTENT,
   appendableJournalSealMarkerPath,
 } from "@/lib/appendable-journal-store";
 import { STATE_STORE_TEXT_ENCODING } from "@/lib/state-store";
+import { REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import {
   appendFindingBatch,
   createVerifyAppendScenario,
   createVerifyRunContextScenario,
+  finishWithEnvelope,
   parseFinishReport,
   parseStartReport,
   readVerifyRunEvents,
+  reviewMetadataFor,
   verifyAppendOptions,
-  verifyFinishOptions,
   verifyStartOptions,
   withVerificationType,
 } from "@testing/harnesses/verify/harness";
@@ -44,7 +41,7 @@ describe("verify finish lifecycle scenario", () => {
     const runToken = startReport.runToken;
     const keys = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKeyPair());
     const scopePayload = JSON.stringify({
-      ...sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewScopeUnit()),
+      ...sampleVerifyTestValue(REVIEW_TEST_GENERATOR.scopeUnit()),
       coverageState: REVIEW_SCOPE_COVERAGE_STATE.CLEAN,
     });
     const scopeAppend = await verifyAppendScopeCommand(
@@ -55,7 +52,13 @@ describe("verify finish lifecycle scenario", () => {
     const findings = await appendFindingBatch(scenario, deps, runToken);
     const terminalStatus = JOURNAL_RUN_STATE_STATUS.REJECTED;
 
-    const finished = await verifyFinishCommand(verifyFinishOptions(scenario, { run: runToken, terminalStatus }), deps);
+    const finished = await finishWithEnvelope(
+      scenario,
+      deps,
+      runToken,
+      terminalStatus,
+      reviewMetadataFor(terminalStatus, findings.map(({ finding }) => finding)),
+    );
 
     expect(finished.exitCode, finished.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
     const report = parseFinishReport(finished.output);

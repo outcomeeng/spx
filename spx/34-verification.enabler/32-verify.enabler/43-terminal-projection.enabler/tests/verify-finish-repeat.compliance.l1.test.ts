@@ -12,19 +12,20 @@ describe("verify repeated finish of a bound run", () => {
     "returns the recorded terminal projection of a bound %s run without reconciling again, though its inventory drifted since the first finish",
     async (verificationType) => {
       await withInMemoryVerifyFinishRepository(async (repository) => {
-        const terminalStatus = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.evidenceFreeTerminalStatuses())[
+        const terminalCase = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.leastTerminalCases())[
           verificationType
         ];
         const run = await repository.startEmptyChangesetRun(verificationType, true);
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-        const first = await repository.finish(run, terminalStatus);
+        await repository.recordEvidence(run, terminalCase);
+        const first = await repository.finish(run, terminalCase);
         expect(first.exitCode, first.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         const eventsAfterFirst = await repository.readEvents(run);
         await repository.advanceHead();
         const drifted = await repository.reconcile(run);
         expect(JSON.parse(drifted.output)[VERIFY_RECONCILIATION_RESULT_FIELD.RECONCILED]).toBe(false);
 
-        const repeated = await repository.finish(run, terminalStatus);
+        const repeated = await repository.finish(run, terminalCase);
 
         expect(repeated.exitCode, repeated.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         expect(repeated.output).toBe(first.output);

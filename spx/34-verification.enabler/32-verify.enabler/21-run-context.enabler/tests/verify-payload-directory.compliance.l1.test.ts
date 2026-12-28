@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
 import { VERIFY_DRIVE_MODE, VERIFY_PAYLOAD_PATH, VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
-import { VERIFY_EVIDENCE_FREE_SEALING_TYPES } from "@testing/generators/verify/verify";
+import { VERIFY_CHANGESET_EVIDENCE_TYPES } from "@testing/generators/verify/verify";
 import { withInMemoryPayloadDirectoryRepository } from "@testing/harnesses/verify/in-memory-payload-directory";
 import { payloadDirectoryOf, sampleBranchName } from "@testing/harnesses/verify/payload-run";
 
@@ -46,13 +46,13 @@ describe("verify start payload directory", () => {
     async (verificationType) => {
       await withInMemoryPayloadDirectoryRepository(async (payloads) => {
         // Every run starts before any closes, because each start sweeps the runs already closed.
-        // A run of a type `finish` seals with no evidence also closes by a terminal-completion event alone.
+        // A run of a type whose changeset runs record evidence also closes by a terminal-completion event alone.
         const open = [];
         const closing = [];
         for (const branch of [undefined, sampleBranchName()]) {
           open.push(await payloads.startRun({ verificationType, branch }));
           closing.push({ run: await payloads.startRun({ verificationType, branch }), close: payloads.sealOnly });
-          if (VERIFY_EVIDENCE_FREE_SEALING_TYPES.some((sealing) => sealing === verificationType)) {
+          if (VERIFY_CHANGESET_EVIDENCE_TYPES.some((sealing) => sealing === verificationType)) {
             closing.push({
               run: await payloads.startRun({ verificationType, branch }),
               close: payloads.recordTerminalEventOnly,

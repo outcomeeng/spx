@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { VERIFY_CLI_EXIT_CODE, verifyAppendScopeCommand, verifyRenderCommand } from "@/commands/verify/cli";
+import { REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import {
   appendFindingBatch,
@@ -32,7 +33,7 @@ describe("verify render compliance", () => {
     const appendAfterRender = await verifyAppendScopeCommand(
       verifyAppendOptions(scenario, {
         run: runToken,
-        payload: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload())),
+        payload: JSON.stringify(sampleVerifyTestValue(REVIEW_TEST_GENERATOR.scopeUnit())),
         idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
       }),
       deps,

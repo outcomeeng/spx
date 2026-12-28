@@ -17,8 +17,6 @@ import {
   buildAppendEvent,
   buildRunContextEvent,
   buildTerminalEvent,
-  type ReviewFinding,
-  type ReviewScopeUnit,
   VERIFY_APPEND_EVENT_TYPE,
   VERIFY_DRIVE_MODE,
   VERIFY_SCOPE_TYPE,
@@ -35,7 +33,9 @@ import {
 } from "@/lib/agent-run-journal";
 import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
 import { arbitraryAuditFinding, arbitraryAuditScopeUnit } from "@testing/generators/verify/audit";
-import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import { asJsonPayload } from "@testing/generators/verify/nested-payload";
+import { REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
+import { sampleVerifyTestValue } from "@testing/generators/verify/verify";
 
 const MERGE_PERIOD_BACKENDS = Object.values(MERGE_PERIOD_BACKEND);
 const VERIFY_SCOPE_TYPES = Object.values(VERIFY_SCOPE_TYPE);
@@ -88,8 +88,8 @@ export function reviewPayloadProbeIdentity(payload: JsonValue): FindingIdentityF
   const metadata = jsonRecordOf(record["finding"] ?? null);
   return {
     verificationType: VERIFY_VERIFICATION_TYPE.REVIEW,
-    normalizedSubject: stringFieldOf(record, "path"),
-    rule: stringFieldOf(metadata, "disposition"),
+    normalizedSubject: stringFieldOf(metadata, "fault"),
+    rule: stringFieldOf(metadata, "ground"),
     fingerprint: stringFieldOf(metadata, "summary"),
   };
 }
@@ -580,34 +580,6 @@ function stampEvents(
   }));
 }
 
-function reviewScopePayload(unit: ReviewScopeUnit): JsonValue {
-  return {
-    path: unit.path,
-    side: unit.side,
-    commit: unit.commit,
-    coverageState: unit.coverageState,
-    ...(unit.providerIdentity === undefined ? {} : { providerIdentity: unit.providerIdentity }),
-    ...(unit.line === undefined ? {} : { line: unit.line }),
-    ...(unit.position === undefined ? {} : { position: unit.position }),
-    ...(unit.url === undefined ? {} : { url: unit.url }),
-  };
-}
-
-function reviewFindingPayload(finding: ReviewFinding): JsonValue {
-  return {
-    originalCommit: finding.originalCommit,
-    body: finding.body,
-    finding: { disposition: finding.finding.disposition, summary: finding.finding.summary },
-    ...(finding.path === undefined ? {} : { path: finding.path }),
-    ...(finding.side === undefined ? {} : { side: finding.side }),
-    ...(finding.diffHunk === undefined ? {} : { diffHunk: finding.diffHunk }),
-    ...(finding.providerIdentity === undefined ? {} : { providerIdentity: finding.providerIdentity }),
-    ...(finding.line === undefined ? {} : { line: finding.line }),
-    ...(finding.position === undefined ? {} : { position: finding.position }),
-    ...(finding.url === undefined ? {} : { url: finding.url }),
-  };
-}
-
 function runMetadata(args: {
   readonly runToken: string;
   readonly type: string;
@@ -649,12 +621,14 @@ export interface RunSetBoundaryScenario {
 function arbitraryBoundaryScenario(): fc.Arbitrary<RunSetBoundaryScenario> {
   return fc
     .record({
-      scopeUnit: VERIFY_TEST_GENERATOR.scopePayload(),
-      finding: VERIFY_TEST_GENERATOR.reviewFinding(),
+      scopeUnit: REVIEW_TEST_GENERATOR.scopeUnit(),
+      review: REVIEW_TEST_GENERATOR.findingCase().chain(({ judged, finding }) =>
+        REVIEW_TEST_GENERATOR.judgment([judged]).map((judgment) => ({ judgment, finding }))
+      ),
       scopeType: fc.constantFrom(...VERIFY_SCOPE_TYPES),
       scopeIdentities: distinctTokens(2),
       runTokens: distinctTokens(2),
-      idempotencyKeys: distinctTokens(2),
+      idempotencyKeys: distinctTokens(3),
       envelopeTokens: distinctTokens(6),
       noiseMarker: token().map((value) => `${value}-rendered-noise`),
       branchSlug: STATE_STORE_TEST_GENERATOR.branchSlug(),
@@ -663,16 +637,23 @@ function arbitraryBoundaryScenario(): fc.Arbitrary<RunSetBoundaryScenario> {
     })
     .map((draw) => {
       const [priorToken, currentToken] = draw.runTokens;
-      const [scopeKey, findingKey] = draw.idempotencyKeys;
+      const [scopeKey, findingKey, judgmentKey] = draw.idempotencyKeys;
       const at = new Date(draw.epochMs);
-      const scopePayload = reviewScopePayload(draw.scopeUnit);
-      const findingPayload = reviewFindingPayload(draw.finding);
+      const scopePayload = asJsonPayload(draw.scopeUnit);
+      const judgmentPayload = asJsonPayload(draw.review.judgment);
+      const findingPayload = asJsonPayload(draw.review.finding);
       const evidenceInputs: readonly JournalEventInput[] = [
         buildRunContextEvent({ runToken: priorToken, driveMode: VERIFY_DRIVE_MODE.CALLER, at }),
         buildAppendEvent({
           eventType: VERIFY_APPEND_EVENT_TYPE.SCOPE,
           idempotencyKey: scopeKey,
           payload: scopePayload,
+          at,
+        }),
+        buildAppendEvent({
+          eventType: VERIFY_APPEND_EVENT_TYPE.SCOPE,
+          idempotencyKey: judgmentKey,
+          payload: judgmentPayload,
           at,
         }),
         buildAppendEvent({
@@ -710,8 +691,7 @@ function arbitraryBoundaryScenario(): fc.Arbitrary<RunSetBoundaryScenario> {
         noiseInputs[0],
         evidenceInputs[1],
         noiseInputs[1],
-        evidenceInputs[2],
-        evidenceInputs[3],
+        ...evidenceInputs.slice(2),
       ];
       const baseEvents = stampEvents(
         evidenceInputs,
@@ -769,7 +749,7 @@ function arbitraryBoundaryScenario(): fc.Arbitrary<RunSetBoundaryScenario> {
           metadata: metadataFor(currentToken, currentEvents.length, draw.epochMs + 1),
           events: currentEvents,
         },
-        expectedScopePayloads: [scopePayload],
+        expectedScopePayloads: [scopePayload, judgmentPayload],
         expectedFindingPayloads: [findingPayload],
         renderedNoiseMarker: draw.noiseMarker,
         scopeIdentityByToken: {

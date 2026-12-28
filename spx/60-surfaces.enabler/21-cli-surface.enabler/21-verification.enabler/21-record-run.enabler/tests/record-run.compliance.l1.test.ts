@@ -44,6 +44,7 @@ import {
   evidenceRejectionReason,
   helpAllowedValues,
   helpFieldLine,
+  helpFieldName,
   helpOptionFlags,
   helpSectionLines,
   payloadFieldPaths,
@@ -98,7 +99,7 @@ function expectEnumeratedValuesListed(section: readonly string[], helpCase: Evid
   const outsider = unenumeratedValue(candidates);
   for (const path of payloadFieldPaths(helpCase.payload)) {
     if (stringAt(helpCase.payload, path) === undefined) continue;
-    const name = path.join(".");
+    const name = helpFieldName(path);
     const namesField = (value: string): boolean => {
       const reason = evidenceRejectionReason(
         helpCase.verificationType,
@@ -134,17 +135,37 @@ async function startInMemoryPayloadRun(cli: InMemoryVerifyCli, scopeFile: string
   const scopeUnit = JSON.stringify(
     sampleVerifyTestValue(VERIFY_TEST_GENERATOR.unjudgedScopeUnit(VERIFY_VERIFICATION_TYPE.REVIEW, scopeFile)),
   );
-  const finding = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFinding()));
-  const terminalMetadata = JSON.stringify(
-    sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewChangesRequestedTerminalMetadata()),
+  const review = sampleVerifyTestValue(
+    VERIFY_TEST_GENERATOR.judgedEvidenceTerminalCase(VERIFY_VERIFICATION_TYPE.REVIEW, scopeFile, [scopeFile]),
   );
+  const judgment = JSON.stringify(review.payload);
+  const finding = JSON.stringify(review.finding);
+  const terminalMetadata = JSON.stringify(review.terminalMetadata);
   return {
     report,
     runSelectors: [...selectors, cliFlagOf(VERIFY_CLI.runOption), report.runToken],
     scopeUnit,
+    judgment,
     finding,
     terminalMetadata,
     idempotencyOption: (): readonly string[] => [cliFlagOf(VERIFY_CLI.idempotencyKeyOption), sampleIdempotencyKey()],
+    /** Record the judgment that holds `finding`, so the run admits it. */
+    recordJudgment: async (): Promise<void> => {
+      const added = await cli.runVerify(
+        [VERIFY_CLI.scopeCommandName, VERIFY_CLI.addCommandName],
+        [
+          ...selectors,
+          cliFlagOf(VERIFY_CLI.runOption),
+          report.runToken,
+          cliFlagOf(VERIFY_CLI.payloadOption),
+          VERIFY_INPUT_SOURCE.STDIN,
+          cliFlagOf(VERIFY_CLI.idempotencyKeyOption),
+          sampleIdempotencyKey(),
+        ],
+        { input: judgment },
+      );
+      expect(added.exitCode, added.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    },
     stageRunPayload: async (content = scopeUnit): Promise<string> => {
       const name = samplePayloadFileName();
       await cli.writeFile(join(report.payloadDirectory, name), content);
@@ -489,7 +510,10 @@ describe("record run compliance", () => {
     // `-C <dir>` resolves `--payload` against `<dir>`, while `--terminal-metadata` resolves against process cwd.
     const dashCRun = await startInMemoryPayloadRun(cli, scopeFile);
     const dashCInvocationName = samplePayloadFileName();
-    const dashCInvocationDir = await dashCRun.stageInvocationDirectoryPayload(dashCInvocationName);
+    const dashCInvocationDir = await dashCRun.stageInvocationDirectoryPayload(
+      dashCInvocationName,
+      dashCRun.judgment,
+    );
     const metadataName = await dashCRun.stageCheckoutPayload(dashCRun.terminalMetadata);
     const directoryOption = [SPX_GLOBAL_OPTIONS.directory.short, dashCInvocationDir];
 
@@ -504,6 +528,16 @@ describe("record run compliance", () => {
       dashCInvocationName,
       ...dashCRun.idempotencyOption(),
     ]);
+    const dashCRunFinding = await cli.runVerify(
+      [VERIFY_CLI.findingCommandName, VERIFY_CLI.addCommandName],
+      [
+        ...dashCRun.runSelectors,
+        cliFlagOf(VERIFY_CLI.payloadOption),
+        VERIFY_INPUT_SOURCE.STDIN,
+        ...dashCRun.idempotencyOption(),
+      ],
+      { input: dashCRun.finding },
+    );
     const finishedUnderDashC = await cli.run([
       ...directoryOption,
       VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
@@ -518,6 +552,7 @@ describe("record run compliance", () => {
 
     expect(addedUnderDashC.exitCode, addedUnderDashC.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
     expect((JSON.parse(addedUnderDashC.stdout) as VerifyAppendReport).idempotent, addedUnderDashC.stdout).toBe(false);
+    expect(dashCRunFinding.exitCode, dashCRunFinding.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
     expect(finishedUnderDashC.exitCode, finishedUnderDashC.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
     const dashCReport = JSON.parse(finishedUnderDashC.stdout) as VerifyFinishReport;
     expect(dashCReport.sealed).toBe(true);
@@ -525,7 +560,7 @@ describe("record run compliance", () => {
 
     // `--run-payload` works across scope add, finding add, and finish.
     const runPayloadOnly = await startInMemoryPayloadRun(cli, scopeFile);
-    const scopeName = await runPayloadOnly.stageRunPayload();
+    const scopeName = await runPayloadOnly.stageRunPayload(runPayloadOnly.judgment);
     const findingName = await runPayloadOnly.stageRunPayload(runPayloadOnly.finding);
     const runMetadataName = await runPayloadOnly.stageRunPayload(runPayloadOnly.terminalMetadata);
 
@@ -564,9 +599,13 @@ describe("record run compliance", () => {
     const scopeFile = RUN_PAYLOAD_REPORTING_FIXTURE.filePath;
     const commitMessage = sampleGeneratedValue(arbitraryDomainLiteral());
     cli.repository.commit({ [scopeFile]: commitMessage }, commitMessage);
+    // A judged finding is recorded once, so each source records it on a run of its own.
     const run = await startInMemoryPayloadRun(cli, scopeFile);
+    await run.recordJudgment();
+    const fileRun = await startInMemoryPayloadRun(cli, scopeFile);
+    await fileRun.recordJudgment();
     const fileName = samplePayloadFileName();
-    const invocationDirectory = await run.stageInvocationDirectoryPayload(fileName, run.finding);
+    const invocationDirectory = await fileRun.stageInvocationDirectoryPayload(fileName, fileRun.finding);
     const findingAdd = [VERIFY_CLI.findingCommandName, VERIFY_CLI.addCommandName];
 
     const fromStdin = await cli.runVerify(
@@ -580,10 +619,10 @@ describe("record run compliance", () => {
       VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
       VERIFICATION_RUN_CLI_SURFACE.runCommandName,
       ...findingAdd,
-      ...run.runSelectors,
+      ...fileRun.runSelectors,
       cliFlagOf(VERIFY_CLI.payloadOption),
       fileName,
-      ...run.idempotencyOption(),
+      ...fileRun.idempotencyOption(),
     ]);
 
     for (const added of [fromStdin, fromInvocationDirectory]) {
@@ -600,17 +639,30 @@ describe("record run compliance", () => {
     const run = await startInMemoryPayloadRun(cli, scopeFile);
     const payloadDirectory = run.report.payloadDirectory;
 
-    const scopeAdded = await cli.runVerify(
-      [VERIFY_CLI.scopeCommandName, VERIFY_CLI.addCommandName],
-      [...run.runSelectors, cliFlagOf(VERIFY_CLI.payloadOption), VERIFY_INPUT_SOURCE.STDIN, ...run.idempotencyOption()],
-      { input: run.scopeUnit },
+    await run.recordJudgment();
+    const runFinding = await cli.runVerify(
+      [VERIFY_CLI.findingCommandName, VERIFY_CLI.addCommandName],
+      [
+        ...run.runSelectors,
+        cliFlagOf(VERIFY_CLI.payloadOption),
+        VERIFY_INPUT_SOURCE.STDIN,
+        ...run.idempotencyOption(),
+      ],
+      { input: run.finding },
     );
-    expect(scopeAdded.exitCode, scopeAdded.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    expect(runFinding.exitCode, runFinding.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    const metadataName = await run.stageRunPayload(run.terminalMetadata);
 
     const blockingFs = createBlockingRemovalFileSystem(cli.fs, payloadDirectory);
     const finished = await cli.runVerify(
       [VERIFY_CLI.finishCommandName],
-      [...run.runSelectors, cliFlagOf(VERIFY_CLI.terminalStatusOption), JOURNAL_RUN_STATE_STATUS.REJECTED],
+      [
+        ...run.runSelectors,
+        cliFlagOf(VERIFY_CLI.terminalStatusOption),
+        JOURNAL_RUN_STATE_STATUS.REJECTED,
+        cliFlagOf(VERIFY_CLI.runPayloadOption),
+        metadataName,
+      ],
       { fs: blockingFs },
     );
 

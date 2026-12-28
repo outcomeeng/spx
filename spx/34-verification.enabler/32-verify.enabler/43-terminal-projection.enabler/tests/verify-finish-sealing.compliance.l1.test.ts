@@ -15,7 +15,7 @@ describe("verify finish sealing of a bound run that reconciles", () => {
     "seals a bound %s run whose changeset inventory is empty exactly as an unbound run with the same evidence",
     async (verificationType) => {
       await withInMemoryVerifyFinishRepository(async (repository) => {
-        const terminalStatus = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.evidenceFreeTerminalStatuses())[
+        const terminalCase = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.leastTerminalCases())[
           verificationType
         ];
         const unbound = await repository.startEmptyChangesetRun(verificationType, false);
@@ -23,8 +23,11 @@ describe("verify finish sealing of a bound run that reconciles", () => {
         expect(unbound.started.exitCode, unbound.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         expect(bound.started.exitCode, bound.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
 
-        const unboundFinish = await repository.finish(unbound, terminalStatus);
-        const boundFinish = await repository.finish(bound, terminalStatus);
+        await repository.recordEvidence(unbound, terminalCase);
+        await repository.recordEvidence(bound, terminalCase);
+
+        const unboundFinish = await repository.finish(unbound, terminalCase);
+        const boundFinish = await repository.finish(bound, terminalCase);
 
         expect(unboundFinish.exitCode, unboundFinish.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         expect(boundFinish.exitCode, boundFinish.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
@@ -45,13 +48,11 @@ describe("verify finish sealing of a bound run that reconciles", () => {
         const evidence = sampleVerifyTestValue(
           VERIFY_TEST_GENERATOR.judgedEvidenceTerminalCase(verificationType, bound.scope, [repository.sourcePath]),
         );
-        const unboundAppend = await repository.appendScope(unbound, evidence.payload);
-        const boundAppend = await repository.appendScope(bound, evidence.payload);
-        expect(unboundAppend.appended.exitCode, unboundAppend.appended.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-        expect(boundAppend.appended.exitCode, boundAppend.appended.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+        await repository.recordEvidence(unbound, evidence);
+        await repository.recordEvidence(bound, evidence);
 
-        const unboundFinish = await repository.finish(unbound, evidence.terminalStatus);
-        const boundFinish = await repository.finish(bound, evidence.terminalStatus);
+        const unboundFinish = await repository.finish(unbound, evidence);
+        const boundFinish = await repository.finish(bound, evidence);
 
         expect(unboundFinish.exitCode, unboundFinish.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         expect(boundFinish.exitCode, boundFinish.output).toBe(VERIFY_CLI_EXIT_CODE.OK);

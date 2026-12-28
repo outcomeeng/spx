@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { VERIFY_CLI_ERROR, VERIFY_CLI_EXIT_CODE, verifyAppendScopeCommand } from "@/commands/verify/cli";
 import { VERIFY_APPEND_EVENT_FIELD, VERIFY_APPEND_EVENT_TYPE, VERIFY_SCOPE_ERROR } from "@/domains/verify/verify";
+import { REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import {
@@ -52,7 +53,7 @@ describe("verify append payload compliance", () => {
   });
 
   it("rejects unsupported scope types for every append verb before reading payloads", async () => {
-    const payload = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload()));
+    const payload = JSON.stringify(sampleVerifyTestValue(REVIEW_TEST_GENERATOR.scopeUnit()));
     const run = await attemptAppendRun(reviewRunScenario(), {
       deps: { readPayloadSource: refusingPayloadReader(payload) },
     });
@@ -79,7 +80,7 @@ describe("verify append payload compliance", () => {
   });
 
   it("rejects malformed changeset scopes for every append verb before reading payloads", async () => {
-    const payload = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload()));
+    const payload = JSON.stringify(sampleVerifyTestValue(REVIEW_TEST_GENERATOR.scopeUnit()));
     const run = await attemptAppendRun(reviewRunScenario(), {
       deps: { readPayloadSource: refusingPayloadReader(payload) },
     });
@@ -110,7 +111,7 @@ describe("verify append payload compliance", () => {
     const run = await attemptAppendRun(reviewRunScenario(), { deps: { readInputSource: inputReader.read } });
     expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
     const inputReadsAfterStart = inputReader.calls();
-    const scopePayload = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload());
+    const scopePayload = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.scopeUnit());
     const key = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey());
 
     const appended = await verifyAppendScopeCommand(

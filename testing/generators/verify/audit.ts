@@ -28,13 +28,13 @@ import { CHANGE_DRAFT } from "@/lib/change-drafts/contract";
 import { draftsScopeDir } from "@/lib/state-store";
 import { arbitrarySourceFilePath } from "@testing/generators/literal/literal";
 import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
+import { withoutNestedField } from "@testing/generators/verify/nested-payload";
 import {
   arbitraryBaseRefEvidence,
   arbitraryIssuesEntryReference,
   findingDispositionEvidenceFor,
   sampleVerifyTestValue,
   VERIFY_TEST_GENERATOR,
-  withoutNestedField,
 } from "@testing/generators/verify/verify";
 
 const AUDIT_COVERAGE_REQUIREMENTS = Object.values(AUDIT_COVERAGE_REQUIREMENT);

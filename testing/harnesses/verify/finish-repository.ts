@@ -41,6 +41,7 @@ import type { GitDependencies } from "@/lib/git/root";
 import { STATE_STORE_TEXT_ENCODING, type StateStoreFileSystem } from "@/lib/state-store";
 import {
   sampleVerifyTestValue,
+  type TerminalCase,
   VERIFY_TEST_GENERATOR,
   type VerifyFinishRepositoryPaths,
 } from "@testing/generators/verify/verify";
@@ -83,7 +84,10 @@ export interface VerifyRunStarter {
   appendFinding(run: StartedRepositoryRun, payload: JsonValue, key: string): Promise<CliCommandResult>;
   reportWritePaths(scopeType: string, scope: string, verificationType?: string): Promise<CliCommandResult>;
   reconcile(run: StartedRepositoryRun): Promise<CliCommandResult>;
-  finish(run: StartedRepositoryRun, terminalStatus: string): Promise<CliCommandResult>;
+  /** Record the evidence of `terminalCase` on a started run, throwing when the run refuses it. */
+  recordEvidence(run: StartedRepositoryRun, terminalCase: TerminalCase): Promise<void>;
+  /** Finish a started run with the terminal status and metadata of `terminalCase`. */
+  finish(run: StartedRepositoryRun, terminalCase: TerminalCase): Promise<CliCommandResult>;
   status(run: StartedRepositoryRun): Promise<CliCommandResult>;
   render(run: StartedRepositoryRun): Promise<CliCommandResult>;
   readEvents(run: StartedRepositoryRun): Promise<readonly JournalEvent[]>;
@@ -130,10 +134,10 @@ export function createVerifyRunStarter({ cwd, git, fs, realpath }: VerifyRunBind
     }
     return run.runToken;
   };
-  return {
+  const starter: VerifyRunStarter = {
     reportWritePaths: async (scopeType, scope, verificationType = drawnVerificationType) =>
       verifyPathsCommand({ verificationType, scopeType, scope }, deps),
-    finish: async (run, terminalStatus) =>
+    finish: async (run, { terminalStatus, terminalMetadata }) =>
       verifyFinishCommand(
         {
           verificationType: run.verificationType,
@@ -141,6 +145,7 @@ export function createVerifyRunStarter({ cwd, git, fs, realpath }: VerifyRunBind
           scope: run.scope,
           run: requireRunToken(run, "finish"),
           terminalStatus,
+          ...(terminalMetadata === undefined ? {} : { terminalMetadata: JSON.stringify(terminalMetadata) }),
         },
         deps,
       ),
@@ -232,6 +237,17 @@ export function createVerifyRunStarter({ cwd, git, fs, realpath }: VerifyRunBind
           .map(eventDataRecord),
       };
     },
+    recordEvidence: async (run, { payload, finding }) => {
+      const results = [
+        ...(payload === undefined ? [] : [(await starter.appendScope(run, payload)).appended]),
+        ...(finding === undefined ? [] : [await starter.appendFinding(run, finding, idempotencyKey)]),
+      ];
+      for (const { exitCode, output } of results) {
+        if (exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+          throw new Error(`verify repository harness: evidence append failed: ${output}`);
+        }
+      }
+    },
     appendScope: async (run, payload, key = idempotencyKey) => {
       if (run.runToken === undefined) {
         throw new Error(`verify repository harness: scope add needs a started run: ${run.started.output}`);
@@ -291,6 +307,7 @@ export function createVerifyRunStarter({ cwd, git, fs, realpath }: VerifyRunBind
       };
     },
   };
+  return starter;
 }
 
 /** A repository's product directory, and the git runner, file system and path resolver the production operations run against. */
@@ -340,8 +357,10 @@ export interface VerifyFinishRepository {
   render(run: StartedRepositoryRun): Promise<CliCommandResult>;
   /** Reconcile a started run's judged scope through the production reconciliation operation. */
   reconcile(run: StartedRepositoryRun): Promise<CliCommandResult>;
-  /** Finish a started run with `terminalStatus` through the production `finish` operation. */
-  finish(run: StartedRepositoryRun, terminalStatus: string): Promise<CliCommandResult>;
+  /** Record the evidence of `terminalCase` on a started run, throwing when the run refuses it. */
+  recordEvidence(run: StartedRepositoryRun, terminalCase: TerminalCase): Promise<void>;
+  /** Finish a started run with `terminalCase` through the production `finish` operation. */
+  finish(run: StartedRepositoryRun, terminalCase: TerminalCase): Promise<CliCommandResult>;
   /** Report a started run's status through the production `status` operation. */
   status(run: StartedRepositoryRun): Promise<CliCommandResult>;
   /** Commit `advancedPath` on top of the head commit and move the head branch to that commit. */
@@ -389,6 +408,7 @@ export async function createVerifyFinishRepository(
     finish,
     readEvents,
     reconcile,
+    recordEvidence,
     render,
     startRun,
     startRunRecordingContext,
@@ -440,6 +460,7 @@ export async function createVerifyFinishRepository(
       ),
     appendScope,
     appendFinding,
+    recordEvidence,
     reconcile,
     finish,
     render,
@@ -462,7 +483,7 @@ export interface VerifyCommittedFileRepository {
   readonly filePath: string;
   startFileRun(verificationType: string): Promise<StartedRepositoryRun>;
   appendScope(run: StartedRepositoryRun, payload: JsonValue): Promise<AppendedRepositoryScope>;
-  finish(run: StartedRepositoryRun, terminalStatus: string): Promise<CliCommandResult>;
+  finish(run: StartedRepositoryRun, terminalCase: TerminalCase): Promise<CliCommandResult>;
   status(run: StartedRepositoryRun): Promise<CliCommandResult>;
   render(run: StartedRepositoryRun): Promise<CliCommandResult>;
   readEvents(run: StartedRepositoryRun): Promise<readonly JournalEvent[]>;

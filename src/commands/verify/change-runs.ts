@@ -19,7 +19,8 @@ import {
   type VerifyComparedRun,
   type VerifyRunComparisonRefusal,
 } from "@/domains/verify/change-runs";
-import { isVerifyChangeIdentity, verifyInputRecordPath, type VerifyVerificationType } from "@/domains/verify/verify";
+import { isVerifyChangeIdentity } from "@/domains/verify/identity-forms";
+import { verifyInputRecordPath, type VerifyVerificationType } from "@/domains/verify/verify";
 import { JOURNAL_SEQ_BASE, type JournalEvent } from "@/lib/agent-run-journal";
 import { CONFIG_PROCESS_CWD } from "@/lib/config/cwd";
 import { readCommitBlobs } from "@/lib/git/commit-files";

@@ -10,7 +10,7 @@ import {
   VERIFY_SCOPE_TYPE,
   VERIFY_VERIFICATION_TYPE,
   type VerifyDriveMode,
-  type VerifyFindingCounts,
+  type VerifyTypedFindingCounts,
   type VerifyVerificationType,
 } from "@/domains/verify/verify";
 
@@ -39,7 +39,7 @@ export interface VerifyChangeRun extends VerifyChangeRunRecordedScope {
   readonly sealed: boolean;
   readonly terminalStatus?: string;
   readonly findingCount: number;
-  readonly findingCounts: VerifyFindingCounts;
+  readonly findingCounts: VerifyTypedFindingCounts;
 }
 
 /** A Change's listed runs keyed by every registered verification type, each holding that type's runs. */
@@ -91,7 +91,7 @@ export function projectChangeRun(args: {
   readonly recordedInput: RecordedInput | undefined;
   readonly events: readonly JournalEvent[];
 }): VerifyChangeRun {
-  const projection = projectVerifyRun(args.events);
+  const projection = projectVerifyRun(args.events, args.verificationType);
   return {
     runToken: args.runToken,
     verificationType: args.verificationType,

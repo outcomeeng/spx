@@ -16,6 +16,7 @@ import {
   type VerifyAppendEventType,
 } from "@/domains/verify/verify";
 import type { JsonValue } from "@/lib/agent-run-journal";
+import { REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { withInMemoryPayloadDirectoryRepository } from "@testing/harnesses/verify/in-memory-payload-directory";
 import { sampleIdempotencyKey, samplePayloadFileName } from "@testing/harnesses/verify/payload-run";
@@ -31,16 +32,14 @@ describe("verify run-relative evidence payload", () => {
   it("reads the scope evidence and the finding evidence a run-relative name selects from the run's payload directory, continued from a linked worktree", async () => {
     await withInMemoryPayloadDirectoryRepository(async (payloads) => {
       const run = await payloads.startRun();
-      const unit = sampleVerifyTestValue(
-        VERIFY_TEST_GENERATOR.unjudgedScopeUnit(VERIFY_VERIFICATION_TYPE.REVIEW, payloads.filePath),
-      );
-      const finding = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFinding());
-      const unitName = await payloads.stageRunPayload(run, JSON.stringify(unit));
+      const { judged, finding } = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.findingCase());
+      const judgment = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.judgment([judged]));
+      const judgmentName = await payloads.stageRunPayload(run, JSON.stringify(judgment));
       const findingName = await payloads.stageRunPayload(run, JSON.stringify(finding));
       const linkedWorktreeDir = payloads.linkWorktree();
 
       const scopeAdded = await verifyAppendScopeCommand(
-        { ...run.selectors, runPayload: unitName, idempotencyKey: sampleIdempotencyKey() },
+        { ...run.selectors, runPayload: judgmentName, idempotencyKey: sampleIdempotencyKey() },
         payloads.deps({ cwd: linkedWorktreeDir }),
       );
       const findingAdded = await verifyAppendFindingCommand(
@@ -53,7 +52,7 @@ describe("verify run-relative evidence payload", () => {
       expect(scopeAdded.exitCode, scopeAdded.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
       expect(findingAdded.exitCode, findingAdded.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
       expect(rendered.exitCode, rendered.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-      expect(payloadsOf(rendered, VERIFY_APPEND_EVENT_TYPE.SCOPE)).toEqual([unit]);
+      expect(payloadsOf(rendered, VERIFY_APPEND_EVENT_TYPE.SCOPE)).toEqual([judgment]);
       expect(payloadsOf(rendered, VERIFY_APPEND_EVENT_TYPE.FINDING)).toEqual([finding]);
     });
   });

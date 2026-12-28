@@ -8,17 +8,54 @@ import type { EvidenceRequirement, EvidenceValidationResult } from "@/domains/ve
 import {
   acceptEvidence,
   EVIDENCE_REQUIREMENT,
+  evidenceFieldPath,
   forwardEvidenceRejection,
   rejectEvidenceField,
   rejectEvidenceRequirement,
   rejectEvidenceRequirementAt,
 } from "@/domains/verify/evidence-rejection";
+import { isCommitIdentity, isSha256Digest } from "@/domains/verify/identity-forms";
+import {
+  isJsonRecord,
+  OPTIONAL_FIELD_STATE,
+  type OptionalField,
+  optionalFieldValue,
+  readOptionalRecord,
+  readOptionalString,
+  readRequiredRecord,
+  readRequiredString,
+  readRequiredStrings,
+  requireValidOptionalFields,
+} from "@/domains/verify/payload-reading";
 import {
   probeArtifactDigestsMatch,
   type ProbeCompositePin,
   validateProbeManifest,
   verifyProbeManifestSignature,
 } from "@/domains/verify/probe-manifest";
+import {
+  EARLIER_REVIEW_LABEL,
+  type EarlierReviewLabel,
+  earlierReviewLabelOf,
+  isEarlierReviewFinding,
+  isReviewJudgmentPayload,
+  judgedFindingOf,
+  recordPiecePath,
+  REVIEW_FINDING_OUTCOME,
+  REVIEW_PAYLOAD_FIELD,
+  REVIEW_TERMINAL_STATE,
+  type ReviewFinding,
+  type ReviewFindingOutcome,
+  reviewJudgedFindingKey,
+  type ReviewJudgment,
+  type ReviewScopeUnit,
+  type ReviewTerminalMetadata,
+  type ReviewTerminalState,
+  validateReviewFinding,
+  validateReviewJudgment,
+  validateReviewScope,
+  validateReviewTerminalMetadata,
+} from "@/domains/verify/review-payload";
 import type { JournalEvent, JournalEventInput, JsonValue } from "@/lib/agent-run-journal";
 import { RUNTIME_EVENT_NAMESPACE_DEFAULT } from "@/lib/agent-run-journal/config";
 import { GIT_ADD_STATUS_EXAMPLE } from "@/lib/git/name-status";
@@ -129,10 +166,8 @@ export function isVerifyVerificationType(value: string): value is VerifyVerifica
 }
 
 /**
- * The disposition classes every recorded finding rolls up under, per the merge lifecycle's
- * finding-disposition rule. Each verification type spells the class on its own axis — audit
- * `severity`, review `disposition` — and the projection reads one class per finding:
- * `blocking` and `debt` name a defect the changeset introduces; `filed` names a defect the
+ * The disposition classes an audit finding rolls up under by its `severity`, and a review finding of
+ * the earlier form by its label, per the merge lifecycle's finding-disposition rule: `blocking` and `debt` name a defect the changeset introduces; `filed` names a defect the
  * changeset does not introduce, already owed in the owning node's `ISSUES.md`; `stale` names an
  * `ISSUES.md` entry whose defect is no longer observable and carries no defect.
  */
@@ -168,7 +203,7 @@ export interface IssuesEntryReference {
   readonly heading: string;
 }
 
-/** The field names of the `ISSUES.md` entry reference, shared by the audit and review finding schemas. */
+/** The field names of the `ISSUES.md` entry reference an audit finding carries. */
 export const ISSUES_ENTRY_FIELD = {
   PATH: "path",
   HEADING: "heading",
@@ -184,112 +219,11 @@ export interface FindingDispositionEvidence {
   readonly baseRefEvidence?: string;
 }
 
-/** The receiver-action classes a review finding carries, per the merge lifecycle's finding disposition. */
-export const REVIEW_FINDING_DISPOSITION = {
-  BLOCKING: "BLOCKING",
-  DEBT: "DEBT",
-  FILED: "FILED",
-  STALE: "STALE",
-} as const;
-
-export type ReviewFindingDisposition = (typeof REVIEW_FINDING_DISPOSITION)[keyof typeof REVIEW_FINDING_DISPOSITION];
-
-/** The disposition class each review disposition rolls up under. */
-export const REVIEW_FINDING_DISPOSITION_CLASS: Readonly<Record<ReviewFindingDisposition, VerifyFindingDisposition>> = {
-  [REVIEW_FINDING_DISPOSITION.BLOCKING]: VERIFY_FINDING_DISPOSITION.BLOCKING,
-  [REVIEW_FINDING_DISPOSITION.DEBT]: VERIFY_FINDING_DISPOSITION.DEBT,
-  [REVIEW_FINDING_DISPOSITION.FILED]: VERIFY_FINDING_DISPOSITION.FILED,
-  [REVIEW_FINDING_DISPOSITION.STALE]: VERIFY_FINDING_DISPOSITION.STALE,
-};
-
-export interface ReviewFindingMetadata extends FindingDispositionEvidence {
-  readonly disposition: ReviewFindingDisposition;
-  readonly summary: string;
-}
-
-interface ReviewFindingCommon {
-  readonly originalCommit: string;
-  readonly body: string;
-  readonly finding: ReviewFindingMetadata;
-  readonly providerIdentity?: string;
-  readonly url?: string;
-}
-
-/** A review finding anchored to a diff line: it carries a path, a side, a diff hunk, and a line or position. */
-export interface AnchoredReviewFinding extends ReviewFindingCommon {
-  readonly path: string;
-  readonly side: ReviewAnchorSide;
-  readonly diffHunk: string;
-  readonly line?: number;
-  readonly position?: number;
-}
-
-/**
- * A review finding carrying no line, position, side, or diff hunk. It carries a path when it
- * concerns one path and no path when it concerns the changeset as a whole.
- */
-export interface UnanchoredReviewFinding extends ReviewFindingCommon {
-  readonly path?: string;
-  readonly side?: undefined;
-  readonly diffHunk?: undefined;
-  readonly line?: undefined;
-  readonly position?: undefined;
-}
-
-/**
- * A validated `review` verification finding: a platform-neutral anchored or unanchored review
- * comment plus the SPX receiver-action metadata that makes the comment a finding.
- */
-export type ReviewFinding = AnchoredReviewFinding | UnanchoredReviewFinding;
-
-export const REVIEW_SCOPE_COVERAGE_STATE = {
-  CLEAN: "clean",
-  FINDING: "finding",
-} as const;
-
-export type ReviewScopeCoverageState = (typeof REVIEW_SCOPE_COVERAGE_STATE)[keyof typeof REVIEW_SCOPE_COVERAGE_STATE];
-
-export const REVIEW_ANCHOR_SIDE = {
-  LEFT: "LEFT",
-  RIGHT: "RIGHT",
-} as const;
-
-export type ReviewAnchorSide = (typeof REVIEW_ANCHOR_SIDE)[keyof typeof REVIEW_ANCHOR_SIDE];
-
-export const REVIEW_TERMINAL_STATE = {
-  APPROVED: "approved",
-  CHANGES_REQUESTED: "changes_requested",
-  COMMENTED: "commented",
-} as const;
-
-export type ReviewTerminalState = (typeof REVIEW_TERMINAL_STATE)[keyof typeof REVIEW_TERMINAL_STATE];
-
 /** The journal terminal statuses a review run seals with; a foreign runner status never seals a review. */
 export const REVIEW_TERMINAL_STATUSES: ReadonlySet<string> = new Set([
   JOURNAL_RUN_STATE_STATUS.APPROVED,
   JOURNAL_RUN_STATE_STATUS.REJECTED,
 ]);
-
-export interface ReviewScopeUnit {
-  readonly path: string;
-  readonly side: ReviewAnchorSide;
-  readonly commit: string;
-  readonly coverageState: ReviewScopeCoverageState;
-  readonly providerIdentity?: string;
-  readonly line?: number;
-  readonly position?: number;
-  readonly url?: string;
-}
-
-export interface ReviewTerminalMetadata {
-  readonly actor: string;
-  readonly state: ReviewTerminalState;
-  readonly body: string;
-  readonly submittedAt: string;
-  readonly commit: string;
-  readonly providerIdentity?: string;
-  readonly url?: string;
-}
 
 export const AUDIT_CLASS = {
   CHANGESET: "changeset",
@@ -496,6 +430,7 @@ export interface TerminalValidationInput {
 }
 
 export const TERMINAL_METADATA_VALIDATION_ERROR = {
+  EVIDENCE_UNMET: "evidence-unmet",
   METADATA_INVALID: "metadata-invalid",
   STATUS_CONFLICT: "status-conflict",
 } as const;
@@ -505,8 +440,8 @@ export type TerminalMetadataValidationError =
 
 /**
  * A terminal-completion validation outcome. A rejection names the class of refusal the command
- * layer branches on and carries the reason a reader needs: which metadata field failed, or which
- * status the run's own evidence requires instead.
+ * layer branches on and carries the reason a reader needs: the terminal requirement the completion
+ * does not meet, and what it concerns.
  */
 export type TerminalMetadataValidationResult =
   | { readonly ok: true; readonly value: JsonValue | undefined }
@@ -516,12 +451,24 @@ export type TerminalMetadataValidationResult =
     readonly reason: string;
   };
 
-/** The structural requirements a terminal status can fail against a run's recorded evidence. */
+/**
+ * The requirements a terminal completion can fail: those a verification type sets on the supplied
+ * status, on the terminal metadata, and on the run's recorded evidence.
+ */
 export const TERMINAL_REQUIREMENT = {
   STATUS_IN_TYPE_VOCABULARY: "the terminal status is one the verification type seals with",
   STATUS_MATCHES_EVIDENCE: "the terminal status matches the status the run's recorded evidence requires",
   METADATA_MATCHES_EVIDENCE: "the terminal metadata agrees with the run's recorded evidence",
   NO_METADATA_ACCEPTED: "the verification type seals with no terminal metadata",
+  REVIEW_NO_EARLIER_FORM: "a review run holds no finding in the earlier form",
+  REVIEW_HOLDS_JUDGMENT: "a review run holds its judgment",
+  REVIEW_METADATA_SUPPLIED: "a review finishes with terminal metadata that names its judges",
+  REVIEW_RECORDED_STANDS_IN_JUDGMENT: "every recorded finding of a review stands in its judgment",
+  REVIEW_WITHDRAWN_STANDS_IN_JUDGMENT: "every withdrawn finding of a review stands in its judgment",
+  REVIEW_FINDING_ANSWERED: "every finding of the judgment is recorded or withdrawn",
+  REVIEW_FINDING_ANSWERED_ONCE: "every finding of the judgment is recorded once or withdrawn once",
+  REVIEW_SESSION_IS_A_LATER_JUDGE:
+    "the session of a second look or of a withdrawal stands among the judges and is not the first of them",
   PASSED_HAS_NO_FINDINGS: "a run sealing as passed recorded no findings",
   PROBE_RETAINS_ARTIFACT: "a probe run recorded an artifact unit",
   PROBE_OBSERVES_ASSERTION: "a probe run recorded an assertion unit",
@@ -544,23 +491,24 @@ function rejectTerminal(
   return { ok: false, error, reason: `${TERMINAL_REASON_PREFIX}${requirement}` };
 }
 
-const TERMINAL_STATUS_LIST_PREFIX = ": ";
-const TERMINAL_STATUS_LIST_SEPARATOR = ", ";
+const TERMINAL_NAME_LIST_PREFIX = ": ";
+const TERMINAL_NAME_LIST_SEPARATOR = ", ";
 
 /**
- * Refuse a terminal completion naming the terminal statuses the requirement admits, in the order
- * given. The statuses are product-authored vocabulary, never the caller's supplied status.
+ * Refuse a terminal completion naming what the requirement concerns, in the order given: the
+ * terminal statuses it admits, the Probes it misses, or where the findings and sessions that miss it
+ * stand. The caller's supplied status is never among the names.
  */
-function rejectTerminalNamingStatuses(
+function rejectTerminalNaming(
   error: TerminalMetadataValidationError,
   requirement: TerminalRequirement,
-  statuses: readonly string[],
+  names: readonly string[],
 ): TerminalMetadataValidationResult {
   return {
     ok: false,
     error,
-    reason: `${TERMINAL_REASON_PREFIX}${requirement}${TERMINAL_STATUS_LIST_PREFIX}${
-      statuses.join(TERMINAL_STATUS_LIST_SEPARATOR)
+    reason: `${TERMINAL_REASON_PREFIX}${requirement}${TERMINAL_NAME_LIST_PREFIX}${
+      names.join(TERMINAL_NAME_LIST_SEPARATOR)
     }`,
   };
 }
@@ -766,8 +714,6 @@ export interface VerifyInputCheckOutcome {
   readonly source: string;
 }
 
-const EXPECTED_DIGEST_PATTERN = /^[0-9a-f]{64}$/;
-
 function isContentNormalization(value: string): value is ContentNormalization {
   return (Object.values(CONTENT_NORMALIZATION) as readonly string[]).includes(value);
 }
@@ -808,7 +754,7 @@ export function parseStartContentExpectation(
       ? { ok: true, value: undefined }
       : { ok: false, error: VERIFY_CONTENT_ERROR.NORMALIZATION_WITHOUT_DIGEST };
   }
-  if (!EXPECTED_DIGEST_PATTERN.test(expectedSha256)) {
+  if (!isSha256Digest(expectedSha256)) {
     return { ok: false, error: VERIFY_CONTENT_ERROR.EXPECTED_DIGEST_MALFORMED };
   }
   const normalization = parseContentNormalization(named);
@@ -985,145 +931,6 @@ export function parseAppendPayload(raw: string): JsonValue | undefined {
   }
 }
 
-function isJsonRecord(
-  value: JsonValue | undefined,
-): value is { readonly [key: string]: JsonValue } {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function readRequiredString(
-  record: { readonly [key: string]: JsonValue },
-  field: string,
-): string | undefined {
-  const value = record[field];
-  return typeof value === "string" && value.length > 0 ? value : undefined;
-}
-
-function readRequiredStringValue(
-  record: { readonly [key: string]: JsonValue },
-  field: string,
-): string | undefined {
-  const value = record[field];
-  return typeof value === "string" ? value : undefined;
-}
-
-const OPTIONAL_FIELD_STATE = {
-  ABSENT: "absent",
-  INVALID: "invalid",
-  PRESENT: "present",
-} as const;
-
-type OptionalField<T> =
-  | { readonly state: typeof OPTIONAL_FIELD_STATE.ABSENT }
-  | { readonly state: typeof OPTIONAL_FIELD_STATE.INVALID }
-  | { readonly state: typeof OPTIONAL_FIELD_STATE.PRESENT; readonly value: T };
-
-function readOptionalString(
-  record: { readonly [key: string]: JsonValue },
-  field: string,
-): OptionalField<string> {
-  if (!(field in record)) return { state: OPTIONAL_FIELD_STATE.ABSENT };
-  const value = record[field];
-  return typeof value === "string" && value.length > 0
-    ? { state: OPTIONAL_FIELD_STATE.PRESENT, value }
-    : { state: OPTIONAL_FIELD_STATE.INVALID };
-}
-
-function readOptionalPositiveInteger(
-  record: { readonly [key: string]: JsonValue },
-  field: string,
-): OptionalField<number> {
-  if (!(field in record)) return { state: OPTIONAL_FIELD_STATE.ABSENT };
-  const value = record[field];
-  return typeof value === "number" && Number.isInteger(value) && value > 0
-    ? { state: OPTIONAL_FIELD_STATE.PRESENT, value }
-    : { state: OPTIONAL_FIELD_STATE.INVALID };
-}
-
-function optionalFieldValue<T>(field: OptionalField<T>): T | undefined {
-  return field.state === OPTIONAL_FIELD_STATE.PRESENT ? field.value : undefined;
-}
-
-function readRequiredRecord(
-  record: { readonly [key: string]: JsonValue },
-  field: string,
-): { readonly [key: string]: JsonValue } | undefined {
-  const value = record[field];
-  return isJsonRecord(value) ? value : undefined;
-}
-
-function readOptionalRecord(
-  record: { readonly [key: string]: JsonValue },
-  field: string,
-): OptionalField<{ readonly [key: string]: JsonValue }> {
-  if (!(field in record)) return { state: OPTIONAL_FIELD_STATE.ABSENT };
-  const value = record[field];
-  return isJsonRecord(value)
-    ? { state: OPTIONAL_FIELD_STATE.PRESENT, value }
-    : { state: OPTIONAL_FIELD_STATE.INVALID };
-}
-
-/**
- * Read several required string fields at once, refusing at the first one missing or malformed.
- * Reading them as a set keeps a validator's per-field reasons without one branch per field.
- */
-function readRequiredStrings<K extends string>(
-  record: { readonly [key: string]: JsonValue },
-  fields: readonly K[],
-  ...path: readonly string[]
-): EvidenceValidationResult<{ readonly [field in K]: string }> {
-  const read = {} as { [field in K]: string };
-  for (const field of fields) {
-    const value = readRequiredString(record, field);
-    if (value === undefined) return rejectEvidenceField(...path, field);
-    read[field] = value;
-  }
-  return acceptEvidence(read);
-}
-
-/**
- * Check several already-read optional fields at once, refusing at the first malformed one. An
- * absent optional field is valid; only a present-but-malformed value refuses.
- */
-function requireValidOptionalFields(
-  reads: readonly (readonly [string, OptionalField<unknown>])[],
-  ...path: readonly string[]
-): EvidenceValidationResult<undefined> {
-  const invalid = reads.find(([, field]) => field.state === OPTIONAL_FIELD_STATE.INVALID);
-  return invalid === undefined ? acceptEvidence(undefined) : rejectEvidenceField(...path, invalid[0]);
-}
-
-function isReviewFindingDisposition(
-  value: JsonValue | undefined,
-): value is ReviewFindingDisposition {
-  return (
-    Object.values(REVIEW_FINDING_DISPOSITION) as readonly string[]
-  ).includes(value as string);
-}
-
-function isReviewScopeCoverageState(
-  value: JsonValue | undefined,
-): value is ReviewScopeCoverageState {
-  return (
-    typeof value === "string"
-    && (Object.values(REVIEW_SCOPE_COVERAGE_STATE) as readonly string[]).includes(value)
-  );
-}
-
-function isReviewAnchorSide(value: JsonValue | undefined): value is ReviewAnchorSide {
-  return (
-    typeof value === "string"
-    && (Object.values(REVIEW_ANCHOR_SIDE) as readonly string[]).includes(value)
-  );
-}
-
-function isReviewTerminalState(value: JsonValue | undefined): value is ReviewTerminalState {
-  return (
-    typeof value === "string"
-    && (Object.values(REVIEW_TERMINAL_STATE) as readonly string[]).includes(value)
-  );
-}
-
 function isAuditClass(value: JsonValue | undefined): value is AuditClass {
   return typeof value === "string" && (Object.values(AUDIT_CLASS) as readonly string[]).includes(value);
 }
@@ -1187,35 +994,6 @@ function evidencePayloadValidator<T>(
 ): (input: EvidenceValidationInput) => EvidenceValidationResult<T> {
   return (input) => validator(input.payload);
 }
-
-/** The field names the `review` finding, scope, and terminal-metadata payload schemas declare. */
-export const REVIEW_PAYLOAD_FIELD = {
-  PATH: "path",
-  ORIGINAL_COMMIT: "originalCommit",
-  DIFF_HUNK: "diffHunk",
-  BODY: "body",
-  SIDE: "side",
-  FINDING: "finding",
-  DISPOSITION: "disposition",
-  SUMMARY: "summary",
-  ISSUES_ENTRY: "issuesEntry",
-  BASE_REF_EVIDENCE: "baseRefEvidence",
-  LINE: "line",
-  POSITION: "position",
-  PROVIDER_IDENTITY: "providerIdentity",
-  URL: "url",
-  COMMIT: "commit",
-  COVERAGE_STATE: "coverageState",
-  ACTOR: "actor",
-  STATE: "state",
-  SUBMITTED_AT: "submittedAt",
-} as const;
-
-/** The required string-valued fields of the `review` finding schema, read as one set. */
-const REQUIRED_REVIEW_FINDING_STRING_FIELDS = [
-  REVIEW_PAYLOAD_FIELD.ORIGINAL_COMMIT,
-  REVIEW_PAYLOAD_FIELD.BODY,
-] as const;
 
 /** The field names the `audit` scope, finding, and nested identity payload schemas declare. */
 export const AUDIT_PAYLOAD_FIELD = {
@@ -1290,8 +1068,7 @@ function readIssuesEntryReference(
  * Read the evidence a finding's disposition demands beyond the disposition itself. A `filed` or
  * `stale` finding names its `ISSUES.md` entry, and a `filed` finding additionally names the base-ref
  * evidence that places its defect outside the changeset; a `blocking` or `debt` finding may carry
- * either field but needs neither. Each field is read under the same payload path whichever axis —
- * audit `severity` or review `disposition` — selected the class.
+ * either field but needs neither.
  */
 function readFindingDispositionEvidence(
   payload: { readonly [key: string]: JsonValue },
@@ -1323,235 +1100,10 @@ function readFindingDispositionEvidence(
   });
 }
 
-const REVIEW_DISPOSITION_EVIDENCE_FIELDS = {
-  issuesEntry: REVIEW_PAYLOAD_FIELD.ISSUES_ENTRY,
-  baseRefEvidence: REVIEW_PAYLOAD_FIELD.BASE_REF_EVIDENCE,
-} as const;
-
 const AUDIT_DISPOSITION_EVIDENCE_FIELDS = {
   issuesEntry: AUDIT_PAYLOAD_FIELD.ISSUES_ENTRY,
   baseRefEvidence: AUDIT_PAYLOAD_FIELD.BASE_REF_EVIDENCE,
 } as const;
-
-function readReviewFindingMetadata(
-  payload: JsonValue | undefined,
-  ...path: readonly string[]
-): EvidenceValidationResult<ReviewFindingMetadata> {
-  if (!isJsonRecord(payload)) return rejectEvidenceField(...path);
-  const { disposition, summary } = payload;
-  if (!isReviewFindingDisposition(disposition)) {
-    return rejectEvidenceField(...path, REVIEW_PAYLOAD_FIELD.DISPOSITION);
-  }
-  if (typeof summary !== "string" || summary.length === 0) {
-    return rejectEvidenceField(...path, REVIEW_PAYLOAD_FIELD.SUMMARY);
-  }
-  const evidence = readFindingDispositionEvidence(
-    payload,
-    REVIEW_FINDING_DISPOSITION_CLASS[disposition],
-    REVIEW_DISPOSITION_EVIDENCE_FIELDS,
-    ...path,
-  );
-  if (!evidence.ok) return forwardEvidenceRejection(evidence);
-  return acceptEvidence({ disposition, summary, ...evidence.value });
-}
-
-/** Whether the payload carries a field at all, well-formed or not. */
-function carriesField(record: { readonly [key: string]: JsonValue }, field: string): boolean {
-  return field in record;
-}
-
-function readAnchoredReviewFinding(
-  payload: { readonly [key: string]: JsonValue },
-  common: Omit<UnanchoredReviewFinding, "path">,
-  lineValue: number | undefined,
-  positionValue: number | undefined,
-  pathValue: string | undefined,
-): EvidenceValidationResult<ReviewFinding> {
-  if (!carriesField(payload, REVIEW_PAYLOAD_FIELD.SIDE)) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.SIDE);
-  const { side } = payload;
-  if (!isReviewAnchorSide(side)) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.SIDE);
-  if (!carriesField(payload, REVIEW_PAYLOAD_FIELD.DIFF_HUNK)) {
-    return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.DIFF_HUNK);
-  }
-  const diffHunk = readRequiredString(payload, REVIEW_PAYLOAD_FIELD.DIFF_HUNK);
-  if (diffHunk === undefined) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.DIFF_HUNK);
-  if (lineValue === undefined && positionValue === undefined) {
-    return rejectEvidenceRequirementAt(EVIDENCE_REQUIREMENT.REVIEW_FINDING_ANCHOR, [
-      [REVIEW_PAYLOAD_FIELD.LINE],
-      [REVIEW_PAYLOAD_FIELD.POSITION],
-    ]);
-  }
-  if (pathValue === undefined) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.PATH);
-  return acceptEvidence({
-    ...common,
-    path: pathValue,
-    side,
-    diffHunk,
-    ...(lineValue === undefined ? {} : { line: lineValue }),
-    ...(positionValue === undefined ? {} : { position: positionValue }),
-  });
-}
-
-/**
- * Validate a `review` finding payload as a platform-neutral review comment in one of two shapes.
- * An anchored finding carries a path, a line or position, a side, and a diff hunk; an unanchored
- * finding carries none of line, position, side, and diff hunk, and a path only when it concerns
- * one path. A payload carrying part of the anchor is neither shape and is rejected, naming the
- * missing field.
- */
-export function validateReviewFinding(payload: JsonValue): EvidenceValidationResult<ReviewFinding> {
-  if (!isJsonRecord(payload)) return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.PAYLOAD_IS_OBJECT);
-  const required = readRequiredStrings(payload, REQUIRED_REVIEW_FINDING_STRING_FIELDS);
-  if (!required.ok) return forwardEvidenceRejection(required);
-  const finding = readReviewFindingMetadata(payload.finding, REVIEW_PAYLOAD_FIELD.FINDING);
-  if (!finding.ok) return forwardEvidenceRejection(finding);
-  const line = readOptionalPositiveInteger(payload, REVIEW_PAYLOAD_FIELD.LINE);
-  const position = readOptionalPositiveInteger(payload, REVIEW_PAYLOAD_FIELD.POSITION);
-  const path = readOptionalString(payload, REVIEW_PAYLOAD_FIELD.PATH);
-  const providerIdentity = readOptionalString(payload, REVIEW_PAYLOAD_FIELD.PROVIDER_IDENTITY);
-  const url = readOptionalString(payload, REVIEW_PAYLOAD_FIELD.URL);
-  const optional = requireValidOptionalFields([
-    [REVIEW_PAYLOAD_FIELD.LINE, line],
-    [REVIEW_PAYLOAD_FIELD.POSITION, position],
-    [REVIEW_PAYLOAD_FIELD.PATH, path],
-    [REVIEW_PAYLOAD_FIELD.PROVIDER_IDENTITY, providerIdentity],
-    [REVIEW_PAYLOAD_FIELD.URL, url],
-  ]);
-  if (!optional.ok) return forwardEvidenceRejection(optional);
-  const lineValue = optionalFieldValue(line);
-  const positionValue = optionalFieldValue(position);
-  const pathValue = optionalFieldValue(path);
-  const providerIdentityValue = optionalFieldValue(providerIdentity);
-  const urlValue = optionalFieldValue(url);
-  const common = {
-    originalCommit: required.value[REVIEW_PAYLOAD_FIELD.ORIGINAL_COMMIT],
-    body: required.value[REVIEW_PAYLOAD_FIELD.BODY],
-    finding: finding.value,
-    ...(providerIdentityValue === undefined ? {} : { providerIdentity: providerIdentityValue }),
-    ...(urlValue === undefined ? {} : { url: urlValue }),
-  };
-  const carriesAnchor = [
-    REVIEW_PAYLOAD_FIELD.LINE,
-    REVIEW_PAYLOAD_FIELD.POSITION,
-    REVIEW_PAYLOAD_FIELD.SIDE,
-    REVIEW_PAYLOAD_FIELD.DIFF_HUNK,
-  ].some((field) => carriesField(payload, field));
-  if (!carriesAnchor) {
-    return acceptEvidence({ ...common, ...(pathValue === undefined ? {} : { path: pathValue }) });
-  }
-  return readAnchoredReviewFinding(payload, common, lineValue, positionValue, pathValue);
-}
-
-export function validateReviewScope(payload: JsonValue): EvidenceValidationResult<ReviewScopeUnit> {
-  if (!isJsonRecord(payload)) return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.PAYLOAD_IS_OBJECT);
-  const path = readRequiredString(payload, REVIEW_PAYLOAD_FIELD.PATH);
-  if (path === undefined) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.PATH);
-  const commit = readRequiredString(payload, REVIEW_PAYLOAD_FIELD.COMMIT);
-  if (commit === undefined) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.COMMIT);
-  const { side, coverageState } = payload;
-  if (!isReviewAnchorSide(side)) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.SIDE);
-  if (!isReviewScopeCoverageState(coverageState)) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.COVERAGE_STATE);
-  const line = readOptionalPositiveInteger(payload, REVIEW_PAYLOAD_FIELD.LINE);
-  if (line.state === OPTIONAL_FIELD_STATE.INVALID) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.LINE);
-  const position = readOptionalPositiveInteger(payload, REVIEW_PAYLOAD_FIELD.POSITION);
-  if (position.state === OPTIONAL_FIELD_STATE.INVALID) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.POSITION);
-  const providerIdentity = readOptionalString(payload, REVIEW_PAYLOAD_FIELD.PROVIDER_IDENTITY);
-  if (providerIdentity.state === OPTIONAL_FIELD_STATE.INVALID) {
-    return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.PROVIDER_IDENTITY);
-  }
-  const url = readOptionalString(payload, REVIEW_PAYLOAD_FIELD.URL);
-  if (url.state === OPTIONAL_FIELD_STATE.INVALID) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.URL);
-  const lineValue = optionalFieldValue(line);
-  const positionValue = optionalFieldValue(position);
-  const providerIdentityValue = optionalFieldValue(providerIdentity);
-  const urlValue = optionalFieldValue(url);
-  return acceptEvidence({
-    path,
-    side,
-    commit,
-    coverageState,
-    ...(providerIdentityValue === undefined ? {} : { providerIdentity: providerIdentityValue }),
-    ...(lineValue === undefined ? {} : { line: lineValue }),
-    ...(positionValue === undefined ? {} : { position: positionValue }),
-    ...(urlValue === undefined ? {} : { url: urlValue }),
-  });
-}
-
-export function validateReviewTerminalMetadata(payload: JsonValue): EvidenceValidationResult<ReviewTerminalMetadata> {
-  if (!isJsonRecord(payload)) return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.PAYLOAD_IS_OBJECT);
-  const actor = readRequiredString(payload, REVIEW_PAYLOAD_FIELD.ACTOR);
-  if (actor === undefined) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.ACTOR);
-  const body = readRequiredStringValue(payload, REVIEW_PAYLOAD_FIELD.BODY);
-  if (body === undefined) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.BODY);
-  const submittedAt = readRequiredString(payload, REVIEW_PAYLOAD_FIELD.SUBMITTED_AT);
-  if (submittedAt === undefined) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.SUBMITTED_AT);
-  const commit = readRequiredString(payload, REVIEW_PAYLOAD_FIELD.COMMIT);
-  if (commit === undefined) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.COMMIT);
-  const { state } = payload;
-  if (!isReviewTerminalState(state)) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.STATE);
-  const providerIdentity = readOptionalString(payload, REVIEW_PAYLOAD_FIELD.PROVIDER_IDENTITY);
-  if (providerIdentity.state === OPTIONAL_FIELD_STATE.INVALID) {
-    return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.PROVIDER_IDENTITY);
-  }
-  const url = readOptionalString(payload, REVIEW_PAYLOAD_FIELD.URL);
-  if (url.state === OPTIONAL_FIELD_STATE.INVALID) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.URL);
-  const providerIdentityValue = optionalFieldValue(providerIdentity);
-  const urlValue = optionalFieldValue(url);
-  return acceptEvidence({
-    actor,
-    state,
-    body,
-    submittedAt,
-    commit,
-    ...(providerIdentityValue === undefined ? {} : { providerIdentity: providerIdentityValue }),
-    ...(urlValue === undefined ? {} : { url: urlValue }),
-  });
-}
-
-export function validateReviewTerminal(input: TerminalValidationInput): TerminalMetadataValidationResult {
-  const metadata = input.metadata === undefined ? undefined : validateReviewTerminalMetadata(input.metadata);
-  if (metadata !== undefined && !metadata.ok) return rejectTerminalMetadata(metadata.reason);
-  const validated = metadata?.value;
-  // A review run seals only with a status in the review vocabulary. The journal terminal statuses
-  // `isVerifyTerminalStatus` admits but review never uses — `failed`, `interrupted`, and the
-  // deterministic-runner status `passed` — never seal a review, even on a clean run whose evidence and
-  // metadata compute no concrete expected status; any status outside the journal vocabulary is already
-  // rejected upstream before this validator runs.
-  if (!REVIEW_TERMINAL_STATUSES.has(input.terminalStatus)) {
-    return rejectTerminal(
-      TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
-      TERMINAL_REQUIREMENT.STATUS_IN_TYPE_VOCABULARY,
-    );
-  }
-  const evidenceStatus = expectedReviewEvidenceTerminalStatus(input.events);
-  const metadataStatus = expectedReviewMetadataTerminalStatus(validated);
-  if (evidenceStatus !== undefined && metadataStatus !== undefined && evidenceStatus !== metadataStatus) {
-    return rejectTerminal(
-      TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
-      TERMINAL_REQUIREMENT.METADATA_MATCHES_EVIDENCE,
-    );
-  }
-  const expectedStatus = evidenceStatus ?? metadataStatus;
-  if (expectedStatus !== undefined && input.terminalStatus !== expectedStatus) {
-    return rejectTerminal(
-      TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
-      TERMINAL_REQUIREMENT.STATUS_MATCHES_EVIDENCE,
-    );
-  }
-  if (validated === undefined) return { ok: true, value: undefined };
-  return {
-    ok: true,
-    value: {
-      actor: validated.actor,
-      state: validated.state,
-      body: validated.body,
-      submittedAt: validated.submittedAt,
-      commit: validated.commit,
-      ...(validated.providerIdentity === undefined ? {} : { providerIdentity: validated.providerIdentity }),
-      ...(validated.url === undefined ? {} : { url: validated.url }),
-    },
-  };
-}
 
 function validateAuditProducerIdentity(
   payload: JsonValue | undefined,
@@ -2187,7 +1739,7 @@ export function validateProbeTerminal(input: TerminalValidationInput): TerminalM
     );
   }
   if (!PROBE_TERMINAL_STATUSES.includes(input.terminalStatus)) {
-    return rejectTerminalNamingStatuses(
+    return rejectTerminalNaming(
       TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
       TERMINAL_REQUIREMENT.STATUS_IN_TYPE_VOCABULARY,
       PROBE_TERMINAL_STATUSES,
@@ -2210,7 +1762,7 @@ export function validateProbeTerminal(input: TerminalValidationInput): TerminalM
     ? JOURNAL_RUN_STATE_STATUS.FAILED
     : JOURNAL_RUN_STATE_STATUS.PASSED;
   if (input.terminalStatus !== required) {
-    return rejectTerminalNamingStatuses(
+    return rejectTerminalNaming(
       TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
       TERMINAL_REQUIREMENT.STATUS_MATCHES_EVIDENCE,
       [required],
@@ -2494,6 +2046,76 @@ export function validateJudgedDeletionsAgainstInventory(
     : rejectEvidenceRequirementAt(EVIDENCE_REQUIREMENT.JUDGED_DELETION_LISTED_AS_DELETED, unlisted);
 }
 
+/** The fields a scope payload of every verification type may carry beside its type's own schema. */
+const SCOPE_NEUTRAL_FIELDS: readonly string[] = Object.values(VERIFY_SCOPE_PAYLOAD_FIELD);
+
+/** The judgment a review run recorded, or `undefined` when it holds none. */
+function reviewJudgmentOf(events: readonly JournalEvent[]): ReviewJudgment | undefined {
+  for (const { payload } of recordedPayloadsOf(events, VERIFY_APPEND_EVENT_TYPE.SCOPE)) {
+    const judgment = validateReviewJudgment(payload, SCOPE_NEUTRAL_FIELDS);
+    if (judgment.ok) return judgment.value;
+  }
+  return undefined;
+}
+
+/** The findings a review run recorded in the current form, each with its journal sequence and the key of its judged finding. */
+function recordedReviewFindings(
+  events: readonly JournalEvent[],
+): readonly { readonly seq: number; readonly finding: ReviewFinding; readonly judgedKey: string }[] {
+  return recordedPayloadsOf(events, VERIFY_APPEND_EVENT_TYPE.FINDING).flatMap(({ seq, payload }) => {
+    const finding = validateReviewFinding(payload);
+    return finding.ok
+      ? [{ seq, finding: finding.value, judgedKey: reviewJudgedFindingKey(judgedFindingOf(finding.value)) }]
+      : [];
+  });
+}
+
+/**
+ * Validate a review scope payload: a reviewed unit by its own schema, and a judgment by its schema
+ * and by its run. A run records one judgment, and the judgment names the Change the run was started
+ * with, or no Change where the run was started without one.
+ */
+function validateReviewScopeForRun(
+  input: EvidenceValidationInput,
+): EvidenceValidationResult<ReviewScopeUnit | ReviewJudgment> {
+  if (!isReviewJudgmentPayload(input.payload)) return validateReviewScope(input.payload);
+  const judgment = validateReviewJudgment(input.payload, SCOPE_NEUTRAL_FIELDS);
+  if (!judgment.ok) return judgment;
+  if (reviewJudgmentOf(input.events) !== undefined) {
+    return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.REVIEW_ONE_JUDGMENT);
+  }
+  const { change } = judgment.value;
+  const [named, field] = "reference" in change
+    ? [change.reference, REVIEW_PAYLOAD_FIELD.REFERENCE]
+    : [undefined, REVIEW_PAYLOAD_FIELD.NONE];
+  return named === changeIdentityOf(input.events)
+    ? judgment
+    : rejectEvidenceRequirementAt(EVIDENCE_REQUIREMENT.REVIEW_JUDGED_CHANGE_IS_THE_RUNS, [
+      [REVIEW_PAYLOAD_FIELD.CHANGE, field],
+    ]);
+}
+
+/** Validate a review finding by its schema and by the finding of the run's judgment it answers to. */
+function validateReviewFindingForRun(input: EvidenceValidationInput): EvidenceValidationResult<ReviewFinding> {
+  const finding = validateReviewFinding(input.payload);
+  if (!finding.ok) return finding;
+  const judgment = reviewJudgmentOf(input.events);
+  if (judgment === undefined) return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.REVIEW_FINDING_AFTER_JUDGMENT);
+  const recordPiece = "none" in judgment.change ? recordPiecePath(finding.value.finding) : undefined;
+  if (recordPiece !== undefined) {
+    return rejectEvidenceRequirementAt(EVIDENCE_REQUIREMENT.REVIEW_RECORD_PIECE_NEEDS_CHANGE, [
+      [REVIEW_PAYLOAD_FIELD.FINDING, ...recordPiece],
+    ]);
+  }
+  const key = reviewJudgedFindingKey(judgedFindingOf(finding.value));
+  if (!judgment.findings.some((judged) => reviewJudgedFindingKey(judged) === key)) {
+    return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.REVIEW_FINDING_IN_JUDGMENT);
+  }
+  return recordedReviewFindings(input.events).some(({ judgedKey }) => judgedKey === key)
+    ? rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.REVIEW_FINDING_ANSWERS_ONCE)
+    : finding;
+}
+
 /**
  * The evidence-validator registry keyed by verification type and evidence kind. Dispatch is a
  * registry lookup, not verification-type-name branching; a new verification type registers
@@ -2515,8 +2137,8 @@ const EVIDENCE_VALIDATORS: Readonly<
     [VERIFY_EVIDENCE_KIND.TERMINAL_METADATA]: validateAuditTerminal,
   },
   [VERIFY_VERIFICATION_TYPE.REVIEW]: {
-    [VERIFY_EVIDENCE_KIND.SCOPE]: scopeEvidenceValidator(evidencePayloadValidator(validateReviewScope)),
-    [VERIFY_EVIDENCE_KIND.FINDING]: evidencePayloadValidator(validateReviewFinding),
+    [VERIFY_EVIDENCE_KIND.SCOPE]: scopeEvidenceValidator(validateReviewScopeForRun),
+    [VERIFY_EVIDENCE_KIND.FINDING]: validateReviewFindingForRun,
     [VERIFY_EVIDENCE_KIND.TERMINAL_METADATA]: validateReviewTerminal,
   },
   [VERIFY_VERIFICATION_TYPE.TEST]: {
@@ -2546,11 +2168,142 @@ export function terminalMetadataValidatorFor(verificationType: string): Terminal
   )[verificationType]?.[VERIFY_EVIDENCE_KIND.TERMINAL_METADATA];
 }
 
-function expectedReviewEvidenceTerminalStatus(events: readonly JournalEvent[]): string | undefined {
-  if (countDefectFindings(events) > 0 || countReviewScopeFindingUnits(events) > 0) {
-    return JOURNAL_RUN_STATE_STATUS.REJECTED;
+/** Where a recorded finding, or a field of it, stands, as a refused `finish` names it. */
+function recordedFindingName(seq: number, ...path: readonly string[]): string {
+  const place = `the finding at journal sequence ${seq.toString()}`;
+  return path.length === 0 ? place : `${evidenceFieldPath(...path)} of ${place}`;
+}
+
+/** The refusal of a review whose recorded evidence admits no completion, whatever the caller supplies. */
+function rejectUnmetReviewEvidence(
+  events: readonly JournalEvent[],
+  judgment: ReviewJudgment,
+): TerminalMetadataValidationResult | undefined {
+  const judged = new Set(judgment.findings.map(reviewJudgedFindingKey));
+  const answering = new Set(
+    recordedReviewFindings(events).filter(({ judgedKey }) => judged.has(judgedKey)).map(({ seq }) => seq),
+  );
+  const foreign = recordedPayloadsOf(events, VERIFY_APPEND_EVENT_TYPE.FINDING).filter(({ seq }) => !answering.has(seq));
+  return foreign.length === 0 ? undefined : rejectTerminalNaming(
+    TERMINAL_METADATA_VALIDATION_ERROR.EVIDENCE_UNMET,
+    TERMINAL_REQUIREMENT.REVIEW_RECORDED_STANDS_IN_JUDGMENT,
+    foreign.map(({ seq }) => recordedFindingName(seq)),
+  );
+}
+
+/** The refusal of a review that holds a finding in the earlier form, naming each such finding. */
+function rejectEarlierReviewFindings(events: readonly JournalEvent[]): TerminalMetadataValidationResult | undefined {
+  const earlier = recordedPayloadsOf(events, VERIFY_APPEND_EVENT_TYPE.FINDING).filter(({ payload }) =>
+    isEarlierReviewFinding(payload)
+  );
+  return earlier.length === 0 ? undefined : rejectTerminalNaming(
+    TERMINAL_METADATA_VALIDATION_ERROR.EVIDENCE_UNMET,
+    TERMINAL_REQUIREMENT.REVIEW_NO_EARLIER_FORM,
+    earlier.map(({ seq }) => recordedFindingName(seq)),
+  );
+}
+
+/** The refusal of a review in which a finding of the judgment has no answer or more than one, or a withdrawal answers to none. */
+function rejectUnansweredJudgment(
+  events: readonly JournalEvent[],
+  judgment: ReviewJudgment,
+  metadata: ReviewTerminalMetadata,
+): TerminalMetadataValidationResult | undefined {
+  const judged = judgment.findings.map(reviewJudgedFindingKey);
+  const withdrawn = metadata.withdrawn.map(({ finding }) => reviewJudgedFindingKey(finding));
+  const answers = [...recordedReviewFindings(events).map(({ judgedKey }) => judgedKey), ...withdrawn];
+  const judgedAnswered = (admits: (count: number) => boolean): readonly string[] =>
+    judged.flatMap((key, index) =>
+      admits(answers.filter((answer) => answer === key).length)
+        ? [`${evidenceFieldPath(REVIEW_PAYLOAD_FIELD.FINDINGS, String(index))} of the judgment`]
+        : []
+    );
+  const refusals: readonly (readonly [TerminalRequirement, readonly string[]])[] = [
+    [
+      TERMINAL_REQUIREMENT.REVIEW_WITHDRAWN_STANDS_IN_JUDGMENT,
+      withdrawn.flatMap((key, index) =>
+        judged.includes(key) ? [] : [evidenceFieldPath(REVIEW_PAYLOAD_FIELD.WITHDRAWN, String(index))]
+      ),
+    ],
+    [TERMINAL_REQUIREMENT.REVIEW_FINDING_ANSWERED, judgedAnswered((count) => count === 0)],
+    [TERMINAL_REQUIREMENT.REVIEW_FINDING_ANSWERED_ONCE, judgedAnswered((count) => count > 1)],
+  ];
+  const refused = refusals.find(([, names]) => names.length > 0);
+  return refused === undefined
+    ? undefined
+    : rejectTerminalNaming(TERMINAL_METADATA_VALIDATION_ERROR.METADATA_INVALID, refused[0], refused[1]);
+}
+
+/** The refusal of a review in which the first judge, or no judge, looked a second time or confirmed a withdrawal. */
+function rejectForeignReviewSessions(
+  events: readonly JournalEvent[],
+  metadata: ReviewTerminalMetadata,
+): TerminalMetadataValidationResult | undefined {
+  const { FINDING, SECOND_LOOK, SESSION, WITHDRAWN } = REVIEW_PAYLOAD_FIELD;
+  const [first] = metadata.judges;
+  const isLaterJudge = (session: string): boolean => session !== first && metadata.judges.includes(session);
+  const foreign = [
+    ...recordedReviewFindings(events).flatMap(({ seq, finding: { finding: { secondLook } } }) =>
+      secondLook === undefined || isLaterJudge(secondLook.session)
+        ? []
+        : [recordedFindingName(seq, FINDING, SECOND_LOOK, SESSION)]
+    ),
+    ...metadata.withdrawn.flatMap(({ session }, index) =>
+      isLaterJudge(session) ? [] : [evidenceFieldPath(WITHDRAWN, String(index), SESSION)]
+    ),
+  ];
+  return foreign.length === 0 ? undefined : rejectTerminalNaming(
+    TERMINAL_METADATA_VALIDATION_ERROR.METADATA_INVALID,
+    TERMINAL_REQUIREMENT.REVIEW_SESSION_IS_A_LATER_JUDGE,
+    foreign,
+  );
+}
+
+/** The terminal status each envelope state stands for; `commented` says nothing about the status. */
+const REVIEW_STATE_TERMINAL_STATUS: Readonly<Record<ReviewTerminalState, string | undefined>> = {
+  [REVIEW_TERMINAL_STATE.APPROVED]: JOURNAL_RUN_STATE_STATUS.APPROVED,
+  [REVIEW_TERMINAL_STATE.CHANGES_REQUESTED]: JOURNAL_RUN_STATE_STATUS.REJECTED,
+  [REVIEW_TERMINAL_STATE.COMMENTED]: undefined,
+};
+
+/**
+ * Validate the completion of a review run. The outcomes of its findings alone give the terminal
+ * status, once each finding of the judgment has its one answer and every session that looked a
+ * second time or confirmed a withdrawal is a later judge.
+ */
+export function validateReviewTerminal(input: TerminalValidationInput): TerminalMetadataValidationResult {
+  const { EVIDENCE_UNMET, METADATA_INVALID, STATUS_CONFLICT } = TERMINAL_METADATA_VALIDATION_ERROR;
+  if (!REVIEW_TERMINAL_STATUSES.has(input.terminalStatus)) {
+    return rejectTerminal(STATUS_CONFLICT, TERMINAL_REQUIREMENT.STATUS_IN_TYPE_VOCABULARY);
   }
-  return undefined;
+  const earlier = rejectEarlierReviewFindings(input.events);
+  if (earlier !== undefined) return earlier;
+  const judgment = reviewJudgmentOf(input.events);
+  if (judgment === undefined) return rejectTerminal(EVIDENCE_UNMET, TERMINAL_REQUIREMENT.REVIEW_HOLDS_JUDGMENT);
+  const unmet = rejectUnmetReviewEvidence(input.events, judgment);
+  if (unmet !== undefined) return unmet;
+  if (input.metadata === undefined) {
+    return rejectTerminal(METADATA_INVALID, TERMINAL_REQUIREMENT.REVIEW_METADATA_SUPPLIED);
+  }
+  const metadata = validateReviewTerminalMetadata(input.metadata);
+  if (!metadata.ok) return rejectTerminalMetadata(metadata.reason);
+  const refused = rejectUnansweredJudgment(input.events, judgment, metadata.value)
+    ?? rejectForeignReviewSessions(input.events, metadata.value);
+  if (refused !== undefined) return refused;
+  const expectedStatus =
+    recordedReviewFindings(input.events).some(({ finding }) =>
+        finding.finding.outcome === REVIEW_FINDING_OUTCOME.BLOCKS
+      )
+      ? JOURNAL_RUN_STATE_STATUS.REJECTED
+      : JOURNAL_RUN_STATE_STATUS.APPROVED;
+  if (input.terminalStatus !== expectedStatus) {
+    return rejectTerminal(STATUS_CONFLICT, TERMINAL_REQUIREMENT.STATUS_MATCHES_EVIDENCE);
+  }
+  const envelopeStatus = REVIEW_STATE_TERMINAL_STATUS[metadata.value.state];
+  if (envelopeStatus !== undefined && envelopeStatus !== expectedStatus) {
+    return rejectTerminal(STATUS_CONFLICT, TERMINAL_REQUIREMENT.METADATA_MATCHES_EVIDENCE);
+  }
+  return { ok: true, value: metadata.value as unknown as JsonValue };
 }
 
 function auditCoverageRejectsRun(scope: AuditScopeUnit): boolean {
@@ -2632,7 +2385,7 @@ export function validateAuditTerminal(input: TerminalValidationInput): TerminalM
   }
   const missingProbes = unverifiedRequiredProbes(input.requiredProbes);
   if (missingProbes.length > 0 && input.terminalStatus === JOURNAL_RUN_STATE_STATUS.APPROVED) {
-    return rejectTerminalNamingStatuses(
+    return rejectTerminalNaming(
       TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT,
       TERMINAL_REQUIREMENT.AUDIT_REQUIRED_PROBES_VERIFIED,
       missingProbes.map(formatUnverifiedProbe),
@@ -2645,12 +2398,6 @@ export function validateAuditTerminal(input: TerminalValidationInput): TerminalM
     );
   }
   return { ok: true, value: undefined };
-}
-
-function expectedReviewMetadataTerminalStatus(metadata?: ReviewTerminalMetadata): string | undefined {
-  if (metadata?.state === REVIEW_TERMINAL_STATE.APPROVED) return JOURNAL_RUN_STATE_STATUS.APPROVED;
-  if (metadata?.state === REVIEW_TERMINAL_STATE.CHANGES_REQUESTED) return JOURNAL_RUN_STATE_STATUS.REJECTED;
-  return undefined;
 }
 
 /**
@@ -2906,19 +2653,6 @@ export function isVerifyVerifierId(value: string): boolean {
   return value.trim().length > 0;
 }
 
-/**
- * The canonical Change identity form `owner/repo#N`: an owner and a repository name, each one or
- * more ASCII letters, digits, `-`, `_`, or `.`, and a positive issue number written without a
- * leading zero.
- */
-const VERIFY_CHANGE_IDENTITY_PATTERN = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+#[1-9][0-9]*$/;
-
-/** Whether a value is a Change identity in the canonical `owner/repo#N` form. */
-export function isVerifyChangeIdentity(value: string): boolean {
-  return VERIFY_CHANGE_IDENTITY_PATTERN.test(value);
-}
-
-/** The id prefix the run-context event carries; with the run token it forms a stable per-run event id. */
 export const VERIFY_RUN_CONTEXT_EVENT_ID_PREFIX = "verify-run-context-";
 
 /**
@@ -3023,15 +2757,25 @@ export type VerifyFindingsByDisposition = Readonly<Record<VerifyFindingDispositi
 /**
  * The recorded finding count per disposition class beside the authoritative total of every
  * recorded finding. The total counts each finding event whatever its shape, so a `test` run's
- * failing cases — findings that carry no disposition — enter the total and no class; the four
- * class counts sum to the total only for a run whose every finding is audit- or review-shaped.
+ * failing cases — findings that carry no disposition — enter the total and no class.
  */
 export interface VerifyFindingCounts extends Readonly<Record<VerifyFindingDisposition, number>> {
   readonly total: number;
 }
 
-/** The run's projected lifecycle state, folded from its journal event history. */
-export interface VerifyRunProjection {
+/** The class a finding counts and lists under: a disposition class, or the outcome of a review finding. */
+export type VerifyFindingClass = VerifyFindingDisposition | ReviewFindingOutcome;
+
+/** The recorded findings of a run grouped by the classes of its verification type, each group in journal order. */
+export type VerifyTypedFindings = Readonly<Partial<Record<VerifyFindingClass, readonly VerifyRecordedFinding[]>>>;
+
+/** The finding count per class of the run's verification type beside the authoritative total. */
+export type VerifyTypedFindingCounts = Readonly<Partial<Record<VerifyFindingClass, number>>> & {
+  readonly total: number;
+};
+
+/** The run's projected lifecycle state but for its findings, folded from its journal event history. */
+interface VerifyRunState {
   readonly sealed: boolean;
   readonly driveMode: VerifyDriveMode;
   readonly change?: string;
@@ -3039,11 +2783,21 @@ export interface VerifyRunProjection {
   readonly terminalStatus?: string;
   readonly terminalMetadata?: JsonValue;
   readonly findingCount: number;
-  readonly findingCounts: VerifyFindingCounts;
-  readonly findings: VerifyFindingsByDisposition;
   readonly lastSequence: number;
   readonly nextActions: readonly string[];
   readonly auditScopeUnits: readonly AuditScopeUnit[];
+}
+
+/** The projected lifecycle state with the findings in the four disposition classes. */
+export interface VerifyRunProjection extends VerifyRunState {
+  readonly findingCounts: VerifyFindingCounts;
+  readonly findings: VerifyFindingsByDisposition;
+}
+
+/** The projected lifecycle state with the findings in the classes of the run's verification type. */
+export interface VerifyTypedRunProjection extends VerifyRunState {
+  readonly findingCounts: VerifyTypedFindingCounts;
+  readonly findings: VerifyTypedFindings;
 }
 
 /**
@@ -3082,9 +2836,6 @@ export function verifierOf(events: readonly JournalEvent[]): VerifyVerifier | un
   return isVerifyVerifierKind(kind) && isVerifyVerifierId(id) ? { kind, id } : undefined;
 }
 
-/** A full commit object name: a SHA-1 or SHA-256 hex digest, as `start` records the run's head commit. */
-const VERIFY_HEAD_COMMIT_PATTERN = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
-
 /**
  * The head commit folded from the run's run-context event, or `undefined` when the run recorded
  * none — a run opened outside a Git repository, in a repository whose HEAD is unborn, or before
@@ -3094,7 +2845,7 @@ export function headCommitOf(events: readonly JournalEvent[]): string | undefine
   const runContext = events.find((event) => event.type === VERIFY_RUN_CONTEXT_EVENT_TYPE);
   if (runContext === undefined || !isJsonRecord(runContext.data)) return undefined;
   const headCommit = runContext.data[VERIFY_RUN_CONTEXT_EVENT_FIELD.HEAD_COMMIT];
-  return typeof headCommit === "string" && VERIFY_HEAD_COMMIT_PATTERN.test(headCommit) ? headCommit : undefined;
+  return typeof headCommit === "string" && isCommitIdentity(headCommit) ? headCommit : undefined;
 }
 
 /** The reasons a recorded change inventory is refused; each names the field or the entry at fault. */
@@ -3189,72 +2940,101 @@ export function countVerifyFindings(events: readonly JournalEvent[]): number {
   ).length;
 }
 
-/**
- * The disposition class a recorded finding payload rolls up under: an audit finding's severity, a
- * review finding's disposition class, and no class for a finding shape that carries neither — a
- * `test` finding is a failing case, not a disposed defect.
- */
-export function findingDispositionOf(payload: JsonValue): VerifyFindingDisposition | undefined {
-  const audit = validateAuditFinding(payload);
-  if (audit.ok) return audit.value.severity;
-  const review = validateReviewFinding(payload);
-  if (review.ok) return REVIEW_FINDING_DISPOSITION_CLASS[review.value.finding.disposition];
-  return undefined;
+/** The payloads a run recorded in its events of `eventType`, each with its journal sequence, in journal order. */
+function recordedPayloadsOf(
+  events: readonly JournalEvent[],
+  eventType: VerifyAppendEventType,
+): readonly VerifyRecordedFinding[] {
+  return events.flatMap((event) =>
+    event.type === eventType && isJsonRecord(event.data)
+      ? [{ seq: event.seq, payload: event.data[VERIFY_APPEND_EVENT_FIELD.PAYLOAD] }]
+      : []
+  );
 }
 
-function recordedFindingsOf(events: readonly JournalEvent[]): readonly (VerifyRecordedFinding & {
-  readonly disposition: VerifyFindingDisposition | undefined;
-})[] {
-  return events.flatMap((event) => {
-    if (event.type !== VERIFY_APPEND_EVENT_TYPE.FINDING || !isJsonRecord(event.data)) return [];
-    const payload = event.data[VERIFY_APPEND_EVENT_FIELD.PAYLOAD];
-    return [{ seq: event.seq, payload, disposition: findingDispositionOf(payload) }];
-  });
-}
-
-/** The recorded findings grouped by disposition class, in journal order. */
-export function groupVerifyFindingsByDisposition(events: readonly JournalEvent[]): VerifyFindingsByDisposition {
-  const groups: Record<VerifyFindingDisposition, VerifyRecordedFinding[]> = {
-    [VERIFY_FINDING_DISPOSITION.BLOCKING]: [],
-    [VERIFY_FINDING_DISPOSITION.DEBT]: [],
-    [VERIFY_FINDING_DISPOSITION.FILED]: [],
-    [VERIFY_FINDING_DISPOSITION.STALE]: [],
-  };
-  for (const finding of recordedFindingsOf(events)) {
-    if (finding.disposition === undefined) continue;
-    groups[finding.disposition].push({ seq: finding.seq, payload: finding.payload });
-  }
-  return groups;
-}
-
-/** The recorded finding count per disposition class, with the total of every recorded finding. */
-export function countVerifyFindingsByDisposition(events: readonly JournalEvent[]): VerifyFindingCounts {
-  const groups = groupVerifyFindingsByDisposition(events);
-  return {
-    [VERIFY_FINDING_DISPOSITION.BLOCKING]: groups[VERIFY_FINDING_DISPOSITION.BLOCKING].length,
-    [VERIFY_FINDING_DISPOSITION.DEBT]: groups[VERIFY_FINDING_DISPOSITION.DEBT].length,
-    [VERIFY_FINDING_DISPOSITION.FILED]: groups[VERIFY_FINDING_DISPOSITION.FILED].length,
-    [VERIFY_FINDING_DISPOSITION.STALE]: groups[VERIFY_FINDING_DISPOSITION.STALE].length,
-    total: countVerifyFindings(events),
-  };
+/** The classes the findings of a run count and list under, and the class each finding payload takes. */
+interface FindingClassing {
+  readonly classes: readonly VerifyFindingClass[];
+  readonly classOf: (payload: JsonValue) => VerifyFindingClass | undefined;
 }
 
 /**
- * The number of recorded findings that record a defect the changeset introduces — the findings a
- * terminal rollup reads. A `filed` or `stale` finding determines no terminal status.
+ * The classing by disposition, read from an audit finding's severity. A `test` finding is a failing
+ * case, not a disposed defect, and takes no class.
  */
-export function countDefectFindings(events: readonly JournalEvent[]): number {
-  return recordedFindingsOf(events).filter(
-    (finding) => finding.disposition !== undefined && isDefectDisposition(finding.disposition),
-  ).length;
+const DISPOSITION_CLASSING: FindingClassing = {
+  classes: Object.values(VERIFY_FINDING_DISPOSITION),
+  classOf: (payload) => {
+    const audit = validateAuditFinding(payload);
+    return audit.ok ? audit.value.severity : undefined;
+  },
+};
+
+/** The classing of a review: the outcome of a finding is its disposition. */
+const REVIEW_OUTCOME_CLASSING: FindingClassing = {
+  classes: Object.values(REVIEW_FINDING_OUTCOME),
+  classOf: (payload) => {
+    const review = validateReviewFinding(payload);
+    return review.ok ? review.value.finding.outcome : undefined;
+  },
+};
+
+/** The class each label of the earlier form counts under; a `STALE` finding counts in the total alone. */
+const EARLIER_LABEL_CLASS: Readonly<Partial<Record<EarlierReviewLabel, VerifyFindingDisposition>>> = {
+  [EARLIER_REVIEW_LABEL.BLOCKING]: VERIFY_FINDING_DISPOSITION.BLOCKING,
+  [EARLIER_REVIEW_LABEL.DEBT]: VERIFY_FINDING_DISPOSITION.DEBT,
+  [EARLIER_REVIEW_LABEL.FILED]: VERIFY_FINDING_DISPOSITION.FILED,
+};
+
+/** The classing of a review sealed in the earlier form, by the labels of its findings. */
+const EARLIER_REVIEW_CLASSING: FindingClassing = {
+  classes: Object.values(EARLIER_LABEL_CLASS),
+  classOf: (payload) => {
+    const label = earlierReviewLabelOf(payload);
+    return label === undefined ? undefined : EARLIER_LABEL_CLASS[label];
+  },
+};
+
+/** The verification types whose findings take classes of their own, chosen by the findings a run holds. */
+const FINDING_CLASSINGS: Readonly<
+  Partial<Record<string, (findings: readonly VerifyRecordedFinding[]) => FindingClassing>>
+> = {
+  [VERIFY_VERIFICATION_TYPE.REVIEW]: (findings) =>
+    findings.some(({ payload }) => isEarlierReviewFinding(payload)) ? EARLIER_REVIEW_CLASSING : REVIEW_OUTCOME_CLASSING,
+};
+
+/** The recorded findings of a run grouped by the classes of its verification type, in journal order. */
+function groupVerifyFindings(
+  events: readonly JournalEvent[],
+  verificationType: string | undefined,
+): VerifyTypedFindings {
+  const findings = recordedPayloadsOf(events, VERIFY_APPEND_EVENT_TYPE.FINDING);
+  const ownClassing = verificationType === undefined ? undefined : FINDING_CLASSINGS[verificationType];
+  const { classes, classOf } = ownClassing?.(findings) ?? DISPOSITION_CLASSING;
+  return Object.fromEntries(
+    classes.map((findingClass) => [findingClass, findings.filter(({ payload }) => classOf(payload) === findingClass)]),
+  );
 }
 
-function countReviewScopeFindingUnits(events: readonly JournalEvent[]): number {
-  return events.filter((event) => {
-    if (event.type !== VERIFY_APPEND_EVENT_TYPE.SCOPE || !isJsonRecord(event.data)) return false;
-    const payload = event.data[VERIFY_APPEND_EVENT_FIELD.PAYLOAD];
-    const scope = validateReviewScope(payload);
-    return scope.ok && scope.value.coverageState === REVIEW_SCOPE_COVERAGE_STATE.FINDING;
+/** The finding count of each group, with the total of every recorded finding. */
+function countVerifyFindingGroups(
+  events: readonly JournalEvent[],
+  groups: VerifyTypedFindings,
+): VerifyTypedFindingCounts {
+  const counts = Object.fromEntries(
+    Object.entries(groups).map(([findingClass, findings]) => [findingClass, findings.length]),
+  );
+  return { ...counts, total: countVerifyFindings(events) };
+}
+
+/**
+ * The number of recorded audit findings that name a defect the changeset introduces — the findings
+ * an audit's terminal rollup reads. A `filed` or `stale` finding determines no terminal status.
+ */
+function countDefectFindings(events: readonly JournalEvent[]): number {
+  return recordedPayloadsOf(events, VERIFY_APPEND_EVENT_TYPE.FINDING).filter(({ payload }) => {
+    const audit = validateAuditFinding(payload);
+    return audit.ok && isDefectDisposition(audit.value.severity);
   }).length;
 }
 
@@ -3268,11 +3048,17 @@ function lastSequenceOf(events: readonly JournalEvent[]): number {
 /**
  * Fold a run's journal event history into its projected lifecycle state. A run is sealed once it
  * carries a terminal-completion event; its terminal status, authoritative finding count, last
- * journal sequence, and remaining legal lifecycle actions all derive from the same history.
+ * journal sequence, and remaining legal lifecycle actions all derive from the same history. The
+ * verification type gives the classes its findings count and list under; a caller that names none
+ * reads the four disposition classes.
  */
+export function projectVerifyRun(events: readonly JournalEvent[]): VerifyRunProjection;
+export function projectVerifyRun(events: readonly JournalEvent[], verificationType: string): VerifyTypedRunProjection;
 export function projectVerifyRun(
   events: readonly JournalEvent[],
-): VerifyRunProjection {
+  verificationType?: string,
+): VerifyTypedRunProjection {
+  const findings = groupVerifyFindings(events, verificationType);
   const terminal = findTerminalEvent(events);
   const terminalStatus = terminalStatusOf(terminal);
   const terminalMetadata = terminalMetadataOf(terminal);
@@ -3288,8 +3074,8 @@ export function projectVerifyRun(
     ...(terminalStatus === undefined ? {} : { terminalStatus }),
     ...(terminalMetadata === undefined ? {} : { terminalMetadata }),
     findingCount: countVerifyFindings(events),
-    findingCounts: countVerifyFindingsByDisposition(events),
-    findings: groupVerifyFindingsByDisposition(events),
+    findingCounts: countVerifyFindingGroups(events, findings),
+    findings,
     lastSequence: lastSequenceOf(events),
     nextActions: sealed ? [] : unsealedNextActionsForDriveMode(driveMode),
     auditScopeUnits: auditScopeUnitsFromEvents(events),

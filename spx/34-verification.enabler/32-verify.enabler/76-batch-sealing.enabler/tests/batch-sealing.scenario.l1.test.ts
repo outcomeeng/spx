@@ -35,7 +35,11 @@ import {
   arbitraryAuditFindingMissingRequiredField,
   arbitraryAuditScopeMissingRequiredField,
 } from "@testing/generators/verify/audit";
-import { composeVerifierOperand, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import {
+  arbitraryBlockedReviewCase,
+  composeVerifierOperand,
+  VERIFY_TEST_GENERATOR,
+} from "@testing/generators/verify/verify";
 import { createInMemoryVerifyRepository, inMemoryRealpath } from "@testing/harnesses/verify/in-memory-repository";
 import { sampleIdempotencyKey, samplePayloadFileName } from "@testing/harnesses/verify/payload-run";
 
@@ -95,8 +99,7 @@ describe("batch sealing scenarios (L1 in-memory)", () => {
         world.secondFile,
       ]),
     );
-    const reviewFinding = sampleGeneratedValue(VERIFY_TEST_GENERATOR.reviewFinding());
-    const reviewMetadata = sampleGeneratedValue(VERIFY_TEST_GENERATOR.reviewChangesRequestedTerminalMetadata());
+    const review = sampleGeneratedValue(arbitraryBlockedReviewCase(change));
     const auditScopeUnit = sampleGeneratedValue(
       VERIFY_TEST_GENERATOR.unjudgedScopeUnit(VERIFY_VERIFICATION_TYPE.AUDIT, world.firstFile),
     );
@@ -121,10 +124,12 @@ describe("batch sealing scenarios (L1 in-memory)", () => {
           [BATCH_SEAL_MANIFEST_FIELD.SCOPE_TYPE]: VERIFY_SCOPE_TYPE.CHANGESET,
           [BATCH_SEAL_MANIFEST_FIELD.SCOPE]: changesetScope,
           [BATCH_SEAL_MANIFEST_FIELD.INPUT]: sampleGeneratedValue(VERIFY_TEST_GENERATOR.inputPayload()),
-          [BATCH_SEAL_MANIFEST_FIELD.SCOPES]: [{ [BATCH_SEAL_MANIFEST_FIELD.PAYLOAD]: reviewScopeUnit }],
-          [BATCH_SEAL_MANIFEST_FIELD.FINDINGS]: [{ [BATCH_SEAL_MANIFEST_FIELD.PAYLOAD]: reviewFinding }],
+          [BATCH_SEAL_MANIFEST_FIELD.SCOPES]: [reviewScopeUnit, review.payload].map((payload) => ({
+            [BATCH_SEAL_MANIFEST_FIELD.PAYLOAD]: payload,
+          })),
+          [BATCH_SEAL_MANIFEST_FIELD.FINDINGS]: [{ [BATCH_SEAL_MANIFEST_FIELD.PAYLOAD]: review.finding }],
           [BATCH_SEAL_MANIFEST_FIELD.TERMINAL_STATUS]: JOURNAL_RUN_STATE_STATUS.REJECTED,
-          [BATCH_SEAL_MANIFEST_FIELD.TERMINAL_METADATA]: reviewMetadata,
+          [BATCH_SEAL_MANIFEST_FIELD.TERMINAL_METADATA]: review.terminalMetadata,
         },
         {
           [BATCH_SEAL_MANIFEST_FIELD.ID]: auditId,
@@ -221,6 +226,7 @@ describe("batch sealing scenarios (L1 in-memory)", () => {
     // Confirm strict sequential ordering: entry 0 finishes before entry 1 starts, entry 1 finishes before entry 2 starts.
     expect(callTrace).toEqual([
       `start:${VERIFY_VERIFICATION_TYPE.REVIEW}`,
+      `scope:${firstResult.runToken}`,
       `scope:${firstResult.runToken}`,
       `finding:${firstResult.runToken}`,
       `finish:${firstResult.runToken}`,

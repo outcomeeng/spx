@@ -10,6 +10,7 @@ import {
   verifyStatusCommand,
 } from "@/commands/verify/cli";
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
+import { EARLIER_REVIEW_LABEL, REVIEW_FINDING_OUTCOME } from "@/domains/verify/review-payload";
 import {
   VERIFY_FINDING_DISPOSITION,
   VERIFY_LIFECYCLE_ACTION,
@@ -17,8 +18,10 @@ import {
   VERIFY_SCOPE_TYPE,
   VERIFY_VERIFICATION_TYPE,
 } from "@/domains/verify/verify";
+import { sampleGeneratedValue } from "@testing/generators/sample";
 import { JOURNAL_REPORTER_TEST_GENERATOR } from "@testing/generators/testing/journal-reporter";
 import { arbitraryFileAuditScopeScenario } from "@testing/generators/verify/audit";
+import { REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import {
   appendFindingBatch,
@@ -31,7 +34,9 @@ import {
   parseStatusReport,
   readRunReports,
   readVerifyRunEvents,
+  recordRawFindings,
   reviewAppendScenario,
+  sealRawRun,
   startedRunToken,
   testAppendScenario,
   verifyAppendOptions,
@@ -41,6 +46,7 @@ import {
   withFileScope,
   withVerificationType,
 } from "@testing/harnesses/verify/harness";
+import { createLookupRepository, NO_CHECKOUT_HOLDS_THE_RUN } from "@testing/harnesses/verify/run-lookup";
 
 describe("verify status compliance", () => {
   it("reports run token, verification type, scope type, unsealed state, last sequence, and next legal actions for a started run", async () => {
@@ -48,7 +54,7 @@ describe("verify status compliance", () => {
     const scopeAppend = await verifyAppendScopeCommand(
       verifyAppendOptions(scenario, {
         run: runToken,
-        payload: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload())),
+        payload: JSON.stringify(sampleVerifyTestValue(REVIEW_TEST_GENERATOR.scopeUnit())),
         idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
       }),
       deps,
@@ -101,15 +107,16 @@ describe("verify status compliance", () => {
   });
 
   it("reports the finding count per disposition with the total across finish, status, and render for sealed review and audit runs", async () => {
-    // One sealed review run recording defect and filed-or-stale findings, and one sealed audit run
-    // recording filed-or-stale findings; each pairs its run with the dispositions it recorded, in
-    // the spec's lower-case spelling.
+    // One sealed review run recording findings of both outcomes, and one sealed audit run recording
+    // filed-or-stale findings; each pairs its run with the classes its type counts under and the
+    // class of each finding it recorded.
     const review = await reviewAppendScenario();
-    const batches = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.mixedDispositionReviewFindingBatches());
-    const reviewRecorded = [
-      ...(await appendFindingBatch(review.scenario, review.deps, review.runToken, batches.defects)),
-      ...(await appendFindingBatch(review.scenario, review.deps, review.runToken, batches.filedOrStale)),
-    ].map((entry) => entry.finding.finding.disposition.toLowerCase());
+    const reviewRecorded = (await appendFindingBatch(
+      review.scenario,
+      review.deps,
+      review.runToken,
+      sampleVerifyTestValue(REVIEW_TEST_GENERATOR.mixedFindingBatch()),
+    )).map(({ finding }) => finding.finding.outcome);
     const audit = createVerifyAppendScenario(
       withFileScope(
         withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.AUDIT),
@@ -144,22 +151,67 @@ describe("verify status compliance", () => {
       (payload) => (payload as { readonly severity: string }).severity,
     );
     for (
-      const [scenario, deps, runToken, terminalStatus, recorded] of [
-        [review.scenario, review.deps, review.runToken, JOURNAL_RUN_STATE_STATUS.REJECTED, reviewRecorded],
-        [audit.scenario, audit.deps, auditRunToken, JOURNAL_RUN_STATE_STATUS.APPROVED, auditRecorded],
+      const [scenario, deps, runToken, terminalStatus, classes, recorded] of [
+        [
+          review.scenario,
+          review.deps,
+          review.runToken,
+          JOURNAL_RUN_STATE_STATUS.REJECTED,
+          Object.values(REVIEW_FINDING_OUTCOME),
+          reviewRecorded,
+        ],
+        [
+          audit.scenario,
+          audit.deps,
+          auditRunToken,
+          JOURNAL_RUN_STATE_STATUS.APPROVED,
+          Object.values(VERIFY_FINDING_DISPOSITION),
+          auditRecorded,
+        ],
       ] as const
     ) {
+      const counts = Object.fromEntries(
+        classes.map((name) => [name, recorded.filter((value) => value === name).length]),
+      );
       const finishReport = await finishRun(scenario, deps, runToken, terminalStatus);
       const reports = await readRunReports(scenario, deps, runToken);
       for (const report of [finishReport, reports.status, reports.render]) {
         expect(report.runToken).toBe(runToken);
         expect(report.findingCount).toBe(recorded.length);
-        expect(report.findingCounts.total).toBe(recorded.length);
-        for (const disposition of Object.values(VERIFY_FINDING_DISPOSITION)) {
-          expect(report.findingCounts[disposition]).toBe(recorded.filter((value) => value === disposition).length);
-        }
+        expect(report.findingCounts).toEqual({ ...counts, total: recorded.length });
       }
     }
+  });
+
+  it("reports a review sealed with labels under the counts and groups of its labels, a STALE finding in the total alone, across status, render, and a repeated finish", async () => {
+    const { scenario, deps, runToken } = await reviewAppendScenario();
+    // Each label stands on another number of findings, so no group passes under another's count.
+    const { BLOCKING, DEBT, FILED, STALE } = EARLIER_REVIEW_LABEL;
+    const labels = [BLOCKING, DEBT, DEBT, FILED, FILED, FILED, STALE];
+    const payloads = sampleGeneratedValue(REVIEW_TEST_GENERATOR.earlierFindings(labels));
+    const recorded = labels.map((label, index) => ({ label, payload: payloads[index] }));
+    await recordRawFindings(scenario, deps, runToken, recorded.map(({ payload }) => payload));
+    await sealRawRun(scenario, deps, runToken, JOURNAL_RUN_STATE_STATUS.REJECTED);
+
+    const repeated = await finishRun(scenario, deps, runToken, JOURNAL_RUN_STATE_STATUS.APPROVED);
+    const reports = await readRunReports(scenario, deps, runToken);
+
+    for (const report of [repeated, reports.status, reports.render]) {
+      expect(report.terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.REJECTED);
+      expect(report.sealed).toBe(true);
+      expect(report.findingCount).toBe(labels.length);
+      expect(report.findingCounts).toEqual({ blocking: 1, debt: 2, filed: 3, total: labels.length });
+    }
+    const labeled = (name: string) => recorded.filter(({ label }) => label === name).map(({ payload }) => payload);
+    const listed = Object.entries(reports.render.findings).map(([group, findings]) => [
+      group,
+      findings.map(({ payload }) => payload),
+    ]);
+    expect(Object.fromEntries(listed)).toEqual({
+      blocking: labeled(BLOCKING),
+      debt: labeled(DEBT),
+      filed: labeled(FILED),
+    });
   });
 
   it("reports a sealed test run's failing cases in the total and under no disposition class", async () => {
@@ -315,6 +367,81 @@ describe("verify status compliance", () => {
       expect(result.output).toContain(VERIFY_CLI_ERROR.RUN_SELECTOR_MISMATCH);
       expect(result.output).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.RUN}${runToken}`);
       expect(result.output).toContain(verifyInputRecordFilePath(scenario, runToken));
+    }
+  });
+});
+
+describe.each(
+  Object.entries({ status: verifyStatusCommand, render: verifyRenderCommand }),
+)("%s of a run by its token", (_name, command) => {
+  it("reports a run its own branch key alone holds, and that key", async () => {
+    const { holder, runToken } = await createLookupRepository();
+
+    const result = await command(verifyStatusOptions(holder.scenario, runToken), holder.deps);
+
+    expect(result.exitCode, result.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    expect(JSON.parse(result.output)).toMatchObject({ runToken, branchSlug: holder.branchKey, sealed: false });
+  });
+
+  it("reports a sealed run one other branch key holds, and that key, appending nothing", async () => {
+    const { holder, other, runToken, holderEvents } = await createLookupRepository();
+    await finishRun(holder.scenario, holder.deps, runToken, JOURNAL_RUN_STATE_STATUS.APPROVED);
+    const before = await holderEvents();
+
+    const result = await command(verifyStatusOptions(other.scenario, runToken), other.deps);
+
+    expect(result.exitCode, result.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    expect(JSON.parse(result.output)).toMatchObject({
+      runToken,
+      branchSlug: holder.branchKey,
+      sealed: true,
+      terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
+      nextActions: [],
+    });
+    expect(await holderEvents()).toEqual(before);
+  });
+
+  it("reports an unsealed run one other branch key holds, that key, and the actions the run admits there", async () => {
+    const { holder, other, runToken, holderEvents } = await createLookupRepository();
+    const before = await holderEvents();
+    const own = await verifyStatusCommand(verifyStatusOptions(holder.scenario, runToken), holder.deps);
+
+    const result = await command(verifyStatusOptions(other.scenario, runToken), other.deps);
+
+    expect(result.exitCode, result.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    const { nextActions } = parseStatusReport(own.output);
+    expect(nextActions.length).toBeGreaterThan(0);
+    expect(JSON.parse(result.output)).toMatchObject({
+      runToken,
+      branchSlug: holder.branchKey,
+      sealed: false,
+      nextActions,
+    });
+    expect(await holderEvents()).toEqual(before);
+  });
+
+  it("refuses a token no branch key holds, saying that no checkout of the repository holds it", async () => {
+    const { other, runToken } = await createLookupRepository();
+    const unknown = sampleGeneratedValue(VERIFY_TEST_GENERATOR.runToken().filter((token) => token !== runToken));
+
+    const result = await command(verifyStatusOptions(other.scenario, unknown), other.deps);
+
+    expect(result.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(result.output).toContain(NO_CHECKOUT_HOLDS_THE_RUN);
+    expect(result.output).toContain(unknown);
+  });
+
+  it("refuses a token two branch keys hold, naming both, whether or not one is its own", async () => {
+    const { holder, other, third, runToken, copyRunTo } = await createLookupRepository();
+    await copyRunTo(other);
+
+    for (const checkout of [holder, other, third]) {
+      const result = await command(verifyStatusOptions(checkout.scenario, runToken), checkout.deps);
+
+      expect(result.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+      expect(result.output).toContain(holder.branchKey);
+      expect(result.output).toContain(other.branchKey);
+      expect(result.output).not.toContain(third.branchKey);
     }
   });
 });

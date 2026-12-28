@@ -31,6 +31,7 @@ import { STATE_STORE_TEXT_ENCODING } from "@/lib/state-store";
 import { CONTENT_NORMALIZATION } from "@/lib/verification-input";
 import { arbitraryDomainLiteral, arbitrarySourceFilePath } from "@testing/generators/literal/literal";
 import { sampleGeneratedValue } from "@testing/generators/sample";
+import { REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
 import { composeVerifierOperand, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { createInMemoryVerifyRepository, inMemoryRealpath } from "@testing/harnesses/verify/in-memory-repository";
 import { samplePayloadFileName } from "@testing/harnesses/verify/payload-run";
@@ -236,8 +237,8 @@ describe("manifest-defaults-and-sources mapping (L1 in-memory)", () => {
     const scopeUnit = sampleGeneratedValue(
       VERIFY_TEST_GENERATOR.unjudgedScopeUnit(VERIFY_VERIFICATION_TYPE.AUDIT, scope),
     );
-    const finding = sampleGeneratedValue(VERIFY_TEST_GENERATOR.reviewFinding());
-    const metadata = sampleGeneratedValue(VERIFY_TEST_GENERATOR.reviewChangesRequestedTerminalMetadata());
+    const finding = sampleGeneratedValue(REVIEW_TEST_GENERATOR.finding());
+    const metadata = sampleGeneratedValue(REVIEW_TEST_GENERATOR.anyTerminalMetadata());
 
     const inlineEntry = normalizeBatchRunEntry(
       {
@@ -487,7 +488,7 @@ describe("manifest-defaults-and-sources mapping (L1 in-memory)", () => {
     const scopeUnit = sampleGeneratedValue(
       VERIFY_TEST_GENERATOR.unjudgedScopeUnit(VERIFY_VERIFICATION_TYPE.AUDIT, scope),
     );
-    const finding = sampleGeneratedValue(VERIFY_TEST_GENERATOR.reviewFinding());
+    const finding = sampleGeneratedValue(REVIEW_TEST_GENERATOR.finding());
     const explicitKey = sampleGeneratedValue(VERIFY_TEST_GENERATOR.idempotencyKey());
 
     const minimal = normalizeBatchRunEntry(

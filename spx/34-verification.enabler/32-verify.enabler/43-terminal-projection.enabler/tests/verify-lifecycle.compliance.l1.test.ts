@@ -1,9 +1,9 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
   VERIFY_CLI_ERROR,
   VERIFY_CLI_EXIT_CODE,
-  verifyAppendScopeCommand,
   type VerifyCliDeps,
   verifyFinishCommand,
   type VerifyFinishReport,
@@ -12,7 +12,6 @@ import {
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import {
   findTerminalEvent,
-  REVIEW_SCOPE_COVERAGE_STATE,
   VERIFY_APPEND_EVENT_TYPE,
   VERIFY_INPUT_SOURCE,
   VERIFY_SCOPE_ERROR,
@@ -27,21 +26,26 @@ import {
   appendableJournalSealMarkerPath,
 } from "@/lib/appendable-journal-store";
 import { STATE_STORE_TEXT_ENCODING } from "@/lib/state-store";
+import { REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { createInMemoryStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
 import {
   appendFindingBatch,
+  appendJudgment,
   createRecordingGitDeps,
   createSealRetryFileSystem,
   createVerifyAppendScenario,
   createVerifyRunContextScenario,
   finishRun,
+  finishWithEnvelope,
   openRawJournalRun,
   parseFinishReport,
   parseStartReport,
+  readRunReports,
   readVerifyRunEvents,
-  verifyAppendOptions,
+  recordReviewEvidenceFor,
+  reviewMetadataFor,
   verifyDeps,
   verifyFinishOptions,
   verifyInputRecordFilePath,
@@ -50,6 +54,7 @@ import {
   type VerifyStateStoreFileSystem,
   withVerificationType,
 } from "@testing/harnesses/verify/harness";
+import { createLookupRepository } from "@testing/harnesses/verify/run-lookup";
 
 function reviewScenario(): VerifyRunContextScenario {
   return withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW);
@@ -74,20 +79,18 @@ async function startReviewRun() {
 type StartedReviewRun = Awaited<ReturnType<typeof startReviewRun>>;
 
 /**
- * Assert the run recorded no terminal completion and holds no seal marker, then finish it with a
- * freshly sampled terminal status: only an unsealed run records that status, since a finished run
- * returns its first terminal status, so the reported status proves the run stayed finishable.
+ * Assert the run recorded no terminal completion and holds no seal marker, then finish it with
+ * `terminalStatus`: only an unsealed run records that status, since a finished run returns its first
+ * terminal status, so the reported status proves the run stayed finishable.
  */
-async function expectRunUnsealedAndFinishable(run: StartedReviewRun): Promise<void> {
+async function expectRunUnsealedAndFinishable(
+  run: StartedReviewRun,
+  terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus()),
+): Promise<void> {
   expect(findTerminalEvent(await readVerifyRunEvents(run.scenario, run.runToken, run.fs))).toBeUndefined();
   await expect(run.fs.readFile(run.sealMarkerPath, STATE_STORE_TEXT_ENCODING)).rejects.toThrow();
-  const terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus());
-  const recovered = await verifyFinishCommand(
-    verifyFinishOptions(run.scenario, { run: run.runToken, terminalStatus }),
-    run.deps,
-  );
-  expect(recovered.exitCode, recovered.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  expect(parseFinishReport(recovered.output).terminalStatus).toBe(terminalStatus);
+  const recovered = await finishRun(run.scenario, run.deps, run.runToken, terminalStatus);
+  expect(recovered.terminalStatus).toBe(terminalStatus);
 }
 
 /** Assert a finish report matches the sealed terminal projection the journal events independently imply. */
@@ -174,51 +177,48 @@ describe("verify finish compliance", () => {
     expect(rejected.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT), rejected.output).toBe(true);
     expect(await readVerifyRunEvents(run.scenario, run.runToken, run.fs)).toEqual(eventsBeforeFinish);
 
-    const accepted = await verifyFinishCommand(
-      verifyFinishOptions(run.scenario, { run: run.runToken, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED }),
-      run.deps,
-    );
-    expect(accepted.exitCode, accepted.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-    expect(parseFinishReport(accepted.output).terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.APPROVED);
+    await expectRunUnsealedAndFinishable(run);
   });
 
   it("rejects invalid verification-type terminal metadata without recording completion or sealing", async () => {
     const run = await startReviewRun();
-    const terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus());
+    const terminalStatus = JOURNAL_RUN_STATE_STATUS.APPROVED;
+    await appendJudgment(run.scenario, run.deps, run.runToken, []);
     await assertProperty(
-      VERIFY_TEST_GENERATOR.invalidReviewTerminalMetadata(),
-      async (terminalMetadata) => {
-        const finished = await finishWithMetadata(run, terminalStatus, terminalMetadata);
+      fc.oneof(...Object.values(REVIEW_TEST_GENERATOR.rejectedTerminalMetadata)),
+      async ({ payload }) => {
+        const finished = await finishWithMetadata(run, terminalStatus, payload);
         expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
         expect(finished.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_METADATA_INVALID), finished.output).toBe(true);
       },
       { level: PROPERTY_LEVEL.L1 },
     );
-    await expectRunUnsealedAndFinishable(run);
+    await expectRunUnsealedAndFinishable(run, terminalStatus);
   });
 
   it("rejects terminal metadata whose review state conflicts with the supplied terminal status", async () => {
     const run = await startReviewRun();
+    await appendJudgment(run.scenario, run.deps, run.runToken, []);
 
     const finished = await finishWithMetadata(
       run,
       JOURNAL_RUN_STATE_STATUS.APPROVED,
-      sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewChangesRequestedTerminalMetadata()),
+      reviewMetadataFor(JOURNAL_RUN_STATE_STATUS.REJECTED),
     );
 
     expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
     expect(finished.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT), finished.output).toBe(true);
-    await expectRunUnsealedAndFinishable(run);
+    await expectRunUnsealedAndFinishable(run, JOURNAL_RUN_STATE_STATUS.APPROVED);
   });
 
-  it("rejects approved review terminal status and metadata when finding evidence exists", async () => {
+  it("rejects approved review terminal status and metadata when a recorded finding blocks", async () => {
     const run = await startReviewRun();
-    await appendFindingBatch(run.scenario, run.deps, run.runToken);
+    const findings = await appendFindingBatch(run.scenario, run.deps, run.runToken);
 
     const finished = await finishWithMetadata(
       run,
       JOURNAL_RUN_STATE_STATUS.APPROVED,
-      sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewApprovedTerminalMetadata()),
+      reviewMetadataFor(JOURNAL_RUN_STATE_STATUS.APPROVED, findings.map(({ finding }) => finding)),
     );
 
     expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
@@ -227,60 +227,13 @@ describe("verify finish compliance", () => {
     await expect(run.fs.readFile(run.sealMarkerPath, STATE_STORE_TEXT_ENCODING)).rejects.toThrow();
     const sealed = await finishRun(run.scenario, run.deps, run.runToken, JOURNAL_RUN_STATE_STATUS.REJECTED);
     expect(sealed.terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.REJECTED);
-  });
-
-  it("rejects approved review terminal status and metadata when scope coverage reports a finding", async () => {
-    const run = await startReviewRun();
-    const appended = await verifyAppendScopeCommand(
-      verifyAppendOptions(run.scenario, {
-        run: run.runToken,
-        payload: JSON.stringify({
-          ...sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewScopeUnit()),
-          coverageState: REVIEW_SCOPE_COVERAGE_STATE.FINDING,
-        }),
-        idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-      }),
-      run.deps,
-    );
-    expect(appended.exitCode, appended.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-    // The run records the finding only through its scope coverage, never as a finding event.
-    const eventsAfterScope = await readVerifyRunEvents(run.scenario, run.runToken, run.fs);
-    expect(eventsAfterScope.filter((event) => event.type === VERIFY_APPEND_EVENT_TYPE.FINDING)).toHaveLength(0);
-
-    const finished = await finishWithMetadata(
-      run,
-      JOURNAL_RUN_STATE_STATUS.APPROVED,
-      sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewApprovedTerminalMetadata()),
-    );
-
-    expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-    expect(finished.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT), finished.output).toBe(true);
-    expect(findTerminalEvent(await readVerifyRunEvents(run.scenario, run.runToken, run.fs))).toBeUndefined();
-    await expect(run.fs.readFile(run.sealMarkerPath, STATE_STORE_TEXT_ENCODING)).rejects.toThrow();
-    const sealed = await finishRun(run.scenario, run.deps, run.runToken, JOURNAL_RUN_STATE_STATUS.REJECTED);
-    expect(sealed.terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.REJECTED);
-  });
-
-  it("accepts commented review terminal metadata with the caller-supplied terminal status", async () => {
-    for (const terminalStatus of [JOURNAL_RUN_STATE_STATUS.APPROVED, JOURNAL_RUN_STATE_STATUS.REJECTED]) {
-      const run = await startReviewRun();
-      const terminalMetadata = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewCommentedTerminalMetadata());
-
-      const finished = await finishWithMetadata(run, terminalStatus, terminalMetadata);
-
-      expect(finished.exitCode, finished.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-      const report = parseFinishReport(finished.output);
-      expect(report.terminalStatus).toBe(terminalStatus);
-      expect(report.terminalMetadata).toEqual(terminalMetadata);
-    }
   });
 
   it("returns the existing terminal projection for a repeated finish without appending a second terminal event", async () => {
     const run = await startReviewRun();
     const terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus());
     const options = verifyFinishOptions(run.scenario, { run: run.runToken, terminalStatus });
-    const first = await verifyFinishCommand(options, run.deps);
-    expect(first.exitCode, first.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    await finishRun(run.scenario, run.deps, run.runToken, terminalStatus);
 
     const repeat = await verifyFinishCommand(options, run.deps);
 
@@ -300,9 +253,10 @@ describe("verify finish compliance", () => {
     const terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus());
     const sealMarkerPath = appendableJournalSealMarkerPath(startReport.locator.runTarget);
     const options = verifyFinishOptions(scenario, { run: startReport.runToken, terminalStatus });
+    const metadata = await recordReviewEvidenceFor(scenario, deps, startReport.runToken, terminalStatus);
     fs.failFirstSealWriteAt(sealMarkerPath);
 
-    const first = await verifyFinishCommand(options, deps);
+    const first = await finishWithEnvelope(scenario, deps, startReport.runToken, terminalStatus, metadata);
 
     expect(first.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
     expect(first.output).toContain(VERIFY_CLI_ERROR.SEAL_FAILED);
@@ -458,5 +412,36 @@ describe("verify finish compliance", () => {
     expect(finished.output).toBe(VERIFY_CLI_ERROR.UNSUPPORTED_VERIFICATION_TYPE);
     // Finish resolved no run: the recording Git double saw no call.
     expect(recorder.calls()).toBe(0);
+  });
+
+  it("finishes a run under the branch key SPX_VERIFY_BRANCH names", async () => {
+    const { holder, otherNamingHolder, runToken } = await createLookupRepository();
+    const terminalStatus = JOURNAL_RUN_STATE_STATUS.APPROVED;
+    const metadata = await recordReviewEvidenceFor(holder.scenario, holder.deps, runToken, terminalStatus);
+
+    const finished = await finishWithEnvelope(
+      otherNamingHolder.scenario,
+      otherNamingHolder.deps,
+      runToken,
+      terminalStatus,
+      metadata,
+    );
+
+    expect(finished.exitCode, finished.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    const { status } = await readRunReports(holder.scenario, holder.deps, runToken);
+    expect(status).toMatchObject({ sealed: true, terminalStatus, branchSlug: holder.branchKey });
+  });
+
+  it("refuses as not found a run only another branch key holds, and leaves its journal as it was", async () => {
+    const { holder, other, runToken, holderEvents } = await createLookupRepository();
+    const terminalStatus = JOURNAL_RUN_STATE_STATUS.APPROVED;
+    const metadata = await recordReviewEvidenceFor(holder.scenario, holder.deps, runToken, terminalStatus);
+    const before = await holderEvents();
+
+    const finished = await finishWithEnvelope(other.scenario, other.deps, runToken, terminalStatus, metadata);
+
+    expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
+    expect(finished.output).toContain(VERIFY_CLI_ERROR.RUN_NOT_FOUND);
+    expect(await holderEvents()).toEqual(before);
   });
 });

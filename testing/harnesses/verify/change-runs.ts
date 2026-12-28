@@ -19,12 +19,15 @@ import {
   verifyAppendScopeCommand,
   type VerifyCliDeps,
   verifyFinishCommand,
+  verifyRenderCommand,
+  type VerifyRenderReport,
   verifyStartCommand,
   type VerifyStartReport,
   verifyStatusCommand,
   type VerifyStatusReport,
 } from "@/commands/verify/cli";
 import type { CliCommandResult } from "@/config/types";
+import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import type { VerifyChangeRunsReport, VerifyRunComparisonReport } from "@/domains/verify/change-runs";
 import {
   VERIFY_DRIVE_MODE,
@@ -47,9 +50,10 @@ import type {
   RunComparisonFile,
   RunComparisonScenario,
 } from "@testing/generators/verify/change-runs";
-import { type FindingWithKey, sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import { type FindingWithKey, REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
+import { sampleVerifyTestValue, type TerminalCase, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { createInMemoryStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
-import { createRecordingStreamSink } from "@testing/harnesses/verify/harness";
+import { createRecordingStreamSink, reviewMetadataFor } from "@testing/harnesses/verify/harness";
 import { IN_MEMORY_DEFAULT_BRANCH, inMemoryRealpath } from "@testing/harnesses/verify/in-memory-repository";
 import { createScriptedRepository } from "@testing/harnesses/verify/scripted-repository";
 
@@ -72,6 +76,7 @@ export interface StartedChangeRun {
   readonly driveMode: VerifyDriveMode;
   readonly scopeType: VerifyScopeType;
   readonly scope: string;
+  readonly change?: string;
   readonly cwd: string;
   readonly branchSlug: string;
 }
@@ -130,9 +135,12 @@ export interface ChangeRunsRepository {
   startRun(request: ChangeRunRequest): Promise<StartedChangeRun>;
   /** Record `payload` as the run's scope evidence through the production `scope add` operation. */
   appendScope(run: StartedChangeRun, payload: JsonValue): Promise<void>;
+  /** Record the judgment that holds `findings`, naming the run's Change, then each finding. */
   appendFindings(run: StartedChangeRun, findings: readonly FindingWithKey[]): Promise<void>;
-  finish(run: StartedChangeRun, terminalStatus: string): Promise<void>;
+  /** Record the scope evidence `terminalCase` names, when it names one, then finish the run with it. */
+  finish(run: StartedChangeRun, terminalCase: TerminalCase): Promise<void>;
   status(run: StartedChangeRun): Promise<VerifyStatusReport>;
+  render(run: StartedChangeRun): Promise<VerifyRenderReport>;
   /** Delete the run's recorded-input sidecar from the store, leaving its journal untouched. */
   removeRecordedInput(run: StartedChangeRun): Promise<void>;
   listChangeRuns(change: string, cwd?: string): Promise<CliCommandResult>;
@@ -183,7 +191,7 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
     return resolveVerificationBranchSlug({ cwd, isGitRepo: true, git });
   };
 
-  return {
+  const repository: ChangeRunsRepository = {
     productDir,
     baseCommit,
     headCommit,
@@ -217,6 +225,7 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
         driveMode,
         scopeType: request.scopeType,
         scope,
+        ...(request.change === undefined ? {} : { change: request.change }),
         cwd,
         branchSlug,
       };
@@ -231,6 +240,9 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
       );
     },
     appendFindings: async (run, findings) => {
+      const judged = findings.map((entry) => entry.judged);
+      const judgment = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.judgment(judged, run.change));
+      await repository.appendScope(run, judgment as unknown as JsonValue);
       for (const entry of findings) {
         requireOk(
           await verifyAppendFindingCommand(
@@ -245,10 +257,15 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
         );
       }
     },
-    finish: async (run, terminalStatus) => {
+    finish: async (run, { payload, terminalStatus, terminalMetadata }) => {
+      if (payload !== undefined) await repository.appendScope(run, payload);
       requireOk(
         await verifyFinishCommand(
-          { ...lifecycleSelectors(run), terminalStatus },
+          {
+            ...lifecycleSelectors(run),
+            terminalStatus,
+            ...(terminalMetadata === undefined ? {} : { terminalMetadata: JSON.stringify(terminalMetadata) }),
+          },
           lifecycleDeps(run.cwd, run.driveMode),
         ),
         VERIFY_VERB.FINISH,
@@ -260,6 +277,13 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
         VERIFY_VERB.STATUS,
       );
       return JSON.parse(status.output) as VerifyStatusReport;
+    },
+    render: async (run) => {
+      const rendered = requireOk(
+        await verifyRenderCommand(lifecycleSelectors(run), lifecycleDeps(run.cwd, run.driveMode)),
+        VERIFY_VERB.RENDER,
+      );
+      return JSON.parse(rendered.output) as VerifyRenderReport;
     },
     removeRecordedInput: async (run) => {
       const product = await detectGitCommonDirProductRoot(run.cwd, git);
@@ -279,6 +303,7 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
         listingDeps(productDir),
       ),
   };
+  return repository;
 }
 
 /**
@@ -409,6 +434,13 @@ export async function readChangeRunsAcrossBranches(
     listing: withPlaceholders(await repository.listChangeRuns(scenario.change), placeholders),
     comparison: withPlaceholders(await repository.compareRuns(scenario.change, firstRun, secondRun), placeholders),
   };
+}
+
+/** What finishes a review run whose judgment holds `findings`, at least one of which blocks. */
+export function blockedReviewFinish(findings: readonly FindingWithKey[]): TerminalCase {
+  const { REJECTED } = JOURNAL_RUN_STATE_STATUS;
+  const metadata = reviewMetadataFor(REJECTED, findings.map(({ finding }) => finding));
+  return { terminalStatus: REJECTED, terminalMetadata: metadata as unknown as JsonValue };
 }
 
 /** Parse a successful listing's JSON report. */

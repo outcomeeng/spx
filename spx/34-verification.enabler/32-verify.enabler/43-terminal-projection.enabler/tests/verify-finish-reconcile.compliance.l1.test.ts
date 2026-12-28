@@ -23,12 +23,11 @@ describe("verify finish reconciliation of a bound run", () => {
         arrange: async (repository: VerifyFinishRepository) => {
           const run = await repository.startChangesetRun(verificationType, true);
           expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-          return {
-            run,
-            terminalStatus: sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.evidenceFreeTerminalStatuses())[
-              verificationType
-            ],
-          };
+          const terminalCase = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.leastTerminalCases())[
+            verificationType
+          ];
+          await repository.recordEvidence(run, terminalCase);
+          return { run, terminalCase };
         },
       },
       {
@@ -43,9 +42,8 @@ describe("verify finish reconciliation of a bound run", () => {
               repository.unchangedPath,
             ]),
           );
-          const appended = await repository.appendScope(run, evidence.payload);
-          expect(appended.appended.exitCode, appended.appended.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-          return { run, terminalStatus: evidence.terminalStatus };
+          await repository.recordEvidence(run, evidence);
+          return { run, terminalCase: evidence };
         },
       },
       {
@@ -55,12 +53,11 @@ describe("verify finish reconciliation of a bound run", () => {
           const run = await repository.startEmptyChangesetRun(verificationType, true);
           expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
           await repository.advanceHead();
-          return {
-            run,
-            terminalStatus: sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.evidenceFreeTerminalStatuses())[
-              verificationType
-            ],
-          };
+          const terminalCase = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.leastTerminalCases())[
+            verificationType
+          ];
+          await repository.recordEvidence(run, terminalCase);
+          return { run, terminalCase };
         },
       },
     ]),
@@ -68,9 +65,9 @@ describe("verify finish reconciliation of a bound run", () => {
     "refuses to finish a bound $verificationType run $condition, recording nothing and reporting the reconciliation result",
     async ({ arrange }) => {
       await withInMemoryVerifyFinishRepository(async (repository) => {
-        const { run, terminalStatus } = await arrange(repository);
+        const { run, terminalCase } = await arrange(repository);
 
-        const attempt = await observeFinishAttempt(repository, run, terminalStatus);
+        const attempt = await observeFinishAttempt(repository, run, terminalCase);
 
         expect(JSON.parse(attempt.reconciliation.output)[VERIFY_RECONCILIATION_RESULT_FIELD.RECONCILED]).toBe(false);
         expect(attempt.finished.exitCode, attempt.finished.output).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
@@ -91,13 +88,12 @@ describe("verify finish reconciliation of a bound run", () => {
         const accounting = sampleVerifyTestValue(
           VERIFY_TEST_GENERATOR.judgedEvidenceTerminalCase(verificationType, run.scope, [repository.sourcePath]),
         );
-        const accounted = await repository.appendScope(run, accounting.payload);
-        expect(accounted.appended.exitCode, accounted.appended.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+        await repository.recordEvidence(run, accounting);
         const prefix = await repository.reconcile(run);
         expect(JSON.parse(prefix.output)[VERIFY_RECONCILIATION_RESULT_FIELD.RECONCILED]).toBe(true);
         await repository.advanceHead();
 
-        const attempt = await observeFinishAttempt(repository, run, accounting.terminalStatus);
+        const attempt = await observeFinishAttempt(repository, run, accounting);
 
         expect(JSON.parse(attempt.reconciliation.output)[VERIFY_RECONCILIATION_RESULT_FIELD.RECONCILED]).toBe(false);
         expect(attempt.finished.exitCode, attempt.finished.output).toBe(VERIFY_CLI_EXIT_CODE.ERROR);

@@ -198,7 +198,7 @@ export async function finishChangesetAuditRun(
   for (const payload of [evidence.coherence.rootPayload, ...evidence.coherence.reviewUnitPayloads.slice(0, 1)]) {
     await repository.appendScope(run, onScope(payload, evidence, run.scope));
   }
-  const finished = await repository.finish(run, JOURNAL_RUN_STATE_STATUS.APPROVED);
+  const finished = await repository.finish(run, { terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED });
   const replacements = new Map([[run.runToken, RUN_TOKEN_PLACEHOLDER], [run.scope, SCOPE_PLACEHOLDER]]);
   return projectionReading(finished, await repository.render(run), replacements);
 }

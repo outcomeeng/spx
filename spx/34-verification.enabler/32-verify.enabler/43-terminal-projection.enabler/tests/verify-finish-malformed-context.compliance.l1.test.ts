@@ -22,7 +22,7 @@ describe("verify finish of a run whose recorded run context carries expectations
       "refuses the first finish when the recorded expectations are malformed on %s, naming the field and recording nothing",
       async (field) => {
         await withInMemoryVerifyFinishRepository(async (repository) => {
-          const terminalStatus = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.evidenceFreeTerminalStatuses())[
+          const terminalCase = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.leastTerminalCases())[
             verificationType
           ];
           const run = await repository.startChangesetRunRecordingExpectations(
@@ -30,9 +30,10 @@ describe("verify finish of a run whose recorded run context carries expectations
             sampleVerifyTestValue(VERIFY_TEST_GENERATOR.malformedExpectationsOn(field)),
           );
           expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+          await repository.recordEvidence(run, terminalCase);
           const eventsBefore = await repository.readEvents(run);
 
-          const finished = await repository.finish(run, terminalStatus);
+          const finished = await repository.finish(run, terminalCase);
 
           expect(finished.exitCode, finished.output).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
           expect(finished.output).toContain(VERIFY_CLI_ERROR.FINISH_EXPECTATIONS_MALFORMED);
@@ -48,7 +49,7 @@ describe("verify finish of a run whose recorded run context carries expectations
 
     it("refuses the first finish when the recorded expectations are not an object, naming the malformed value and recording nothing", async () => {
       await withInMemoryVerifyFinishRepository(async (repository) => {
-        const terminalStatus = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.evidenceFreeTerminalStatuses())[
+        const terminalCase = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.leastTerminalCases())[
           verificationType
         ];
         const run = await repository.startChangesetRunRecordingExpectations(
@@ -56,9 +57,10 @@ describe("verify finish of a run whose recorded run context carries expectations
           sampleVerifyTestValue(VERIFY_TEST_GENERATOR.nonObjectExpectations()),
         );
         expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
+        await repository.recordEvidence(run, terminalCase);
         const eventsBefore = await repository.readEvents(run);
 
-        const finished = await repository.finish(run, terminalStatus);
+        const finished = await repository.finish(run, terminalCase);
 
         expect(finished.exitCode, finished.output).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
         expect(finished.output).toContain(VERIFY_CLI_ERROR.FINISH_EXPECTATIONS_MALFORMED);
@@ -73,7 +75,7 @@ describe("verify finish of a run whose recorded run context carries expectations
 
     it("treats a run-context event that carries no expectations value as unbound, so its first finish records terminal completion and seals", async () => {
       await withInMemoryVerifyFinishRepository(async (repository) => {
-        const terminalStatus = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.evidenceFreeTerminalStatuses())[
+        const terminalCase = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.leastTerminalCases())[
           verificationType
         ];
         const run = await repository.startEmptyChangesetRun(verificationType, false);
@@ -81,8 +83,9 @@ describe("verify finish of a run whose recorded run context carries expectations
         const [recordedContext] = run.runContextData;
         expect(recordedContext).toBeDefined();
         expect(VERIFY_RUN_CONTEXT_EVENT_FIELD.EXPECTATIONS in (recordedContext ?? {})).toBe(false);
+        await repository.recordEvidence(run, terminalCase);
 
-        const finished = await repository.finish(run, terminalStatus);
+        const finished = await repository.finish(run, terminalCase);
 
         expect(finished.exitCode, finished.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
         expect(findTerminalEvent(await repository.readEvents(run))).toBeDefined();

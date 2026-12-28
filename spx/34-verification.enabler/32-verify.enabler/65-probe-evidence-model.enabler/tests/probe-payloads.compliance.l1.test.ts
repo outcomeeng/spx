@@ -215,7 +215,7 @@ describe("observed-paths", () => {
         expect(appended.appended.exitCode, appended.appended.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
       }
 
-      const finished = await repository.finish(run, JOURNAL_RUN_STATE_STATUS.PASSED);
+      const finished = await repository.finish(run, { terminalStatus: JOURNAL_RUN_STATE_STATUS.PASSED });
 
       expect(finished.exitCode, finished.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
       expect(runJudgedPathsOf(await repository.readEvents(run))).toContain(repository.filePath);

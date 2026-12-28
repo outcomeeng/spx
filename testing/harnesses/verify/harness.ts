@@ -4,7 +4,13 @@ import { basename, join } from "node:path";
 import { type Command, CommanderError } from "commander";
 import * as fc from "fast-check";
 
-import { type JournalCliDeps, journalOpenCommand, journalReadCommand } from "@/commands/journal/cli";
+import {
+  journalAppendCommand,
+  type JournalCliDeps,
+  journalOpenCommand,
+  journalReadCommand,
+  journalSealCommand,
+} from "@/commands/journal/cli";
 import type { JournalStreamSink } from "@/commands/journal/runtime";
 import type { ExecuteRunCliOptions } from "@/commands/verification-exec";
 import type { VerifyBatchSealCliOptions } from "@/commands/verify/batch-seal";
@@ -12,7 +18,6 @@ import type { VerifyChangeRunsCliOptions, VerifyRunComparisonCliOptions } from "
 import {
   VERIFY_CLI_ERROR,
   VERIFY_CLI_EXIT_CODE,
-  VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD,
   type VerifyAppendCliOptions,
   verifyAppendFindingCommand,
   type VerifyAppendReport,
@@ -52,17 +57,24 @@ import {
 } from "@/domains/verification-context/context";
 import { verificationContextFilePath } from "@/domains/verification-context/path";
 import {
+  isReviewJudgmentPayload,
+  REVIEW_TERMINAL_STATE,
+  type ReviewFinding,
+  type ReviewJudgedFinding,
+  type ReviewJudgment,
+  type ReviewTerminalMetadata,
+} from "@/domains/verify/review-payload";
+import {
   AUDIT_CLASS,
   AUDIT_COVERAGE_REQUIREMENT,
   AUDIT_COVERAGE_STATUS,
   AUDIT_KIND,
   auditPriorContextSelectorForScopeUnit,
   type AuditScopeUnit,
+  buildAppendEvent,
+  buildTerminalEvent,
   filterAuditScopeUnitsForPriorContext,
-  findTerminalEvent,
   projectVerifyRun,
-  REVIEW_SCOPE_COVERAGE_STATE,
-  type ReviewTerminalMetadata,
   type RunLocator,
   validateAuditFinding,
   validateAuditScope,
@@ -76,7 +88,6 @@ import {
   VERIFY_LIFECYCLE_ACTION,
   VERIFY_RUN_CONTEXT_EVENT_FIELD,
   VERIFY_RUN_CONTEXT_EVENT_TYPE,
-  VERIFY_SCOPE_ERROR,
   VERIFY_SCOPE_SEPARATOR,
   VERIFY_SCOPE_TYPE,
   VERIFY_TERMINAL_EVENT_TYPE,
@@ -96,11 +107,7 @@ import {
   VERIFY_CLI,
   type VerifyCliHandlers,
 } from "@/interfaces/cli/verify";
-import { JOURNAL_SEQ_BASE, type JournalEvent, type JsonValue } from "@/lib/agent-run-journal";
-import {
-  APPENDABLE_JOURNAL_SEAL_MARKER_CONTENT,
-  appendableJournalSealMarkerPath,
-} from "@/lib/appendable-journal-store";
+import { JOURNAL_SEQ_BASE, type JournalEvent, type JournalEventInput, type JsonValue } from "@/lib/agent-run-journal";
 import { GIT_NAME_STATUS_FLAG, pathsFromNameStatus } from "@/lib/git/name-status";
 import {
   type ExecResult,
@@ -131,12 +138,12 @@ import {
   arbitraryInvalidAuditFinding,
 } from "@testing/generators/verify/audit";
 import type { RunComparisonInvocation } from "@testing/generators/verify/change-runs";
+import { type FindingWithKey, REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
 import {
   arbitraryArgvSafeFileScopeIdentityScenario,
   arbitraryArgvSafeToken,
   composeVerifierOperand,
   type FileScopeCanonicalizationScenario,
-  type FindingWithKey,
   formatNameStatusZ,
   sampleVerifyTestValue,
   type VerifierIdentity,
@@ -1634,17 +1641,40 @@ export async function startedRunToken(scenario: VerifyRunContextScenario, deps: 
   return parseStartReport(started.output).runToken;
 }
 
+/** Record the judgment of a review started without a Change identity, holding `judged`, throwing on failure. */
+export async function appendJudgment(
+  scenario: VerifyRunContextScenario,
+  deps: VerifyCliDeps,
+  runToken: string,
+  judged: readonly ReviewJudgedFinding[],
+): Promise<ReviewJudgment> {
+  const judgment = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.judgment(judged));
+  const appended = await verifyAppendScopeCommand(
+    verifyAppendOptions(scenario, {
+      run: runToken,
+      payload: JSON.stringify(judgment),
+      idempotencyKey: `${sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey())}-judgment`,
+    }),
+    deps,
+  );
+  if (appended.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+    throw new Error(`verify judgment add failed in harness: ${appended.output}`);
+  }
+  return judgment;
+}
+
 /**
- * Append a batch of review findings to a run and return the batch, throwing on failure. The
- * default batch records defect findings; a caller supplies another generated batch to record
- * findings of other dispositions.
+ * Record on a review started without a Change identity the judgment that holds the batch, then each
+ * finding of the batch, and return the batch, throwing on failure. The default batch holds findings
+ * that block.
  */
 export async function appendFindingBatch(
   scenario: VerifyRunContextScenario,
   deps: VerifyCliDeps,
   runToken: string,
-  findings: readonly FindingWithKey[] = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFindingBatch()),
+  findings: readonly FindingWithKey[] = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.blockingFindingBatch()),
 ): Promise<readonly FindingWithKey[]> {
+  await appendJudgment(scenario, deps, runToken, findings.map(({ judged }) => judged));
   for (const entry of findings) {
     const appended = await verifyAppendFindingCommand(
       verifyAppendOptions(scenario, {
@@ -1661,15 +1691,109 @@ export async function appendFindingBatch(
   return findings;
 }
 
-function countEventsOfType(events: readonly JournalEvent[], eventType: VerifyAppendEventType): number {
-  return events.filter((event) => event.type === eventType).length;
+/** Terminal metadata that answers for every session of `findings`, with the envelope state of `terminalStatus`. */
+export function reviewMetadataFor(
+  terminalStatus: string,
+  findings: readonly ReviewFinding[] = [],
+): ReviewTerminalMetadata {
+  return sampleVerifyTestValue(
+    REVIEW_TEST_GENERATOR.terminalMetadata({
+      state: terminalStatus === JOURNAL_RUN_STATE_STATUS.APPROVED
+        ? REVIEW_TERMINAL_STATE.APPROVED
+        : REVIEW_TERMINAL_STATE.CHANGES_REQUESTED,
+      findings,
+    }),
+  );
 }
 
-const VERIFY_APPEND_EVENT_TYPES: readonly string[] = Object.values(VERIFY_APPEND_EVENT_TYPE);
+/**
+ * Bring a started review run to the evidence `terminalStatus` rests on and return the metadata that
+ * finishes it: a run without a judgment records one, with a finding that blocks where the status is
+ * `rejected`; a run that holds one keeps its evidence as it is.
+ */
+export async function recordReviewEvidenceFor(
+  scenario: VerifyRunContextScenario,
+  deps: VerifyCliDeps,
+  runToken: string,
+  terminalStatus: string,
+): Promise<ReviewTerminalMetadata> {
+  const { render } = await readRunReports(scenario, deps, runToken);
+  const payloadsOf = (eventType: VerifyAppendEventType): readonly JsonValue[] =>
+    render.events
+      .filter((event) => event.type === eventType)
+      .map((event) => eventDataRecord(event)[VERIFY_APPEND_EVENT_FIELD.PAYLOAD] as JsonValue);
+  if (payloadsOf(VERIFY_APPEND_EVENT_TYPE.SCOPE).some(isReviewJudgmentPayload)) {
+    return reviewMetadataFor(
+      terminalStatus,
+      payloadsOf(VERIFY_APPEND_EVENT_TYPE.FINDING) as unknown as readonly ReviewFinding[],
+    );
+  }
+  if (terminalStatus === JOURNAL_RUN_STATE_STATUS.APPROVED) {
+    await appendJudgment(scenario, deps, runToken, []);
+    return reviewMetadataFor(terminalStatus);
+  }
+  const recorded = await appendFindingBatch(scenario, deps, runToken);
+  return reviewMetadataFor(terminalStatus, recorded.map(({ finding }) => finding));
+}
 
-/** The evidence-append events (scope and finding) a run recorded, excluding the run-context and terminal events. */
-function countAppendEvents(events: readonly JournalEvent[]): number {
-  return events.filter((event) => VERIFY_APPEND_EVENT_TYPES.includes(event.type)).length;
+/** Append an event to a run's journal past the validation the lifecycle commands apply, throwing on failure. */
+async function recordRawEvent(
+  scenario: VerifyRunContextScenario,
+  deps: VerifyCliDeps,
+  runToken: string,
+  event: JournalEventInput,
+): Promise<void> {
+  if (deps.journalBinding === undefined) throw new Error("raw append needs a journal binding");
+  const scope = { type: scenario.verificationType, runToken };
+  const appended = await journalAppendCommand(scope, event, deps.journalBinding, deps);
+  if (appended.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+    throw new Error(`raw append failed in harness: ${appended.output}`);
+  }
+}
+
+/** Record findings on a run as an earlier version recorded them, past the validation `finding add` applies. */
+export async function recordRawFindings(
+  scenario: VerifyRunContextScenario,
+  deps: VerifyCliDeps,
+  runToken: string,
+  payloads: readonly JsonValue[],
+): Promise<void> {
+  for (const [index, payload] of payloads.entries()) {
+    await recordRawEvent(
+      scenario,
+      deps,
+      runToken,
+      buildAppendEvent({
+        eventType: VERIFY_APPEND_EVENT_TYPE.FINDING,
+        idempotencyKey: `${sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey())}-raw-${index.toString()}`,
+        payload,
+        at: scenario.launchedAt,
+      }),
+    );
+  }
+}
+
+/** Record terminal completion on a run and seal it as an earlier version did, past the validation `finish` applies. */
+export async function sealRawRun(
+  scenario: VerifyRunContextScenario,
+  deps: VerifyCliDeps,
+  runToken: string,
+  terminalStatus: string,
+): Promise<void> {
+  await recordRawEvent(
+    scenario,
+    deps,
+    runToken,
+    buildTerminalEvent({ runToken, terminalStatus, at: scenario.launchedAt }),
+  );
+  const sealed = await journalSealCommand({ type: scenario.verificationType, runToken }, deps);
+  if (sealed.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+    throw new Error(`raw seal failed in harness: ${sealed.output}`);
+  }
+}
+
+function countEventsOfType(events: readonly JournalEvent[], eventType: VerifyAppendEventType): number {
+  return events.filter((event) => event.type === eventType).length;
 }
 
 function lastObservedSequence(events: readonly JournalEvent[]): number {
@@ -2198,121 +2322,6 @@ function assertEqualJson(actual: unknown, expected: unknown, message: string): v
   }
 }
 
-export async function assertInvalidReviewScopeRejectedBeforeAppend(): Promise<void> {
-  const { scenario, fs, deps, runToken } = await reviewAppendScenario();
-  const key = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey());
-  const eventsBeforeInvalidScope = await readVerifyRunEvents(scenario, runToken, fs);
-
-  await assertVerifyProperty(VERIFY_TEST_GENERATOR.invalidReviewScopeUnit(), async (invalidScope) => {
-    const appended = await verifyAppendScopeCommand(
-      verifyAppendOptions(scenario, {
-        run: runToken,
-        payload: JSON.stringify(invalidScope),
-        idempotencyKey: key,
-      }),
-      deps,
-    );
-    if (
-      appended.exitCode !== VERIFY_CLI_EXIT_CODE.ERROR || !appended.output.startsWith(VERIFY_CLI_ERROR.SCOPE_INVALID)
-    ) {
-      throw new Error(`expected invalid review scope rejection, received ${appended.output}`);
-    }
-  });
-
-  assertEqualJson(
-    await readVerifyRunEvents(scenario, runToken, fs),
-    eventsBeforeInvalidScope,
-    "invalid review scope append mutated journal events",
-  );
-}
-
-export async function assertValidReviewScopeRecordsScopeEvidenceKind(): Promise<void> {
-  const { scenario, fs, deps, runToken } = await reviewAppendScenario();
-  const scope = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewScopeUnit());
-  const appended = await verifyAppendScopeCommand(
-    verifyAppendOptions(scenario, {
-      run: runToken,
-      payload: JSON.stringify(scope),
-      idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-    }),
-    deps,
-  );
-  if (appended.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
-    throw new Error(`valid review scope append failed: ${appended.output}`);
-  }
-  if (parseAppendReport(appended.output).sequence < JOURNAL_SEQ_BASE) {
-    throw new Error("valid review scope append returned an invalid journal sequence");
-  }
-  const events = await readVerifyRunEvents(scenario, runToken, fs);
-  const scopeEvents = events.filter((event) => event.type === VERIFY_APPEND_EVENT_TYPE.SCOPE);
-  const findingEvents = events.filter((event) => event.type === VERIFY_APPEND_EVENT_TYPE.FINDING);
-  if (scopeEvents.length !== 1) {
-    throw new Error(`expected one review scope event, received ${scopeEvents.length.toString()}`);
-  }
-  if (findingEvents.length !== 0) {
-    throw new Error(`expected zero review finding events, received ${findingEvents.length.toString()}`);
-  }
-  if (!JSON.stringify(scopeEvents[0]?.data).includes(scope.path)) {
-    throw new Error("review scope event did not record the scope unit path");
-  }
-}
-
-export async function assertAppendRecordsValidatedEvidencePayload(): Promise<void> {
-  const { scenario, fs, deps, runToken } = await reviewAppendScenario();
-  const scope = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewScopeUnit());
-  const payload = {
-    ...scope,
-    extraProviderField: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-  };
-  const idempotencyKey = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey());
-  const appended = await verifyAppendScopeCommand(
-    verifyAppendOptions(scenario, {
-      run: runToken,
-      payload: JSON.stringify(payload),
-      idempotencyKey,
-    }),
-    deps,
-  );
-  expect(appended.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const events = await readVerifyRunEvents(scenario, runToken, fs);
-  const scopeEvents = events.filter((event) => event.type === VERIFY_APPEND_EVENT_TYPE.SCOPE);
-  expect(scopeEvents).toHaveLength(1);
-  expect(scopeEvents[0]?.data).toEqual({
-    [VERIFY_APPEND_EVENT_FIELD.IDEMPOTENCY_KEY]: idempotencyKey,
-    [VERIFY_APPEND_EVENT_FIELD.PAYLOAD]: scope,
-  });
-}
-
-export async function assertReviewScopeProjectionIncludesCleanReviewedUnit(): Promise<void> {
-  const { scenario, deps, runToken } = await reviewAppendScenario();
-  const scope = {
-    ...sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewScopeUnit()),
-    coverageState: REVIEW_SCOPE_COVERAGE_STATE.CLEAN,
-  };
-  const idempotencyKey = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey());
-  const appended = await verifyAppendScopeCommand(
-    verifyAppendOptions(scenario, {
-      run: runToken,
-      payload: JSON.stringify(scope),
-      idempotencyKey,
-    }),
-    deps,
-  );
-  expect(appended.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const report = parseRenderReport(
-    (await verifyRenderCommand(verifyRenderOptions(scenario, runToken), deps)).output,
-  );
-  const scopeEvents = report.events.filter((event) => event.type === VERIFY_APPEND_EVENT_TYPE.SCOPE);
-  const findingEvents = report.events.filter((event) => event.type === VERIFY_APPEND_EVENT_TYPE.FINDING);
-  expect(report.findingCount).toBe(0);
-  expect(scopeEvents).toHaveLength(1);
-  expect(findingEvents).toHaveLength(0);
-  expect(scopeEvents[0]?.data).toEqual({
-    [VERIFY_APPEND_EVENT_FIELD.IDEMPOTENCY_KEY]: idempotencyKey,
-    [VERIFY_APPEND_EVENT_FIELD.PAYLOAD]: scope,
-  });
-}
-
 export async function assertAuditScopePayloadsConformToSchema(): Promise<void> {
   await assertVerifyProperty(VERIFY_TEST_GENERATOR.auditScopeUnit(), async (scopeUnit) => {
     const payload = toJsonValue(scopeUnit);
@@ -2539,7 +2548,7 @@ export async function assertTestTerminalRejectsAgenticDisposition(): Promise<voi
 export async function assertTestTerminalRejectsSuppliedMetadata(): Promise<void> {
   const { scenario, fs, deps, runToken } = await testAppendScenario();
   const eventsBeforeRejectedFinish = await readVerifyRunEvents(scenario, runToken, fs);
-  const terminalMetadata = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewApprovedTerminalMetadata());
+  const terminalMetadata = reviewMetadataFor(JOURNAL_RUN_STATE_STATUS.APPROVED);
 
   const rejected = await verifyFinishCommand(
     {
@@ -2760,476 +2769,6 @@ export async function assertAuditCleanCoverageDoesNotInventFinding(): Promise<vo
   expect(report.findingCount).toBe(0);
   expect(report.events.filter((event) => event.type === VERIFY_APPEND_EVENT_TYPE.FINDING)).toHaveLength(0);
   expect(report.events.filter((event) => event.type === VERIFY_APPEND_EVENT_TYPE.SCOPE)).toHaveLength(1);
-}
-
-export async function assertAuditRejectsSuppliedTerminalMetadata(): Promise<void> {
-  const { scenario, fs, deps, runToken } = await auditAppendScenario();
-  const scope = {
-    ...sampleVerifyTestValue(VERIFY_TEST_GENERATOR.auditScopeUnit()),
-    coverageRequirement: AUDIT_COVERAGE_REQUIREMENT.REQUIRED,
-    coverageStatus: AUDIT_COVERAGE_STATUS.AUDITED,
-  };
-  await appendAuditScope(scenario, deps, runToken, scope);
-  const eventsBeforeInvalidMetadata = await readVerifyRunEvents(scenario, runToken, fs);
-  const terminalMetadata = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewApprovedTerminalMetadata());
-  const finished = await verifyFinishCommand(
-    {
-      ...verifyFinishOptions(scenario, { run: runToken, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED }),
-      terminalMetadata: JSON.stringify(terminalMetadata),
-    },
-    deps,
-  );
-  expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(finished.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_METADATA_INVALID)).toBe(true);
-  expect(await readVerifyRunEvents(scenario, runToken, fs)).toEqual(eventsBeforeInvalidMetadata);
-  expect(
-    await finishRun(
-      scenario,
-      deps,
-      runToken,
-      JOURNAL_RUN_STATE_STATUS.APPROVED,
-    ),
-  ).toMatchObject({ terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED });
-}
-
-export async function assertInvalidReviewFindingRejectedBeforeAppend(): Promise<void> {
-  const { scenario, fs, deps, runToken } = await reviewAppendScenario();
-  const key = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey());
-  const eventsBeforeInvalidFindings = await readVerifyRunEvents(scenario, runToken, fs);
-
-  await assertVerifyProperty(VERIFY_TEST_GENERATOR.invalidReviewFinding(), async (invalidFinding) => {
-    const appended = await verifyAppendFindingCommand(
-      verifyAppendOptions(scenario, {
-        run: runToken,
-        payload: JSON.stringify(invalidFinding),
-        idempotencyKey: key,
-      }),
-      deps,
-    );
-    if (
-      appended.exitCode !== VERIFY_CLI_EXIT_CODE.ERROR || !appended.output.startsWith(VERIFY_CLI_ERROR.FINDING_INVALID)
-    ) {
-      throw new Error(`expected invalid review finding rejection, received ${appended.output}`);
-    }
-  });
-
-  assertEqualJson(
-    await readVerifyRunEvents(scenario, runToken, fs),
-    eventsBeforeInvalidFindings,
-    "invalid review finding append mutated journal events",
-  );
-}
-
-export async function assertValidReviewFindingRecordsBoundaryEvidence(): Promise<void> {
-  const { scenario, fs, deps, runToken } = await reviewAppendScenario();
-  const finding = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFinding());
-  const appended = await verifyAppendFindingCommand(
-    verifyAppendOptions(scenario, {
-      run: runToken,
-      payload: JSON.stringify(finding),
-      idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-    }),
-    deps,
-  );
-  if (appended.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
-    throw new Error(`valid review finding append failed: ${appended.output}`);
-  }
-  if (parseAppendReport(appended.output).sequence < JOURNAL_SEQ_BASE) {
-    throw new Error("valid review finding append returned an invalid journal sequence");
-  }
-  const findingEvents = (await readVerifyRunEvents(scenario, runToken, fs)).filter(
-    (event) => event.type === VERIFY_APPEND_EVENT_TYPE.FINDING,
-  );
-  if (findingEvents.length !== 1) {
-    throw new Error(`expected one review finding event, received ${findingEvents.length.toString()}`);
-  }
-  if (!JSON.stringify(findingEvents[0]?.data).includes(finding.finding.summary)) {
-    throw new Error("review finding event did not record the finding summary");
-  }
-}
-
-export async function assertReviewCommentProjectionIncludesFindingPayload(): Promise<void> {
-  const { scenario, deps, runToken } = await reviewAppendScenario();
-  const findings = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFindingAnchorVariants());
-  const idempotencyKeys = sampleVerifyTestValue(
-    fc.uniqueArray(VERIFY_TEST_GENERATOR.idempotencyKey(), { minLength: findings.length, maxLength: findings.length }),
-  );
-  for (const [index, finding] of findings.entries()) {
-    const appended = await verifyAppendFindingCommand(
-      verifyAppendOptions(scenario, {
-        run: runToken,
-        payload: JSON.stringify(finding),
-        idempotencyKey: idempotencyKeys[index],
-      }),
-      deps,
-    );
-    expect(appended.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  }
-  const report = parseRenderReport(
-    (await verifyRenderCommand(verifyRenderOptions(scenario, runToken), deps)).output,
-  );
-  const findingEvents = report.events.filter((event) => event.type === VERIFY_APPEND_EVENT_TYPE.FINDING);
-  expect(report.findingCount).toBe(findings.length);
-  expect(findingEvents).toHaveLength(findings.length);
-  expect(findingEvents.map((event) => event.data)).toEqual(
-    findings.map((finding, index) => ({
-      [VERIFY_APPEND_EVENT_FIELD.IDEMPOTENCY_KEY]: idempotencyKeys[index],
-      [VERIFY_APPEND_EVENT_FIELD.PAYLOAD]: finding,
-    })),
-  );
-}
-
-export async function assertReviewFindingSelectorMismatchRejectsWithoutAppend(): Promise<void> {
-  const { scenario, fs, deps, runToken } = await reviewAppendScenario();
-  const finding = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFinding());
-  const eventsBeforeRejectedAppend = await readVerifyRunEvents(scenario, runToken, fs);
-  const appended = await verifyAppendFindingCommand(
-    {
-      ...verifyAppendOptions(scenario, {
-        run: runToken,
-        payload: JSON.stringify(finding),
-        idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-      }),
-      scope: `${scenario.head}${VERIFY_SCOPE_SEPARATOR}${scenario.base}`,
-    },
-    deps,
-  );
-  if (appended.exitCode !== VERIFY_CLI_EXIT_CODE.ERROR) {
-    throw new Error("selector-mismatch finding append unexpectedly succeeded");
-  }
-  if (!appended.output.includes(VERIFY_CLI_ERROR.RUN_SELECTOR_MISMATCH)) {
-    throw new Error(`selector-mismatch append returned wrong diagnostic: ${appended.output}`);
-  }
-  if (!appended.output.includes(verifyInputRecordFilePath(scenario, runToken))) {
-    throw new Error("selector-mismatch append diagnostic did not identify the recorded input path");
-  }
-  assertEqualJson(
-    await readVerifyRunEvents(scenario, runToken, fs),
-    eventsBeforeRejectedAppend,
-    "selector-mismatch review finding append mutated journal events",
-  );
-}
-
-export async function assertReviewTerminalMetadataConflictRejectsWithoutSealing(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const started = await verifyStartCommand(verifyStartOptions(scenario), deps);
-  if (started.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
-    throw new Error(`verify start failed in harness: ${started.output}`);
-  }
-  const startReport = parseStartReport(started.output);
-  const terminalMetadata = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewChangesRequestedTerminalMetadata());
-  const finished = await verifyFinishCommand(
-    {
-      ...verifyFinishOptions(scenario, {
-        run: startReport.runToken,
-        terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
-      }),
-      terminalMetadata: JSON.stringify(terminalMetadata),
-    },
-    deps,
-  );
-  if (
-    finished.exitCode !== VERIFY_CLI_EXIT_CODE.ERROR
-    || !finished.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT)
-  ) {
-    throw new Error(`expected terminal metadata conflict rejection, received ${finished.output}`);
-  }
-  if (findTerminalEvent(await readVerifyRunEvents(scenario, startReport.runToken, fs)) !== undefined) {
-    throw new Error("terminal metadata conflict recorded terminal completion");
-  }
-  await fs.readFile(appendableJournalSealMarkerPath(startReport.locator.runTarget), STATE_STORE_TEXT_ENCODING).then(
-    () => {
-      throw new Error("terminal metadata conflict sealed the journal");
-    },
-    () => undefined,
-  );
-  await finishRecoversUnsealedRun(scenario, deps, startReport.runToken);
-}
-
-export async function assertReviewFindingsRejectApprovedTerminalStatus(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const started = await verifyStartCommand(verifyStartOptions(scenario), deps);
-  expect(started.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const startReport = parseStartReport(started.output);
-  const runToken = startReport.runToken;
-  await appendFindingBatch(scenario, deps, runToken);
-  const terminalMetadata = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewApprovedTerminalMetadata());
-  const finished = await verifyFinishCommand(
-    {
-      ...verifyFinishOptions(scenario, { run: runToken, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED }),
-      terminalMetadata: JSON.stringify(terminalMetadata),
-    },
-    deps,
-  );
-  expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(finished.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT)).toBe(true);
-  expect(findTerminalEvent(await readVerifyRunEvents(scenario, runToken, fs))).toBeUndefined();
-  await expect(
-    fs.readFile(appendableJournalSealMarkerPath(startReport.locator.runTarget), STATE_STORE_TEXT_ENCODING),
-  ).rejects.toThrow();
-  await finishRun(scenario, deps, runToken, JOURNAL_RUN_STATE_STATUS.REJECTED);
-}
-
-export async function assertReviewFindingScopeRejectsApprovedTerminalStatus(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const started = await verifyStartCommand(verifyStartOptions(scenario), deps);
-  expect(started.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const startReport = parseStartReport(started.output);
-  const runToken = startReport.runToken;
-  const scope = {
-    ...sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewScopeUnit()),
-    coverageState: REVIEW_SCOPE_COVERAGE_STATE.FINDING,
-  };
-  const appended = await verifyAppendScopeCommand(
-    verifyAppendOptions(scenario, {
-      run: runToken,
-      payload: JSON.stringify(scope),
-      idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-    }),
-    deps,
-  );
-  expect(appended.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const eventsAfterScope = await readVerifyRunEvents(scenario, runToken, fs);
-  expect(eventsAfterScope.filter((event) => event.type === VERIFY_APPEND_EVENT_TYPE.FINDING)).toHaveLength(0);
-  const terminalMetadata = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewApprovedTerminalMetadata());
-  const finished = await verifyFinishCommand(
-    {
-      ...verifyFinishOptions(scenario, { run: runToken, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED }),
-      terminalMetadata: JSON.stringify(terminalMetadata),
-    },
-    deps,
-  );
-  expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(finished.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT)).toBe(true);
-  expect(findTerminalEvent(await readVerifyRunEvents(scenario, runToken, fs))).toBeUndefined();
-  await expect(
-    fs.readFile(appendableJournalSealMarkerPath(startReport.locator.runTarget), STATE_STORE_TEXT_ENCODING),
-  ).rejects.toThrow();
-  await finishRun(scenario, deps, runToken, JOURNAL_RUN_STATE_STATUS.REJECTED);
-}
-
-export async function assertCleanReviewRunRejectsForeignTerminalStatus(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  const eventsBeforeFinish = await readVerifyRunEvents(scenario, runToken, fs);
-
-  const rejected = await verifyFinishCommand(
-    verifyFinishOptions(scenario, { run: runToken, terminalStatus: JOURNAL_RUN_STATE_STATUS.FAILED }),
-    deps,
-  );
-  expect(rejected.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(rejected.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT)).toBe(true);
-  expect(await readVerifyRunEvents(scenario, runToken, fs)).toEqual(eventsBeforeFinish);
-
-  const accepted = await verifyFinishCommand(
-    verifyFinishOptions(scenario, { run: runToken, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED }),
-    deps,
-  );
-  expect(accepted.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  expect(parseFinishReport(accepted.output).terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.APPROVED);
-}
-
-export async function assertReviewCommentedTerminalMetadataAcceptsCallerTerminalStatus(): Promise<void> {
-  for (const terminalStatus of [JOURNAL_RUN_STATE_STATUS.APPROVED, JOURNAL_RUN_STATE_STATUS.REJECTED]) {
-    const { scenario, deps } = createVerifyAppendScenario(
-      withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-    );
-    const runToken = await startedRunToken(scenario, deps);
-    const terminalMetadata = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewCommentedTerminalMetadata());
-    const finished = await verifyFinishCommand(
-      {
-        ...verifyFinishOptions(scenario, { run: runToken, terminalStatus }),
-        terminalMetadata: JSON.stringify(terminalMetadata),
-      },
-      deps,
-    );
-    const report = parseFinishReport(finished.output);
-    expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-    expect(report.terminalStatus).toBe(terminalStatus);
-    expect(report.terminalMetadata).toEqual(terminalMetadata);
-  }
-}
-
-export async function assertReviewTerminalMetadataStateMapsTerminalStatus(): Promise<void> {
-  {
-    const { scenario, deps } = createVerifyAppendScenario(
-      withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-    );
-    const runToken = await startedRunToken(scenario, deps);
-    const terminalMetadata = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewApprovedTerminalMetadata());
-    const finished = await verifyFinishCommand(
-      {
-        ...verifyFinishOptions(scenario, { run: runToken, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED }),
-        terminalMetadata: JSON.stringify(terminalMetadata),
-      },
-      deps,
-    );
-    expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-    expect(parseFinishReport(finished.output).terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.APPROVED);
-  }
-  {
-    const { scenario, deps } = createVerifyAppendScenario(
-      withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-    );
-    const runToken = await startedRunToken(scenario, deps);
-    const terminalMetadata = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewApprovedTerminalMetadata());
-    const finished = await verifyFinishCommand(
-      {
-        ...verifyFinishOptions(scenario, { run: runToken, terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED }),
-        terminalMetadata: JSON.stringify(terminalMetadata),
-      },
-      deps,
-    );
-    expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-    expect(finished.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT)).toBe(true);
-  }
-  {
-    const { scenario, deps } = createVerifyAppendScenario(
-      withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-    );
-    const runToken = await startedRunToken(scenario, deps);
-    const terminalMetadata = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewChangesRequestedTerminalMetadata());
-    const finished = await verifyFinishCommand(
-      {
-        ...verifyFinishOptions(scenario, { run: runToken, terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED }),
-        terminalMetadata: JSON.stringify(terminalMetadata),
-      },
-      deps,
-    );
-    expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-    expect(parseFinishReport(finished.output).terminalStatus).toBe(JOURNAL_RUN_STATE_STATUS.REJECTED);
-  }
-  {
-    const { scenario, deps } = createVerifyAppendScenario(
-      withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-    );
-    const runToken = await startedRunToken(scenario, deps);
-    const terminalMetadata = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewChangesRequestedTerminalMetadata());
-    const finished = await verifyFinishCommand(
-      {
-        ...verifyFinishOptions(scenario, { run: runToken, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED }),
-        terminalMetadata: JSON.stringify(terminalMetadata),
-      },
-      deps,
-    );
-    expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-    expect(finished.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT)).toBe(true);
-  }
-  await assertReviewCommentedTerminalMetadataAcceptsCallerTerminalStatus();
-}
-
-export async function assertBlankTerminalStatusRejectedWithoutCompletion(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(createReviewVerifyRunContextScenario());
-  const started = await verifyStartCommand(verifyStartOptions(scenario), deps);
-  if (started.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
-    throw new Error(`verify start failed in harness: ${started.output}`);
-  }
-  const startReport = parseStartReport(started.output);
-  const sealMarkerPath = appendableJournalSealMarkerPath(startReport.locator.runTarget);
-
-  await assertVerifyProperty(VERIFY_TEST_GENERATOR.blankTerminalStatus(), async (blankStatus) => {
-    const finished = await verifyFinishCommand(
-      verifyFinishOptions(scenario, { run: startReport.runToken, terminalStatus: blankStatus }),
-      deps,
-    );
-    if (
-      finished.exitCode !== VERIFY_CLI_EXIT_CODE.ERROR || finished.output !== VERIFY_CLI_ERROR.TERMINAL_STATUS_REQUIRED
-    ) {
-      throw new Error(`expected blank terminal status rejection, received ${finished.output}`);
-    }
-  });
-
-  if (findTerminalEvent(await readVerifyRunEvents(scenario, startReport.runToken, fs)) !== undefined) {
-    throw new Error("blank terminal status recorded terminal completion");
-  }
-  await fs.readFile(sealMarkerPath, STATE_STORE_TEXT_ENCODING).then(
-    () => {
-      throw new Error("blank terminal status sealed the journal");
-    },
-    () => undefined,
-  );
-  await finishRecoversUnsealedRun(scenario, deps, startReport.runToken);
-}
-
-export async function assertInvalidTerminalStatusRejectedWithoutCompletion(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(createReviewVerifyRunContextScenario());
-  const started = await verifyStartCommand(verifyStartOptions(scenario), deps);
-  if (started.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
-    throw new Error(`verify start failed in harness: ${started.output}`);
-  }
-  const startReport = parseStartReport(started.output);
-  const sealMarkerPath = appendableJournalSealMarkerPath(startReport.locator.runTarget);
-
-  await assertVerifyProperty(VERIFY_TEST_GENERATOR.invalidTerminalStatus(), async (invalidStatus) => {
-    const finished = await verifyFinishCommand(
-      verifyFinishOptions(scenario, { run: startReport.runToken, terminalStatus: invalidStatus }),
-      deps,
-    );
-    if (
-      finished.exitCode !== VERIFY_CLI_EXIT_CODE.ERROR || finished.output !== VERIFY_CLI_ERROR.TERMINAL_STATUS_INVALID
-    ) {
-      throw new Error(`expected invalid terminal status rejection, received ${finished.output}`);
-    }
-  });
-
-  if (findTerminalEvent(await readVerifyRunEvents(scenario, startReport.runToken, fs)) !== undefined) {
-    throw new Error("invalid terminal status recorded terminal completion");
-  }
-  await fs.readFile(sealMarkerPath, STATE_STORE_TEXT_ENCODING).then(
-    () => {
-      throw new Error("invalid terminal status sealed the journal");
-    },
-    () => undefined,
-  );
-  await finishRecoversUnsealedRun(scenario, deps, startReport.runToken);
-}
-
-export async function assertInvalidReviewTerminalMetadataRejectedWithoutCompletion(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const started = await verifyStartCommand(verifyStartOptions(scenario), deps);
-  if (started.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
-    throw new Error(`verify start failed in harness: ${started.output}`);
-  }
-  const startReport = parseStartReport(started.output);
-  const sealMarkerPath = appendableJournalSealMarkerPath(startReport.locator.runTarget);
-  const terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus());
-
-  await assertVerifyProperty(VERIFY_TEST_GENERATOR.invalidReviewTerminalMetadata(), async (terminalMetadata) => {
-    const finished = await verifyFinishCommand(
-      {
-        ...verifyFinishOptions(scenario, { run: startReport.runToken, terminalStatus }),
-        terminalMetadata: JSON.stringify(terminalMetadata),
-      },
-      deps,
-    );
-    if (
-      finished.exitCode !== VERIFY_CLI_EXIT_CODE.ERROR
-      || !finished.output.startsWith(VERIFY_CLI_ERROR.TERMINAL_METADATA_INVALID)
-    ) {
-      throw new Error(`expected invalid terminal metadata rejection, received ${finished.output}`);
-    }
-  });
-
-  if (findTerminalEvent(await readVerifyRunEvents(scenario, startReport.runToken, fs)) !== undefined) {
-    throw new Error("invalid terminal metadata recorded terminal completion");
-  }
-  await fs.readFile(sealMarkerPath, STATE_STORE_TEXT_ENCODING).then(
-    () => {
-      throw new Error("invalid terminal metadata sealed the journal");
-    },
-    () => undefined,
-  );
-  await finishRecoversUnsealedRun(scenario, deps, startReport.runToken);
 }
 
 export async function openRawJournalRun(
@@ -3780,607 +3319,6 @@ export async function observeStartRecordedInputReplay(): Promise<{
   };
 }
 
-export async function assertAppendRejectsUnsupportedScopeTypesBeforePayloadRead(): Promise<void> {
-  const { scenario, fs, deps: baseDeps } = createVerifyAppendScenario(createReviewVerifyRunContextScenario());
-  const payload = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload()));
-  const deps = {
-    ...baseDeps,
-    readPayloadSource: async () => {
-      throw new Error(payload);
-    },
-  };
-  const started = await verifyStartCommand(verifyStartOptions(scenario), deps);
-  expect(started.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const { runToken } = parseStartReport(started.output);
-  const eventsBeforeRejectedAppends = await readVerifyRunEvents(scenario, runToken, fs);
-
-  for (const command of APPEND_COMMANDS) {
-    const appended = await command(
-      {
-        ...verifyAppendOptions(scenario, {
-          run: runToken,
-          payload,
-          idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-        }),
-        scopeType: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.unsupportedScopeType()),
-      },
-      deps,
-    );
-
-    expect(appended.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-    expect(appended.output).toBe(VERIFY_SCOPE_ERROR.UNSUPPORTED_SCOPE_TYPE);
-    expect(await readVerifyRunEvents(scenario, runToken, fs)).toStrictEqual(eventsBeforeRejectedAppends);
-  }
-}
-
-export async function assertAppendRejectsMalformedChangesetScopesBeforePayloadRead(): Promise<void> {
-  const { scenario, fs, deps: baseDeps } = createVerifyAppendScenario(createReviewVerifyRunContextScenario());
-  const payload = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload()));
-  const deps = {
-    ...baseDeps,
-    readPayloadSource: async () => {
-      throw new Error(payload);
-    },
-  };
-  const started = await verifyStartCommand(verifyStartOptions(scenario), deps);
-  expect(started.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const { runToken } = parseStartReport(started.output);
-  const eventsBeforeRejectedAppends = await readVerifyRunEvents(scenario, runToken, fs);
-
-  for (const command of APPEND_COMMANDS) {
-    const appended = await command(
-      {
-        ...verifyAppendOptions(scenario, {
-          run: runToken,
-          payload,
-          idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-        }),
-        scope: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.malformedChangesetScope()),
-      },
-      deps,
-    );
-
-    expect(appended.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-    expect(appended.output).toBe(VERIFY_SCOPE_ERROR.MALFORMED_CHANGESET);
-    expect(await readVerifyRunEvents(scenario, runToken, fs)).toStrictEqual(eventsBeforeRejectedAppends);
-  }
-}
-
-export async function assertAppendPayloadChannelDoesNotReuseRunInput(): Promise<void> {
-  const { scenario, fs, deps: baseDeps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const inputReader = createRecordingInputReader();
-  const deps = { ...baseDeps, readInputSource: inputReader.read };
-  const started = await verifyStartCommand(verifyStartOptions(scenario), deps);
-  expect(started.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const { runToken } = parseStartReport(started.output);
-  const inputReadsAfterStart = inputReader.calls();
-  const scopePayload = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload());
-  const key = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey());
-  const appended = await verifyAppendScopeCommand(
-    verifyAppendOptions(scenario, { run: runToken, payload: JSON.stringify(scopePayload), idempotencyKey: key }),
-    deps,
-  );
-
-  expect(appended.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  expect(inputReader.calls()).toBe(inputReadsAfterStart);
-  const scopeEvents = (await readVerifyRunEvents(scenario, runToken, fs)).filter(
-    (event) => event.type === VERIFY_APPEND_EVENT_TYPE.SCOPE,
-  );
-  expect(scopeEvents).toHaveLength(1);
-  expect(scopeEvents[0]?.data).toEqual({
-    [VERIFY_APPEND_EVENT_FIELD.IDEMPOTENCY_KEY]: key,
-    [VERIFY_APPEND_EVENT_FIELD.PAYLOAD]: scopePayload,
-  });
-}
-
-export async function assertAppendIdempotencyKeyRequiredForEveryAppendVerb(): Promise<void> {
-  const scenario = createVerifyRunContextScenario();
-  const payload = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload()));
-
-  for (const command of APPEND_COMMANDS) {
-    await assertVerifyProperty(
-      fc.tuple(VERIFY_TEST_GENERATOR.blankIdempotencyKey(), VERIFY_TEST_GENERATOR.runToken()),
-      async ([blankKey, run]) => {
-        const { deps } = createVerifyAppendScenario(scenario);
-        const appended = await command(
-          verifyAppendOptions(scenario, { run, payload, idempotencyKey: blankKey }),
-          deps,
-        );
-        expect(appended.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-        expect(appended.output).toBe(VERIFY_CLI_ERROR.IDEMPOTENCY_KEY_REQUIRED);
-      },
-    );
-  }
-}
-
-export async function assertAppendRejectsUnsupportedVerificationTypesBeforePayloadRead(): Promise<void> {
-  const scenario = createVerifyRunContextScenario();
-  const unsupportedType = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.unsupportedVerificationType());
-  const payload = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload()));
-  const deps = {
-    ...createVerifyAppendScenario(scenario).deps,
-    readPayloadSource: async () => {
-      throw new Error(payload);
-    },
-  };
-
-  for (const command of APPEND_COMMANDS) {
-    const appended = await command(
-      {
-        ...verifyAppendOptions(scenario, {
-          run: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.runToken()),
-          payload,
-          idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-        }),
-        verificationType: unsupportedType,
-      },
-      deps,
-    );
-
-    expect(appended.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-    expect(appended.output).toBe(VERIFY_CLI_ERROR.UNSUPPORTED_VERIFICATION_TYPE);
-  }
-}
-
-export async function assertAppendIdempotencyReturnsExistingSequenceForRepeatedKey(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  const keys = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKeyPair());
-  const payload = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload()));
-  const first = await verifyAppendScopeCommand(
-    verifyAppendOptions(scenario, { run: runToken, payload, idempotencyKey: keys.first }),
-    deps,
-  );
-  expect(first.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const firstReport = parseAppendReport(first.output);
-  expect(firstReport.idempotent).toBe(false);
-  expect(countAppendEvents(await readVerifyRunEvents(scenario, runToken, fs))).toBe(1);
-
-  const repeat = await verifyAppendScopeCommand(
-    verifyAppendOptions(scenario, { run: runToken, payload, idempotencyKey: keys.first }),
-    deps,
-  );
-  expect(repeat.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const repeatReport = parseAppendReport(repeat.output);
-  expect(repeatReport.sequence).toBe(firstReport.sequence);
-  expect(repeatReport.idempotent).toBe(true);
-  expect(countAppendEvents(await readVerifyRunEvents(scenario, runToken, fs))).toBe(1);
-
-  const fresh = await verifyAppendScopeCommand(
-    verifyAppendOptions(scenario, { run: runToken, payload, idempotencyKey: keys.second }),
-    deps,
-  );
-  expect(fresh.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const freshReport = parseAppendReport(fresh.output);
-  expect(freshReport.idempotent).toBe(false);
-  expect(freshReport.sequence).toBeGreaterThan(firstReport.sequence);
-  expect(countAppendEvents(await readVerifyRunEvents(scenario, runToken, fs))).toBe(2);
-}
-
-export async function assertFindingEvidenceDeduplicatesByIdempotencyKey(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  const finding = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFinding());
-  const key = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey());
-  const options = verifyAppendOptions(scenario, {
-    run: runToken,
-    payload: JSON.stringify(finding),
-    idempotencyKey: key,
-  });
-
-  const first = await verifyAppendFindingCommand(options, deps);
-  expect(first.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const repeat = await verifyAppendFindingCommand(options, deps);
-  expect(repeat.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  expect(parseAppendReport(repeat.output).sequence).toBe(parseAppendReport(first.output).sequence);
-  const findingEvents = (await readVerifyRunEvents(scenario, runToken, fs)).filter(
-    (event) => event.type === VERIFY_APPEND_EVENT_TYPE.FINDING,
-  );
-  expect(findingEvents).toHaveLength(1);
-}
-
-export async function assertIdempotencyKeysDoNotCollideAcrossAppendKinds(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  const sharedKey = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey());
-  const scopePayload = JSON.stringify({
-    ...sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewScopeUnit()),
-    coverageState: REVIEW_SCOPE_COVERAGE_STATE.CLEAN,
-  });
-  const findingPayload = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFinding()));
-  const scopeAppend = await verifyAppendScopeCommand(
-    verifyAppendOptions(scenario, { run: runToken, payload: scopePayload, idempotencyKey: sharedKey }),
-    deps,
-  );
-  const findingAppend = await verifyAppendFindingCommand(
-    verifyAppendOptions(scenario, { run: runToken, payload: findingPayload, idempotencyKey: sharedKey }),
-    deps,
-  );
-
-  expect(scopeAppend.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  expect(findingAppend.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  expect(parseAppendReport(findingAppend.output).idempotent).toBe(false);
-  const events = await readVerifyRunEvents(scenario, runToken, fs);
-  expect(events.filter((event) => event.type === VERIFY_APPEND_EVENT_TYPE.SCOPE)).toHaveLength(1);
-  expect(events.filter((event) => event.type === VERIFY_APPEND_EVENT_TYPE.FINDING)).toHaveLength(1);
-}
-
-export async function assertAppendRejectsEvidenceAfterTerminalCompletion(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  const findings = await appendFindingBatch(scenario, deps, runToken);
-  await finishRun(scenario, deps, runToken, JOURNAL_RUN_STATE_STATUS.REJECTED);
-  const eventsBeforeReject = await readVerifyRunEvents(scenario, runToken, fs);
-
-  for (const append of APPEND_COMMANDS) {
-    const rejected = await append(
-      verifyAppendOptions(scenario, {
-        run: runToken,
-        payload: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload())),
-        idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-      }),
-      deps,
-    );
-    expect(rejected.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-    expect(rejected.output).toBe(VERIFY_CLI_ERROR.RUN_FINISHED);
-  }
-
-  const eventsAfterReject = await readVerifyRunEvents(scenario, runToken, fs);
-  expect(eventsAfterReject).toEqual(eventsBeforeReject);
-  expect(eventsAfterReject.filter((event) => event.type === VERIFY_APPEND_EVENT_TYPE.FINDING)).toHaveLength(
-    findings.length,
-  );
-}
-
-export async function assertAppendOnTerminalRunDoesNotRequireRecordedInputSidecar(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  await finishRun(scenario, deps, runToken, sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus()));
-  await fs.rm(verifyInputRecordFilePath(scenario, runToken), { force: true });
-
-  for (const append of APPEND_COMMANDS) {
-    const rejected = await append(
-      verifyAppendOptions(scenario, {
-        run: runToken,
-        payload: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload())),
-        idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-      }),
-      deps,
-    );
-    expect(rejected.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-    expect(rejected.output).toBe(VERIFY_CLI_ERROR.RUN_FINISHED);
-  }
-}
-
-export async function assertAppendOnTerminalRunDoesNotMatchRecordedInputSelectors(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  await finishRun(scenario, deps, runToken, sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus()));
-  await fs.writeFile(
-    verifyInputRecordFilePath(scenario, runToken),
-    JSON.stringify({
-      scopeIdentity: `${scenario.head}${VERIFY_SCOPE_SEPARATOR}${scenario.base}`,
-      scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
-      source: scenario.inputContent,
-      digest: runToken,
-      content: scenario.inputContent,
-    }),
-  );
-
-  for (const append of APPEND_COMMANDS) {
-    const rejected = await append(
-      verifyAppendOptions(scenario, {
-        run: runToken,
-        payload: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload())),
-        idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-      }),
-      deps,
-    );
-    expect(rejected.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-    expect(rejected.output).toBe(VERIFY_CLI_ERROR.RUN_FINISHED);
-  }
-}
-
-export async function assertFinishRecordsTerminalCompletionAndRejectsFurtherEvidence(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const started = await verifyStartCommand(verifyStartOptions(scenario), deps);
-  expect(started.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const startReport = parseStartReport(started.output);
-  const runToken = startReport.runToken;
-  const keys = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKeyPair());
-  const scopePayload = JSON.stringify({
-    ...sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewScopeUnit()),
-    coverageState: REVIEW_SCOPE_COVERAGE_STATE.CLEAN,
-  });
-  const scopeAppend = await verifyAppendScopeCommand(
-    verifyAppendOptions(scenario, { run: runToken, payload: scopePayload, idempotencyKey: keys.first }),
-    deps,
-  );
-  expect(scopeAppend.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const findings = await appendFindingBatch(scenario, deps, runToken);
-  const terminalStatus = JOURNAL_RUN_STATE_STATUS.REJECTED;
-  const finished = await verifyFinishCommand(verifyFinishOptions(scenario, { run: runToken, terminalStatus }), deps);
-  if (finished.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
-    throw new Error(`verify finish failed in rejected terminal scenario: ${finished.output}`);
-  }
-
-  const report = parseFinishReport(finished.output);
-  expect(report.runToken).toBe(runToken);
-  expect(report.sealed).toBe(true);
-  expect(report.terminalStatus).toBe(terminalStatus);
-  expect(report.findingCount).toBe(findings.length);
-  const events = await readVerifyRunEvents(scenario, runToken, fs);
-  expect(findTerminalEvent(events)).toBeDefined();
-  expect(report.lastSequence).toBe(events.length);
-  await expect(
-    fs.readFile(appendableJournalSealMarkerPath(startReport.locator.runTarget), STATE_STORE_TEXT_ENCODING),
-  ).resolves.toBe(APPENDABLE_JOURNAL_SEAL_MARKER_CONTENT);
-
-  const afterFinish = await verifyAppendScopeCommand(
-    verifyAppendOptions(scenario, { run: runToken, payload: scopePayload, idempotencyKey: keys.second }),
-    deps,
-  );
-  expect(afterFinish.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(afterFinish.output).toBe(VERIFY_CLI_ERROR.RUN_FINISHED);
-}
-
-export async function assertRenderSealedRunProjectionReadOnly(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  const findings = await appendFindingBatch(scenario, deps, runToken);
-  const terminalStatus = JOURNAL_RUN_STATE_STATUS.REJECTED;
-  await finishRun(scenario, deps, runToken, terminalStatus);
-
-  const eventsBeforeRender = await readVerifyRunEvents(scenario, runToken, fs);
-  const rendered = await verifyRenderCommand(verifyRenderOptions(scenario, runToken), deps);
-  expect(rendered.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const report = parseRenderReport(rendered.output);
-  expect(report.runToken).toBe(runToken);
-  expect(report.sealed).toBe(true);
-  expect(report.terminalStatus).toBe(terminalStatus);
-  expect(report.findingCount).toBe(findings.length);
-  expect(report.events).toHaveLength(eventsBeforeRender.length);
-  expect(await readVerifyRunEvents(scenario, runToken, fs)).toHaveLength(eventsBeforeRender.length);
-}
-
-export async function assertRenderUnsealedRunReadOnlyAndUnsealed(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  const findings = await appendFindingBatch(scenario, deps, runToken);
-  const eventsBeforeRender = await readVerifyRunEvents(scenario, runToken, fs);
-  const rendered = await verifyRenderCommand(verifyRenderOptions(scenario, runToken), deps);
-  expect(rendered.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const report = parseRenderReport(rendered.output);
-  expect(report.runToken).toBe(runToken);
-  expect(report.sealed).toBe(false);
-  expect(report.terminalStatus).toBeUndefined();
-  expect(report.findingCount).toBe(findings.length);
-  expect(report.events).toHaveLength(eventsBeforeRender.length);
-  expect(await readVerifyRunEvents(scenario, runToken, fs)).toHaveLength(eventsBeforeRender.length);
-
-  const appendAfterRender = await verifyAppendScopeCommand(
-    verifyAppendOptions(scenario, {
-      run: runToken,
-      payload: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload())),
-      idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-    }),
-    deps,
-  );
-  expect(appendAfterRender.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  expect(await readVerifyRunEvents(scenario, runToken, fs)).toHaveLength(eventsBeforeRender.length + 1);
-}
-
-export async function assertStatusStartedRunProjection(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  const scopeAppend = await verifyAppendScopeCommand(
-    verifyAppendOptions(scenario, {
-      run: runToken,
-      payload: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.scopePayload())),
-      idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-    }),
-    deps,
-  );
-  expect(scopeAppend.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const status = await verifyStatusCommand(verifyStatusOptions(scenario, runToken), deps);
-  expect(status.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const report = parseStatusReport(status.output);
-  expect(report.runToken).toBe(runToken);
-  expect(report.verificationType).toBe(scenario.verificationType);
-  expect(report.scopeType).toBe(VERIFY_SCOPE_TYPE.CHANGESET);
-  expect(report.sealed).toBe(false);
-  expect(report.terminalStatus).toBeUndefined();
-  const expectedUnsealedActions = [
-    VERIFY_LIFECYCLE_ACTION.SCOPE_ADD,
-    VERIFY_LIFECYCLE_ACTION.FINDING_ADD,
-    VERIFY_LIFECYCLE_ACTION.FINISH,
-  ];
-  expect(new Set(report.nextActions)).toEqual(new Set(expectedUnsealedActions));
-  expect(report.nextActions).toHaveLength(expectedUnsealedActions.length);
-  expect(report.lastSequence).toBe((await readVerifyRunEvents(scenario, runToken, fs)).length);
-}
-
-export async function assertStatusFinishedRunProjection(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  const terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus());
-  await finishRun(scenario, deps, runToken, terminalStatus);
-  const status = await verifyStatusCommand(verifyStatusOptions(scenario, runToken), deps);
-  expect(status.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const report = parseStatusReport(status.output);
-  expect(report.sealed).toBe(true);
-  expect(report.terminalStatus).toBe(terminalStatus);
-  expect(report.nextActions).toHaveLength(0);
-  expect(report.lastSequence).toBe((await readVerifyRunEvents(scenario, runToken, fs)).length);
-}
-
-export async function assertFinishStatusAndRenderShareFindingProjection(): Promise<void> {
-  const { scenario, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  const findings = await appendFindingBatch(scenario, deps, runToken);
-  const terminalStatus = JOURNAL_RUN_STATE_STATUS.REJECTED;
-  const finishReport = await finishRun(scenario, deps, runToken, terminalStatus);
-  const statusReport = parseStatusReport(
-    (await verifyStatusCommand(verifyStatusOptions(scenario, runToken), deps)).output,
-  );
-  const renderReport = parseRenderReport(
-    (await verifyRenderCommand(verifyRenderOptions(scenario, runToken), deps)).output,
-  );
-  expect(finishReport.findingCount).toBe(findings.length);
-  expect(statusReport.findingCount).toBe(findings.length);
-  expect(renderReport.findingCount).toBe(findings.length);
-  expect(finishReport.runToken).toBe(runToken);
-  expect(statusReport.runToken).toBe(runToken);
-  expect(renderReport.runToken).toBe(runToken);
-}
-
-export async function assertFinishStatusAndRenderProjectTerminalMetadata(): Promise<void> {
-  const { scenario, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  const terminalMetadata = {
-    ...sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewApprovedTerminalMetadataWithProvider()),
-    body: "",
-  };
-  const terminalMetadataPayload = { ...terminalMetadata, ignored: scenario.inputContent };
-  const finish = await verifyFinishCommand(
-    {
-      ...verifyFinishOptions(scenario, { run: runToken, terminalStatus: JOURNAL_RUN_STATE_STATUS.APPROVED }),
-      terminalMetadata: JSON.stringify(terminalMetadataPayload),
-    },
-    deps,
-  );
-  expect(finish.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const finishReport = parseFinishReport(finish.output);
-  const statusReport = parseStatusReport(
-    (await verifyStatusCommand(verifyStatusOptions(scenario, runToken), deps)).output,
-  );
-  const renderReport = parseRenderReport(
-    (await verifyRenderCommand(verifyRenderOptions(scenario, runToken), deps)).output,
-  );
-  expect(finishReport.terminalMetadata).toEqual(terminalMetadata);
-  expect(statusReport.terminalMetadata).toEqual(terminalMetadata);
-  expect(renderReport.terminalMetadata).toEqual(terminalMetadata);
-}
-
-export async function assertStatusAndRenderHydrateWithoutRecordedInput(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  const findings = await appendFindingBatch(scenario, deps, runToken);
-  const terminalStatus = JOURNAL_RUN_STATE_STATUS.REJECTED;
-  await finishRun(scenario, deps, runToken, terminalStatus);
-  await fs.rm(verifyInputRecordFilePath(scenario, runToken), { force: true });
-  const status = await verifyStatusCommand(verifyStatusOptions(scenario, runToken), deps);
-  const rendered = await verifyRenderCommand(verifyRenderOptions(scenario, runToken), deps);
-  expect(status.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  expect(rendered.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const statusReport = parseStatusReport(status.output);
-  const renderReport = parseRenderReport(rendered.output);
-  expect(statusReport.runToken).toBe(runToken);
-  expect(renderReport.runToken).toBe(runToken);
-  expect(statusReport.findingCount).toBe(findings.length);
-  expect(renderReport.findingCount).toBe(findings.length);
-  expect(statusReport.terminalStatus).toBe(terminalStatus);
-  expect(renderReport.terminalStatus).toBe(terminalStatus);
-}
-
-export async function assertStatusAndRenderHydrateWithMalformedRecordedInput(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  const findings = await appendFindingBatch(scenario, deps, runToken);
-  const terminalStatus = JOURNAL_RUN_STATE_STATUS.REJECTED;
-  await finishRun(scenario, deps, runToken, terminalStatus);
-  await fs.writeFile(
-    verifyInputRecordFilePath(scenario, runToken),
-    JSON.stringify({ source: terminalStatus, digest: runToken, content: scenario.inputContent }),
-  );
-  const status = await verifyStatusCommand(verifyStatusOptions(scenario, runToken), deps);
-  const rendered = await verifyRenderCommand(verifyRenderOptions(scenario, runToken), deps);
-  expect(status.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  expect(rendered.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const statusReport = parseStatusReport(status.output);
-  const renderReport = parseRenderReport(rendered.output);
-  expect(statusReport.findingCount).toBe(findings.length);
-  expect(renderReport.findingCount).toBe(findings.length);
-  expect(statusReport.terminalStatus).toBe(terminalStatus);
-  expect(renderReport.terminalStatus).toBe(terminalStatus);
-}
-
-export async function assertStatusAndRenderRejectMismatchedTerminalRecordedInput(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  const terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus());
-  await finishRun(scenario, deps, runToken, terminalStatus);
-  await fs.writeFile(
-    verifyInputRecordFilePath(scenario, runToken),
-    JSON.stringify({
-      scopeIdentity: `${scenario.head}${VERIFY_SCOPE_SEPARATOR}${scenario.base}`,
-      scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
-      source: scenario.inputContent,
-      digest: runToken,
-      content: scenario.inputContent,
-    }),
-  );
-  const status = await verifyStatusCommand(verifyStatusOptions(scenario, runToken), deps);
-  const rendered = await verifyRenderCommand(verifyRenderOptions(scenario, runToken), deps);
-  expect(status.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(rendered.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(status.output).toContain(VERIFY_CLI_ERROR.RUN_SELECTOR_MISMATCH);
-  expect(rendered.output).toContain(VERIFY_CLI_ERROR.RUN_SELECTOR_MISMATCH);
-  expect(status.output).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.RUN}${runToken}`);
-  expect(rendered.output).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.RUN}${runToken}`);
-  expect(status.output).toContain(verifyInputRecordFilePath(scenario, runToken));
-  expect(rendered.output).toContain(verifyInputRecordFilePath(scenario, runToken));
-}
-
-export async function assertStatusAndRenderRejectRawUnterminalRun(): Promise<void> {
-  const { scenario, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const rawRun = await openRawJournalRun(scenario, deps);
-  const status = await verifyStatusCommand(verifyStatusOptions(scenario, rawRun.runToken), deps);
-  const rendered = await verifyRenderCommand(verifyRenderOptions(scenario, rawRun.runToken), deps);
-  expect(status.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(rendered.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(status.output).toContain(VERIFY_CLI_ERROR.RUN_NOT_FOUND);
-  expect(rendered.output).toContain(VERIFY_CLI_ERROR.RUN_NOT_FOUND);
-  expect(status.output).toContain(verifyInputRecordFilePath(scenario, rawRun.runToken));
-  expect(rendered.output).toContain(verifyInputRecordFilePath(scenario, rawRun.runToken));
-}
-
 export async function assertStatusAndRenderRejectUnsupportedVerificationType(): Promise<void> {
   const scenario = createVerifyRunContextScenario();
   const { deps } = createVerifyAppendScenario(scenario);
@@ -4403,223 +3341,28 @@ export async function assertStatusAndRenderRejectUnsupportedVerificationType(): 
   expect(recorder.calls()).toBe(0);
 }
 
-export async function assertStatusAndRenderRejectRequestedScopeMismatch(): Promise<void> {
-  const { scenario, deps } = createVerifyAppendScenario(
-    withVerificationType(createVerifyRunContextScenario(), VERIFY_VERIFICATION_TYPE.REVIEW),
-  );
-  const runToken = await startedRunToken(scenario, deps);
-  const mismatchedScope = `${scenario.head}${VERIFY_SCOPE_SEPARATOR}${scenario.base}`;
-  const status = await verifyStatusCommand(
-    { ...verifyStatusOptions(scenario, runToken), scope: mismatchedScope },
-    deps,
-  );
-  const rendered = await verifyRenderCommand(
-    { ...verifyRenderOptions(scenario, runToken), scope: mismatchedScope },
-    deps,
-  );
-  expect(status.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(rendered.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(status.output).toContain(VERIFY_CLI_ERROR.RUN_SELECTOR_MISMATCH);
-  expect(rendered.output).toContain(VERIFY_CLI_ERROR.RUN_SELECTOR_MISMATCH);
-  expect(status.output).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.RUN}${runToken}`);
-  expect(rendered.output).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.RUN}${runToken}`);
-  expect(status.output).toContain(verifyInputRecordFilePath(scenario, runToken));
-  expect(rendered.output).toContain(verifyInputRecordFilePath(scenario, runToken));
-}
-
-export async function assertRepeatedFinishReturnsExistingProjection(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(createReviewVerifyRunContextScenario());
-  const runToken = await startedRunToken(scenario, deps);
-  const terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus());
-  const first = await verifyFinishCommand(verifyFinishOptions(scenario, { run: runToken, terminalStatus }), deps);
-  expect(first.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const repeat = await verifyFinishCommand(verifyFinishOptions(scenario, { run: runToken, terminalStatus }), deps);
-  expect(repeat.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  await assertFinishReportMatchesJournal(parseFinishReport(repeat.output), scenario, fs, runToken, terminalStatus);
-  singleTerminalEvent(await readVerifyRunEvents(scenario, runToken, fs));
-}
-
-export async function assertRepeatedFinishRetriesPhysicalSeal(): Promise<void> {
-  const scenario = createReviewVerifyRunContextScenario();
-  const fs = createSealRetryFileSystem();
-  const deps = createVerifyAppendScenario(scenario).deps;
-  const retryDeps = { ...deps, fs };
-  const started = await verifyStartCommand(verifyStartOptions(scenario), retryDeps);
-  expect(started.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const startReport = parseStartReport(started.output);
-  const terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus());
-  const sealMarkerPath = appendableJournalSealMarkerPath(startReport.locator.runTarget);
-  fs.failFirstSealWriteAt(sealMarkerPath);
-  const first = await verifyFinishCommand(
-    verifyFinishOptions(scenario, { run: startReport.runToken, terminalStatus }),
-    retryDeps,
-  );
-  expect(first.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(first.output).toContain(VERIFY_CLI_ERROR.SEAL_FAILED);
-  expect(findTerminalEvent(await readVerifyRunEvents(scenario, startReport.runToken, fs))).toBeDefined();
-  await fs.rm(verifyInputRecordFilePath(scenario, startReport.runToken), { force: true });
-  const repeat = await verifyFinishCommand(
-    verifyFinishOptions(scenario, { run: startReport.runToken, terminalStatus }),
-    retryDeps,
-  );
-  expect(repeat.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  expect(parseFinishReport(repeat.output).terminalStatus).toBe(terminalStatus);
-  await expect(fs.readFile(sealMarkerPath, STATE_STORE_TEXT_ENCODING)).resolves.toBe(
-    APPENDABLE_JOURNAL_SEAL_MARKER_CONTENT,
-  );
-}
-
-export async function assertRepeatedFinishProjectsWhenSealMarkerUnreadable(): Promise<void> {
-  const scenario = createReviewVerifyRunContextScenario();
-  const fs = createSealRetryFileSystem();
-  const deps = { ...createVerifyAppendScenario(scenario).deps, fs };
-  const started = await verifyStartCommand(verifyStartOptions(scenario), deps);
-  expect(started.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const startReport = parseStartReport(started.output);
-  const terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus());
-  await finishRun(scenario, deps, startReport.runToken, terminalStatus);
-  fs.failSealMarkerReadsAt(appendableJournalSealMarkerPath(startReport.locator.runTarget));
-  const repeat = await verifyFinishCommand(
-    verifyFinishOptions(scenario, { run: startReport.runToken, terminalStatus }),
-    deps,
-  );
-  expect(repeat.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  await assertFinishReportMatchesJournal(
-    parseFinishReport(repeat.output),
-    scenario,
-    fs,
-    startReport.runToken,
-    terminalStatus,
-  );
-  singleTerminalEvent(await readVerifyRunEvents(scenario, startReport.runToken, fs));
-}
-
-export async function assertFinishRejectsRawUnterminalRun(): Promise<void> {
-  const scenario = createVerifyRunContextScenario();
-  const { fs, deps } = createVerifyAppendScenario(scenario);
-  const rawRun = await openRawJournalRun(scenario, deps);
-  const terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus());
-  const finished = await verifyFinishCommand(
-    verifyFinishOptions(scenario, { run: rawRun.runToken, terminalStatus }),
-    deps,
-  );
-  expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(finished.output).toContain(rawRun.runToken);
-  expect(finished.output).toContain(verifyInputRecordFilePath(scenario, rawRun.runToken));
-  expect(findTerminalEvent(await readVerifyRunEvents(scenario, rawRun.runToken, fs))).toBeUndefined();
-}
-
-export async function assertSecondFinishKeepsFirstProjection(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(createReviewVerifyRunContextScenario());
-  const runToken = await startedRunToken(scenario, deps);
-  const statuses = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.distinctReviewTerminalStatuses());
-  await finishRun(scenario, deps, runToken, statuses.first);
-  const second = await finishRun(scenario, deps, runToken, statuses.second);
-  expect(second.terminalStatus).toBe(statuses.first);
-  await assertFinishReportMatchesJournal(second, scenario, fs, runToken, statuses.first);
-  expect(JSON.stringify(singleTerminalEvent(await readVerifyRunEvents(scenario, runToken, fs)).data)).not.toContain(
-    statuses.second,
-  );
-}
-
-export async function assertFinishProjectionWorksWithoutJournalBinding(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(createReviewVerifyRunContextScenario());
-  const runToken = await startedRunToken(scenario, deps);
-  const terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus());
-  await finishRun(scenario, deps, runToken, terminalStatus);
-  await fs.writeFile(
-    verifyInputRecordFilePath(scenario, runToken),
-    JSON.stringify({ source: terminalStatus, digest: runToken, content: scenario.inputContent }),
-  );
-  const readOnlyDeps = verifyDeps(scenario, fs);
-  const repeat = await verifyFinishCommand(
-    verifyFinishOptions(scenario, { run: runToken, terminalStatus }),
-    readOnlyDeps,
-  );
-  expect(repeat.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  await assertFinishReportMatchesJournal(parseFinishReport(repeat.output), scenario, fs, runToken, terminalStatus);
-}
-
-export async function assertRepeatedFinishRejectsRecordedInputSelectorMismatch(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(createReviewVerifyRunContextScenario());
-  const started = await verifyStartCommand(verifyStartOptions(scenario), deps);
-  expect(started.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const startReport = parseStartReport(started.output);
-  const runToken = startReport.runToken;
-  const terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus());
-  await finishRun(scenario, deps, runToken, terminalStatus);
-  await fs.writeFile(
-    verifyInputRecordFilePath(scenario, runToken),
-    JSON.stringify({
-      scopeIdentity: `${scenario.head}${VERIFY_SCOPE_SEPARATOR}${scenario.base}`,
-      scopeType: VERIFY_SCOPE_TYPE.CHANGESET,
-      source: VERIFY_INPUT_SOURCE.STDIN,
-      digest: startReport.input.digest,
-      content: scenario.inputContent,
-    }),
-  );
-  const repeat = await verifyFinishCommand(verifyFinishOptions(scenario, { run: runToken, terminalStatus }), deps);
-  expect(repeat.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(repeat.output).toContain(VERIFY_CLI_ERROR.RUN_SELECTOR_MISMATCH);
-  singleTerminalEvent(await readVerifyRunEvents(scenario, runToken, fs));
-}
-
-export async function assertFinishRejectsUnsupportedScopeAndMalformedScope(): Promise<void> {
-  const { scenario, fs, deps } = createVerifyAppendScenario(createReviewVerifyRunContextScenario());
-  const started = await verifyStartCommand(verifyStartOptions(scenario), deps);
-  expect(started.exitCode).toBe(VERIFY_CLI_EXIT_CODE.OK);
-  const startReport = parseStartReport(started.output);
-  const runToken = startReport.runToken;
-  const sealMarkerPath = appendableJournalSealMarkerPath(startReport.locator.runTarget);
-  const terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus());
-  const unsupportedType = await verifyFinishCommand(
-    {
-      ...verifyFinishOptions(scenario, { run: runToken, terminalStatus }),
-      scopeType: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.unsupportedScopeType()),
-    },
-    deps,
-  );
-  expect(unsupportedType.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(unsupportedType.output).toBe(VERIFY_SCOPE_ERROR.UNSUPPORTED_SCOPE_TYPE);
-  const malformedScope = await verifyFinishCommand(
-    {
-      ...verifyFinishOptions(scenario, { run: runToken, terminalStatus }),
-      scope: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.malformedChangesetScope()),
-    },
-    deps,
-  );
-  expect(malformedScope.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(malformedScope.output).toBe(VERIFY_SCOPE_ERROR.MALFORMED_CHANGESET);
-  expect(findTerminalEvent(await readVerifyRunEvents(scenario, runToken, fs))).toBeUndefined();
-  await expect(fs.readFile(sealMarkerPath, STATE_STORE_TEXT_ENCODING)).rejects.toThrow();
-  await finishRecoversUnsealedRun(scenario, deps, runToken);
-}
-
-export async function assertFinishRejectsUnsupportedVerificationTypeBeforeLookup(): Promise<void> {
-  const scenario = createVerifyRunContextScenario();
-  const fs = createInMemoryStateStoreFileSystem();
-  const recorder = createRecordingGitDeps();
-  const deps = { ...verifyDeps(scenario, fs), git: recorder.git };
-  const unsupportedType = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.unsupportedVerificationType());
-  const runToken = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.runToken());
-  const terminalStatus = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewTerminalStatus());
-  const finished = await verifyFinishCommand(
-    { ...verifyFinishOptions(scenario, { run: runToken, terminalStatus }), verificationType: unsupportedType },
-    deps,
-  );
-  expect(finished.exitCode).toBe(VERIFY_CLI_EXIT_CODE.ERROR);
-  expect(finished.output).toBe(VERIFY_CLI_ERROR.UNSUPPORTED_VERIFICATION_TYPE);
-  expect(recorder.calls()).toBe(0);
-}
-
-/** Finish a run with the given terminal status and return the parsed terminal projection, throwing on failure. */
+/**
+ * Finish a run with the given terminal status and return the parsed terminal projection, throwing on
+ * failure. A review run that is still open first records the evidence the status rests on.
+ */
 export async function finishRun(
   scenario: VerifyRunContextScenario,
   deps: VerifyCliDeps,
   runToken: string,
   terminalStatus: string,
 ): Promise<VerifyFinishReport> {
-  const finished = await verifyFinishCommand(verifyFinishOptions(scenario, { run: runToken, terminalStatus }), deps);
+  const needsReviewEvidence = scenario.verificationType === VERIFY_VERIFICATION_TYPE.REVIEW
+    && !(await readRunReports(scenario, deps, runToken)).status.sealed;
+  const terminalMetadata = needsReviewEvidence
+    ? await recordReviewEvidenceFor(scenario, deps, runToken, terminalStatus)
+    : undefined;
+  const finished = await verifyFinishCommand(
+    {
+      ...verifyFinishOptions(scenario, { run: runToken, terminalStatus }),
+      ...(terminalMetadata === undefined ? {} : { terminalMetadata: JSON.stringify(terminalMetadata) }),
+    },
+    deps,
+  );
   if (finished.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
     throw new Error(`verify finish failed in harness: ${finished.output}`);
   }
@@ -4648,30 +3391,19 @@ export async function finishRecoversUnsealedRun(
 }
 
 /**
- * Run one `scope add` against a started review run with a payload missing a named required field,
- * and return the command result the append boundary reported. The harness owns the run lifecycle
- * and the append invocation; what the reported diagnostic must contain is the linked test's claim.
+ * Run one append of `payload` against a started review run, which holds an empty judgment when
+ * `judged` is true, and return the command result the append boundary reported. The harness owns the
+ * run lifecycle and the append invocation; what the reported diagnostic must contain is the linked
+ * test's claim.
  */
-export async function appendReviewScopeMissingRequiredField(
+export async function appendToReviewRun(
+  command: (typeof APPEND_COMMANDS)[number],
   payload: JsonValue,
+  judged: boolean,
 ): Promise<CliCommandResult> {
   const { scenario, deps, runToken } = await reviewAppendScenario();
-  return verifyAppendScopeCommand(
-    verifyAppendOptions(scenario, {
-      run: runToken,
-      payload: JSON.stringify(payload),
-      idempotencyKey: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
-    }),
-    deps,
-  );
-}
-
-/** The same observation for the finding-evidence boundary. */
-export async function appendReviewFindingMissingRequiredField(
-  payload: JsonValue,
-): Promise<CliCommandResult> {
-  const { scenario, deps, runToken } = await reviewAppendScenario();
-  return verifyAppendFindingCommand(
+  if (judged) await appendJudgment(scenario, deps, runToken, []);
+  return command(
     verifyAppendOptions(scenario, {
       run: runToken,
       payload: JSON.stringify(payload),

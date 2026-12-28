@@ -12,6 +12,7 @@ import {
   readJournalCliEnvironment,
 } from "@/commands/journal/cli";
 import {
+  findJournalRunBranchSlugs,
   isJournalRunSealed,
   JOURNAL_RUNTIME_ERROR,
   listJournalRuns,
@@ -27,6 +28,7 @@ import {
   VERIFICATION_CONTEXT_SUBJECT_KIND,
 } from "@/domains/verification-context/context";
 import { verificationContextDir } from "@/domains/verification-context/path";
+import { isVerifyChangeIdentity } from "@/domains/verify/identity-forms";
 import {
   evaluateCloseAuditRequiredProbes,
   resolveMergedChangesetPaths,
@@ -64,7 +66,6 @@ import {
   type InputDescriptor,
   isCloseAuditRun,
   isInsidePayloadDirectory,
-  isVerifyChangeIdentity,
   isVerifyTerminalStatus,
   isVerifyVerificationType,
   isVerifyVerifierId,
@@ -88,6 +89,7 @@ import {
   scopeJudgedPathsOf,
   type StartContentExpectation,
   TERMINAL_METADATA_VALIDATION_ERROR,
+  type TerminalMetadataValidationError,
   terminalMetadataValidatorFor,
   validateJudgedDeletionsAgainstInventory,
   validateJudgedPathsAtHead,
@@ -110,18 +112,18 @@ import {
   type VerifyChangeInventoryEntry,
   type VerifyDriveMode,
   type VerifyExpectations,
-  type VerifyFindingCounts,
-  type VerifyFindingsByDisposition,
   type VerifyInputCheckFailureReport,
   type VerifyInputCheckOutcome,
   verifyInputRecordPath,
   verifyPayloadDir,
   verifyPayloadRootDir,
-  type VerifyRunProjection,
   type VerifyRunScope,
   verifyRunsDir,
   type VerifyRunSelector,
   type VerifyScopeType,
+  type VerifyTypedFindingCounts,
+  type VerifyTypedFindings,
+  type VerifyTypedRunProjection,
   type VerifyVerifier,
 } from "@/domains/verify/verify";
 import { JOURNAL_SEQ_BASE, type JournalEvent, type JsonValue } from "@/lib/agent-run-journal";
@@ -173,6 +175,9 @@ export const VERIFY_CLI_ERROR = {
   INPUT_REQUIRED: "spx verification run start requires --input <input-source>",
   RUN_REQUIRED: "spx verification run existing-run commands require an explicit --run <run-token>",
   RUN_NOT_FOUND: "spx verification run could not locate the requested run",
+  RUN_IN_NO_CHECKOUT:
+    "spx verification run could not locate the requested run: no checkout of the repository holds the run token",
+  RUN_UNDER_SEVERAL_BRANCHES: "spx verification run found the run token under more than one branch key",
   RUN_SELECTOR_MISMATCH: "spx verification run selector does not match the recorded run",
   CHANGED_SCOPE_FAILED: "spx verification run could not derive the changeset changed-file scope",
   CHANGE_INVENTORY_FAILED: "spx verification run could not derive the changeset change inventory",
@@ -203,6 +208,7 @@ export const VERIFY_CLI_ERROR = {
     "spx verification run finish requires a terminal status in the journal terminal-status vocabulary",
   TERMINAL_METADATA_INVALID: "spx verification run terminal metadata failed verification-type validation",
   TERMINAL_STATUS_CONFLICT: "spx verification run terminal status conflicts with the run's recorded evidence",
+  TERMINAL_EVIDENCE_UNMET: "spx verification run recorded evidence admits no terminal completion",
   FINISH_FAILED: "spx verification run could not record terminal completion",
   HEAD_COMMIT_UNRESOLVED: "spx verification run start could not resolve the head commit the run judges",
   RUN_CONTEXT_FAILED: "spx verification run could not record the run context",
@@ -431,7 +437,7 @@ export interface VerifyFinishReport {
   readonly terminalMetadata?: JsonValue;
   readonly sealed: boolean;
   readonly findingCount: number;
-  readonly findingCounts: VerifyFindingCounts;
+  readonly findingCounts: VerifyTypedFindingCounts;
   readonly lastSequence: number;
 }
 
@@ -444,6 +450,8 @@ export const VERIFY_STATUS_REPORT_FIELD = {
 
 export interface VerifyStatusReport {
   readonly runToken: string;
+  /** The branch key of the run store that holds the run, whichever checkout asks. */
+  readonly branchSlug: string;
   readonly verificationType: string;
   readonly scopeType: string;
   readonly sealed: boolean;
@@ -455,15 +463,17 @@ export interface VerifyStatusReport {
   readonly terminalStatus?: string;
   readonly terminalMetadata?: JsonValue;
   readonly findingCount: number;
-  readonly findingCounts: VerifyFindingCounts;
+  readonly findingCounts: VerifyTypedFindingCounts;
   readonly nextActions: readonly string[];
 }
 
 export interface VerifyRenderReport {
   readonly runToken: string;
+  /** The branch key of the run store that holds the run, whichever checkout asks. */
+  readonly branchSlug: string;
   readonly findingCount: number;
-  readonly findingCounts: VerifyFindingCounts;
-  readonly findings: VerifyFindingsByDisposition;
+  readonly findingCounts: VerifyTypedFindingCounts;
+  readonly findings: VerifyTypedFindings;
   readonly sealed: boolean;
   readonly driveMode: string;
   readonly terminalStatus?: string;
@@ -2124,12 +2134,28 @@ async function resolveExistingRunAddress(
   if (options.run.trim().length === 0) return { ok: false, error: VERIFY_CLI_ERROR.RUN_REQUIRED };
   const resolved = await resolveVerifyScope(deps);
   if (!resolved.ok) return resolved;
-  const runScope: VerifyRunScope = {
+  return runAddressUnder(resolved.value.branchSlug, {
     productDir: resolved.value.productDir,
-    branchSlug: resolved.value.branchSlug,
     type: options.verificationType,
     runToken: options.run,
-  };
+    backendIdentity: resolved.value.backendIdentity,
+    selector: selector.value,
+  });
+}
+
+/** The address of a run under one branch key of the run store. */
+function runAddressUnder(
+  branchSlug: string,
+  run: {
+    readonly productDir: string;
+    readonly type: string;
+    readonly runToken: string;
+    readonly backendIdentity: string;
+    readonly selector: VerifyRunSelector;
+  },
+): Result<VerifyExistingRunAddress> {
+  const { productDir, type, runToken, backendIdentity, selector } = run;
+  const runScope: VerifyRunScope = { productDir, branchSlug, type, runToken };
   const namespace = verifyRunsDir(runScope);
   if (!namespace.ok) return namespace;
   const inputPath = verifyInputRecordPath(runScope);
@@ -2137,15 +2163,55 @@ async function resolveExistingRunAddress(
   return {
     ok: true,
     value: {
-      productDir: resolved.value.productDir,
-      runToken: options.run,
-      journalScope: { type: options.verificationType, runToken: options.run, branchSlug: resolved.value.branchSlug },
+      productDir,
+      runToken,
+      journalScope: { type, runToken, branchSlug },
       namespace: namespace.value,
-      backendIdentity: resolved.value.backendIdentity,
+      backendIdentity,
       inputRecordPath: inputPath.value,
-      selector: selector.value,
+      selector,
     },
   };
+}
+
+/**
+ * Resolve the address a read-only projection reads a run at: under the one branch key of the store
+ * the repository's checkouts share that holds the token, whichever checkout asks. A token no branch
+ * key holds, or more than one does, is refused. A command that writes to a run resolves its address
+ * under its own branch key instead.
+ */
+async function resolveProjectedRunAddress(
+  options: VerifyExistingRunSelector,
+  deps: VerifyCliDeps,
+): Promise<Result<VerifyExistingRunAddress>> {
+  const own = await resolveExistingRunAddress(options, deps);
+  if (!own.ok) return own;
+  const { productDir, runToken, backendIdentity, selector } = own.value;
+  const type = options.verificationType;
+  const holders = await findJournalRunBranchSlugs(
+    { productDir, type, runToken },
+    { ...(deps.fs === undefined ? {} : { fs: deps.fs }) },
+  );
+  if (!holders.ok) return holders;
+  const [holder, ...further] = holders.value;
+  if (further.length > 0) {
+    return { ok: false, error: `${VERIFY_CLI_ERROR.RUN_UNDER_SEVERAL_BRANCHES}: ${holders.value.join(", ")}` };
+  }
+  if (holders.value.length === 0) {
+    return {
+      ok: false,
+      error: verifyRunLocatorDiagnostic(VERIFY_CLI_ERROR.RUN_IN_NO_CHECKOUT, {
+        runToken,
+        verificationType: type,
+        scopeType: options.scopeType,
+        scopeIdentity: options.scope,
+        backendIdentity,
+        storageNamespace: branchScopesDir(productDir),
+        searchedTarget: branchScopesDir(productDir),
+      }),
+    };
+  }
+  return runAddressUnder(holder, { productDir, type, runToken, backendIdentity, selector });
 }
 
 /**
@@ -2197,7 +2263,7 @@ async function readRecordedInputForProjection(
 }
 
 /** Assemble the terminal projection report a `finish` returns from a run's folded event history. */
-function verifyFinishReport(runToken: string, projection: VerifyRunProjection): VerifyFinishReport {
+function verifyFinishReport(runToken: string, projection: VerifyTypedRunProjection): VerifyFinishReport {
   return {
     runToken,
     ...(projection.terminalStatus === undefined ? {} : { terminalStatus: projection.terminalStatus }),
@@ -2271,6 +2337,13 @@ interface TerminalValidationContext {
   readonly requiredProbes?: readonly AuditRequiredProbeEvidence[];
 }
 
+/** The headline of a refused terminal completion, by the kind of requirement it does not meet. */
+const TERMINAL_REJECTION_HEADLINE: Readonly<Record<TerminalMetadataValidationError, string>> = {
+  [TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT]: VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT,
+  [TERMINAL_METADATA_VALIDATION_ERROR.METADATA_INVALID]: VERIFY_CLI_ERROR.TERMINAL_METADATA_INVALID,
+  [TERMINAL_METADATA_VALIDATION_ERROR.EVIDENCE_UNMET]: VERIFY_CLI_ERROR.TERMINAL_EVIDENCE_UNMET,
+};
+
 function validateTerminalMetadata(
   verificationType: string,
   terminalStatus: string,
@@ -2298,9 +2371,7 @@ function validateTerminalMetadata(
   return {
     ok: false,
     error: renderVerifyRejection({
-      headline: validated.error === TERMINAL_METADATA_VALIDATION_ERROR.STATUS_CONFLICT
-        ? VERIFY_CLI_ERROR.TERMINAL_STATUS_CONFLICT
-        : VERIFY_CLI_ERROR.TERMINAL_METADATA_INVALID,
+      headline: TERMINAL_REJECTION_HEADLINE[validated.error],
       verificationType,
       evidenceKind: VERIFY_EVIDENCE_KIND.TERMINAL_METADATA,
       reason: validated.reason,
@@ -2312,7 +2383,9 @@ function validateTerminalMetadata(
 async function finishProjectionResult(run: VerifyExistingRunAddress, deps: VerifyCliDeps): Promise<CliCommandResult> {
   const events = await readRunJournalEvents(run.journalScope, deps);
   if (!events.ok) return errorResult(`${VERIFY_CLI_ERROR.FINISH_FAILED}: ${events.error}`);
-  return okResult(JSON.stringify(verifyFinishReport(run.runToken, projectVerifyRun(events.value))));
+  return okResult(
+    JSON.stringify(verifyFinishReport(run.runToken, projectVerifyRun(events.value, run.journalScope.type))),
+  );
 }
 
 /**
@@ -2597,7 +2670,7 @@ export async function verifyStatusCommand(
   options: VerifyStatusCliOptions,
   deps: VerifyCliDeps,
 ): Promise<CliCommandResult> {
-  const run = await resolveExistingRunAddress(options, deps);
+  const run = await resolveProjectedRunAddress(options, deps);
   if (!run.ok) return errorResult(run.error);
   const events = await readRunJournalEvents(run.value.journalScope, deps);
   if (!events.ok) {
@@ -2611,9 +2684,10 @@ export async function verifyStatusCommand(
   if (inputRecord.value === undefined && findTerminalEvent(events.value) === undefined) {
     return errorResult(existingRunNotFound(run.value, options));
   }
-  const projection = projectVerifyRun(events.value);
+  const projection = projectVerifyRun(events.value, options.verificationType);
   const report: VerifyStatusReport = {
     runToken: run.value.runToken,
+    branchSlug: run.value.journalScope.branchSlug,
     verificationType: options.verificationType,
     scopeType: options.scopeType,
     sealed: projection.sealed,
@@ -2637,7 +2711,7 @@ export async function verifyRenderCommand(
   options: VerifyRenderCliOptions,
   deps: VerifyCliDeps,
 ): Promise<CliCommandResult> {
-  const run = await resolveExistingRunAddress(options, deps);
+  const run = await resolveProjectedRunAddress(options, deps);
   if (!run.ok) return errorResult(run.error);
   const events = await readRunJournalEvents(run.value.journalScope, deps);
   if (!events.ok) {
@@ -2651,9 +2725,10 @@ export async function verifyRenderCommand(
   if (inputRecord.value === undefined && findTerminalEvent(events.value) === undefined) {
     return errorResult(existingRunNotFound(run.value, options));
   }
-  const projection = projectVerifyRun(events.value);
+  const projection = projectVerifyRun(events.value, options.verificationType);
   const report: VerifyRenderReport = {
     runToken: run.value.runToken,
+    branchSlug: run.value.journalScope.branchSlug,
     findingCount: projection.findingCount,
     findingCounts: projection.findingCounts,
     findings: projection.findings,

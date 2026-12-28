@@ -6,17 +6,12 @@ import {
   verifyAppendFindingCommand,
   verifyAppendScopeCommand,
 } from "@/commands/verify/cli";
-import { EVIDENCE_REQUIREMENT } from "@/domains/verify/evidence-rejection";
+import { EVIDENCE_REQUIREMENT, evidenceFieldPath } from "@/domains/verify/evidence-rejection";
 import { VERIFY_APPEND_EVENT_FIELD, VERIFY_APPEND_EVENT_TYPE } from "@/domains/verify/verify";
 import { JOURNAL_SEQ_BASE } from "@/lib/agent-run-journal";
-import { STATE_STORE_TEST_GENERATOR } from "@testing/generators/state-store/state-store";
-import {
-  arbitraryReviewFindingMissingRequiredField,
-  arbitraryReviewFindingWithoutAnchor,
-  arbitraryReviewScopeMissingRequiredField,
-  sampleVerifyTestValue,
-  VERIFY_TEST_GENERATOR,
-} from "@testing/generators/verify/verify";
+import { asJsonPayload } from "@testing/generators/verify/nested-payload";
+import { REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
+import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import {
   attemptAppendRun,
@@ -28,8 +23,8 @@ import {
   writtenPathsHolding,
 } from "@testing/harnesses/verify/evidence-append-observations";
 import {
-  appendReviewFindingMissingRequiredField,
-  appendReviewScopeMissingRequiredField,
+  appendJudgment,
+  appendToReviewRun,
   parseAppendReport,
   verifyAppendOptions,
 } from "@testing/harnesses/verify/harness";
@@ -42,7 +37,7 @@ describe("verify finding evidence compliance", () => {
     const eventsBefore = await runEvents(run);
 
     await assertProperty(
-      VERIFY_TEST_GENERATOR.invalidReviewScopeUnit(),
+      REVIEW_TEST_GENERATOR.rejectedScopeUnit(),
       async (invalidScope) => {
         const appended = await verifyAppendScopeCommand(
           verifyAppendOptions(run.scenario, {
@@ -68,7 +63,7 @@ describe("verify finding evidence compliance", () => {
     const eventsBefore = await runEvents(run);
 
     await assertProperty(
-      VERIFY_TEST_GENERATOR.invalidReviewFinding(),
+      REVIEW_TEST_GENERATOR.rejectedFinding(),
       async (invalidFinding) => {
         const appended = await verifyAppendFindingCommand(
           verifyAppendOptions(run.scenario, {
@@ -90,7 +85,7 @@ describe("verify finding evidence compliance", () => {
   it("records a valid review scope payload through the scope-evidence validator", async () => {
     const run = await attemptAppendRun(reviewRunScenario());
     expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-    const scope = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewScopeUnit());
+    const scope = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.scopeUnit());
 
     const appended = await verifyAppendScopeCommand(
       verifyAppendOptions(run.scenario, {
@@ -113,7 +108,7 @@ describe("verify finding evidence compliance", () => {
   it("records the validated evidence payload returned by the verification-type validator", async () => {
     const run = await attemptAppendRun(reviewRunScenario());
     expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-    const scope = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewScopeUnit());
+    const scope = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.scopeUnit());
     const payload = {
       ...scope,
       extraProviderField: sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey()),
@@ -137,7 +132,8 @@ describe("verify finding evidence compliance", () => {
   it("records a valid review finding at the finding-evidence boundary so callers carry no review schema", async () => {
     const run = await attemptAppendRun(reviewRunScenario());
     expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
-    const finding = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFinding());
+    const { judged, finding } = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.findingCase());
+    await appendJudgment(run.scenario, run.deps, run.runToken, [judged]);
 
     const appended = await verifyAppendFindingCommand(
       verifyAppendOptions(run.scenario, {
@@ -163,7 +159,8 @@ describe("verify finding evidence compliance", () => {
     expect(run.started.exitCode, run.started.output).toBe(VERIFY_CLI_EXIT_CODE.OK);
     const recordedInputPaths = await writtenPathsHolding(recording, JSON.stringify(run.scenario.inputContent));
     expect(recordedInputPaths).toHaveLength(1);
-    const finding = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewFinding());
+    const { judged, finding } = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.findingCase());
+    await appendJudgment(run.scenario, run.deps, run.runToken, [judged]);
     const eventsBefore = await runEvents(run);
 
     const appended = await verifyAppendFindingCommand(
@@ -185,32 +182,40 @@ describe("verify finding evidence compliance", () => {
   });
 
   it("reports the validation reason naming the failing field when it rejects a scope payload", async () => {
-    const scenario = sampleVerifyTestValue(arbitraryReviewScopeMissingRequiredField());
-    const rejected = await appendReviewScopeMissingRequiredField(scenario.payload);
-    expect(rejected.exitCode).not.toBe(0);
-    expect(rejected.output).toContain(scenario.missingField);
+    for (const [condition, rejections] of Object.entries(REVIEW_TEST_GENERATOR.rejectedScopeUnits)) {
+      const { payload, path } = sampleVerifyTestValue(rejections);
+      const rejected = await appendToReviewRun(verifyAppendScopeCommand, payload, false);
+      expect(rejected.exitCode, condition).not.toBe(0);
+      expect(rejected.output, condition).toContain(JSON.stringify(evidenceFieldPath(...path)));
+    }
   });
 
   it("reports the validation reason naming the failing field when it rejects a finding payload", async () => {
-    const scenario = sampleVerifyTestValue(arbitraryReviewFindingMissingRequiredField());
-    const rejected = await appendReviewFindingMissingRequiredField(scenario.payload);
-    expect(rejected.exitCode).not.toBe(0);
-    expect(rejected.output).toContain(scenario.missingField);
+    for (const [condition, rejections] of Object.entries(REVIEW_TEST_GENERATOR.rejectedFindingFields)) {
+      const { payload, path } = sampleVerifyTestValue(rejections);
+      const rejected = await appendToReviewRun(verifyAppendFindingCommand, payload, true);
+      expect(rejected.exitCode, condition).not.toBe(0);
+      expect(rejected.output, condition).toContain(JSON.stringify(evidenceFieldPath(...path)));
+    }
   });
 
   it("reports the unmet structural requirement when it rejects a scope payload that is not an object", async () => {
-    const rejected = await appendReviewScopeMissingRequiredField(
-      sampleVerifyTestValue(STATE_STORE_TEST_GENERATOR.scopeToken()),
+    const rejected = await appendToReviewRun(
+      verifyAppendScopeCommand,
+      sampleVerifyTestValue(REVIEW_TEST_GENERATOR.nonObjectPayload()),
+      false,
     );
     expect(rejected.exitCode).not.toBe(0);
     expect(rejected.output).toContain(EVIDENCE_REQUIREMENT.PAYLOAD_IS_OBJECT);
   });
 
-  it("reports the unmet structural requirement when it rejects a finding anchored to neither line nor position", async () => {
-    const rejected = await appendReviewFindingMissingRequiredField(
-      sampleVerifyTestValue(arbitraryReviewFindingWithoutAnchor()),
+  it("reports the unmet structural requirement when it rejects a finding recorded before the judgment", async () => {
+    const rejected = await appendToReviewRun(
+      verifyAppendFindingCommand,
+      asJsonPayload(sampleVerifyTestValue(REVIEW_TEST_GENERATOR.findingCase()).finding),
+      false,
     );
     expect(rejected.exitCode).not.toBe(0);
-    expect(rejected.output).toContain(EVIDENCE_REQUIREMENT.REVIEW_FINDING_ANCHOR);
+    expect(rejected.output).toContain(EVIDENCE_REQUIREMENT.REVIEW_FINDING_AFTER_JUDGMENT);
   });
 });
