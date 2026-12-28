@@ -20,6 +20,10 @@ CAN close a scoped verification run with a terminal status and optional terminal
   - Given a sealed review run that holds a judgment and a terminal completion
   - When render is requested
   - Then it renders the journal projection including the authoritative finding count and the counts `blocks` and `older` from the event history, listing the findings under `blocks` and `older` apart from each other, without appending journal events
+- [render-earlier-review](tests/verify-render.scenario.l1.test.ts):
+  - Given a sealed review run without a judgment and with a terminal completion
+  - When render is requested
+  - Then it renders the journal projection including the authoritative finding count and the counts `blocking`, `debt`, `filed`, and `stale` from the event history, listing `filed` and `stale` findings in their own labeled sections apart from `blocking` and `debt`, without appending journal events
 
 ### Test.Compliance: finish
 
@@ -43,7 +47,7 @@ CAN close a scoped verification run with a terminal status and optional terminal
 - [status-render-selector](tests/verify-status.compliance.l1.test.ts): ALWAYS: `status` or `render` rejects a selector that conflicts with a present recorded-input sidecar before it projects a terminal run from journal history
 - [status-report](tests/verify-status.compliance.l1.test.ts): ALWAYS: `status` reports the run token, verification type, scope type, sealed state, last journal sequence, terminal status when present, and next legal lifecycle actions
 - [finding-counts](tests/verify-status.compliance.l1.test.ts): ALWAYS: `finish`, `status`, and `render` report the run token and, from the journal projection of every sealed run, the authoritative total of its findings and the finding count per disposition — `blocks` and `older` for a review, whose disposition is the outcome of the finding, with the exception earlier-form-counts states, and `blocking`, `debt`, `filed`, and `stale` for an audit
-- [earlier-form-counts](tests/verify-status.compliance.l1.test.ts): ALWAYS: `status`, `render`, and a repeated `finish` report a sealed review without a judgment under the counts and groups `blocking`, `debt`, and `filed`, by the labels `BLOCKING`, `DEBT`, and `FILED` of its findings; a finding labeled `STALE` counts in the total and under no label
+- [earlier-form-counts](tests/verify-status.compliance.l1.test.ts): ALWAYS: `finish`, `status`, and `render` report a review without a judgment under the counts and groups `blocking`, `debt`, `filed`, and `stale`, by the labels `BLOCKING`, `DEBT`, `FILED`, and `STALE` of its findings
 - [review-form](tests/verify-status.compliance.l1.test.ts): ALWAYS: `finish`, `status`, and `render` name the form of a review run, sealed or not: `judged` where it holds a judgment, and `earlier` where it holds none
 - [render-unsealed](tests/verify-render.compliance.l1.test.ts): ALWAYS: `render` projects an unsealed run read-only — reporting `sealed: false` with no terminal status, appending no journal event, and sealing no run
 - [drive-mode-actions](tests/verify-drive-mode.compliance.l1.test.ts): ALWAYS: status and render next actions filter by the recorded drive mode, so an unsealed spx-driven run advertises no caller evidence-append action such as `scope add` or `finding add`
