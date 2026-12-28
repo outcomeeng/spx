@@ -7,7 +7,7 @@ DEFINES second look AS the search of a second session through the changeset for 
 DEFINES judgment AS the findings as the Reviewer handed them over, with the Change they were judged against and before any outcome
 DEFINES label AS the `disposition` of an earlier finding: `BLOCKING` and `DEBT` for a defect the changeset brings in, whatever an `ISSUES.md` says; `FILED` for a defect it does not bring in, as the entry and the evidence at the base show; `STALE` for an entry whose defect can no longer be observed, which is no defect itself, and whose body names the evidence that it is gone
 DEFINES earlier finding AS a fault or a stale entry recorded with a label and without pieces
-DEFINES mark AS a field that shows the form of a payload: `ground`, `fault`, `against`, or `outcome` marks a finding, and `disposition`, `issuesEntry`, or `baseRefEvidence`, or a `path`, `line`, `position`, `side`, or `diffHunk` outside pieces, marks an earlier finding
+DEFINES mark AS a field that shows the form of a payload: `ground`, `fault`, `against`, `outcome`, `carrier`, or `secondLook` marks a finding, and `disposition`, `issuesEntry`, or `baseRefEvidence`, or a `path`, `line`, `position`, `side`, or `diffHunk` outside pieces, marks an earlier finding
 DEFINES form of a run AS `judged` for a review run that holds a judgment, or `earlier` for one that holds none
 
 GOVERNS the evidence a `review` verification run records, from the Reviewer's judgment to the sealed status, whichever platform carries the review
@@ -20,11 +20,11 @@ CAN RELY ON one provider-neutral record that names its form: in a judged run eve
 
 - review-envelope-schema: ALWAYS: a review envelope holds actor, state, body, submitted time, and commit identity, and provider identity and URL when present; it is accepted with or without provider identity.
 - reviewed-unit-schema: ALWAYS: a reviewed unit holds path, side, commit identity, and coverage state, and provider identity, a line or position range, and URL when present.
-- review-finding-schema: ALWAYS: a finding holds its original commit identity and a body, and, in a group of its own for the metadata of SPX, a `ground` of `broken-rule`, `wrong-result`, `untrue`, `contradiction`, `unproven`, `undeclared`, `dead-name`, or `other`, at least one piece in `fault` and at least one in `against`, an `outcome` of `blocks` or `older`, and a `summary`, and provider identity and URL when present.
+- review-finding-schema: ALWAYS: a finding holds its original commit identity and a body, and, in a group of its own for the metadata of SPX, a `ground` of `broken-rule`, `wrong-result`, `untrue`, `contradiction`, `unproven`, `undeclared`, `dead-name`, or `other`, at least one piece in `fault` and at least one in `against`, an `outcome` of `blocks` or `older`, and a `summary`, and provider identity and URL when present; its `summary` and its body hold more than blanks.
 - carrier-schema: ALWAYS: a `carrier` holds exactly one of `change`, the open Change that covers the fault, in the canonical `owner/repo#number` form, and `list`, the list put to the Operator, as an `https://` URL.
 - second-look-schema: ALWAYS: a `secondLook` holds `session`, the session that looked, and `change`, the pieces it found, which is empty where it found none.
-- judgment-schema: ALWAYS: a judgment, recorded as scope evidence, holds `findings`, each with ground, `fault`, `against`, summary, and body and no other field, and empty where the Reviewer found no fault, and `change`, which is either `reference`, in the canonical `owner/repo#number` form, with `bodySha256`, the SHA-256 of the text of that Change's record, or `none` with the reason why there is none.
-- terminal-metadata-schema: ALWAYS: the terminal metadata of a run in the earlier form holds the envelope alone, and that of a judged run holds the envelope, `judges`, the sessions that judged, the one that made the judgment first and the one that seals last, and `withdrawn`, the findings of the judgment taken back, each with a reason and the `session` that confirmed it.
+- judgment-schema: ALWAYS: a judgment, recorded as scope evidence, holds `findings`, each with ground, `fault`, `against`, summary, and body, in the values review-finding-schema and the piece forms admit, and no other field, and empty where the Reviewer found no fault, and `change`, which is either `reference`, in the canonical `owner/repo#number` form, with `bodySha256`, the SHA-256 of the text of that Change's record as 64 lowercase hexadecimal characters, or `none` with the reason why there is none, which holds more than blanks.
+- terminal-metadata-schema: ALWAYS: the terminal metadata of a run in the earlier form holds the envelope alone, and that of a judged run holds the envelope, `judges`, a list of at least one session that judged, the one that made the judgment first and the one that seals last, and `withdrawn`, the findings of the judgment taken back, each with a reason that holds more than blanks and the `session` that confirmed it.
 - earlier-finding-schema: ALWAYS: an earlier finding holds its original commit identity and a body, and, in the group for the metadata of SPX, a `disposition` of `BLOCKING`, `DEBT`, `FILED`, or `STALE`, a `summary`, an `issuesEntry` with the path of the note and the heading of the entry, which a `FILED` or `STALE` one needs and any other may carry, and `baseRefEvidence`, a location at the scope's base, which a `FILED` one needs and any other may carry, and provider identity and URL when present; it is either anchored, with a path, a line or position, a side, and a diff hunk, and then concerns the reviewed unit of that path, or unanchored, with none of line, position, side, and diff hunk, with a path only where it concerns one, and in either case without a reviewed unit it concerns.
 
 ### Test.Conformance: piece forms
@@ -40,26 +40,26 @@ CAN RELY ON one provider-neutral record that names its form: in a judged run eve
 
 ### Test.Compliance: refused findings
 
-- refusal-before-append: ALWAYS: refused evidence of a review appends no journal event, and the reason names the failing field path; where the payload is no object, or is in form and the run does not admit it, the reason names the unmet requirement, and the field that shows it where there is one.
-- incomplete-finding-refused: NEVER: a finding is recorded without a ground, a summary, a body, an original commit, or an outcome, with a value outside their vocabulary, or with a side that holds no piece.
-- misformed-piece-refused: NEVER: a finding is recorded with a piece that has none of the forms its side admits or holds a field beside those of its form, or with a record piece where the judgment names no Change.
+- refusal-before-append: ALWAYS: refused evidence of a review appends no journal event, and the reason names the failing field path, and for a piece its side and its position; where the payload is no object, or is in form and the run does not admit it, the reason names the unmet requirement, and the field that shows it where there is one.
+- incomplete-finding-refused: NEVER: a finding is recorded without a ground, a summary, a body, an original commit, or an outcome, with a value outside their vocabulary, with a summary or a body of blanks alone, or with a side that holds no piece.
+- misformed-piece-refused: NEVER: a finding is recorded with a piece that has none of the forms its side admits or holds a field beside those of its form, or a value piece-values does not admit, or with a record piece where the judgment names no Change.
 - carrier-fits-outcome: NEVER: an `older` finding is recorded without a `carrier`, with a carrier that holds neither field or both, or with a value in another form, or a finding that `blocks` is recorded with one.
 - second-look-fits-outcome: NEVER: an `older` finding is recorded without a `secondLook` or with one that found a piece, or a finding that `blocks` is recorded with a `secondLook` that found none or whose pieces do not stand at the end of its `fault` in the same order.
-- misformed-earlier-finding-refused: NEVER: an earlier finding is recorded without a body, an original commit, a summary, or a `disposition` of its vocabulary, with a part of its anchor alone, without its `issuesEntry` where it is `FILED` or `STALE`, or without its `baseRefEvidence` where it is `FILED`.
+- misformed-earlier-finding-refused: NEVER: an earlier finding is recorded without a body, an original commit, a summary, or a `disposition` of its vocabulary, with some but not all of line or position, side, and diff hunk, with all three and no path, without its `issuesEntry` where it is `FILED` or `STALE`, or without its `baseRefEvidence` where it is `FILED`.
 - answer-to-the-judgment: NEVER: a finding is recorded that answers to no finding of the judgment, or to one that a recorded finding answers to already; it answers to one with the same ground, `against`, summary, and body, and with the same `fault` before the pieces of its second look.
 
 ### Test.Compliance: judgment
 
 - judgment-before-findings: NEVER: a run records a finding before its judgment, or a second judgment.
-- forms-never-mixed: NEVER: a run that holds a judgment records an earlier finding, a run that holds an earlier finding records a judgment, or any run records a payload with marks of both forms.
-- unmarked-payload: ALWAYS: a finding payload without a mark of either form is read as a finding in a judged run and as an earlier finding in any other, so its refusal names the field that form lacks.
-- misformed-judgment-refused: NEVER: a judgment is recorded that holds an outcome, a second look, a carrier, two findings that agree in ground, `fault`, `against`, summary, and body, or a record piece without a Change, or that names neither a Change with the checksum of its text nor the reason why there is none.
-- judgment-names-the-change-of-the-run: NEVER: a judgment names another Change than the run was started with, or names none in a run started with one.
+- forms-never-mixed: NEVER: a run that holds a judgment records an earlier finding, a run that holds an earlier finding records a judgment, or any run records a payload with marks of both forms; the reason that refuses a finding payload so names its mark of an earlier finding.
+- unmarked-payload: ALWAYS: a finding payload without a mark of either form is read as a finding in a judged run and as an earlier finding in any other, so the refusal of one that is otherwise complete names the missing `ground` in a judged run and the missing `disposition` in any other.
+- misformed-judgment-refused: NEVER: a judgment is recorded that holds a finding without a ground of the vocabulary, a summary, a body, or a piece on each side, with a piece misformed-piece-refused names, or with an outcome, a second look, a carrier, or another field judgment-schema does not name, two findings that agree in ground, `fault`, `against`, summary, and body, or that names neither a Change with the checksum of its text nor the reason why there is none, or both.
+- judgment-names-the-change-of-the-run: NEVER: a judgment names another Change than the run was started with, names none in a run started with one, or names one in a run started without one.
 - clean-unit-without-finding: ALWAYS: a reviewed unit without a fault is recorded through scope evidence, and no finding is invented for it.
 
 ### Test.Mapping: judgment-answers
 
-What became of the findings of the judgment decides whether `finish` seals a judged run. A refused `finish` seals nothing and records no terminal completion.
+What became of the findings of the judgment decides whether `finish` seals a judged run. A refused `finish` names the unmet requirement and, where there is one, the finding or the session it concerns, seals nothing, and records no terminal completion.
 
 | Case                     | State of the run at `finish`                                                                            | Result  |
 | ------------------------ | ------------------------------------------------------------------------------------------------------- | ------- |
@@ -98,7 +98,7 @@ In a run in the earlier form the labels, the coverage states, and the envelope d
 
 ### Test.Mapping: review-projection
 
-Each part of a review has its own structured fields in the projection.
+Each part of a review has its own structured fields in the projection, which holds no field its evidence does not carry.
 
 | Case            | Evidence                         | Projection                                                                                                                              |
 | --------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |

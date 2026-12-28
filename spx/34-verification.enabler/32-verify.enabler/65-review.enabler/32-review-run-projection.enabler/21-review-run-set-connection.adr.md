@@ -1,18 +1,18 @@
 # Review Run-Set Connection
 
-DEFINES subject AS the form and the path of the first piece in the `fault` of a finding, and the form alone where that piece is wording of the record, which has no path
+DEFINES subject AS, for a finding that shows its fault by pieces, the form and the path of the first piece in its `fault`, and the form alone where that piece is wording of the record, which has no path; and, for an earlier finding, which the [review payload decision](spx/34-verification.enabler/32-verify.enabler/65-review.enabler/15-review-payload.pdr.md) defines, the side and the path of its anchor, the path alone where it has no anchor, and one review-owned constant for the changeset where it has no path
 
 CONSTRAINS how review findings and reviewed units reach the run-set projection that compares the sealed reviews of one merge period
 TO pure functions in `src/domains/verify/review-run-set.ts` that supply the finding identity and the unit key of a review as the typed parameters the projection accepts, per [`spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler/21-run-set-architecture.adr.md`](spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler/21-run-set-architecture.adr.md)
-SO THAT the same fault keeps one identity across the commits of a merge period, and no Reviewer judges with the result of an earlier review in hand
+SO THAT the same fault, recorded in one form, keeps one identity across the commits of a merge period, and no Reviewer judges with the result of an earlier review in hand
 
 ## Verification
 
 ### Test.Property: finding identity
 
-- finding-identity-fields: For every validated finding, its identity record holds the verification type `review`, its subject, the review-owned empty rule component, and its summary as the fingerprint.
-- finding-identity-equality: For every two validated findings, their identity keys are equal exactly when their subjects and summaries are equal, and subjects of two forms are never equal.
-- finding-identity-invariance: For every validated finding, a change to the line or text of its first piece, to any other piece of `fault` or `against`, or to its second look, ground, outcome, carrier, URL, provider identity, body, or original commit leaves its identity unchanged.
+- finding-identity-fields: For every validated finding and every validated earlier finding, its identity record holds the verification type `review`, its subject, the review-owned empty rule component, and its summary as the fingerprint.
+- finding-identity-equality: For every two payloads that are each a validated finding or a validated earlier finding, their identity keys are equal exactly when their subjects and summaries are equal; subjects of two piece forms, subjects of an earlier finding with an anchor, with a path alone, and without a path, and the subjects of a finding and of an earlier finding are never equal.
+- finding-identity-invariance: For every validated finding, a change to the line or text of its first piece, to any other piece of `fault` or `against`, or to its second look, ground, outcome, carrier, URL, provider identity, body, or original commit leaves its identity unchanged; for every validated earlier finding, a change to its line, position, diff hunk, body, original commit, label, entry, base evidence, provider identity, or URL leaves its identity unchanged too.
 
 ### Test.Property: unit key
 
@@ -21,7 +21,8 @@ SO THAT the same fault keeps one identity across the commits of a merge period, 
 
 ### Test.Property: payload adapters
 
-- adapters-total: For every journal payload, an adapter narrows it through the review payload validators, and maps every other payload, a finding recorded with a label and without pieces included, to a canonical identity of the whole payload without throwing.
+- finding-adapter: For every journal payload, the finding adapter gives a validated finding and a validated earlier finding the identity finding-identity-fields states, and every other payload a canonical identity of the whole payload, without throwing.
+- unit-adapter: For every journal payload, the unit adapter gives a validated reviewed unit the key unit-key-fields states, a validated judgment the one key judgment-key states, and every other payload a canonical identity of the whole payload, without throwing.
 
 ### Audit: comparison
 
