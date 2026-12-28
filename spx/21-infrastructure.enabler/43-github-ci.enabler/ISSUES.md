@@ -49,3 +49,13 @@ the four failures above is unknown.
 
 **Settlement condition:** a failed shard names each failing test in its log, or CI keeps the shard's
 journal, which records them, when the shard fails.
+
+## An update of an action in the gate workflow makes three audits stale
+
+`.github/workflows/deterministic-verification.yml` pins six third-party actions by digest, and Renovate raises a pull request for each new version. The audits `just-check-parity`, `light-run` and `sharded-test-and-projection-integrity` of this Node all read that file.
+
+**Evidence:** the `read` lists of the three entries in `spx.status.json`. An update of `package.json` stops the same way today, because two audits of other Nodes read that file: the check "Test + status projection" of <https://github.com/outcomeeng/spx/pull/757> names those two entries and nothing else.
+
+**Impact:** the next update of one of the six actions changes a file that the three audits read, so it cannot merge by itself, although it changes no step that they judge.
+
+**Settlement condition:** an update that changes only the digest of a pinned action in that workflow leaves the three audits current, and a change of what the workflow runs still makes them stale.

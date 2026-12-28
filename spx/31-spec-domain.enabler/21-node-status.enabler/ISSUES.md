@@ -50,15 +50,18 @@
 
 **Settlement condition:** `21-node-status.enabler` migrates to a 4.0 kind directory with `node-status.spec.md` and updated inbound links.
 
-## An `evidence` pin names only the spec and the tests, so an implementation edit leaves the Evidence result looking current
+## An `evidence` pin names only the files its audit run named, so other edits leave the Evidence result looking current
 
-`spec status --update` (`src/lib/node-status/update.ts`) writes each `evidence` entry's pin from the Node's spec and its `tests/` directory alone. The methodology's projection chapter pins the `evidence` entry to the spec, the `tests/` directory and the implementation files the Node's linked verification reaches, so an edit to such a file invalidates the result.
+`spec status --update` pins each `evidence` entry to the Node's spec and to the paths the audit run named as judged: `foldEvidenceEntries` in `src/commands/spec/node-status-resolvers.ts` takes them from the run, and `src/lib/node-status/fold.ts` adds the spec. Nothing checks that a run names every file its tests reach. The methodology's projection chapter pins the `evidence` entry to the spec, the `tests/` directory and the implementation files the Node's linked verification reaches, so an edit to such a file invalidates the result.
 
-**Evidence:** the Changeset of outcomeeng/changes#1207 changes `src/lib/spec-tree/index.ts` and `src/lib/spec-tree/evidence-references.ts`, which the committed test pins of 118 Implementation-Malleable Nodes read. After the change, `tsx src/cli.ts spec status --update --check` reports no `evidence` entry as differing from its projection.
+**Evidence:**
 
-**Impact:** an implementation edit leaves every Evidence result its tests reach looking current, so neither the claim nor CI's drift check shows which Nodes need a new Evidence audit.
+- Implementation: the Changeset of outcomeeng/changes#1207 changes `src/lib/spec-tree/index.ts` and `src/lib/spec-tree/evidence-references.ts`, which the committed test pins of 118 Implementation-Malleable Nodes read. After the change, `tsx src/cli.ts spec status --update --check` reports no `evidence` entry as differing from its projection. At `77e80680c`, 128 committed `evidence` entries judge tests that import from `@/`, and 78 of them name no file under `src/`.
+- Harnesses and generators: at `77e80680c`, 146 committed `evidence` entries judge tests that import from `@testing/harnesses` or `@testing/generators`, and 32 of them name no file under `testing/`. The entry of [`spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler`](spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/node-status-test-support.md) is one, although the harness is what that Node provides. The other 114 name at least one such file; whether they name all of them was not checked.
 
-**Settlement condition:** the `evidence` pin names the implementation files the Node's linked verification reaches, and an edit to one of them makes `spec status --update --check` report that Node's `evidence` entry as stale.
+**Impact:** an edit to an implementation file, a harness or a generator that a run left out leaves every Evidence result its tests reach looking current, so neither the claim nor CI's drift check shows which Nodes need a new Evidence audit.
+
+**Settlement condition:** the `evidence` pin names the implementation files, harnesses and generators the Node's linked verification reaches, or a run that leaves one of them out is refused when it is sealed, and an edit to one of them makes `spec status --update --check` report that Node's `evidence` entry as stale.
 
 ## The sealed-run reader takes its scope from the ambient environment
 
