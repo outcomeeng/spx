@@ -14,12 +14,13 @@ SO THAT a new verification type adds registry entries, a producer learns which f
 
 ### Audit: module boundaries
 
-- pure-domain-rules: ALWAYS: the rules on verification type, scope type, evidence payload, terminal status, lifecycle legality, and idempotency live in `src/domains/verify/` as pure functions that read no filesystem, git process, process global, journal storage, or verification-context storage.
+- pure-domain-rules: ALWAYS: the rules on verification type, scope type, evidence payload, terminal status, lifecycle legality, evidence validation, and idempotency live in `src/domains/verify/` as pure functions.
+- domain-without-access: NEVER: a module under `src/domains/verify/` accesses the filesystem, a git process, a process global, journal storage, or verification-context storage.
 - domain-imports: NEVER: a module under `src/domains/verify/` imports from `src/commands/verify/` or `src/interfaces/cli/`, or imports a storage adapter of `src/domains/journal/` or `src/domains/verification-context/`.
 - injected-ports: ALWAYS: `src/commands/verify/` reaches verification-context creation and journal operations through injected ports.
 - no-backend-construction: NEVER: a module under `src/commands/verify/` constructs a GitHub, artifact, local filesystem, or standard-output backend; the journal substrate binds the backend.
-- no-command-registration: NEVER: a module under `src/domains/verify/` or `src/commands/verify/` registers a Commander command path; the one descriptor of the family does, per [`spx/34-verification.enabler/18-verification-command-modules.adr.md`](spx/34-verification.enabler/18-verification-command-modules.adr.md).
-- no-verifier-execution: NEVER: a module under `src/domains/verify/` or `src/commands/verify/` executes a verifier, or spawns, configures, or selects a verification agent.
+- no-command-registration: NEVER: a module under `src/domains/verify/` or `src/commands/verify/` registers a Commander command path, or reads or writes standard input, standard output, standard error, or the process exit; the one descriptor of the family does, per [`spx/34-verification.enabler/18-verification-command-modules.adr.md`](spx/34-verification.enabler/18-verification-command-modules.adr.md).
+- no-verifier-execution: NEVER: a module under `src/domains/verify/` or `src/commands/verify/` executes a verifier, or spawns, configures, or selects a verification agent; a module that drives a verifier is a command module of its own that the family's descriptor wires, per [`spx/34-verification.enabler/18-verification-command-modules.adr.md`](spx/34-verification.enabler/18-verification-command-modules.adr.md).
 
 ### Audit: scope resolution
 
@@ -29,7 +30,7 @@ SO THAT a new verification type adds registry entries, a producer learns which f
 
 ### Audit: evidence validation
 
-- validator-registry: ALWAYS: scope, finding, and terminal metadata validation dispatch through one statically typed, explicitly enumerated registry keyed by verification type and evidence kind; neither `src/domains/verify/` nor `src/commands/verify/` branches on a verification-type name to select a validator.
+- validator-registry: ALWAYS: scope, finding, and terminal metadata validation dispatch through one statically typed, explicitly enumerated registry keyed by verification type and evidence kind; neither `src/domains/verify/` nor `src/commands/verify/` branches on a verification-type name to select a validator, and a new verification type adds registry entries and changes no dispatch.
 - validator-inputs: ALWAYS: an evidence validator receives the canonical run selector and the already recorded evidence prefix as typed parameters, and reads no storage.
 - single-validation-source: NEVER: two parallel implementations validate one payload schema; the reasoned result and every value-narrowing view derive from one validation source.
 - terminal-status-vocabulary: ALWAYS: `src/domains/verify/` validates a terminal status against the journal terminal-status vocabulary as a pure function before `finish` records terminal completion or seals the run.
