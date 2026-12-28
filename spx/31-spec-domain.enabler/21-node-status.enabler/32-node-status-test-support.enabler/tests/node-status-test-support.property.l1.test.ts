@@ -38,10 +38,13 @@ import {
 import { assertProperty, PROPERTY_CLASSIFICATION, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { migratingRecognitionOptions } from "@testing/harnesses/spec-tree/filename-grammar";
 
+function assertReadableSlugFormat(slug: string | undefined): void {
+  expect(slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u);
+}
+
 function assertReadableSlug(slug: string | undefined): void {
-  const readableSlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
   expect(NODE_STATUS_READABLE_SLUGS).toContain(slug);
-  expect(slug).toMatch(readableSlugPattern);
+  assertReadableSlugFormat(slug);
 }
 
 function assertReadableNodeName(name: GeneratedNodeName): void {
@@ -464,7 +467,7 @@ describe("node-status test support", () => {
   it("keeps the readable slug domain free of punctuation and consecutive hyphens and classifies every generator", () => {
     expect(NODE_STATUS_READABLE_SLUGS).not.toHaveLength(0);
     for (const domainSlug of NODE_STATUS_READABLE_SLUGS) {
-      assertReadableSlug(domainSlug);
+      assertReadableSlugFormat(domainSlug);
     }
     expect(Object.keys(NODE_NAME_GENERATORS).sort(compareAsciiStrings)).toStrictEqual(
       Object.keys(NODE_STATUS_TEST_GENERATOR).sort(compareAsciiStrings),
