@@ -11,7 +11,8 @@ CAN RELY ON `spx verification run` for a run its caller drives and for reading b
 
 ### Test.Compliance: option grammar
 
-- change-identity-option: ALWAYS: Change identity option grammar is `--change <owner/repo#N>`, which `start` accepts to record the Change the run serves and `list` and `compare` require.
+- change-identity-option: ALWAYS: Change identity option grammar is `--change <owner/repo#N>`, which `start` accepts to record the Change the run serves, `compare` requires, and `list` requires unless it takes `--without-change`.
+- list-selection: ALWAYS: `list` requires exactly one of `--change <owner/repo#N>` and `--without-change`, and accepts `--limit <count>`, a positive whole number, with `--without-change` alone.
 - content-normalization: ALWAYS: content normalization is `none`, the original captured bytes, by default, or `utf8-universal-newlines`, strict UTF-8 text with each CRLF and each lone CR as LF, identified with its version; `start` accepts `--content-normalization <normalization>` with `--expect-content-sha256 <digest>`, and `input` accepts it with `--check-file <file>`.
 - evidence-payload-source: ALWAYS: `scope add` and `finding add` require `--idempotency-key <key>` and exactly one of `--payload <payload-source>` and `--run-payload <name>`.
 - finish-metadata-source: ALWAYS: `finish` requires `--terminal-status <status>` and accepts at most one of `--terminal-metadata <payload-source>` and `--run-payload <name>`.
@@ -22,7 +23,7 @@ CAN RELY ON `spx verification run` for a run its caller drives and for reading b
 
 - paths-report: ALWAYS: `paths` takes the verification type and scope options alone and reports the canonical scope identity, the branch key, and each directory a run of that verification type and scope writes, the payload root among them with role `payloads`, per [`spx/34-verification.enabler/15-run-write-paths.pdr.md`](spx/34-verification.enabler/15-run-write-paths.pdr.md).
 - expectations-binding: ALWAYS: `--expectations <expectations-source>` binds the changes a changeset run must judge to the run when the run starts, `reconcile` reports the run's unaccounted, unexpected, and drifted paths as one structured result, and the first `finish` of a run bound to expectations records terminal completion only when the run reconciles.
-- inspection-any-drive-mode: ALWAYS: the run-inspection command paths read back a run produced through either drive mode: `status` and `render` address one run by its run token, `list --change <owner/repo#N>` lists the runs recorded for one Change, and `compare --change <owner/repo#N>` addresses two runs of that Change by two run tokens and compares them.
+- inspection-any-drive-mode: ALWAYS: the run-inspection command paths read back a run produced through either drive mode: `status` and `render` address one run by its run token, `list --change <owner/repo#N>` lists the runs recorded for one Change, `list --without-change` lists the newest runs that name no Change, and `compare --change <owner/repo#N>` addresses two runs of that Change by two run tokens and compares them.
 - input-inspect-opens-no-run: ALWAYS: `spx verification input inspect <path>` reports one product file's canonical product-relative path and content digests and opens no run.
 - start-report-fields: ALWAYS: `start` requires `--input <input-source>` and reports `runToken`, `contextDigest`, `resolvedScope`, `input`, `locator`, and `payloadDirectory`.
 - payload-removal-diagnostic: ALWAYS: when the result of `finish` carries a payload-removal failure, the command writes a diagnostic naming the directory to standard error and exits as it would without the failure.
