@@ -89,3 +89,13 @@
 **Impact:** by the two rules a change of `renovate.json` alone runs the full gate, and it gets the light run. An audit of either rule against the script rejects it.
 
 **Settlement condition:** both rules name the four settings files, or point to `light-run` for what a light run is, and an audit of the rows does not raise the finding.
+
+## An evidence result can leave out the harness its tests run through
+
+`spx spec status --update` pins an `evidence` entry to the spec and the paths the audit run named as judged. When the run leaves out the harness and the generators its tests import, a later change of those files leaves the entry current, although they decide what the tests prove.
+
+**Evidence:** at `77e80680c`, 146 committed `evidence` entries judge tests that import from `@testing/harnesses` or `@testing/generators`, and 32 of them name no file under `testing/`. The entry of [`spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler`](spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/node-status-test-support.md) is one: its run names the spec and the test file alone, although the harness is what that Node provides. The other 114 name at least one such file; whether they name all of them was not checked.
+
+**Impact:** a harness can be weakened without making the audit of the tests that rely on it due again, so a claim can read `passing` on a judgment of older code.
+
+**Settlement condition:** an `evidence` entry is no longer current once a file under `testing/` that its tests import, directly or through another such file, has changed, or a run that leaves such a file out is refused when it is sealed. A test proves it with a judged test whose harness changes afterwards.
