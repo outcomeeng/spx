@@ -40,7 +40,7 @@ CAN RELY ON one provider-neutral record that names its form: in a judged run eve
 
 ### Test.Compliance: refused findings
 
-- refusal-before-append: ALWAYS: refused evidence of a review appends no journal event, and the reason names the failing field path, or the unmet requirement where no field fails: the payload is no object, or it is in form and the run does not admit it.
+- refusal-before-append: ALWAYS: refused evidence of a review appends no journal event, and the reason names the failing field path; where the payload is no object, or is in form and the run does not admit it, the reason names the unmet requirement, and the field that shows it where there is one.
 - incomplete-finding-refused: NEVER: a finding is recorded without a ground, a summary, a body, an original commit, or an outcome, with a value outside their vocabulary, or with a side that holds no piece.
 - misformed-piece-refused: NEVER: a finding is recorded with a piece that has none of the forms its side admits or holds a field beside those of its form, or with a record piece where the judgment names no Change.
 - carrier-fits-outcome: NEVER: an `older` finding is recorded without a `carrier`, with a carrier that holds neither field or both, or with a value in another form, or a finding that `blocks` is recorded with one.
@@ -103,7 +103,7 @@ Each part of a review has its own structured fields in the projection.
 | Case            | Evidence                         | Projection                                                                                                                              |
 | --------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | form            | any review run, sealed or not    | `judged` or `earlier`                                                                                                                   |
-| envelope        | the terminal metadata            | the fields of the envelope, `judges`, and each withdrawal, apart from the findings                                                      |
+| envelope        | the terminal metadata            | the fields of the envelope, and in a judged run `judges` and each withdrawal, apart from the findings                                   |
 | finding         | a finding                        | its fields and its pieces, each piece in the fields of its form, in order, counted and grouped by its outcome, which is its disposition |
 | reviewed-unit   | a reviewed unit                  | its own fields, apart from the findings and the judgment                                                                                |
 | judgment        | the judgment                     | its Change reference and checksum, or the reason why there is none                                                                      |

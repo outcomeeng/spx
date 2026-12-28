@@ -21,7 +21,7 @@ SO THAT the same fault keeps one identity across the commits of a merge period, 
 
 ### Test.Property: payload adapters
 
-- adapters-total: For every journal payload, an adapter narrows it through the review payload validators, and maps every other payload, an earlier finding included, to a canonical identity of the whole payload without throwing.
+- adapters-total: For every journal payload, an adapter narrows it through the review payload validators, and maps every other payload, a finding recorded with a label and without pieces included, to a canonical identity of the whole payload without throwing.
 
 ### Audit: comparison
 
