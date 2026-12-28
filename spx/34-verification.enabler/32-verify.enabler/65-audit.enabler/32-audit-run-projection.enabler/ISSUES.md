@@ -41,3 +41,11 @@
 **Impact:** where a finding names a wrong program that survives, that program passes the linked tests. The others break the rules on where test data and setup live. Meanwhile `spx.status.json` reads `passed` from an older approval.
 
 **Settlement condition:** each finding is repaired in the tests or their support, and a new evidence Audit of the Node is approved without a finding.
+
+## An Audit that recorded nothing seals as `rejected`
+
+**Evidence:** `spx verification run finish --terminal-status rejected` seals an audit run that holds no scope unit and no finding. The case `no-units` of [terminal-rollup](tests/audit-rollup.mapping.l1.test.ts) asks for that status, and `expectedAuditTerminalStatus` in `src/domains/verify/verify.ts` follows it. Tried on December 28, 2026 with spx 0.11.0 on a file-scoped run in an empty repository: `approved` is refused and the run stays unsealed; `rejected` is accepted, with a finding count of 0. The driver of run `2026-12-28_13-30-48-960-c92b13b55dc6` reported the same in real work, after spx had refused each unit and finding it offered.
+
+**Impact:** a run in which nothing was judged reads like a real rejection. Whoever counts the sealed rejected runs of a Change counts it as a Round. A sealed run cannot be marked as void.
+
+**Settlement condition:** the rule says whether `finish` refuses a run without a unit or seals it under a status of its own, and a case that fails without that rule covers it for a file-scoped and a changeset-scoped run.
