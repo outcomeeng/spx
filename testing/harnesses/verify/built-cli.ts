@@ -164,7 +164,7 @@ export interface BuiltStartedVerificationRun {
 /**
  * Shared built-CLI fixture for `spx verification run list` and `compare`, built once in `beforeAll`:
  * one real Git repository holding two judged review runs of one Change across two commits whose
- * blobs differ in one judged file.
+ * blobs differ in one judged file, and one judged review run that names no Change.
  */
 export interface BuiltVerificationRunsFixture {
   readonly scenario: ChangeRunsScenario;
@@ -173,7 +173,10 @@ export interface BuiltVerificationRunsFixture {
   readonly secondHead: string;
   readonly firstRun: BuiltStartedVerificationRun;
   readonly secondRun: BuiltStartedVerificationRun;
+  /** The run started without a Change identity. */
+  readonly changelessRun: BuiltStartedVerificationRun;
   runListForChange(): Promise<BuiltVerificationCliRun>;
+  runListWithoutChange(): Promise<BuiltVerificationCliRun>;
   runCompare(firstRunToken: string, secondRunToken: string): Promise<BuiltVerificationCliRun>;
   dispose(): Promise<void>;
 }
@@ -183,13 +186,18 @@ async function startJudgedBuiltReviewRun(
   baseCommit: string,
   headCommit: string,
   judgedPaths: readonly string[],
-  change: string,
+  change?: string,
 ): Promise<BuiltStartedVerificationRun> {
   const selectors = changesetReviewSelectors({ productDir, baseCommit, headCommit });
   const start = await runBuiltVerificationRun(
     productDir,
     [VERIFY_CLI.startCommandName],
-    [...selectors, flagOf(VERIFY_CLI.inputOption), VERIFY_INPUT_SOURCE.STDIN, flagOf(VERIFY_CLI.changeOption), change],
+    [
+      ...selectors,
+      flagOf(VERIFY_CLI.inputOption),
+      VERIFY_INPUT_SOURCE.STDIN,
+      ...(change === undefined ? [] : [flagOf(VERIFY_CLI.changeOption), change]),
+    ],
     JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())),
   );
   const report = startedRunReport(start, "start judged review run");
@@ -230,9 +238,10 @@ export async function createBuiltVerificationRunsFixture(): Promise<BuiltVerific
   const firstHead = await commitRepositoryFiles(repoDir, comparison.files);
   const secondHead = await commitRepositoryFiles(repoDir, [comparison.revision]);
 
-  const [firstRun, secondRun] = await Promise.all([
+  const [firstRun, secondRun, changelessRun] = await Promise.all([
     startJudgedBuiltReviewRun(repoDir, initial.baseCommit, firstHead, comparison.firstJudgedPaths, scenario.change),
     startJudgedBuiltReviewRun(repoDir, initial.baseCommit, secondHead, comparison.secondJudgedPaths, scenario.change),
+    startJudgedBuiltReviewRun(repoDir, initial.baseCommit, secondHead, comparison.secondJudgedPaths),
   ]);
 
   return {
@@ -242,12 +251,21 @@ export async function createBuiltVerificationRunsFixture(): Promise<BuiltVerific
     secondHead,
     firstRun,
     secondRun,
+    changelessRun,
 
     runListForChange(): Promise<BuiltVerificationCliRun> {
       return runBuiltVerificationRun(
         repoDir,
         [VERIFY_CLI.listCommandName],
         [flagOf(VERIFY_CLI.changeOption), scenario.change],
+      );
+    },
+
+    runListWithoutChange(): Promise<BuiltVerificationCliRun> {
+      return runBuiltVerificationRun(
+        repoDir,
+        [VERIFY_CLI.listCommandName],
+        [flagOf(VERIFY_CLI.withoutChangeOption)],
       );
     },
 

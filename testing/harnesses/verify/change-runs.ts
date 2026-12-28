@@ -25,7 +25,11 @@ import {
   type VerifyStatusReport,
 } from "@/commands/verify/cli";
 import type { CliCommandResult } from "@/config/types";
-import type { VerifyChangeRunsReport, VerifyRunComparisonReport } from "@/domains/verify/change-runs";
+import type {
+  VerifyChangeRunsReport,
+  VerifyRunComparisonReport,
+  VerifyRunsWithoutChangeReport,
+} from "@/domains/verify/change-runs";
 import {
   VERIFY_DRIVE_MODE,
   VERIFY_INPUT_SOURCE,
@@ -50,6 +54,7 @@ import type {
 import { type FindingWithKey, sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { createInMemoryStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
 import { createRecordingStreamSink } from "@testing/harnesses/verify/harness";
+import { createNonGitDependencies } from "@testing/harnesses/verify/in-memory-cli";
 import { IN_MEMORY_DEFAULT_BRANCH, inMemoryRealpath } from "@testing/harnesses/verify/in-memory-repository";
 import { createScriptedRepository } from "@testing/harnesses/verify/scripted-repository";
 
@@ -60,6 +65,8 @@ export const CHANGE_RUNS_HEAD_COMMIT_MESSAGE = "Add the verified file";
 /** The message of each commit that commits the files a run comparison judges. */
 export const CHANGE_RUNS_COMMIT_FILES_MESSAGE = "Commit files a run comparison judges";
 const BASE_COMMIT_MESSAGE = "Initialize verify repository fixture";
+/** Git as a directory outside every repository answers it. */
+const NON_GIT_DEPENDENCIES = createNonGitDependencies();
 
 /**
  * A run a test started: the selectors `start` received, the drive mode it was opened with, the run
@@ -73,6 +80,7 @@ export interface StartedChangeRun {
   readonly scopeType: VerifyScopeType;
   readonly scope: string;
   readonly cwd: string;
+  readonly outsideGit: boolean;
   readonly branchSlug: string;
 }
 
@@ -88,6 +96,10 @@ export interface ChangeRunRequest {
   readonly change?: string;
   readonly cwd?: string;
   readonly changesetHead?: string;
+  /** The time `start` stamps the run with; the real clock unless given. */
+  readonly startedAt?: Date;
+  /** Start the run as if the checkout were no git repository, so it records no head commit. */
+  readonly outsideGit?: boolean;
 }
 
 /**
@@ -136,6 +148,8 @@ export interface ChangeRunsRepository {
   /** Delete the run's recorded-input sidecar from the store, leaving its journal untouched. */
   removeRecordedInput(run: StartedChangeRun): Promise<void>;
   listChangeRuns(change: string, cwd?: string): Promise<CliCommandResult>;
+  /** List the runs that name no Change through the production listing, at most `limit` of them when given. */
+  listRunsWithoutChange(limit?: number, cwd?: string): Promise<CliCommandResult>;
   /** Compare two started runs of `change` through the production run-comparison command, from the main checkout. */
   compareRuns(change: string, first: StartedChangeRun, second: StartedChangeRun): Promise<CliCommandResult>;
 }
@@ -152,10 +166,14 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
   const { productDir, baseCommit, headCommit, git, fs } = world;
   const inputContent = JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload()));
   const idempotencyKey = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey());
-  const lifecycleDeps = (cwd: string, driveMode: VerifyDriveMode): VerifyCliDeps => ({
+  const lifecycleDeps = (
+    cwd: string,
+    driveMode: VerifyDriveMode,
+    runGit: GitDependencies = git,
+  ): VerifyCliDeps => ({
     cwd,
     driveMode,
-    git,
+    git: runGit,
     processEnv: {},
     fs,
     ...(world.realpath === undefined ? {} : { realpath: world.realpath }),
@@ -163,6 +181,9 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
     readPayloadSource: (source: string) => Promise.resolve(source),
     journalBinding: { localSink: createRecordingStreamSink().sink },
   });
+  /** The dependencies a started run's later operations take: git answers them as it answered its start. */
+  const startedRunDeps = (run: StartedChangeRun): VerifyCliDeps =>
+    lifecycleDeps(run.cwd, run.driveMode, run.outsideGit ? NON_GIT_DEPENDENCIES : git);
   const listingDeps = (cwd: string): VerifyChangeRunsDeps => ({ cwd, git, fs });
   const lifecycleSelectors = (run: StartedChangeRun) => ({
     verificationType: run.verificationType,
@@ -178,7 +199,8 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
    * The branch slug `start` files a run under when started from `cwd` with no branch override: the
    * slug of the checked-out branch, or of the detached head's commit.
    */
-  const branchSlugAt = async (cwd: string): Promise<string> => {
+  const branchSlugAt = async (cwd: string, outsideGit: boolean): Promise<string> => {
+    if (outsideGit) return resolveVerificationBranchSlug({ cwd, isGitRepo: false, git: NON_GIT_DEPENDENCIES });
     if ((await getHeadSha(cwd, git)) === null) throw new Error(`change-runs harness: no HEAD commit at ${cwd}`);
     return resolveVerificationBranchSlug({ cwd, isGitRepo: true, git });
   };
@@ -197,7 +219,9 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
       const cwd = request.cwd ?? productDir;
       const driveMode = request.driveMode ?? VERIFY_DRIVE_MODE.CALLER;
       const scope = scopeFor(request.scopeType, request.changesetHead ?? headCommit);
-      const branchSlug = await branchSlugAt(cwd);
+      const outsideGit = request.outsideGit === true;
+      const branchSlug = await branchSlugAt(cwd, outsideGit);
+      const { startedAt } = request;
       const started = requireOk(
         await verifyStartCommand(
           {
@@ -207,7 +231,10 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
             input: VERIFY_INPUT_SOURCE.STDIN,
             ...(request.change === undefined ? {} : { change: request.change }),
           },
-          lifecycleDeps(cwd, driveMode),
+          {
+            ...lifecycleDeps(cwd, driveMode, outsideGit ? NON_GIT_DEPENDENCIES : git),
+            ...(startedAt === undefined ? {} : { now: () => startedAt }),
+          },
         ),
         VERIFY_VERB.START,
       );
@@ -218,6 +245,7 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
         scopeType: request.scopeType,
         scope,
         cwd,
+        outsideGit,
         branchSlug,
       };
     },
@@ -225,7 +253,7 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
       requireOk(
         await verifyAppendScopeCommand(
           { ...lifecycleSelectors(run), payload: JSON.stringify(payload), idempotencyKey },
-          lifecycleDeps(run.cwd, run.driveMode),
+          startedRunDeps(run),
         ),
         VERIFY_VERB.APPEND_SCOPE,
       );
@@ -239,7 +267,7 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
               payload: JSON.stringify(entry.finding),
               idempotencyKey: entry.idempotencyKey,
             },
-            lifecycleDeps(run.cwd, run.driveMode),
+            startedRunDeps(run),
           ),
           VERIFY_VERB.APPEND_FINDING,
         );
@@ -249,14 +277,14 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
       requireOk(
         await verifyFinishCommand(
           { ...lifecycleSelectors(run), terminalStatus },
-          lifecycleDeps(run.cwd, run.driveMode),
+          startedRunDeps(run),
         ),
         VERIFY_VERB.FINISH,
       );
     },
     status: async (run) => {
       const status = requireOk(
-        await verifyStatusCommand(lifecycleSelectors(run), lifecycleDeps(run.cwd, run.driveMode)),
+        await verifyStatusCommand(lifecycleSelectors(run), startedRunDeps(run)),
         VERIFY_VERB.STATUS,
       );
       return JSON.parse(status.output) as VerifyStatusReport;
@@ -273,6 +301,11 @@ export function createChangeRunsRepository(world: ChangeRunsWorld, scenario: Cha
       await fs.rm(inputPath.value);
     },
     listChangeRuns: (change, cwd) => verifyChangeRunsCommand({ change }, listingDeps(cwd ?? productDir)),
+    listRunsWithoutChange: (limit, cwd) =>
+      verifyChangeRunsCommand(
+        { withoutChange: true, ...(limit === undefined ? {} : { limit: limit.toString() }) },
+        listingDeps(cwd ?? productDir),
+      ),
     compareRuns: (change, first, second) =>
       verifyRunComparisonCommand(
         { change, firstRun: first.runToken, secondRun: second.runToken },
@@ -414,6 +447,11 @@ export async function readChangeRunsAcrossBranches(
 /** Parse a successful listing's JSON report. */
 export function parseChangeRunsReport(output: string): VerifyChangeRunsReport {
   return JSON.parse(output) as VerifyChangeRunsReport;
+}
+
+/** Parse the JSON report of a successful listing of the runs that name no Change. */
+export function parseRunsWithoutChangeReport(output: string): VerifyRunsWithoutChangeReport {
+  return JSON.parse(output) as VerifyRunsWithoutChangeReport;
 }
 
 /** Parse a successful run comparison's JSON report. */

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { type Command, InvalidArgumentError } from "commander";
 
-import type { JournalStreamBinding } from "@/commands/journal/cli";
+import { JOURNAL_CLI_RUN_LIMIT, type JournalStreamBinding } from "@/commands/journal/cli";
 import {
   EXECUTABLE_VERIFICATION_TYPES,
   type ExecuteRunCliDeps,
@@ -156,7 +156,8 @@ export const VERIFY_CLI = {
   statusCommandName: VERIFY_VERB.STATUS,
   renderCommandName: VERIFY_VERB.RENDER,
   listCommandName: VERIFY_VERB.LIST,
-  listCommandDescription: "List the verification runs recorded for one Change, grouped by verification type",
+  listCommandDescription:
+    "List the verification runs recorded for one Change, or those that name no Change, grouped by verification type",
   batchCommandName: VERIFY_VERB.BATCH,
   batchCommandDescription: "Seal a batch of verification runs sequentially from one structured JSON manifest",
   manifestOption: "--manifest <file|stdin>",
@@ -185,7 +186,14 @@ export const VERIFY_CLI = {
   verifierOption: "--verifier <kind:id>",
   verifierOptionDescription:
     `Verifier that judges the run, as <kind>:<id> with kind ${VERIFY_VERIFIER_KIND.PERSON} or ${VERIFY_VERIFIER_KIND.AGENT}; omit when none is named`,
-  listChangeOptionDescription: "Change whose runs are listed, in the canonical owner/repo#N form",
+  listChangeOptionDescription:
+    "Change whose runs are listed, in the canonical owner/repo#N form; exactly one of it and --without-change",
+  withoutChangeOption: "--without-change",
+  withoutChangeOptionDescription:
+    "List the runs that name no Change, the last started first, and report how many there are as total",
+  limitOption: "--limit <count>",
+  limitOptionDescription:
+    `Maximum number of runs listed with --without-change (default: ${JOURNAL_CLI_RUN_LIMIT.DEFAULT})`,
   compareCommandName: VERIFY_VERB.COMPARE,
   compareCommandDescription:
     "Compare two runs of one Change by whether each file both runs judged changed between their head commits",
@@ -344,7 +352,9 @@ interface VerifyRunActionOptions extends VerifySharedCliOptions {
 }
 
 interface VerifyListActionOptions {
-  readonly change: string;
+  readonly change?: string;
+  readonly withoutChange?: boolean;
+  readonly limit?: string;
 }
 
 interface VerifyCompareActionOptions {
@@ -615,7 +625,9 @@ export function registerVerifyCommands(
   runCommand
     .command(VERIFY_CLI.listCommandName)
     .description(VERIFY_CLI.listCommandDescription)
-    .requiredOption(VERIFY_CLI.changeOption, VERIFY_CLI.listChangeOptionDescription)
+    .option(VERIFY_CLI.changeOption, VERIFY_CLI.listChangeOptionDescription)
+    .option(VERIFY_CLI.withoutChangeOption, VERIFY_CLI.withoutChangeOptionDescription)
+    .option(VERIFY_CLI.limitOption, VERIFY_CLI.limitOptionDescription)
     .action(async (options: VerifyListActionOptions) => {
       reportCliResult(
         await handlers.list(options, { cwd: invocation.resolveEffectiveInvocationDir() }),

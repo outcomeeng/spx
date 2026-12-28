@@ -51,7 +51,22 @@ export interface VerifyChangeRunsReport {
   readonly runs: VerifyChangeRunsByType;
 }
 
-/** The verification types a Change's listing groups runs under, in registry order. */
+/**
+ * One verification run in the listing of the runs that name no Change: the listing entry of a Change's
+ * run, the directory name of the branch scope that holds the run, and as its head commit the commit the
+ * run-context event records, for every scope type and with or without a recorded-input sidecar.
+ */
+export interface VerifyRunWithoutChange extends VerifyChangeRun {
+  readonly branchSlug: string;
+}
+
+/** The listing of the runs that name no Change: how many the store holds, and those within the limit. */
+export interface VerifyRunsWithoutChangeReport {
+  readonly total: number;
+  readonly runs: Readonly<Record<VerifyVerificationType, readonly VerifyRunWithoutChange[]>>;
+}
+
+/** The verification types a listing groups runs under, in registry order. */
 export const VERIFY_CHANGE_RUN_TYPES: readonly VerifyVerificationType[] = Object.values(VERIFY_VERIFICATION_TYPE);
 
 /**
@@ -60,6 +75,11 @@ export const VERIFY_CHANGE_RUN_TYPES: readonly VerifyVerificationType[] = Object
  */
 export function runServesChange(events: readonly JournalEvent[], change: string): boolean {
   return changeIdentityOf(events) === change;
+}
+
+/** Whether a run names no Change: its event history records no Change identity. */
+export function runNamesNoChange(events: readonly JournalEvent[]): boolean {
+  return changeIdentityOf(events) === undefined;
 }
 
 /** The head of a changeset scope identity, or `undefined` for any other scope. */
@@ -104,13 +124,28 @@ export function projectChangeRun(args: {
   };
 }
 
+/** Project one run that names no Change into its listing entry. */
+export function projectRunWithoutChange(args: {
+  readonly runToken: string;
+  readonly branchSlug: string;
+  readonly verificationType: VerifyVerificationType;
+  readonly recordedInput: RecordedInput | undefined;
+  readonly events: readonly JournalEvent[];
+}): VerifyRunWithoutChange {
+  const { headCommit: _changesetHead, ...listed } = projectChangeRun(args);
+  const headCommit = headCommitOf(args.events);
+  return { ...listed, branchSlug: args.branchSlug, ...(headCommit === undefined ? {} : { headCommit }) };
+}
+
 /** Group listed runs by verification type, keeping each type's runs in the order given. */
-export function groupChangeRunsByType(runs: readonly VerifyChangeRun[]): VerifyChangeRunsByType {
-  const groups: Partial<Record<VerifyVerificationType, readonly VerifyChangeRun[]>> = {};
+export function groupChangeRunsByType<Run extends VerifyChangeRun>(
+  runs: readonly Run[],
+): Readonly<Record<VerifyVerificationType, readonly Run[]>> {
+  const groups: Partial<Record<VerifyVerificationType, readonly Run[]>> = {};
   for (const verificationType of VERIFY_CHANGE_RUN_TYPES) {
     groups[verificationType] = runs.filter((run) => run.verificationType === verificationType);
   }
-  return groups as VerifyChangeRunsByType;
+  return groups as Readonly<Record<VerifyVerificationType, readonly Run[]>>;
 }
 
 /** How a path both compared runs judged relates across their head commits. */

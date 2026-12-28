@@ -1,3 +1,4 @@
+import { parseJournalRunLimit } from "@/commands/journal/cli";
 import { type JournalRunRef, listJournalRuns, readJournalEvents } from "@/commands/journal/runtime";
 import {
   readVerifyRecordedInput,
@@ -11,6 +12,8 @@ import {
   comparedRunOf,
   groupChangeRunsByType,
   projectChangeRun,
+  projectRunWithoutChange,
+  runNamesNoChange,
   runServesChange,
   VERIFY_CHANGE_RUN_TYPES,
   VERIFY_RUN_COMPARISON_REFUSAL,
@@ -18,8 +21,15 @@ import {
   type VerifyChangeRunsReport,
   type VerifyComparedRun,
   type VerifyRunComparisonRefusal,
+  type VerifyRunsWithoutChangeReport,
+  type VerifyRunWithoutChange,
 } from "@/domains/verify/change-runs";
-import { isVerifyChangeIdentity, verifyInputRecordPath, type VerifyVerificationType } from "@/domains/verify/verify";
+import {
+  isVerifyChangeIdentity,
+  type RecordedInput,
+  verifyInputRecordPath,
+  type VerifyVerificationType,
+} from "@/domains/verify/verify";
 import { JOURNAL_SEQ_BASE, type JournalEvent } from "@/lib/agent-run-journal";
 import { CONFIG_PROCESS_CWD } from "@/lib/config/cwd";
 import { readCommitBlobs } from "@/lib/git/commit-files";
@@ -28,7 +38,9 @@ import {
   branchScopeDir,
   branchScopesDir,
   compareAsciiStrings,
+  compareRunRecencyNewestFirst,
   defaultStateStoreFileSystem,
+  type RunRecency,
   type StateStoreFileSystem,
 } from "@/lib/state-store";
 import {
@@ -44,11 +56,18 @@ import {
 export const VERIFY_CHANGE_RUNS_ERROR = {
   CHANGE_IDENTITY_INVALID: "spx verification run list requires a Change identity in the canonical owner/repo#N form",
   LIST_FAILED: "spx verification run list could not read the recorded runs",
+  SELECTION_INVALID: "spx verification run list requires exactly one of --change <owner/repo#N> and --without-change",
+  LIMIT_NEEDS_WITHOUT_CHANGE: "spx verification run list accepts --limit <count> with --without-change alone",
+  LIMIT_INVALID: "spx verification run list requires a positive whole number as --limit <count>",
 } as const;
 
 export interface VerifyChangeRunsCliOptions {
   /** The Change whose runs are listed, in the canonical `owner/repo#N` form. */
-  readonly change: string;
+  readonly change?: string;
+  /** List the runs that name no Change in place of one Change's runs. */
+  readonly withoutChange?: boolean;
+  /** How many runs that name no Change are listed at most, as the caller wrote it. */
+  readonly limit?: string;
 }
 
 export interface VerifyChangeRunsDeps {
@@ -66,14 +85,15 @@ function listFailure(error: string): Result<never> {
   return { ok: false, error: renderTerminalText(diagnostic) };
 }
 
-/** One journal run serving the Change: where it lives, its verification type, and its event history. */
+/** One selected journal run: where it lives, when it started, its verification type, and its event history. */
 interface ChangeRunRecord {
   readonly ref: JournalRunRef;
+  readonly recency: RunRecency;
   readonly verificationType: VerifyVerificationType;
   readonly events: readonly JournalEvent[];
 }
 
-/** The Change's runs and the branch scopes whose verification runs the scan read to find them. */
+/** The selected runs and the branch scopes whose verification runs the scan read to find them. */
 interface ChangeRunScan {
   readonly records: readonly ChangeRunRecord[];
   /** Every branch scope holding a verification run of a listed type, in ASCII order, deduplicated. */
@@ -81,13 +101,13 @@ interface ChangeRunScan {
 }
 
 /**
- * Every run that serves the Change, across every verification type and every branch scope of the
+ * Every run whose event history `selects` accepts, across every verification type and every branch scope of the
  * store at the Git common-dir product root, in registry type order and the journal's run order,
  * beside the branch scopes the scan read. Reads event histories only; appends nothing to any journal.
  */
 async function changeRunRecords(
   productDir: string,
-  change: string,
+  selects: (events: readonly JournalEvent[]) => boolean,
   fs: StateStoreFileSystem,
 ): Promise<Result<ChangeRunScan>> {
   const records: ChangeRunRecord[] = [];
@@ -103,31 +123,97 @@ async function changeRunRecords(
       const ref = { productDir, branchSlug: run.branchSlug, type: verificationType, runToken: run.runToken };
       const events = await readJournalEvents(ref, JOURNAL_SEQ_BASE, { fs });
       if (!events.ok) return listFailure(events.error);
-      if (runServesChange(events.value, change)) records.push({ ref, verificationType, events: events.value });
+      if (selects(events.value)) records.push({ ref, recency: run, verificationType, events: events.value });
     }
   }
   return { ok: true, value: { records, branchSlugs: [...branchSlugs].sort(compareAsciiStrings) } };
 }
 
-/** Project one of the Change's runs into its listing entry, reading its recorded-input sidecar. */
-async function listedChangeRun(record: ChangeRunRecord, fs: StateStoreFileSystem): Promise<Result<VerifyChangeRun>> {
-  const inputPath = verifyInputRecordPath(record.ref);
-  if (!inputPath.ok) return listFailure(inputPath.error);
-  const recordedInput = await readVerifyRecordedInput(inputPath.value, fs);
-  if (!recordedInput.ok) return listFailure(recordedInput.error);
-  return {
-    ok: true,
-    value: projectChangeRun({
+/** What a listing entry is projected from: a selected run's record and its recorded-input sidecar. */
+interface ListedRunSource {
+  readonly runToken: string;
+  readonly branchSlug: string;
+  readonly verificationType: VerifyVerificationType;
+  readonly recordedInput: RecordedInput | undefined;
+  readonly events: readonly JournalEvent[];
+}
+
+/** Project each selected run into its listing entry in the order given, reading its recorded-input sidecar. */
+async function listedRuns<Run>(
+  records: readonly ChangeRunRecord[],
+  project: (source: ListedRunSource) => Run,
+  fs: StateStoreFileSystem,
+): Promise<Result<readonly Run[]>> {
+  const listed: Run[] = [];
+  for (const record of records) {
+    const inputPath = verifyInputRecordPath(record.ref);
+    if (!inputPath.ok) return listFailure(inputPath.error);
+    const recordedInput = await readVerifyRecordedInput(inputPath.value, fs);
+    if (!recordedInput.ok) return listFailure(recordedInput.error);
+    listed.push(project({
       runToken: record.ref.runToken,
+      branchSlug: record.ref.branchSlug,
       verificationType: record.verificationType,
       recordedInput: recordedInput.value,
       events: record.events,
-    }),
-  };
+    }));
+  }
+  return { ok: true, value: listed };
+}
+
+/** The runs a list invocation asks for: one Change's, or at most `limit` of those that name no Change. */
+type ListSelection = { readonly change: string } | { readonly limit: number };
+
+/** Resolve a list invocation's options to the runs it asks for, or the reason they name no such selection. */
+function listSelection(options: VerifyChangeRunsCliOptions): Result<ListSelection> {
+  const withoutChange = options.withoutChange === true;
+  if ((options.change !== undefined) === withoutChange) {
+    return { ok: false, error: VERIFY_CHANGE_RUNS_ERROR.SELECTION_INVALID };
+  }
+  if (options.change !== undefined) {
+    if (options.limit !== undefined) return { ok: false, error: VERIFY_CHANGE_RUNS_ERROR.LIMIT_NEEDS_WITHOUT_CHANGE };
+    return isVerifyChangeIdentity(options.change)
+      ? { ok: true, value: { change: options.change } }
+      : { ok: false, error: VERIFY_CHANGE_RUNS_ERROR.CHANGE_IDENTITY_INVALID };
+  }
+  const limit = parseJournalRunLimit(options.limit);
+  return limit.ok
+    ? { ok: true, value: { limit: limit.value } }
+    : { ok: false, error: VERIFY_CHANGE_RUNS_ERROR.LIMIT_INVALID };
+}
+
+/** The listing of one Change's runs, grouped by verification type. */
+async function changeRunsReport(
+  productDir: string,
+  change: string,
+  fs: StateStoreFileSystem,
+): Promise<Result<VerifyChangeRunsReport>> {
+  const scan = await changeRunRecords(productDir, (events) => runServesChange(events, change), fs);
+  if (!scan.ok) return scan;
+  const listed = await listedRuns<VerifyChangeRun>(scan.value.records, projectChangeRun, fs);
+  return listed.ok ? { ok: true, value: { change, runs: groupChangeRunsByType(listed.value) } } : listed;
+}
+
+/** The listing of the `limit` runs started last among those that name no Change, beside how many there are. */
+async function runsWithoutChangeReport(
+  productDir: string,
+  limit: number,
+  fs: StateStoreFileSystem,
+): Promise<Result<VerifyRunsWithoutChangeReport>> {
+  const scan = await changeRunRecords(productDir, runNamesNoChange, fs);
+  if (!scan.ok) return scan;
+  const newestFirst = [...scan.value.records].sort((left, right) =>
+    compareRunRecencyNewestFirst(left.recency, right.recency)
+  );
+  const listed = await listedRuns<VerifyRunWithoutChange>(newestFirst.slice(0, limit), projectRunWithoutChange, fs);
+  return listed.ok
+    ? { ok: true, value: { total: newestFirst.length, runs: groupChangeRunsByType(listed.value) } }
+    : listed;
 }
 
 /**
- * List the verification runs recorded for one Change, grouped by verification type. The listing
+ * List the verification runs recorded for one Change, or the ones started last among those that name no
+ * Change, grouped by verification type. The options are judged before any run is read. The listing
  * reads every branch scope of the local store at the Git common-dir product root — whichever
  * branch, worktree, or detached head started a run — and appends nothing to any journal.
  */
@@ -135,22 +221,16 @@ export async function verifyChangeRunsCommand(
   options: VerifyChangeRunsCliOptions,
   deps: VerifyChangeRunsDeps,
 ): Promise<CliCommandResult> {
-  if (!isVerifyChangeIdentity(options.change)) {
-    return { exitCode: VERIFY_CLI_EXIT_CODE.ERROR, output: VERIFY_CHANGE_RUNS_ERROR.CHANGE_IDENTITY_INVALID };
-  }
+  const selection = listSelection(options);
+  if (!selection.ok) return { exitCode: VERIFY_CLI_EXIT_CODE.ERROR, output: selection.error };
   const cwd = deps.cwd ?? CONFIG_PROCESS_CWD.read();
   const fs = deps.fs ?? defaultStateStoreFileSystem;
   const product = await detectGitCommonDirProductRoot(cwd, deps.git ?? defaultGitDependencies);
-  const records = await changeRunRecords(product.productDir, options.change, fs);
-  if (!records.ok) return { exitCode: VERIFY_CLI_EXIT_CODE.ERROR, output: records.error };
-  const listed: VerifyChangeRun[] = [];
-  for (const record of records.value.records) {
-    const run = await listedChangeRun(record, fs);
-    if (!run.ok) return { exitCode: VERIFY_CLI_EXIT_CODE.ERROR, output: run.error };
-    listed.push(run.value);
-  }
-  const report: VerifyChangeRunsReport = { change: options.change, runs: groupChangeRunsByType(listed) };
-  return { exitCode: VERIFY_CLI_EXIT_CODE.OK, output: renderTerminalText(jsonDocument(report)) };
+  const report = "change" in selection.value
+    ? await changeRunsReport(product.productDir, selection.value.change, fs)
+    : await runsWithoutChangeReport(product.productDir, selection.value.limit, fs);
+  if (!report.ok) return { exitCode: VERIFY_CLI_EXIT_CODE.ERROR, output: report.error };
+  return { exitCode: VERIFY_CLI_EXIT_CODE.OK, output: renderTerminalText(jsonDocument(report.value)) };
 }
 
 export const VERIFY_RUN_COMPARISON_ERROR = {
@@ -266,7 +346,7 @@ export async function verifyRunComparisonCommand(
   const fs = deps.fs ?? defaultStateStoreFileSystem;
   const git = deps.git ?? defaultGitDependencies;
   const product = await detectGitCommonDirProductRoot(cwd, git);
-  const records = await changeRunRecords(product.productDir, options.change, fs);
+  const records = await changeRunRecords(product.productDir, (events) => runServesChange(events, options.change), fs);
   if (!records.ok) return { exitCode: VERIFY_CLI_EXIT_CODE.ERROR, output: records.error };
 
   const compared: VerifyComparedRun[] = [];

@@ -98,6 +98,30 @@ export function createBlockingRemovalFileSystem(
   });
 }
 
+/** A file system that answers as `fs` does and counts the directory listings and file reads it answered. */
+export interface ReadCountingFileSystem {
+  readonly fs: StateStoreFileSystem;
+  readCount(): number;
+}
+
+/** Wrap `fs` so every directory listing and file read is counted, leaving all other operations intact. */
+export function createReadCountingFileSystem(fs: StateStoreFileSystem): ReadCountingFileSystem {
+  let reads = 0;
+  return {
+    fs: createDelegatingStateStoreFileSystem(fs, {
+      readdir: async (path, options) => {
+        reads += 1;
+        return fs.readdir(path, options);
+      },
+      readFile: async (path, encoding) => {
+        reads += 1;
+        return fs.readFile(path, encoding);
+      },
+    }),
+    readCount: () => reads,
+  };
+}
+
 const DIGEST_ALGORITHM = "sha256";
 const DIGEST_ENCODING = "hex";
 const NOT_A_GIT_REPO_EXIT_CODE = 128;
@@ -428,6 +452,28 @@ export interface InMemoryChangeRunsCliFixture {
   readonly changelessRun: InMemoryStartedVerificationRun;
   readonly storeRoot: string;
   readonly storeBefore: Readonly<Record<string, string>>;
+}
+
+/** Start one more review run without a Change in the fixture's repository and return its run token. */
+export async function startChangelessReviewRun(fixture: InMemoryChangeRunsCliFixture): Promise<string> {
+  const start = await fixture.cli.runVerify(
+    [VERIFY_CLI.startCommandName],
+    [
+      cliFlagOf(VERIFY_CLI.verificationTypeOption),
+      VERIFY_VERIFICATION_TYPE.REVIEW,
+      cliFlagOf(VERIFY_CLI.scopeTypeOption),
+      VERIFY_SCOPE_TYPE.FILE,
+      cliFlagOf(VERIFY_CLI.scopeOption),
+      fixture.scenario.filePath,
+      cliFlagOf(VERIFY_CLI.inputOption),
+      VERIFY_INPUT_SOURCE.STDIN,
+    ],
+    { input: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())) },
+  );
+  if (start.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+    throw new Error(`in-memory-cli harness: start failed: ${start.stderr}`);
+  }
+  return (JSON.parse(start.stdout) as VerifyStartReport).runToken;
 }
 
 async function startJudgedInMemoryReviewRun(

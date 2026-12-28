@@ -88,6 +88,32 @@ export function arbitraryEvidenceFreeTerminalStatuses(): fc.Arbitrary<
   );
 }
 
+/**
+ * The start times of runs a limited listing orders: ascending times a minute apart, the order the runs are
+ * recorded in, drawn independently of those times, and a limit below their number.
+ */
+export interface RunStartOrder {
+  readonly minutes: readonly Date[];
+  readonly order: readonly number[];
+  readonly limit: number;
+}
+
+const RUN_START_ORDER_MIN = 5;
+const RUN_START_ORDER_MAX = 9;
+const RUN_START_ORDER_FIRST = Date.UTC(2026, 0, 1);
+const MINUTE_MS = 60_000;
+
+export function arbitraryRunStartOrder(): fc.Arbitrary<RunStartOrder> {
+  return fc.integer({ min: RUN_START_ORDER_MIN, max: RUN_START_ORDER_MAX }).chain((count) => {
+    const positions = Array.from({ length: count }, (_, position) => position);
+    return fc.record({
+      minutes: fc.constant(positions.map((position) => new Date(RUN_START_ORDER_FIRST + position * MINUTE_MS))),
+      order: fc.shuffledSubarray(positions, { minLength: count, maxLength: count }),
+      limit: fc.integer({ min: 2, max: count - 1 }),
+    });
+  });
+}
+
 /** A file a run comparison commits: its product-relative path and the content written there. */
 export interface RunComparisonFile {
   readonly path: string;
@@ -198,6 +224,7 @@ export function comparedRunCountViolations(): ComparedRunCountViolations {
 
 export const CHANGE_RUNS_TEST_GENERATOR = {
   scenario: (): fc.Arbitrary<ChangeRunsScenario> => arbitraryChangeRunsScenario(),
+  startOrder: (): fc.Arbitrary<RunStartOrder> => arbitraryRunStartOrder(),
   runComparison: (): fc.Arbitrary<RunComparisonScenario> => arbitraryRunComparisonScenario(),
   runComparisonInvocation: (runCount: number): fc.Arbitrary<RunComparisonInvocation> =>
     arbitraryRunComparisonInvocation(runCount),

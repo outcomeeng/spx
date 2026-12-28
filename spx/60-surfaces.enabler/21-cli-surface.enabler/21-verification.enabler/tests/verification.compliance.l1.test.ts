@@ -2,7 +2,8 @@ import { basename } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { VERIFY_RUN_COMPARISON_ERROR } from "@/commands/verify/change-runs";
+import { JOURNAL_CLI_RUN_LIMIT } from "@/commands/journal/cli";
+import { VERIFY_CHANGE_RUNS_ERROR, VERIFY_RUN_COMPARISON_ERROR } from "@/commands/verify/change-runs";
 import { VERIFY_CLI_EXIT_CODE, type VerifyStartReport } from "@/commands/verify/cli";
 import {
   VERIFY_INPUT_SOURCE,
@@ -15,12 +16,15 @@ import { runFileName } from "@/lib/state-store";
 import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import { parseRunsWithoutChangeReport } from "@testing/harnesses/verify/change-runs";
 import { inspectVerificationRunCommandNames } from "@testing/harnesses/verify/harness";
 import {
   cliFlagOf,
   createInMemoryChangeRunsCliFixture,
   createInMemoryVerifyCli,
   createNonGitDependencies,
+  createReadCountingFileSystem,
+  startChangelessReviewRun,
 } from "@testing/harnesses/verify/in-memory-cli";
 
 describe("verification command family compliance", () => {
@@ -33,7 +37,7 @@ describe("verification command family compliance", () => {
     });
   });
 
-  it("list-requires-change: rejects an invocation without --change, naming the option and listing nothing, while the store holds runs", async () => {
+  it("list-requires-change: rejects an invocation with neither --change nor --without-change, naming both and listing nothing, while the store holds runs", async () => {
     const fixture = await createInMemoryChangeRunsCliFixture();
     expect(Object.keys(fixture.storeBefore).map((path) => basename(path))).toContain(
       runFileName(fixture.firstRun.runToken),
@@ -42,19 +46,85 @@ describe("verification command family compliance", () => {
     expect(list.exitCode).not.toBe(VERIFY_CLI_EXIT_CODE.OK);
     expect(list.stdout).toHaveLength(0);
     expect(list.stderr).toContain(VERIFY_CLI.changeOption);
+    expect(list.stderr).toContain(VERIFY_CLI.withoutChangeOption);
+  });
+
+  it("list-one-selection: rejects --change beside --without-change and --change beside --limit before it reads any run", async () => {
+    const fixture = await createInMemoryChangeRunsCliFixture();
+    const change = [cliFlagOf(VERIFY_CLI.changeOption), fixture.scenario.change];
+    const limit = [cliFlagOf(VERIFY_CLI.limitOption), JOURNAL_CLI_RUN_LIMIT.MIN.toString()];
+    const rejected: readonly [readonly string[], string][] = [
+      [[...change, VERIFY_CLI.withoutChangeOption], VERIFY_CHANGE_RUNS_ERROR.SELECTION_INVALID],
+      [[...change, VERIFY_CLI.withoutChangeOption, ...limit], VERIFY_CHANGE_RUNS_ERROR.SELECTION_INVALID],
+      [[...change, ...limit], VERIFY_CHANGE_RUNS_ERROR.LIMIT_NEEDS_WITHOUT_CHANGE],
+    ];
+    for (const [options, error] of rejected) {
+      const reads = createReadCountingFileSystem(fixture.cli.fs);
+      const list = await fixture.cli.runVerify([VERIFY_CLI.listCommandName], options, { fs: reads.fs });
+      expect(list.exitCode).not.toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(list.stdout).toHaveLength(0);
+      expect(list.stderr).toContain(error);
+      expect(reads.readCount()).toBe(0);
+    }
+
+    for (const options of [change, [VERIFY_CLI.withoutChangeOption], [VERIFY_CLI.withoutChangeOption, ...limit]]) {
+      const reads = createReadCountingFileSystem(fixture.cli.fs);
+      const list = await fixture.cli.runVerify([VERIFY_CLI.listCommandName], options, { fs: reads.fs });
+      expect(list.exitCode, list.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(reads.readCount()).toBeGreaterThan(0);
+    }
+  });
+
+  it("list-limit: lists 20 runs that name no Change unless --limit names another number, and rejects any other count before it reads any run", async () => {
+    const fixture = await createInMemoryChangeRunsCliFixture();
+    const started = 22;
+    const listed = async (options: readonly string[]) => {
+      const list = await fixture.cli.runVerify([VERIFY_CLI.listCommandName], [
+        VERIFY_CLI.withoutChangeOption,
+        ...options,
+      ]);
+      expect(list.exitCode, list.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
+      const { runs, total } = parseRunsWithoutChangeReport(list.stdout);
+      expect(total).toBe(started);
+      return Object.values(runs).flat().length;
+    };
+    // The fixture holds one run that names no Change already.
+    for (let count = 1; count < started; count += 1) await startChangelessReviewRun(fixture);
+
+    expect(await listed([])).toBe(20);
+    expect(await listed([cliFlagOf(VERIFY_CLI.limitOption), "3"])).toBe(3);
+    expect(await listed([cliFlagOf(VERIFY_CLI.limitOption), "21"])).toBe(21);
+    expect(await listed([cliFlagOf(VERIFY_CLI.limitOption), "50"])).toBe(started);
+
+    for (const count of ["0", "-1", "1.5", "2x", "all", ""]) {
+      const reads = createReadCountingFileSystem(fixture.cli.fs);
+      const list = await fixture.cli.runVerify(
+        [VERIFY_CLI.listCommandName],
+        [VERIFY_CLI.withoutChangeOption, `${cliFlagOf(VERIFY_CLI.limitOption)}=${count}`],
+        { fs: reads.fs },
+      );
+      expect(list.exitCode, count).not.toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(list.stdout).toHaveLength(0);
+      expect(list.stderr).toContain(VERIFY_CHANGE_RUNS_ERROR.LIMIT_INVALID);
+      expect(reads.readCount()).toBe(0);
+    }
   });
 
   it("list-read-only: appends no journal event and seals no run: the store's branch scopes are unchanged by a listing", async () => {
     const fixture = await createInMemoryChangeRunsCliFixture();
-    const list = await fixture.cli.runVerify([VERIFY_CLI.listCommandName], [
-      cliFlagOf(VERIFY_CLI.changeOption),
-      fixture.scenario.change,
-    ]);
-    expect(list.exitCode, list.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
-    expect(Object.keys(fixture.storeBefore).map((path) => basename(path))).toContain(
-      runFileName(fixture.firstRun.runToken),
+    for (
+      const selection of [
+        [cliFlagOf(VERIFY_CLI.changeOption), fixture.scenario.change],
+        [VERIFY_CLI.withoutChangeOption],
+      ]
+    ) {
+      const list = await fixture.cli.runVerify([VERIFY_CLI.listCommandName], selection);
+      expect(list.exitCode, list.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(await fixture.cli.snapshotBranchScopes()).toEqual(fixture.storeBefore);
+    }
+    expect(Object.keys(fixture.storeBefore).map((path) => basename(path))).toEqual(
+      expect.arrayContaining([runFileName(fixture.firstRun.runToken), runFileName(fixture.changelessRun.runToken)]),
     );
-    expect(await fixture.cli.snapshotBranchScopes()).toEqual(fixture.storeBefore);
   });
 
   it("compare-same-change: rejects runs outside the named Change or without a head commit, and accepts two runs of the Change", async () => {

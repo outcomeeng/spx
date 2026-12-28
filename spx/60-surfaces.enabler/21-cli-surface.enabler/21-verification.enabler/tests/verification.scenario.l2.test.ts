@@ -6,7 +6,11 @@ import {
   type BuiltVerificationRunsFixture,
   createBuiltVerificationRunsFixture,
 } from "@testing/harnesses/verify/built-cli";
-import { parseChangeRunsReport, parseRunComparisonReport } from "@testing/harnesses/verify/change-runs";
+import {
+  parseChangeRunsReport,
+  parseRunComparisonReport,
+  parseRunsWithoutChangeReport,
+} from "@testing/harnesses/verify/change-runs";
 import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
 describe("verification run list and compare through the built executable", () => {
@@ -30,6 +34,14 @@ describe("verification run list and compare through the built executable", () =>
       .map((run) => run.runToken);
     expect(listedTokens).toContain(fixture.firstRun.runToken);
     expect(listedTokens).toContain(fixture.secondRun.runToken);
+  });
+
+  it("list-without-change: reports as JSON a listing that includes the run started without a Change and not the runs started with one", async () => {
+    const list = await fixture.runListWithoutChange();
+    expect(list.exitCode, list.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    const report = parseRunsWithoutChangeReport(list.stdout);
+    expect(Object.values(report.runs).flat().map((run) => run.runToken)).toEqual([fixture.changelessRun.runToken]);
+    expect(report.total).toBe(1);
   });
 
   it("compare-reports-change: reports as JSON the one file both runs judged whose content differs between their head commits as changed, and every other file both judged as unchanged", async () => {

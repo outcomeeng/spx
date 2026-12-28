@@ -27,7 +27,7 @@ Each listed run carries its run token, verification type, drive mode, sealed sta
 | sealed-file      | sealed, with a sidecar, on a file scope      | its terminal status, scope type and scope identity                                                     |
 | unsealed         | unsealed, with a sidecar                     | its scope type and scope identity, and no terminal status                                              |
 
-### Test.Mapping: run-without-change-fields
+### Test.Mapping: [run-without-change-fields](tests/runs-without-change.mapping.l1.test.ts)
 
 Each run in a listing of the runs that name no Change carries its run token, verification type, drive mode, sealed state and finding count per disposition, `branchSlug`, the directory name of the branch scope that holds it, and the fields its case adds. `headCommit` is the head commit its run-context event records.
 
@@ -61,8 +61,8 @@ Comparing two runs of one Change names, for each product-relative path both runs
 
 ### Test.Compliance: runs without a Change
 
-- only-runs-without-change: ALWAYS: a listing of the runs that name no Change returns only runs whose event history records no Change identity, drawn from every registered verification type and every branch scope under `.spx/branch/` at the Git common-dir product root, and groups them by verification type.
-- newest-within-limit: ALWAYS: a listing of the runs that name no Change returns the ones started last, up to the limit its caller gives, counted over all verification types together, each type's runs with the last started first, and reports as `total` how many of them the store holds.
+- [only-runs-without-change](tests/runs-without-change.compliance.l1.test.ts): ALWAYS: a listing of the runs that name no Change returns only runs whose event history records no Change identity, drawn from every registered verification type and every branch scope under `.spx/branch/` at the Git common-dir product root, and groups them by verification type.
+- [newest-within-limit](tests/runs-without-change.compliance.l1.test.ts): ALWAYS: a listing of the runs that name no Change returns the ones started last, up to the limit its caller gives, counted over all verification types together, each type's runs with the last started first, and reports as `total` how many of them the store holds.
 
 ### Test.Scenario: real boundary
 

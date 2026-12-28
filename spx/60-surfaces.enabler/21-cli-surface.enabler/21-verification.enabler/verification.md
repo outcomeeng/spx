@@ -14,7 +14,7 @@ CAN address, inspect, and render any verification run through one command family
   - Given a run started through `spx verification run start --change <owner/repo#N>`
   - When `spx verification run list --change <owner/repo#N>` runs
   - Then it reports that Change's listing as JSON, and the listing includes that run
-- list-without-change:
+- [list-without-change](tests/verification.scenario.l2.test.ts):
   - Given a run started through `spx verification run start` without `--change`, beside a run started with it
   - When `spx verification run list --without-change` runs
   - Then it reports a listing as JSON that includes the first run and not the second
@@ -30,8 +30,8 @@ CAN address, inspect, and render any verification run through one command family
 ## Test.Compliance: run inspection
 
 - [list-requires-change](tests/verification.compliance.l1.test.ts): ALWAYS: `spx verification run list` rejects an invocation with neither `--change` nor `--without-change`, so the listing never defaults to every run in the store
-- list-one-selection: ALWAYS: `spx verification run list` rejects an invocation with both `--change` and `--without-change`, and one with `--change` and `--limit`, before it reads any run
-- list-limit: ALWAYS: `spx verification run list --without-change` lists at most 20 runs unless `--limit <count>` gives another number, and rejects a count that is no positive whole number before it reads any run
+- [list-one-selection](tests/verification.compliance.l1.test.ts): ALWAYS: `spx verification run list` rejects an invocation with both `--change` and `--without-change`, and one with `--change` and `--limit`, before it reads any run
+- [list-limit](tests/verification.compliance.l1.test.ts): ALWAYS: `spx verification run list --without-change` lists at most 20 runs unless `--limit <count>` gives another number, and rejects a count that is no positive whole number before it reads any run
 - [list-read-only](tests/verification.compliance.l1.test.ts): NEVER: `spx verification run list` appends a journal event or seals a run
 - [compare-same-change](tests/verification.compliance.l1.test.ts): ALWAYS: `spx verification run compare` rejects two runs that are not both runs of the named Change, or a run that recorded no head commit
 - [compare-two-runs](tests/run-compare-arguments.compliance.l1.test.ts): ALWAYS: `spx verification run compare` rejects an invocation naming `--run <run-token>` zero, one, or three or more times, before any comparison runs
