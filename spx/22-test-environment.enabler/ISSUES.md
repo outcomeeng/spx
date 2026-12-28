@@ -41,3 +41,11 @@ The other three `[audit]` Compliance rules keep that mechanism correctly. Two as
 **Scope:** [`spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler`](spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/literal-reuse.md) owns the literal generator, [`spx/16-config.enabler`](spx/16-config.enabler/config.md) owns the config descriptors, and [`spx/23-spec-tree.enabler`](spx/23-spec-tree.enabler/spec-tree.md) owns the spec-tree generator, so none of those files belongs to this node.
 
 **Resolution:** repoint each per-module sampler's call sites at `sampleGeneratedValue` and delete the sampler, in its owning node's changeset, taking the unseeded ones first.
+
+## The level-1 import pattern takes cubic time on a long gap in an import
+
+**Evidence:** `IMPORT_STATEMENT` in `eslint-rules/level-1-in-memory.ts` (lines 80-81) matches the import clause with a lazy group between two space runs, and all three can match the same spaces. Measured on December 28, 2026 on `import`, a run of spaces and `x`: 5 ms for 250 spaces, 48 ms for 500, 330 ms for 1,000. SonarCloud reports the pattern on `main` under rule S8786, and it is one of the findings that hold its reliability rating at C.
+
+**Impact:** `readLevel1Imports` runs over each linted level-1 test file and each `testing/` module it reaches, so one source file with a long gap after `import` stalls the lint run. No file in the tree is known to hold one.
+
+**Settlement condition:** The import reader takes linear time, or reads the imports from the syntax tree ESLint already holds, and a case with a long gap after `import` covers it.
