@@ -89,3 +89,5 @@ Caller-driven scope options map each scope type to the selector supplied through
 - replayable-structured: ALWAYS: `spx verification` presents replayable command paths and agent-readable structured results.
 - harness-driven-same-slot: NEVER: the verification-type noun slot admits only the types SPX executes directly — a verification SPX drives through an agent harness occupies the same slot.
 - no-top-level-verb: NEVER: a top-level verb command such as `spx verify` manages verification runs.
+- evidence-add-streams: ALWAYS: `scope add` and `finding add` write their one structured JSON result to standard output, and the event stream of the local backend goes to standard error.
+- finish-streams: ALWAYS: a `finish` that records terminal completion writes its one structured JSON result to standard output, and the event stream of the local backend goes to standard error; a repeated `finish`, `status`, and `render` write their one structured JSON result to standard output and stream no event.
