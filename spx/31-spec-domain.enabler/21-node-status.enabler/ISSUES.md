@@ -170,3 +170,13 @@ An Assertion line that ends in a plain `[audit]` tag carries no slug, so `spec s
 **Impact:** `spx spec status` derives the parent from its variants and reads `specified`, while the committed file says `passing`. A consumer that reads the file, and the history that decides on `failing`, take the wrong State. No `.variant` directory stands in this tree, so no committed claim is affected.
 
 **Settlement condition:** `spec status --update` writes a parent of variants without results and with the State its variants derive, and a test proves it with a parent whose spec holds Assertions of its own.
+
+## `spec status --update` pins a result to the checked-out commit, not to the commit of its run
+
+`foldEntry` in `src/lib/node-status/fold.ts` writes `commit` from the head that `foldNodeClaim` reads once, when the status is updated. `NodeAttributedResult`, `NodeProbeResult` and `NodeReadPathResolver`, through which a recorded run reaches the fold, carry no commit of the run.
+
+**Evidence:** the scenario `rejected-run-folds-per-row` of `node-status.md` pins each entry to the commit at which the run was sealed, and three cases of its Mapping `assertion-audit-fold`, `approved-run`, `rejected-run-clean-unit` and `finding-on-unit`, pin to the run's commit. Their tests make no commit between the run and the update, so the two commits are one and the tests pass. A `probe` entry is the exception: `probeCoverage` in the same file folds it only where the manifest's `commitSha` is the head. The evidence audit of this Node at `eddf75a45` rejected both tests for it.
+
+**Impact:** where a commit follows the run and touches no path the run read, the claim names a commit the run never saw. The entry's currency stays right, because `resolveReadPaths` and `attributedResults` in `src/commands/spec/node-status-resolvers.ts` admit no run whose read paths changed since its own commit. A reader who takes the pin for the state that was verified is misled.
+
+**Settlement condition:** the fold receives the commit of each run and pins the entry to it, and a test with an unrelated commit between the run and the update fails when the pin names the later commit. Or `node-status.md` says that an entry is pinned to the commit checked out at the update.
