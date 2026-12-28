@@ -79,3 +79,13 @@
 **Impact:** each update deletes committed Probe results and declared Probes from the claim. The composite pin that [`spx/31-spec-domain.enabler/21-node-status.enabler/15-status-file-contract.pdr.md`](spx/31-spec-domain.enabler/21-node-status.enabler/15-status-file-contract.pdr.md) governs is never written, because the fold receives no Probe path.
 
 **Settlement condition:** the Probes and evals a spec links reach the fold, `spec status --update` keeps or renews each of their entries, and a test proves it with a Node that links one of each.
+
+## The drift gate leaves out the four settings files that get the light run
+
+`light_run` in `scripts/check.sh` skips the verification suite and `spx spec status --update --check` when every changed path is Markdown outside the gated folders or one of four settings files at the product root: `.claude/settings.json`, `.pi/claude-plugins.json`, `.editorconfig`, and `renovate.json`. The rule `light-run` of [`spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md`](spx/21-infrastructure.enabler/43-github-ci.enabler/github-ci.md) names the four files.
+
+**Evidence:** the rule `ci-status-drift-gate` of `node-status.md` admits the light run only where every changed path is a `.md` file outside the gated folders. The rule `ci-regeneration-gate` of [`spx/31-spec-domain.enabler/21-node-status.enabler/15-status-file-contract.pdr.md`](spx/31-spec-domain.enabler/21-node-status.enabler/15-status-file-contract.pdr.md) says the same. The audit `2026-12-27_13-13-08-238-f9dd53f8912a` of the rows of `node-status.md` rejected them for it.
+
+**Impact:** by the two rules a change of `renovate.json` alone runs the full gate, and it gets the light run. An audit of either rule against the script rejects it.
+
+**Settlement condition:** both rules name the four settings files, or point to `light-run` for what a light run is, and an audit of the rows does not raise the finding.
