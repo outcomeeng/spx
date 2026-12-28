@@ -89,3 +89,74 @@
 **Impact:** by the two rules a change of `renovate.json` alone runs the full gate, and it gets the light run. An audit of either rule against the script rejects it.
 
 **Settlement condition:** both rules name the four settings files, or point to `light-run` for what a light run is, and an audit of the rows does not raise the finding.
+
+## A Node reads `passing` although an Audit Assertion of its spec has no result
+
+An Assertion line that ends in a plain `[audit]` tag carries no slug, so `spec status --update` writes no entry for it in the claim's `audit` section. `requiredArtifactsMissing` in `src/lib/node-status/fold.ts` asks only whether the Node links at least one test, eval or probe. A Node that links one and whose recorded results all hold therefore reads `passing`, and nothing in its claim shows that such a line was never judged.
+
+**Evidence:** counted at `169a9870f` over the specs beside each `spx.status.json`, decision records left out: 60 of the 161 Nodes whose claim records `passing` hold such lines, 139 lines in all. The scenario in `node-status.md` asks for a result for "each audit rule slug", so the spec leaves these lines out as well. The Nodes, each with its number of lines:
+
+- `spx/16-config.enabler`: 3
+- `spx/17-file-inclusion.enabler/21-ignore-source.enabler/21-test-harness.enabler`: 2
+- `spx/17-file-inclusion.enabler/32-path-predicates.enabler/21-test-harness.enabler`: 3
+- `spx/17-file-inclusion.enabler/43-scope-resolver.enabler/21-test-harness.enabler`: 1
+- `spx/17-file-inclusion.enabler`: 4
+- `spx/18-state.enabler/32-worktree-topology.enabler`: 1
+- `spx/18-state.enabler/43-record-store.enabler/21-test-harness.enabler`: 2
+- `spx/18-state.enabler/71-appendable-journal-store.enabler`: 2
+- `spx/21-infrastructure.enabler/21-result-delivery.enabler`: 2
+- `spx/21-infrastructure.enabler/43-code-quality-analysis.enabler`: 9
+- `spx/21-infrastructure.enabler/43-github-ci.enabler/21-artifact-journal-store.enabler`: 1
+- `spx/21-infrastructure.enabler/43-github-ci.enabler/21-snapshot-adapter.enabler`: 1
+- `spx/23-spec-tree.enabler/48-skill-conformance-oracle.enabler`: 1
+- `spx/23-spec-tree.enabler`: 1
+- `spx/25-outcomeeng.enabler/31-methodology-plugin.enabler`: 3
+- `spx/26-release.enabler/24-release-test-generators.enabler`: 3
+- `spx/26-release.enabler/32-documentation-sync.enabler`: 1
+- `spx/26-release.enabler/32-release-notes.enabler`: 1
+- `spx/26-release.enabler/43-publish-dispatch.enabler`: 2
+- `spx/26-release.enabler`: 3
+- `spx/31-spec-domain.enabler/32-spec-cli-rendering.enabler`: 1
+- `spx/31-spec-domain.enabler/43-context-ingestion.enabler/54-read-set-projection.enabler`: 1
+- `spx/31-spec-domain.enabler/43-context-ingestion.enabler/65-understand-payload.enabler`: 2
+- `spx/31-spec-domain.enabler/43-context-ingestion.enabler/76-multi-target-composition.enabler`: 1
+- `spx/31-spec-domain.enabler/43-context-ingestion.enabler`: 1
+- `spx/31-spec-domain.enabler/54-spec-cli-commands.enabler`: 4
+- `spx/34-verification.enabler/21-verification-context.enabler`: 2
+- `spx/34-verification.enabler/32-verify.enabler/54-run-set-orchestration.enabler`: 2
+- `spx/34-verification.enabler/32-verify.enabler/65-audit.enabler`: 1
+- `spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler`: 2
+- `spx/34-verification.enabler/43-execute.enabler`: 1
+- `spx/36-session.enabler/43-session-store.enabler/21-test-harness.enabler`: 2
+- `spx/36-session.enabler/43-session-store.enabler`: 2
+- `spx/36-session.enabler/54-auto-injection.enabler`: 3
+- `spx/36-session.enabler/54-session-reconciliation.enabler`: 1
+- `spx/36-session.enabler/76-session-cli.enabler`: 2
+- `spx/36-session.enabler/87-session-pick.enabler`: 4
+- `spx/41-test.enabler/17-test-generators.enabler`: 3
+- `spx/41-test.enabler/21-python-test.enabler/32-test-harness.enabler`: 4
+- `spx/41-test.enabler/21-python-test.enabler`: 2
+- `spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/32-test-harness.enabler`: 8
+- `spx/41-test.enabler/21-typescript-test.enabler/32-test-harness.enabler`: 4
+- `spx/41-test.enabler/21-typescript-test.enabler`: 2
+- `spx/41-test.enabler/32-test-config.enabler`: 3
+- `spx/41-test.enabler/43-last-run-evidence.enabler`: 1
+- `spx/41-test.enabler/90-targeted-execution.enabler`: 2
+- `spx/41-test.enabler/95-changed-set-planning.enabler`: 2
+- `spx/41-test.enabler`: 11
+- `spx/41-validation.enabler/13-validation-test-generators.enabler`: 3
+- `spx/41-validation.enabler/32-typescript-validation.enabler/32-ast-enforcement.enabler`: 1
+- `spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-detection.enabler/21-test-harness.enabler`: 2
+- `spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-fixture-classification.enabler/21-test-harness.enabler`: 2
+- `spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/21-fixture-classification.enabler`: 1
+- `spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-path-filter.enabler`: 1
+- `spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler/21-allowlist-existing.enabler/21-test-harness.enabler`: 1
+- `spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/32-value-allowlist.enabler`: 1
+- `spx/41-validation.enabler/32-typescript-validation.enabler/32-literal-reuse.enabler/36-literal-fixture-harness.enabler`: 3
+- `spx/41-validation.enabler/76-formatting.enabler`: 1
+- `spx/60-surfaces.enabler/21-cli-surface.enabler/21-journal.enabler`: 2
+- `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-execute-run.enabler`: 1
+
+**Impact:** `spx spec status` and the committed claim call a Node passing while a rule of its spec has no verdict. A reader who relies on the State takes the rule as verified.
+
+**Settlement condition:** the spec states what an Audit Assertion without a slug does to the State of its Node, the writer and the reader follow it, and a test holds a Node with a passing linked test beside a plain `[audit]` line. Or no spec holds a plain `[audit]` line any more, and validation rejects a new one.
