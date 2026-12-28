@@ -244,3 +244,60 @@ CAN derive the State of a node whose Test Assertion links no test file beside it
 - no-implicit-removal: NEVER: a draft is removed without an explicit deletion.
 - real-storage-in-tests: ALWAYS: the tests use real temporary repositories and files.
 `;
+
+/** The Audit-only spec's two Audit rows beside one assertion line whose audit tag names no rule slug. */
+export const AUDIT_ROWS_AND_PLAIN_AUDIT_TAG_SPEC = `# Fixture
+
+PROVIDES fixture infrastructure
+SO THAT node-status tests
+CAN derive the State of a node whose Audit rows stand beside an audit tag without a rule slug
+
+## Assertions
+
+### Audit: lifecycle
+
+- no-implicit-removal: NEVER: a draft is removed without an explicit deletion.
+- real-storage-in-tests: ALWAYS: the tests use real temporary repositories and files.
+
+### Compliance
+
+- ALWAYS: the drafts keep the order they were created in ([audit])
+`;
+
+/** The Audit-only spec's two Audit rows beside one assertion line that carries no evidence tag. */
+export const AUDIT_ROWS_AND_UNTAGGED_ASSERTION_SPEC = `# Fixture
+
+PROVIDES fixture infrastructure
+SO THAT node-status tests
+CAN derive the State of a node whose Audit rows stand beside an assertion line without a tag
+
+## Assertions
+
+### Audit: lifecycle
+
+- no-implicit-removal: NEVER: a draft is removed without an explicit deletion.
+- real-storage-in-tests: ALWAYS: the tests use real temporary repositories and files.
+
+### Compliance
+
+- ALWAYS: the drafts keep the order they were created in
+`;
+
+/** The Audit-only spec's two Audit rows beside one row of a second Audit group that opens with no slug. */
+export const AUDIT_ROWS_AND_UNSLUGGED_AUDIT_ROW_SPEC = `# Fixture
+
+PROVIDES fixture infrastructure
+SO THAT node-status tests
+CAN derive the State of a node whose Audit rows stand beside an Audit row without a slug
+
+## Assertions
+
+### Audit: lifecycle
+
+- no-implicit-removal: NEVER: a draft is removed without an explicit deletion.
+- real-storage-in-tests: ALWAYS: the tests use real temporary repositories and files.
+
+## Audit: order
+
+- ALWAYS: the drafts keep the order they were created in.
+`;

@@ -546,9 +546,9 @@ export const VARIANT_PARTITION = {
 export type VariantPartition = (typeof VARIANT_PARTITION)[keyof typeof VARIANT_PARTITION];
 
 /**
- * A parent with at least two variants whose passing and failing variants divide as `partition` states, with the
- * passing variants at any positions among them; the mixed partition always holds at least one passing and at
- * least one failing variant.
+ * A parent of a kind that admits variants, with at least two variants whose passing and failing variants divide as
+ * `partition` states, with the passing variants at any positions among them; the mixed partition always holds at
+ * least one passing and at least one failing variant.
  */
 function arbitraryVariantParent(partition: VariantPartition): fc.Arbitrary<VariantParentFixture> {
   return fc
@@ -572,7 +572,7 @@ function arbitraryVariantParent(partition: VariantPartition): fc.Arbitrary<Varia
     })
     .chain(({ order, slug, variants }) =>
       arbitraryPassingIndices(variants.length, partition).map((passing): VariantParentFixture => ({
-        parentDirName: nodeDirectoryName(order, slug),
+        parentDirName: `${order}${SPEC_TREE_GRAMMAR.ORDER.SEPARATOR}${slug}${KIND_REGISTRY.capability.suffix}`,
         parentSlug: slug,
         variants: variants.map((variant, index) => ({
           dirName: `${variant.order}${SPEC_TREE_GRAMMAR.ORDER.SEPARATOR}${variant.slug}${KIND_REGISTRY.variant.suffix}`,

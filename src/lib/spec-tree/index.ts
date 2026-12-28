@@ -184,7 +184,7 @@ export {
   SPEC_TREE_EVIDENCE_KEY_KIND,
   SPEC_TREE_EVIDENCE_TARGET,
   SPEC_TREE_VERIFICATION_TYPE,
-  specDeclaresNonAuditAssertion,
+  specDeclaresOnlyKeyedAuditAssertions,
 } from "./evidence-references";
 export type {
   SpecTreeEvidenceKey,

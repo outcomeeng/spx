@@ -1,7 +1,7 @@
 import { join } from "node:path";
 
 import { type FileTree, type FileTreeEntry, nodeFileTree } from "@/lib/file-system/file-tree";
-import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
+import { KIND_REGISTRY, SPEC_TREE_CONFIG } from "@/lib/spec-tree";
 
 import { NODE_STATUS_FILENAME } from "./read";
 
@@ -9,22 +9,39 @@ export function nodeStatusPath(productDir: string, nodeId: string): string {
   return join(productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY, nodeId, NODE_STATUS_FILENAME);
 }
 
-export async function collectNodeStatusFiles(
+/** What one walk of the tree finds for a status read: every claim file, and every variant directory with or without one. */
+export interface NodeStatusLayout {
+  readonly statusPaths: readonly string[];
+  readonly variantDirectories: readonly string[];
+}
+
+export async function collectNodeStatusLayout(
   directory: string,
   files: FileTree = nodeFileTree,
-): Promise<readonly string[]> {
+): Promise<NodeStatusLayout> {
   const entries = await readDirectoryEntries(directory, files);
 
   const statusPaths: string[] = [];
+  const variantDirectories: string[] = [];
   for (const entry of entries) {
     const entryPath = join(directory, entry.name);
     if (entry.isDirectory) {
-      statusPaths.push(...await collectNodeStatusFiles(entryPath, files));
+      if (entry.name.endsWith(KIND_REGISTRY.variant.suffix)) variantDirectories.push(entryPath);
+      const below = await collectNodeStatusLayout(entryPath, files);
+      statusPaths.push(...below.statusPaths);
+      variantDirectories.push(...below.variantDirectories);
     } else if (entry.isFile && entry.name === NODE_STATUS_FILENAME) {
       statusPaths.push(entryPath);
     }
   }
-  return statusPaths;
+  return { statusPaths, variantDirectories };
+}
+
+export async function collectNodeStatusFiles(
+  directory: string,
+  files: FileTree = nodeFileTree,
+): Promise<readonly string[]> {
+  return (await collectNodeStatusLayout(directory, files)).statusPaths;
 }
 
 async function readDirectoryEntries(directory: string, files: FileTree): Promise<readonly FileTreeEntry[]> {

@@ -59,6 +59,9 @@ import {
   ALL_EVIDENCE_SPEC,
   AUDIT_ONLY_SPEC,
   AUDIT_ONLY_VERIFICATION_MALLEABLE_SPEC,
+  AUDIT_ROWS_AND_PLAIN_AUDIT_TAG_SPEC,
+  AUDIT_ROWS_AND_UNSLUGGED_AUDIT_ROW_SPEC,
+  AUDIT_ROWS_AND_UNTAGGED_ASSERTION_SPEC,
   AUDIT_ROWS_LEVEL_TWO_SPEC,
   AUDIT_ROWS_SPEC,
   CLASSIFICATION_SPEC,
@@ -586,6 +589,24 @@ export const UNLINKED_SPEC_FIXTURE = {
     text: PLAIN_TEST_AND_AUDIT_VERIFICATION_MALLEABLE_SPEC,
     auditSlugs: AUDIT_ROW_SLUGS,
   },
+  /** The Audit-only spec's two Audit rows plus one assertion line whose audit tag names no rule slug. */
+  PLAIN_AUDIT_TAG: {
+    name: "plain-audit-tag",
+    text: AUDIT_ROWS_AND_PLAIN_AUDIT_TAG_SPEC,
+    auditSlugs: AUDIT_ROW_SLUGS,
+  },
+  /** The Audit-only spec's two Audit rows plus one assertion line that carries no evidence tag. */
+  UNTAGGED_ASSERTION: {
+    name: "untagged-assertion",
+    text: AUDIT_ROWS_AND_UNTAGGED_ASSERTION_SPEC,
+    auditSlugs: AUDIT_ROW_SLUGS,
+  },
+  /** The Audit-only spec's two Audit rows plus one row of a second Audit group that opens with no slug. */
+  UNSLUGGED_AUDIT_ROW: {
+    name: "unslugged-audit-row",
+    text: AUDIT_ROWS_AND_UNSLUGGED_AUDIT_ROW_SPEC,
+    auditSlugs: AUDIT_ROW_SLUGS,
+  },
 } as const satisfies Readonly<Record<string, PinnedSpecFixture>>;
 
 const SPEC_LINK_PATTERN = new RegExp(
@@ -602,6 +623,8 @@ const SPEC_APPENDIX = "\nAn added sentence.\n";
 const REPOSITORY_ROOT_PATHS = ["."] as const;
 const UNRELATED_FILE_PATH = "unrelated.txt";
 const VARIANT_SUBJECT_DIRECTORY = "src";
+/** An index above every index the variant generator draws, so the untracked variant is none of the recorded ones. */
+const UNTRACKED_VARIANT_PREFIX = `100${SPEC_TREE_GRAMMAR.ORDER.SEPARATOR}`;
 
 /** A committed single-node repository whose results can be pinned to its spec, tests, and source subjects. */
 export type PinnedNodeRepository = {
@@ -1007,11 +1030,25 @@ export type VariantTreeEnv = {
   readonly target: StatusTarget;
   /**
    * Write the parent's claim through `updateNodeStatus`, then commit-pin to each variant's directory a claim whose
-   * test and evidence results are passed when the variant passes and failed otherwise, each reading the variant's
-   * spec, test, and source subject. The variants' claims are written after the update because the update rewrites
-   * only the status files of directories the spec-tree source reads as nodes.
+   * test and evidence results, or whose audit results in an Audit-only tree, are passed when the variant passes;
+   * otherwise its test and evidence results, or its last audit result, are failed. Each result reads the variant's
+   * spec, its test when it links one, and its source subject. The variants' claims are written after the update,
+   * which rewrites the status file of every node.
    */
   recordClaims(): Promise<void>;
+  /** The lifecycle states `spx spec status` reads for the parent and for each variant, in the order of `variants`. */
+  readStates(): Promise<{
+    readonly parent: SpecTreeNodeState | undefined;
+    readonly variants: readonly (SpecTreeNodeState | undefined)[];
+  }>;
+  /** Remove the claim of the node. */
+  removeClaim(nodeId: string): Promise<void>;
+  /** Replace the claim of the node by a version-1 claim whose one test reference is passed. */
+  writeVersionOneClaim(nodeId: string): Promise<void>;
+  /** Write a test file into the node's directory that its spec does not link. */
+  writeUnlinkedTest(nodeId: string): Promise<void>;
+  /** Write a spec into a variant directory beside the recorded variants that git does not track. */
+  writeUntrackedVariant(): Promise<void>;
 };
 
 function leadingGrammarToken(tokens: readonly string[]): string {
@@ -1024,35 +1061,40 @@ export async function withVariantTree(
   fixture: VariantParentFixture,
   config: Config,
   callback: (tree: VariantTreeEnv) => Promise<void>,
+  auditOnlySpec?: PinnedSpecFixture,
 ): Promise<void> {
   await withInMemoryStatusProduct(config, async (product) => {
     const { env } = product;
     const target = statusTargetOf(product);
-    const parentPath = nodeTreePath(fixture.parentDirName);
-    await env.writeNode(`${parentPath}${PATH_SEPARATOR}${fixture.parentSlug}${SPEC_FILE_SUFFIX}`, CLASSIFICATION_SPEC);
-    const variants = fixture.variants.map((variant) => {
-      const nodePath = `${parentPath}${PATH_SEPARATOR}${variant.dirName}`;
-      const testKey = [
+    const pathOf = (nodeId: string, ...segments: readonly string[]) =>
+      nodeTreePath(...nodeId.split(PATH_SEPARATOR), ...segments);
+    const testKeyOf = (slug: string) =>
+      [
         SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME,
         [
-          variant.slug,
+          slug,
           leadingGrammarToken(SPEC_TREE_EVIDENCE_FILE.MODES),
           leadingGrammarToken(SPEC_TREE_EVIDENCE_FILE.LEVELS),
           ...SPEC_TREE_EVIDENCE_FILE.TAILS.TYPESCRIPT,
         ].join(SPEC_TREE_EVIDENCE_FILE.SEGMENT_SEPARATOR),
       ].join(PATH_SEPARATOR);
+    const parentPath = nodeTreePath(fixture.parentDirName);
+    const specText = auditOnlySpec?.text ?? CLASSIFICATION_SPEC;
+    await env.writeNode(`${parentPath}${PATH_SEPARATOR}${fixture.parentSlug}${SPEC_FILE_SUFFIX}`, specText);
+    const variants = fixture.variants.map((variant) => {
+      const nodePath = `${parentPath}${PATH_SEPARATOR}${variant.dirName}`;
       return {
         ...variant,
         nodeId: `${fixture.parentDirName}${PATH_SEPARATOR}${variant.dirName}`,
         nodePath,
         specPath: `${nodePath}${PATH_SEPARATOR}${variant.slug}${SPEC_FILE_SUFFIX}`,
-        testPath: `${nodePath}${PATH_SEPARATOR}${testKey}`,
+        testPath: `${nodePath}${PATH_SEPARATOR}${testKeyOf(variant.slug)}`,
         subjectPath: `${VARIANT_SUBJECT_DIRECTORY}${PATH_SEPARATOR}${variant.slug}.ts`,
       };
     });
     for (const variant of variants) {
-      await env.writeNode(variant.specPath, CLASSIFICATION_SPEC);
-      await env.writeNode(variant.testPath, CLASSIFICATION_TEST);
+      await env.writeNode(variant.specPath, specText);
+      if (auditOnlySpec === undefined) await env.writeNode(variant.testPath, CLASSIFICATION_TEST);
       await env.writeRaw(variant.subjectPath, CLASSIFICATION_TEST);
     }
     const commit = await product.commit(REPOSITORY_ROOT_PATHS);
@@ -1063,32 +1105,73 @@ export async function withVariantTree(
       target,
       recordClaims: async () => {
         await updateNodeStatus({ ...target, resolveOutcome: () => Promise.resolve({}) });
+        const attribution = nodeStatusAttribution(fixture.parentSlug, fixture.parentDirName);
         for (const variant of variants) {
-          const entry: NodeStatusClaimEntry = {
-            [NODE_STATUS_CLAIM_FIELD.VERDICT]: variant.passes
+          const entryOf = (passed: boolean): NodeStatusClaimEntry => ({
+            [NODE_STATUS_CLAIM_FIELD.VERDICT]: passed
               ? NODE_STATUS_EVIDENCE_OUTCOME.PASSED
               : NODE_STATUS_EVIDENCE_OUTCOME.FAILED,
             [NODE_STATUS_CLAIM_FIELD.COMMIT]: commit,
-            [NODE_STATUS_CLAIM_FIELD.READ]: [variant.specPath, variant.testPath, variant.subjectPath].sort(
-              compareAsciiStrings,
-            ),
-          };
+            [NODE_STATUS_CLAIM_FIELD.READ]: [
+              variant.specPath,
+              ...(auditOnlySpec === undefined ? [variant.testPath] : []),
+              variant.subjectPath,
+            ].sort(compareAsciiStrings),
+          });
           await writeClaim(
             env,
             variant.nodePath,
-            {
-              [NODE_STATUS_CLAIM_SECTION.TEST]: { [posix.relative(variant.nodePath, variant.testPath)]: entry },
-              [NODE_STATUS_CLAIM_SECTION.EVIDENCE]: {
+            auditOnlySpec === undefined
+              ? {
                 [NODE_STATUS_CLAIM_SECTION.TEST]: {
-                  ...entry,
-                  ...nodeStatusAttribution(fixture.parentSlug, fixture.parentDirName),
+                  [posix.relative(variant.nodePath, variant.testPath)]: entryOf(variant.passes),
                 },
+                [NODE_STATUS_CLAIM_SECTION.EVIDENCE]: {
+                  [NODE_STATUS_CLAIM_SECTION.TEST]: { ...entryOf(variant.passes), ...attribution },
+                },
+              }
+              : {
+                [NODE_STATUS_CLAIM_SECTION.AUDIT]: Object.fromEntries(
+                  auditOnlySpec.auditSlugs.map((slug) => [
+                    slug,
+                    { ...entryOf(variant.passes || slug !== auditOnlySpec.auditSlugs.at(-1)), ...attribution },
+                  ]),
+                ),
               },
-            },
             variant.passes ? SPEC_TREE_NODE_STATE.PASSING : SPEC_TREE_NODE_STATE.SPECIFIED,
           );
         }
       },
+      readStates: async () => {
+        const snapshot = await readSpecTree({
+          source: env.treeSource(),
+          evidence: await createNodeStatusProvider(env.productDir, target),
+        });
+        const stateOf = (nodeId: string) => snapshot.allNodes.find((node) => node.id === nodeId)?.state;
+        return { parent: stateOf(fixture.parentDirName), variants: variants.map(({ nodeId }) => stateOf(nodeId)) };
+      },
+      removeClaim: (nodeId) => env.files.removeFile(join(env.productDir, pathOf(nodeId, NODE_STATUS_FILENAME))),
+      writeVersionOneClaim: (nodeId) =>
+        env.writeRaw(
+          pathOf(nodeId, NODE_STATUS_FILENAME),
+          serializeNodeStatus(
+            createClaimedTestStatus(
+              [pathOf(nodeId, testKeyOf(fixture.parentSlug))],
+              NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
+            ),
+          ),
+        ),
+      writeUnlinkedTest: (nodeId) =>
+        env.writeNode(pathOf(nodeId, testKeyOf(fixture.parentSlug)), CLASSIFICATION_TEST),
+      writeUntrackedVariant: () =>
+        env.writeNode(
+          pathOf(
+            fixture.parentDirName,
+            `${UNTRACKED_VARIANT_PREFIX}${fixture.parentSlug}${KIND_REGISTRY.variant.suffix}`,
+            `${fixture.parentSlug}${SPEC_FILE_SUFFIX}`,
+          ),
+          CLASSIFICATION_SPEC,
+        ),
     });
   });
 }

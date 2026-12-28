@@ -51,6 +51,13 @@ const PLAIN_TEST_AND_AUDIT_COLUMNS = [
   { column: "implementation", specFixture: UNLINKED_SPEC_FIXTURE.PLAIN_TEST_AND_AUDIT },
 ] as const;
 
+/** Specs outside the Mapping's set: the Audit-only spec's rows beside one Assertion that takes no `audit` entry. */
+const UNKEYED_ASSERTION_SPECS = [
+  UNLINKED_SPEC_FIXTURE.PLAIN_AUDIT_TAG,
+  UNLINKED_SPEC_FIXTURE.UNTAGGED_ASSERTION,
+  UNLINKED_SPEC_FIXTURE.UNSLUGGED_AUDIT_ROW,
+] as const;
+
 /** Run `spx spec status --update` with the audit verdicts given for each slug, each reading `read`, and commit it. */
 async function projectAudits(
   repository: PinnedNodeRepository,
@@ -152,6 +159,27 @@ describe("audit-only-state", () => {
         const [firstSubject = ""] = repository.subjectPaths;
         const { PASSED } = NODE_STATUS_EVIDENCE_OUTCOME;
         expect(repository.testPaths).toEqual([]);
+
+        const recorded = await projectAudits(
+          repository,
+          { [firstRow]: PASSED, [secondRow]: PASSED },
+          [repository.specPath, firstSubject],
+        );
+
+        expect(recorded).toBe(SPEC_TREE_NODE_STATE.DECLARED);
+        expect(await repository.readState()).toBe(SPEC_TREE_NODE_STATE.DECLARED);
+      }, specFixture);
+    },
+  );
+
+  it.each(UNKEYED_ASSERTION_SPECS)(
+    "a node whose spec holds an Assertion without an audit entry beside passed Audit rows stays `declared`: $name",
+    async (specFixture) => {
+      const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
+      await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+        const [firstRow = "", secondRow = ""] = repository.auditRuleSlugs;
+        const [firstSubject = ""] = repository.subjectPaths;
+        const { PASSED } = NODE_STATUS_EVIDENCE_OUTCOME;
 
         const recorded = await projectAudits(
           repository,

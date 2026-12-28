@@ -5,6 +5,7 @@ import {
   SPEC_TREE_GROUP_TYPE,
   SPEC_TREE_LEADING_SLUG_FORM,
   SPEC_TREE_LEADING_SLUG_KIND,
+  SPEC_TREE_SLUGGED_HEADING_KEYWORD,
   type SpecTreeGroupType,
   specTreeGroupType,
   specTreeHeadingText,
@@ -315,19 +316,45 @@ export function readSpecAuditTagSlugs(specText: string): readonly string[] {
   return [...slugs];
 }
 
+/** Whether a line opens a Mapping or Evaluate subsection, whose heading carries the Assertion. */
+function opensHeadingAssertion(specLine: SpecLine): boolean {
+  if (specLine.groupType === undefined) return false;
+  const headingText = specTreeHeadingText(specLine.text);
+  return headingText !== undefined
+    && Object.values(SPEC_TREE_SLUGGED_HEADING_KEYWORD).some((keyword) => headingText.startsWith(keyword));
+}
+
 /**
- * Whether a spec declares an Assertion other than an Audit Assertion: a slugged row, or a Mapping or Evaluate
- * heading, under a Test, Evaluate or Probe group, linked or plain, or an assertion line whose first evidence tag
- * links a test, eval or probe.
+ * Whether a line outside a fence declares an Assertion: a Mapping or Evaluate heading, an unindented list item in
+ * the assertions section or under a group heading, or an indented list item of that section that carries a tag.
  */
-export function specDeclaresNonAuditAssertion(specText: string): boolean {
-  return specLines(specText).some((specLine) => {
-    if (specLine.fenced) return false;
-    const tagged = isTagEligible(specLine) ? evidenceTagGroups(specLine.text).at(0) : undefined;
-    if (tagged?.[LINK_TAG_GROUP.TEXT] !== undefined) return true;
-    if (specLine.groupType === undefined || LINKED_VERIFICATION_TYPE[specLine.groupType] === undefined) return false;
-    return readLineLeadingSlug(specLine.line, specLine.text)?.kind === SPEC_TREE_LEADING_SLUG_KIND.SLUG;
-  });
+function declaresAssertion(specLine: SpecLine): boolean {
+  if (specLine.fenced) return false;
+  if (opensHeadingAssertion(specLine)) return true;
+  if (specLine.text.startsWith(SPEC_TREE_ASSERTION_BULLET_PREFIX)) {
+    return specLine.inAssertions || specLine.groupType !== undefined;
+  }
+  return isTagEligible(specLine) && evidenceTagGroups(specLine.text).length > 0;
+}
+
+/** Whether an Assertion line is an Audit Assertion with a slug: a slugged audit tag, or a slugged row under an Audit group. */
+function isKeyedAuditAssertion(specLine: SpecLine): boolean {
+  const tag = isTagEligible(specLine) ? evidenceTagGroups(specLine.text).at(0) : undefined;
+  if (tag?.[LINK_TAG_GROUP.TEXT] !== undefined) return false;
+  if (tag?.[LINK_TAG_GROUP.SLUG] !== undefined) return true;
+  if (specLine.groupType !== SPEC_TREE_GROUP_TYPE.AUDIT) return false;
+  const leading = readLineLeadingSlug(specLine.line, specLine.text);
+  return leading?.kind === SPEC_TREE_LEADING_SLUG_KIND.SLUG && leading.form === SPEC_TREE_LEADING_SLUG_FORM.ROW;
+}
+
+/**
+ * Whether a spec declares at least one Assertion and every one is an Audit Assertion with a slug, so each holds an
+ * entry of its own in the claim's `audit` section. An audit tag without a rule slug, a row without a slug, an
+ * assertion line without a tag, and a Test, Evaluate or Probe Assertion, linked or plain, each make it false.
+ */
+export function specDeclaresOnlyKeyedAuditAssertions(specText: string): boolean {
+  const assertions = specLines(specText).filter(declaresAssertion);
+  return assertions.length > 0 && assertions.every(isKeyedAuditAssertion);
 }
 
 /** The leading slugs of a spec's rows under an Audit group, in document order, each once. */

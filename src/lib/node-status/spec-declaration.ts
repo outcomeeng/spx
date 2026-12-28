@@ -10,7 +10,7 @@ import {
   SPEC_CONTEXT_SELECTED_METADATA_KEY,
   SPEC_TREE_CONFIG,
   SPEC_TREE_GRAMMAR,
-  specDeclaresNonAuditAssertion,
+  specDeclaresOnlyKeyedAuditAssertions,
   splitSpecContextFrontMatter,
 } from "@/lib/spec-tree";
 
@@ -25,8 +25,8 @@ export interface NodeSpecDeclaration {
   readonly auditRuleSlugs: readonly string[];
   /** The slugs of the spec's 4.0 Audit rows, `- {slug}:` lines under an `### Audit` heading, in document order. */
   readonly auditRowSlugs: readonly string[];
-  /** Whether the spec declares a Test, Evaluate or Probe Assertion, linked or plain. */
-  readonly declaresNonAuditAssertion: boolean;
+  /** Whether the spec declares Assertions and each is an Audit Assertion whose slug keys an `audit` entry. */
+  readonly declaresOnlyKeyedAuditAssertions: boolean;
 }
 
 const MALLEABILITIES: ReadonlySet<string> = new Set(Object.values(NODE_STATUS_MALLEABILITY));
@@ -59,7 +59,7 @@ export async function readNodeSpecDeclaration(
       malleability: declaredMalleability(source, specPath),
       auditRuleSlugs: readSpecAuditTagSlugs(source),
       auditRowSlugs: readSpecAuditRowSlugs(source),
-      declaresNonAuditAssertion: specDeclaresNonAuditAssertion(source),
+      declaresOnlyKeyedAuditAssertions: specDeclaresOnlyKeyedAuditAssertions(source),
     };
   }
   return {
@@ -67,7 +67,7 @@ export async function readNodeSpecDeclaration(
     malleability: NODE_STATUS_DEFAULT_MALLEABILITY,
     auditRuleSlugs: [],
     auditRowSlugs: [],
-    declaresNonAuditAssertion: false,
+    declaresOnlyKeyedAuditAssertions: false,
   };
 }
 

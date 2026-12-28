@@ -1,12 +1,12 @@
-import { dirname, join, relative } from "node:path";
+import { dirname, join, posix, relative } from "node:path";
 
 import { type FileTree, nodeFileTree } from "@/lib/file-system/file-tree";
 import { defaultGitDependencies, type GitDependencies } from "@/lib/git/root";
-import { listTrackedPaths } from "@/lib/git/tracked-paths";
+import { createTrackedPathInclusion, listTrackedPaths } from "@/lib/git/tracked-paths";
 import {
-  KIND_REGISTRY,
   parseSpecTreeNodeDirectoryName,
   SPEC_TREE_CONFIG,
+  SPEC_TREE_ENTRY_TYPE,
   SPEC_TREE_GRAMMAR,
   SPEC_TREE_NODE_STATE,
   type SpecTreeEvidenceProvider,
@@ -32,7 +32,8 @@ import { type ActiveProbeCompositePinSource, createPinChangeReader, resultCurren
 import { createNodeStatusExcludeReader } from "./exclude";
 import { NODE_STATUS_FILENAME, parseNodeStatusFile } from "./read";
 import { readNodeSpecDeclaration } from "./spec-declaration";
-import { collectNodeStatusFiles } from "./status-files";
+import { collectNodeStatusLayout } from "./status-files";
+import { createNodeStatusTreeSource } from "./tree-source";
 
 const PATH_SEPARATOR = SPEC_TREE_GRAMMAR.PATH_SEPARATOR;
 const ROOT_PREFIX = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}${PATH_SEPARATOR}`;
@@ -52,8 +53,10 @@ export interface NodeStatusProviderOptions {
  *
  * Each claim is read in the shape it was written: a version-1 claim classifies
  * from spec structure and its mechanism rollups, a 4.0 claim from each result's
- * verdict and the currency of its pin against the checkout. A parent whose
- * `.variant` children carry claims takes its state from theirs. A node with no
+ * verdict and the currency of its pin against the checkout. A parent takes its
+ * state from its `.variant` children, each counted with the state it reads itself
+ * and as `declared` when it has no 4.0 claim; variants git does not track, and
+ * variants of a parent when neither it nor they hold a claim, are left out. A node with no
  * persisted file yields `undefined`, which routes the spec-tree library back to
  * live derivation. The factory resolves every state before it returns, so the
  * provider itself reads nothing and writes nothing.
@@ -73,20 +76,23 @@ export async function createNodeStatusProvider(
     ...(activeCompositePin === undefined ? {} : { activeCompositePin }),
   });
   const history = createClaimHistoryReader({ productDir, git: gitDependencies });
-  let trackedPaths: Promise<ReadonlySet<string>> | undefined;
-  const readTrackedPaths = (): Promise<
-    ReadonlySet<string>
-  > => (trackedPaths ??= listTrackedPaths(productDir, gitDependencies).then((paths) => paths ?? new Set<string>()));
+  let trackedPaths: Promise<ReadonlySet<string> | undefined> | undefined;
+  const readTrackedPaths = (): Promise<ReadonlySet<string> | undefined> => (
+    trackedPaths ??= listTrackedPaths(productDir, gitDependencies)
+  );
   const treeRoot = join(productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY);
   const statesByNode = new Map<string, SpecTreeNodeState>();
-  // The state of a claim keying only `audit` entries whose spec declares no Test, Evaluate or Probe Assertion,
-  // read as the claim of a node whose only Assertions are Audit Assertions.
+  // The state of a claim keying only `audit` entries whose spec declares only keyed Audit Assertions,
+  // which holds while the node has no evidence artifact.
   const auditOnlyStatesByNode = new Map<string, SpecTreeNodeState>();
-  const variantsByParent = new Map<string, string[]>();
+  const currentClaimNodes = new Set<string>();
+  const nodeIdOf = (nodeDir: string): string => relative(treeRoot, nodeDir).split(/[\\/]/).join(PATH_SEPARATOR);
+  const recordedState = (nodeId: string, holdsEvidence: boolean): SpecTreeNodeState | undefined =>
+    (holdsEvidence ? undefined : auditOnlyStatesByNode.get(nodeId)) ?? statesByNode.get(nodeId);
 
-  for (const statusPath of await collectNodeStatusFiles(treeRoot, files)) {
-    const nodeDir = dirname(statusPath);
-    const nodeId = relative(treeRoot, nodeDir).split(/[\\/]/).join(PATH_SEPARATOR);
+  const layout = await collectNodeStatusLayout(treeRoot, files);
+  for (const statusPath of layout.statusPaths) {
+    const nodeId = nodeIdOf(dirname(statusPath));
     const read = parseNodeStatusFile(JSON.parse(files.readTextSync(statusPath)), statusPath);
     if (read.shape === NODE_STATUS_CLAIM_SHAPE.VERSION_1) {
       statesByNode.set(
@@ -99,36 +105,49 @@ export async function createNodeStatusProvider(
       );
       continue;
     }
+    currentClaimNodes.add(nodeId);
     const linksArtifacts = claimLinksEvidenceArtifacts(read.claim);
     statesByNode.set(nodeId, await classifyClaim(nodeId, read.claim, !linksArtifacts));
     if (
       !linksArtifacts && claimKeysAuditAssertions(read.claim)
-      && !(await readNodeSpecDeclaration(productDir, nodeId, files)).declaresNonAuditAssertion
+      && (await readNodeSpecDeclaration(productDir, nodeId, files)).declaresOnlyKeyedAuditAssertions
     ) {
       auditOnlyStatesByNode.set(nodeId, await classifyClaim(nodeId, read.claim, false));
     }
-    if (nodeId.endsWith(KIND_REGISTRY.variant.suffix)) {
-      const parent = dirname(nodeId);
-      variantsByParent.set(parent, [...(variantsByParent.get(parent) ?? []), nodeId]);
-    }
   }
-  for (const [parent, variants] of variantsByParent) {
-    statesByNode.set(
-      parent,
-      classifyParentOfVariants(variants.map((variant) => statesByNode.get(variant) ?? SPEC_TREE_NODE_STATE.DECLARED)),
-    );
-  }
+  await deriveParentStates(layout.variantDirectories.map(nodeIdOf));
   return {
-    // A node with no evidence artifact whose spec declares only Audit Assertions reads its audit-only state;
+    // A node with no evidence artifact whose spec declares only keyed Audit Assertions reads its audit-only state;
     // a node that holds evidence artifacts and whose claim records no result for them lacks required results.
-    stateForNode(
+    stateForNode: (
       node: SpecTreeNodeSourceEntry,
       evidence: readonly SpecTreeEvidenceSourceEntry[] = [],
-    ): SpecTreeNodeState | undefined {
-      const auditOnly = evidence.length === 0 ? auditOnlyStatesByNode.get(node.id) : undefined;
-      return auditOnly ?? statesByNode.get(node.id);
-    },
+    ): SpecTreeNodeState | undefined => recordedState(node.id, evidence.length > 0),
   };
+
+  /** Give each parent of variants the state its variants derive, in place of the state of its own claim. */
+  async function deriveParentStates(variantIds: readonly string[]): Promise<void> {
+    if (variantIds.length === 0) return;
+    const isTracked = createTrackedPathInclusion(await readTrackedPaths());
+    const evidenceHolders = variantIds.some((variant) => auditOnlyStatesByNode.has(variant))
+      ? await nodesHoldingEvidence(productDir, files)
+      : new Set<string>();
+    const variantsByParent = new Map<string, string[]>();
+    for (const variant of variantIds) {
+      if (!currentClaimNodes.has(variant) && !isTracked(`${ROOT_PREFIX}${variant}`)) continue;
+      const parent = posix.dirname(variant);
+      variantsByParent.set(parent, [...(variantsByParent.get(parent) ?? []), variant]);
+    }
+    for (const [parent, variants] of variantsByParent) {
+      if (!statesByNode.has(parent) && !variants.some((variant) => currentClaimNodes.has(variant))) continue;
+      const variantStates = variants.map((variant) =>
+        (currentClaimNodes.has(variant) ? recordedState(variant, evidenceHolders.has(variant)) : undefined)
+          ?? SPEC_TREE_NODE_STATE.DECLARED
+      );
+      auditOnlyStatesByNode.delete(parent);
+      statesByNode.set(parent, classifyParentOfVariants(variantStates));
+    }
+  }
 
   async function classifyClaim(
     nodeId: string,
@@ -148,7 +167,7 @@ export async function createNodeStatusProvider(
     };
     const withoutHistory = classifyNodeClaim({ ...facts, recordedPassingAtOrAfterDeclaration: false });
     if (withoutHistory === SPEC_TREE_NODE_STATE.PASSING) return withoutHistory;
-    const tracked = await readTrackedPaths();
+    const tracked = await readTrackedPaths() ?? new Set<string>();
     const declarationPaths = governingDeclarationPaths(nodePath, specPathOf(nodePath, tracked), tracked);
     return classifyNodeClaim({
       ...facts,
@@ -158,6 +177,15 @@ export async function createNodeStatusProvider(
       ),
     });
   }
+}
+
+/** The ids of the nodes that hold an evidence file, as the product's spec tree reads them. */
+async function nodesHoldingEvidence(productDir: string, files: FileTree): Promise<ReadonlySet<string>> {
+  const nodeIds = new Set<string>();
+  for await (const entry of createNodeStatusTreeSource(productDir, files).entries()) {
+    if (entry.type === SPEC_TREE_ENTRY_TYPE.EVIDENCE) nodeIds.add(entry.parentId);
+  }
+  return nodeIds;
 }
 
 /** The tracked spec file of a node: the canonical `{slug}.spec.md` or the prior `{slug}.md`. */
