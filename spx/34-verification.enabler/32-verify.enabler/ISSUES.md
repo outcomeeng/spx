@@ -141,3 +141,18 @@ This node's terminal output path passes values that originated outside the produ
 **Resolution:** compose the remaining terminal-destined text through `src/lib/terminal-text/`, declaring each interpolated value authored or external at the point of composition; then add the node's own compliance assertion and co-located evidence that a control-byte-bearing value renders escaped. [`spx/54-diagnose.domain`](spx/54-diagnose.domain/diagnose.spec.md) carries the migrated shape and its evidence, and `src/domains/verify/rejection-report.ts` now carries it for the rejection path.
 
 **Revisit condition:** before the next changeset touching one of the named unescaped sites.
+
+## The close-audit probe gate reads files and git inside the domain layer
+
+**Evidence:** `src/domains/verify/probe-close-gate.ts` imports `nodeFileTree` from
+`src/lib/file-system/file-tree.ts`, `readProductConfigFile` from `src/config`, and
+`changedPathsForCommittedRange` and `classifyRevisionCommit` from `src/lib/git/`, and reads the product's
+files and commits through them. The first invariant of
+[`spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md`](spx/34-verification.enabler/32-verify.enabler/13-verify-module-structure.adr.md)
+says that `src/domains/verify/` accesses no filesystem and no git process.
+
+**Impact:** an audit of that decision rejects for this module, and the gate's rules can be tested only
+together with its reads.
+
+**Settlement condition:** the reads of the gate stand in `src/commands/verify/` behind injected
+dependencies, and the domain module decides from the values they return.
