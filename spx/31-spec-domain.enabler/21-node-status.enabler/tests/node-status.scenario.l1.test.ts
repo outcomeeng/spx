@@ -219,25 +219,64 @@ describe("a parent whose variants' claims carry its entries", () => {
     );
   });
 
-  it("does not read passing while one variant has no claim, or a version-1 claim, beside passing ones", async () => {
+  it("counts a variant without a claim as specified, the state it derives live from its linked test", async () => {
     await withVariantTree(
       sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.variantParent(VARIANT_PARTITION.ALL_PASS)),
       currentMethodologyConfig(),
       async (tree) => {
-        const variantId = tree.variants[0]?.nodeId ?? "";
         await tree.recordClaims();
-        expect((await tree.readStates()).parent).toBe(SPEC_TREE_NODE_STATE.PASSING);
+        await tree.removeClaim(tree.variants[0]?.nodeId ?? "");
 
-        await tree.writeVersionOneClaim(variantId);
-        expect((await tree.readStates()).parent).toBe(SPEC_TREE_NODE_STATE.DECLARED);
+        const states = await tree.readStates();
 
-        await tree.removeClaim(variantId);
-        expect((await tree.readStates()).parent).toBe(SPEC_TREE_NODE_STATE.DECLARED);
+        expect(states.variants).toEqual(
+          tree.variants.map((_, index) => index === 0 ? SPEC_TREE_NODE_STATE.SPECIFIED : SPEC_TREE_NODE_STATE.PASSING),
+        );
+        expect(states.parent).toBe(SPEC_TREE_NODE_STATE.SPECIFIED);
       },
     );
   });
 
-  it("does not read passing from its own claim while none of its variants has a 4.0 claim", async () => {
+  it("counts an Audit-only variant without a claim as declared, the state it derives live without evidence", async () => {
+    await withVariantTree(
+      sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.variantParent(VARIANT_PARTITION.ALL_PASS)),
+      currentMethodologyConfig(),
+      async (tree) => {
+        await tree.recordClaims();
+        await tree.removeClaim(tree.variants[0]?.nodeId ?? "");
+
+        const states = await tree.readStates();
+
+        expect(states.variants).toEqual(
+          tree.variants.map((_, index) => index === 0 ? SPEC_TREE_NODE_STATE.DECLARED : SPEC_TREE_NODE_STATE.PASSING),
+        );
+        expect(states.parent).toBe(SPEC_TREE_NODE_STATE.DECLARED);
+      },
+      UNLINKED_SPEC_FIXTURE.AUDIT_ONLY,
+    );
+  });
+
+  it("counts every variant with the state it derives live when none has a claim", async () => {
+    await withVariantTree(
+      sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.variantParent(VARIANT_PARTITION.ALL_PASS)),
+      currentMethodologyConfig(),
+      async (tree) => {
+        await tree.recordClaims();
+        for (const variant of tree.variants) await tree.removeClaim(variant.nodeId);
+
+        const states = await tree.readStates();
+
+        expect(states.variants).toEqual(
+          tree.variants.map((_, index) =>
+            index === 0 ? SPEC_TREE_NODE_STATE.SPECIFIED : SPEC_TREE_NODE_STATE.SPECIFIED
+          ),
+        );
+        expect(states.parent).toBe(SPEC_TREE_NODE_STATE.SPECIFIED);
+      },
+    );
+  });
+
+  it("takes the state of claimless variants in place of the passing state of its own claim", async () => {
     await withVariantTree(
       sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.variantParent(VARIANT_PARTITION.ALL_PASS)),
       currentMethodologyConfig(),
@@ -246,7 +285,53 @@ describe("a parent whose variants' claims carry its entries", () => {
         for (const variant of tree.variants) await tree.removeClaim(variant.nodeId);
         await tree.writeVersionOneClaim(tree.parentId);
 
-        expect((await tree.readStates()).parent).toBe(SPEC_TREE_NODE_STATE.DECLARED);
+        const states = await tree.readStates();
+
+        expect(states.variants).toEqual(
+          tree.variants.map((_, index) =>
+            index === 0 ? SPEC_TREE_NODE_STATE.SPECIFIED : SPEC_TREE_NODE_STATE.SPECIFIED
+          ),
+        );
+        expect(states.parent).toBe(SPEC_TREE_NODE_STATE.SPECIFIED);
+      },
+    );
+  });
+
+  it("counts a variant with a version-1 claim with the state that claim resolves to", async () => {
+    await withVariantTree(
+      sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.variantParent(VARIANT_PARTITION.ALL_PASS)),
+      currentMethodologyConfig(),
+      async (tree) => {
+        await tree.recordClaims();
+        await tree.writeVersionOneClaim(tree.variants[0]?.nodeId ?? "");
+
+        const states = await tree.readStates();
+
+        expect(states.variants).toEqual(
+          tree.variants.map((_, index) => index === 0 ? SPEC_TREE_NODE_STATE.PASSING : SPEC_TREE_NODE_STATE.PASSING),
+        );
+        expect(states.parent).toBe(SPEC_TREE_NODE_STATE.PASSING);
+      },
+    );
+  });
+
+  it("derives its own state live when neither it nor any variant has a claim", async () => {
+    await withVariantTree(
+      sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.variantParent(VARIANT_PARTITION.ALL_PASS)),
+      currentMethodologyConfig(),
+      async (tree) => {
+        await tree.recordClaims();
+        for (const variant of tree.variants) await tree.removeClaim(variant.nodeId);
+        await tree.removeClaim(tree.parentId);
+
+        const states = await tree.readStates();
+
+        expect(states.variants).toEqual(
+          tree.variants.map((_, index) =>
+            index === 0 ? SPEC_TREE_NODE_STATE.SPECIFIED : SPEC_TREE_NODE_STATE.SPECIFIED
+          ),
+        );
+        expect(states.parent).toBe(SPEC_TREE_NODE_STATE.DECLARED);
       },
     );
   });

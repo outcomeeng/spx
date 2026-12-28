@@ -92,7 +92,7 @@
 
 ## A Node reads `passing` although an Audit Assertion of its spec has no result
 
-An Assertion line that ends in a plain `[audit]` tag carries no slug, so `spec status --update` writes no entry for it in the claim's `audit` section. `requiredArtifactsMissing` in `src/lib/node-status/fold.ts` asks only whether the Node links at least one test, eval or probe. A Node that links one and whose recorded results all hold therefore reads `passing`, and nothing in its claim shows that such a line was never judged.
+An Assertion line that ends in a plain `[audit]` tag carries no slug, so `spec status --update` writes no entry for it in the claim's `audit` section. `lacksRequiredArtifacts` in `src/lib/node-status/fold.ts` finds nothing missing once the Node links at least one test, eval or probe. A Node that links one and whose recorded results all hold therefore reads `passing`, and nothing in its claim shows that such a line was never judged.
 
 **Evidence:** counted at `169a9870f` over the specs beside each `spx.status.json`, decision records left out: 60 of the 161 Nodes whose claim records `passing` hold such lines, 139 lines in all. The scenario in `node-status.md` asks for a result for "each audit rule slug", so the spec leaves these lines out as well. The Nodes, each with its number of lines:
 
@@ -160,3 +160,13 @@ An Assertion line that ends in a plain `[audit]` tag carries no slug, so `spec s
 **Impact:** `spx spec status` and the committed claim call a Node passing while a rule of its spec has no verdict. A reader who relies on the State takes the rule as verified.
 
 **Settlement condition:** the spec states what an Audit Assertion without a slug does to the State of its Node, the writer and the reader follow it, and a test holds a Node with a passing linked test beside a plain `[audit]` line. Or no spec holds a plain `[audit]` line any more, and validation rejects a new one.
+
+## `spec status --update` writes a parent of variants with its own results and the State they give
+
+`foldTrackedNodeClaims` in `src/lib/node-status/update.ts` folds every tracked Node alike and does not know which Node is a parent of variants. The claim it writes for a parent carries an entry for each Assertion of the parent's own spec, and the State follows from those entries.
+
+**Evidence:** the case `variant-copy` in the Mapping `claim-shape` of [`spx/31-spec-domain.enabler/21-node-status.enabler/15-status-file-contract.pdr.md`](spx/31-spec-domain.enabler/21-node-status.enabler/15-status-file-contract.pdr.md) says that a parent carries the State derived across its variants and no results, and `parent-derives-across-variants` in `node-status.md` says that its own claim carries no results. A test written for this entry and not kept ran the update over a parent and its variants whose specs hold two Audit rows each, with passed results for the parent and failed ones for every variant. The parent's claim held two `passed` entries and `state: passing`, and each variant's claim held `state: specified`. The test of `parent-derives-across-variants` does not show it, because the spec of its parent holds no Assertion.
+
+**Impact:** `spx spec status` derives the parent from its variants and reads `specified`, while the committed file says `passing`. A consumer that reads the file, and the history that decides on `failing`, take the wrong State. No `.variant` directory stands in this tree, so no committed claim is affected.
+
+**Settlement condition:** `spec status --update` writes a parent of variants without results and with the State its variants derive, and a test proves it with a parent whose spec holds Assertions of its own.

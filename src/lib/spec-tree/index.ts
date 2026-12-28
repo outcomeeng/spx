@@ -1346,6 +1346,11 @@ function deriveState(
 ): SpecTreeNodeState {
   const provided = provider?.stateForNode?.(node, evidence);
   if (provided !== undefined) return provided;
+  return deriveLiveNodeState(evidence);
+}
+
+/** The state of a node no provider answers for, derived from the evidence files the tree holds for it. */
+export function deriveLiveNodeState(evidence: readonly SpecTreeEvidenceSourceEntry[]): SpecTreeNodeState {
   if (evidence.length === 0) return SPEC_TREE_NODE_STATE.DECLARED;
   if (evidence.some((entry) => entry.status === SPEC_TREE_EVIDENCE_STATUS.FAILING)) {
     return SPEC_TREE_NODE_STATE.FAILING;
