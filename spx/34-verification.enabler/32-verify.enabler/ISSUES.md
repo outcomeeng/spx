@@ -129,7 +129,7 @@ name that differs from the command name, before renaming.
 
 **Impact:** a reader who follows the citation finds the rule only through the pointer.
 
-**Settlement condition:** the run-set architecture names the decision that holds the two rules, at the latest when it takes its 4.0 form.
+**Settlement condition:** the run-set architecture names the decision that holds the two rules.
 
 ## The descriptor of the verification family imports from the verify domain
 
@@ -138,3 +138,13 @@ name that differs from the command name, before renaming.
 **Impact:** two audits of the descriptor can reach opposite verdicts on the same imports.
 
 **Settlement condition:** the rule names what of the domain the descriptor may import, and the imports meet it.
+
+## Three knowledge entries name an agent as their author
+
+The front matter of [the entry on the run payload directory](spx/34-verification.enabler/32-verify.enabler/knowledge/run-payload-directory.md) carries a field `generated`, whose `by` names an agent. So does the one of [the entry on the run write paths](spx/34-verification.enabler/knowledge/run-write-paths.md) and of [the entry on the verification command surface](spx/60-surfaces.enabler/21-cli-surface.enabler/knowledge/verification-command-surface.md). The rule "No agent identity" of `AGENTS.md` forbids agent names in authorship markers of product files.
+
+**Evidence:** the field in the three files. The entries on the verify module structure and on the verification command modules carry `type` and `description` alone, and the `log.md` beside each holds its date.
+
+**Impact:** a writer who takes one of the three as a pattern adds another authorship marker, and a reader finds two forms of front matter in one set of entries.
+
+**Settlement condition:** no knowledge entry of the three Nodes names an agent, and the `log.md` beside each entry holds its date.

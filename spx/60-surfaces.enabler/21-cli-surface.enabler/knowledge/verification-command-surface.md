@@ -1,6 +1,6 @@
 ---
 type: Decision Rationale
-description: Why every verification activity shares one noun-grouped command family, moved from the rationale of the verification command-surface PDR.
+description: Why every verification activity shares one noun-grouped command family, and why the event stream of a run goes to standard error, moved from the rationale of the verification command-surface PDR and of the module structure ADR.
 generated: { by: agent:spx-maintainer, at: 2026-11-15T17:00:00Z }
 ---
 
