@@ -32,16 +32,17 @@ An agent harness takes part in harness environment management by product configu
 
 Capability apply and update require the newest spx release whose declared supported-methodology range contains the product's declared methodology version.
 
-| Case           | Execution      | Result                                                            |
-| -------------- | -------------- | ----------------------------------------------------------------- |
-| interactive    | interactive    | offers an installation-owner-supported spx update before aborting |
-| noninteractive | noninteractive | fails without updating spx                                        |
+| Case                  | Installed release      | Execution      | Result                                                            |
+| --------------------- | ---------------------- | -------------- | ----------------------------------------------------------------- |
+| suitable-installed    | newest suitable        | any            | proceeds                                                          |
+| behind-interactive    | behind newest suitable | interactive    | offers an installation-owner-supported spx update before aborting |
+| behind-noninteractive | behind newest suitable | noninteractive | fails without updating spx                                        |
 
 ### Test.Compliance: capabilities
 
 - status-read-only: ALWAYS: `spx agent config status` reports committed intent against installed and projected capability state without filesystem mutation or required network access.
 - update-within-supports: ALWAYS: `spx agent config update` selects only capability versions whose declared `methodology.supports` range contains the product's declared methodology version, persists the selected exact versions, applies their native projections, and leaves methodology identity unchanged.
-- user-scope-degraded-diagnostic: ALWAYS: diagnostics classify detected Outcome Engineering entries in user-scope agent harness configuration as degraded hidden input and provide remediation; [`spx/33-harness-environment.substrate/15-agent-harness.pdr.md`](spx/33-harness-environment.substrate/15-agent-harness.pdr.md) forbids writing into user scope.
+- user-scope-degraded-diagnostic: ALWAYS: diagnostics classify detected Outcome Engineering entries in user-scope agent harness configuration as degraded hidden input and provide remediation.
 - identity-unchanged: NEVER: routine spx or capability updates change `methodology.version` or `methodology.migratingFrom`, rewrite product truth under `spx/`, or advance managed instruction markers to a different methodology.
 - interrupted-migration-kept: ALWAYS: an interrupted methodology migration preserves its branch, working changes, append-only run journal and resumable agent session while remaining incomplete.
 
