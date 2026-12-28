@@ -253,7 +253,7 @@ Inside `spx/`, under a methodology declaration that selects the 4.0 grammar, mar
 
 ### Test.Compliance: linter dependencies
 
-- linter-production-dependencies: ALWAYS: `package.json` declares `markdownlint-cli2` and `markdownlint-rule-relative-links` under `dependencies`, so every installation of `spx` carries both
+- linter-production-dependencies: ALWAYS: `package.json` declares `markdownlint-cli2` and `markdownlint-rule-relative-links` under `dependencies` and under no other dependency field, so every installation of `spx` carries both
 
 ### Audit: installation
 

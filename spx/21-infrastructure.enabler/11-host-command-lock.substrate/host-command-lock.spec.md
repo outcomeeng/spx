@@ -184,7 +184,7 @@ Each outermost invocation outcome maps to its process exit code and terminal JSO
 
 ## Test.Compliance: lock binding dependency
 
-- binding-version-pinned: ALWAYS: `package.json` declares `fs-native-extensions` under `dependencies` at exactly `1.5.3`, with no version range.
+- binding-version-pinned: ALWAYS: `package.json` declares `fs-native-extensions` under `dependencies` at exactly `1.5.3`, with no version range, and under no other dependency field.
 
 ## Audit: kernel and lock discipline
 
