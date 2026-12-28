@@ -4,9 +4,9 @@ id: 01a116a8-122d-7d3b-a3b7-2fb686f79db7
 
 # Change Runs
 
-PROVIDES a read-only listing of the typed verification runs recorded for one Change, drawn from every branch scope of the shared local store and grouped by verification type, and a comparison of two of that Change's runs by the content of the files both judged
+PROVIDES a read-only listing of the typed verification runs recorded for one Change, drawn from every branch scope of the shared local store and grouped by verification type, a listing of the newest runs that name no Change, and a comparison of two of that Change's runs by the content of the files both judged
 SO THAT gate drivers, Change holders, and launchers that count the verification runs a Change received and weigh a later run's findings against an earlier run's
-CAN read each verification type's runs for a Change, and how each run ended, from the run journal whichever branch, worktree, or holder started it, and tell a file both runs judged whose content changed between them from one whose content stayed the same
+CAN read each verification type's runs for a Change, and how each run ended, from the run journal whichever branch, worktree, or holder started it, find a run that no Change's listing shows, and tell a file both runs judged whose content changed between them from one whose content stayed the same
 
 ## Assertions
 
@@ -27,6 +27,18 @@ Each listed run carries its run token, verification type, drive mode, sealed sta
 | sealed-file      | sealed, with a sidecar, on a file scope      | its terminal status, scope type and scope identity                                                     |
 | unsealed         | unsealed, with a sidecar                     | its scope type and scope identity, and no terminal status                                              |
 
+### Test.Mapping: run-without-change-fields
+
+Each run in a listing of the runs that name no Change carries its run token, verification type, drive mode, sealed state and finding count per disposition, `branchSlug`, the directory name of the branch scope that holds it, and the fields its case adds. `headCommit` is the head commit its run-context event records.
+
+| Case       | Listed run                                                       | Fields it carries beyond those                                |
+| ---------- | ---------------------------------------------------------------- | ------------------------------------------------------------- |
+| changeset  | sealed, with a sidecar, on a changeset scope, with a head commit | its terminal status, scope type, scope identity, `headCommit` |
+| file       | sealed, with a sidecar, on a file scope, with a head commit      | its terminal status, scope type, scope identity, `headCommit` |
+| no-sidecar | sealed, without a sidecar, with a head commit                    | its terminal status, `headCommit`                             |
+| no-commit  | sealed, with a sidecar, on a file scope, without a head commit   | its terminal status, scope type, scope identity               |
+| not-sealed | unsealed, with a sidecar, on a file scope, with a head commit    | its scope type, scope identity, `headCommit`                  |
+
 ### Test.Mapping: [run-comparison](tests/run-comparison.mapping.l1.test.ts)
 
 Comparing two runs of one Change names, for each product-relative path both runs judged, whether the path's blob at the first run's head commit differs from its blob at the second run's head commit — `changed` when the two blobs differ and `unchanged` when they are the same blob.
@@ -46,6 +58,11 @@ Comparing two runs of one Change names, for each product-relative path both runs
 - [every-branch-scope](tests/change-runs.compliance.l1.test.ts): ALWAYS: a listing reads every branch scope under `.spx/branch/` at the Git common-dir product root, including a scope a detached head names by its commit, from the local store without network access, so a Change's runs stay listed after its branch is renamed, rebased into a successor, or detached
 - [run-without-sidecar](tests/change-runs.compliance.l1.test.ts): ALWAYS: a run whose run-context event records the Change identity but which has no recorded-input sidecar appears in that Change's listing, and the listing never fails because of it: the listed run carries the run token, verification type, drive mode, sealed state, terminal status, and finding count per disposition its event history yields, and reports its scope type, scope identity, and changeset head commit as absent, because only the recorded-input sidecar carries them
 - [no-finding-payloads](tests/change-runs.compliance.l1.test.ts): NEVER: a listing carries a run's finding payloads; a run's findings stay in its rendered projection
+
+### Test.Compliance: runs without a Change
+
+- only-runs-without-change: ALWAYS: a listing of the runs that name no Change returns only runs whose event history records no Change identity, drawn from every registered verification type and every branch scope under `.spx/branch/` at the Git common-dir product root, and groups them by verification type.
+- newest-within-limit: ALWAYS: a listing of the runs that name no Change returns the ones started last, up to the limit its caller gives, counted over all verification types together, each type's runs with the last started first, and reports as `total` how many of them the store holds.
 
 ### Test.Scenario: real boundary
 
