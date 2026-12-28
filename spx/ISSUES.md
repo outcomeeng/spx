@@ -158,18 +158,15 @@ Resolution condition: group the warnings by rule and owning node, then clear or 
 
 **Resolution:** Decide whether the git-mechanism naming stays as the PDR's observable resolution contract or moves into [`spx/17-state.adr.md`](spx/17-state.adr.md), then either close this note or re-home the mechanism content across the PDR and the state ADR in one coherent pass and re-run the PDR and ADR audits.
 
-## Enabled tests still contain manifest-tracked test-owned named constants
+## Enabled tests hold named constants that the lint rule does not match
 
-The TypeScript testing guidance forbids test-owned named constants. Several enabled tests still carry them. `spx/no-test-owned-domain-constants` now catches this class, and `eslint.test-owned-constant-debt-nodes.json` downgrades existing debt nodes to warnings during migration. Examples observed during the strict lint cleanup:
+[`spx/41-validation.enabler/32-typescript-validation.enabler/21-typescript-conventions.adr.md`](spx/41-validation.enabler/32-typescript-validation.enabler/21-typescript-conventions.adr.md) forbids test-owned semantic constants in test files. The rule `spx/no-test-owned-domain-constants` matches a constant at the top level of a test file when its name is uppercase or its value is an `as const` object or array. It passes over a string or a number under a camelCase name.
 
-- `spx/41-validation.enabler/32-typescript-validation.enabler/tests/support.ts` exports `TYPESCRIPT_VALIDATION_TEST_FILE`
-- `spx/41-validation.enabler/32-typescript-validation.enabler/32-lint.enabler/tests/lint.integration.test.ts` declares output marker constants
+**Evidence:** at `c61c0f4c2`, 13 test files under `spx/` bind a string or number literal to such a name at top level, 25 times in all. Examples are `testGoal` and `testNextStep` in `spx/36-session.enabler/43-session-store.enabler/tests/session-store.scenario.l1.test.ts` and `stdoutBufferFillMs` in `spx/13-cli.enabler/tests/lifecycle.scenario.l2.test.ts`. ESLint reports none of them.
 
-The spec-tree fixture support now lives in `testing/generators/spec-tree.ts`; audit that generator as source-side test-data API debt, separate from enabled-test constant cleanup.
+**Impact:** a test-owned string or number passes the rule once its name is not uppercase, so a clean lint does not show that the decision is met.
 
-Observed while verifying the spec-tree boundary correction on May 1, 2026: `pnpm run validate` passed and reported 231 `spx/no-test-owned-domain-constants` warnings from the existing debt manifest.
-
-**Resolution:** Convert each case to source-owned constants, source-side test-data generators, or inline assertion data as required by the testing guidance, then remove the owning node from `eslint.test-owned-constant-debt-nodes.json`.
+**Settlement condition:** each of these constants is judged against the decision, and each semantic one is imported from its source, generated, or read from a fixture; and the rule matches the form, or the decision says which test-local constants it allows.
 
 ## Literal-reuse and test-owned literal cleanup remains
 
