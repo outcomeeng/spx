@@ -27,14 +27,6 @@ At `e2d25680e`, 46 test files under `spx/34-verification.enabler/32-verify.enabl
 
 **Settlement condition:** the called predicates stand in the tests that own them, the harness keeps observation and resource APIs alone, and ordinary lifecycle cases run over real Git, the resolution of the changeset head commit included, so that `isCommitPeelQueryFor` and its canned response leave the harness. A controlled dependency stays only where a named exception of the testing methodology applies, and its boundary is typed.
 
-## The evidence audit of the audit run projection was never finished
-
-**Evidence:** the test-evidence audit of `spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler` at `c9b565f798325fa11b69e76828f2ca00ee3a8465`, on 2026-09-08, confirmed the repair of the selector enumeration and then returned an incomplete-audit rejection. It reported 316 resolved dependency modules whose inspection was unfinished, and withdrew claims of inspection it could not support. The status claim of that Node records no audit result.
-
-**Impact:** the rejection shows a limit of that audit and no defect of the projection, so nobody knows whether the tests of the projection prove its Assertions.
-
-**Settlement condition:** a test-evidence audit of that Node inspects its dependencies in full and seals a verdict.
-
 ## `status` next-actions advertise evidence actions without registered validators
 
 `projectVerifyRun` (`src/domains/verify/verify.ts`) advertises an unsealed run's next actions
