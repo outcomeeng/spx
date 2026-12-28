@@ -58,7 +58,11 @@ import {
   PINNED_SPEC_FIXTURE,
   withPinnedNodeRepository,
 } from "@testing/harnesses/node-status/node-status";
-import { sampleAuditVerifier, UNWATCHED_SINK } from "@testing/harnesses/node-status/sealed-audit-journal";
+import {
+  type RecordedAuditRun,
+  sampleAuditVerifier,
+  UNWATCHED_SINK,
+} from "@testing/harnesses/node-status/sealed-audit-journal";
 
 const RUN_INSTANT = new Date(Date.UTC(2026, 2, 1));
 
@@ -73,6 +77,13 @@ export interface RecordProbeJournalOptions {
   readonly at?: Date;
 }
 
+/** What a recorded `probe` run carries into the claim: its token, its Verifier, and the composite tuple it signed. */
+export interface RecordedProbeRun {
+  readonly runToken: string;
+  readonly verifier: RecordedAuditRun["verifier"];
+  readonly compositePin: ProbeCompositePin;
+}
+
 /** A committed 4.0 Node repository with a linked Probe and operations for projecting and reading its claim. */
 export interface CompositeProbeRepository {
   readonly nodeId: string;
@@ -84,9 +95,7 @@ export interface CompositeProbeRepository {
   readonly headCommit: string;
   readonly keyPair: ProbeSigningKeyPair;
   readonly basePin: ProbeCompositePin;
-  recordProbeRun(
-    options: RecordProbeJournalOptions,
-  ): Promise<{ readonly runToken: string; readonly compositePin: ProbeCompositePin }>;
+  recordProbeRun(options: RecordProbeJournalOptions): Promise<RecordedProbeRun>;
   writeCommittedProbeEntry(entry: NodeStatusClaimEntry): Promise<void>;
   projectStatus(
     options?: { readonly activeCompositePin?: ProbeCompositePin; readonly trustedPublicKey?: string },
@@ -116,8 +125,8 @@ export interface SealedProbeJournalInput {
   readonly at: Date;
 }
 
-/** Open, populate, and seal one `probe` run journal in `stateFiles`, returning its run token. */
-export async function recordSealedProbeJournal(input: SealedProbeJournalInput): Promise<string> {
+/** Open, populate, and seal one `probe` run journal in `stateFiles`, returning the identity it carries into the claim. */
+export async function recordSealedProbeJournal(input: SealedProbeJournalInput): Promise<RecordedAuditRun> {
   const branchSlug = await resolveVerificationBranchSlug({
     cwd: input.productDir,
     isGitRepo: true,
@@ -129,12 +138,13 @@ export async function recordSealedProbeJournal(input: SealedProbeJournalInput): 
   );
   if (!opened.ok) throw new Error(opened.error);
   const ref = opened.value.ref;
+  const verifier = sampleAuditVerifier();
   const events: JournalEventInput[] = [
     buildRunContextEvent({
       runToken: ref.runToken,
       driveMode: input.driveMode,
       headCommit: input.headCommit,
-      verifier: sampleAuditVerifier(),
+      verifier,
       at: input.at,
     }),
     buildAppendEvent({
@@ -198,7 +208,7 @@ export async function recordSealedProbeJournal(input: SealedProbeJournalInput): 
   }
   const sealed = await sealJournalRun(ref, { fs: input.stateFiles });
   if (!sealed.ok) throw new Error(sealed.error);
-  return ref.runToken;
+  return { run: ref.runToken, verifier };
 }
 
 /** Set up a 4.0 Node repository linking a Probe and pass its operations to `callback`. */
@@ -235,12 +245,10 @@ export function withCompositeProbeRepository(
 
     let seqTick = 0;
 
-    const recordProbeRun = async (
-      options: RecordProbeJournalOptions,
-    ): Promise<{ readonly runToken: string; readonly compositePin: ProbeCompositePin }> => {
+    const recordProbeRun = async (options: RecordProbeJournalOptions): Promise<RecordedProbeRun> => {
       seqTick += 1;
       const pin = options.compositePin ?? basePin;
-      const runToken = await recordSealedProbeJournal({
+      const { run, verifier } = await recordSealedProbeJournal({
         productDir,
         git,
         stateFiles,
@@ -258,7 +266,7 @@ export function withCompositeProbeRepository(
         keyPrefix: `probe-${seqTick}`,
         at: options.at ?? new Date(RUN_INSTANT.getTime() + seqTick * 1000),
       });
-      return { runToken, compositePin: pin };
+      return { runToken: run, verifier, compositePin: pin };
     };
 
     const writeCommittedProbeEntry = async (entry: NodeStatusClaimEntry): Promise<void> => {

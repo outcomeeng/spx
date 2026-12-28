@@ -45,6 +45,7 @@ describe("assertion-audit-fold: each assertion unit of a sealed audit run folds 
           { slug: clean, judgedPaths: [subject], blocking: false },
           { slug: flagged, judgedPaths: [subject], blocking: true },
         ]);
+        const head = await fold.headCommit();
         await fold.projectAndCommit();
         const cleanEntry = await fold.auditEntry(clean);
         const flaggedEntry = await fold.auditEntry(flagged);
@@ -52,6 +53,8 @@ describe("assertion-audit-fold: each assertion unit of a sealed audit run folds 
         expect(flaggedEntry?.verdict).toBe(NODE_STATUS_EVIDENCE_OUTCOME.FAILED);
         for (const entry of [cleanEntry, flaggedEntry]) {
           expect(entry?.run).toBe(recorded.run);
+          expect(entry?.actor).toEqual(recorded.verifier);
+          expect(entry?.commit).toBe(head);
           expect(new Set(entry?.read)).toEqual(new Set([fold.repository.specPath, subject]));
         }
       },
@@ -90,7 +93,7 @@ describe("assertion-audit-fold: each assertion unit of a sealed audit run folds 
         await fold.projectAndCommit();
         const entry = await fold.auditEntry(slug);
         expect(entry?.run).toBe(newer.run);
-        expect(entry?.run).not.toBe(older.run);
+        expect((await fold.auditEntries()).map((candidate) => candidate.run)).not.toContain(older.run);
         expect(entry?.verdict).toBe(NODE_STATUS_EVIDENCE_OUTCOME.FAILED);
       },
     );

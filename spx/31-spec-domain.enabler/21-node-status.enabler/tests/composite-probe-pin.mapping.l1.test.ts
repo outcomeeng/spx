@@ -28,9 +28,9 @@ describe("composite-probe-pin mapping", () => {
         [NODE_STATUS_CLAIM_FIELD.RUN]: recorded.runToken,
         [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: recorded.compositePin,
       });
-      expect(entry?.[NODE_STATUS_CLAIM_FIELD.ACTOR]).toBeDefined();
-      expect(entry?.[NODE_STATUS_CLAIM_FIELD.READ]).toEqual(
-        expect.arrayContaining([repo.specPath, repo.probePath, repo.subjectPath]),
+      expect(entry?.[NODE_STATUS_CLAIM_FIELD.ACTOR]).toEqual(recorded.verifier);
+      expect(new Set(entry?.[NODE_STATUS_CLAIM_FIELD.READ])).toEqual(
+        new Set([repo.specPath, repo.probePath, repo.subjectPath]),
       );
       const report = await repo.readProbeReport(recorded.compositePin);
       expect(report?.currency).toBe(NODE_STATUS_CURRENCY.CURRENT);

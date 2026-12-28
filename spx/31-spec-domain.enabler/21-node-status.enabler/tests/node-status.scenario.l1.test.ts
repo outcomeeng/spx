@@ -363,26 +363,49 @@ describe("a node whose claim recorded passing", () => {
 });
 
 describe("a node whose committed claim lost its artifact results", () => {
-  it("derives failing while a current passed audit result remains", async () => {
-    const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
-    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
-      const auditSlug = repository.auditRuleSlugs[0];
-      expect(auditSlug).toBeDefined();
-      if (auditSlug === undefined) return;
-      await repository.recordPassingClaim();
-      await repository.writeClaim(
-        {
-          [NODE_STATUS_CLAIM_SECTION.AUDIT]: {
-            [auditSlug]: repository.passedEntry([repository.specPath]),
+  it.each([
+    { artifacts: "stand in the tree", removesArtifacts: false },
+    { artifacts: "are gone from the tree", removesArtifacts: true },
+  ])(
+    "derives failing, as `--update` records it, while a current passed audit result remains and the linked tests $artifacts",
+    async ({ removesArtifacts }) => {
+      const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
+      await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+        const auditSlug = repository.auditRuleSlugs[0];
+        expect(auditSlug).toBeDefined();
+        if (auditSlug === undefined) return;
+        await repository.recordPassingClaim();
+        await repository.writeClaim(
+          {
+            [NODE_STATUS_CLAIM_SECTION.AUDIT]: {
+              [auditSlug]: repository.passedEntry([repository.specPath]),
+            },
           },
-        },
-        SPEC_TREE_NODE_STATE.FAILING,
-      );
-      await repository.commitAll();
+          SPEC_TREE_NODE_STATE.FAILING,
+        );
+        if (removesArtifacts) {
+          for (const path of repository.testPaths) {
+            await repository.env.files.removeFile(join(repository.env.productDir, path));
+          }
+        }
+        await repository.commitAll();
 
-      expect(await repository.readState()).toBe(SPEC_TREE_NODE_STATE.FAILING);
-    });
-  });
+        expect(await repository.readState()).toBe(SPEC_TREE_NODE_STATE.FAILING);
+
+        await updateNodeStatus({
+          ...repository.target,
+          ...repository.resolversOfRecordedRuns({ tests: {}, audit: {}, evidence: {} }),
+        });
+
+        const recorded = readNodeStatus(join(repository.env.productDir, repository.nodePath), repository.env.files);
+        expect(
+          recorded?.shape === NODE_STATUS_CLAIM_SHAPE.CURRENT
+            ? recorded.claim[NODE_STATUS_CLAIM_FIELD.STATE]
+            : undefined,
+        ).toBe(SPEC_TREE_NODE_STATE.FAILING);
+      });
+    },
+  );
 });
 
 describe("spx spec status --update under a 4.0 methodology over a node with linked verification", () => {
@@ -416,6 +439,9 @@ describe("spx spec status --update under a 4.0 methodology over a node with link
         );
         expect(keysOf(NODE_STATUS_CLAIM_SECTION.EVAL), specFixture.name).toEqual(
           repository.evalPaths.map((path) => repository.testKey(path)).sort(compareAsciiStrings),
+        );
+        expect(keysOf(NODE_STATUS_CLAIM_SECTION.PROBE), specFixture.name).toEqual(
+          repository.probePaths.map((path) => repository.testKey(path)).sort(compareAsciiStrings),
         );
         expect(keysOf(NODE_STATUS_CLAIM_SECTION.AUDIT), specFixture.name).toEqual(
           [...repository.auditRuleSlugs].sort(compareAsciiStrings),

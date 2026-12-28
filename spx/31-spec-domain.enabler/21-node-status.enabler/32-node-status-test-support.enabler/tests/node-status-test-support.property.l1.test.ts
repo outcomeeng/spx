@@ -1,4 +1,4 @@
-import { join, posix } from "node:path";
+import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -20,7 +20,11 @@ import {
 import { compareAsciiStrings } from "@/lib/state-store";
 import { TEST_RUN_STATE_STATUS } from "@/test/run-state";
 import { CLASSIFICATION_SPEC, CLASSIFICATION_TEST } from "@testing/fixtures/node-status/payloads";
-import { NODE_STATUS_READABLE_SLUGS, NODE_STATUS_TEST_GENERATOR } from "@testing/generators/node-status/node-status";
+import {
+  enumerateNodeNameGenerators,
+  NODE_STATUS_READABLE_SLUGS,
+  NODE_STATUS_TEST_GENERATOR,
+} from "@testing/generators/node-status/node-status";
 import {
   readVersion1NodeStatus,
   withClassificationTree,
@@ -244,46 +248,36 @@ describe("node-status test support", () => {
         expect(declared).toHaveLength(1);
         expect(specified).toHaveLength(1);
         expect(fixture.nodes).toHaveLength(testOutcomeStage.length + declared.length + specified.length);
+        for (const node of fixture.nodes) {
+          expect(node.evidenceReference !== undefined).toBe(node.facts.hasVerificationReferences);
+        }
       },
       { level: PROPERTY_LEVEL.L1 },
     );
   });
 
-  it("generates node slugs from the readable slug domain", () => {
-    for (
-      const treeSlugs of [
-        NODE_STATUS_TEST_GENERATOR.classificationTree().map((fixture) => fixture.nodes.map((node) => node.slug)),
-        NODE_STATUS_TEST_GENERATOR.delegationTree().map((fixture) => fixture.nodes.map((node) => node.slug)),
-        NODE_STATUS_TEST_GENERATOR.statusWriterTree().map((fixture) => fixture.nodes.map((node) => node.slug)),
-      ]
-    ) {
+  it.each(enumerateNodeNameGenerators())(
+    "generates node slugs from the readable slug domain: $name",
+    ({ names }) => {
       assertProperty(
-        treeSlugs,
-        (slugs) => {
-          for (const slug of slugs) {
+        names,
+        ({ slugs, directoryNames }) => {
+          const directorySlugs = directoryNames.map((directoryName) => {
+            const entry = recognizeSpecTreeFilesystemEntry({
+              type: SPEC_TREE_FILESYSTEM_RECORD_TYPE.DIRECTORY,
+              relativePath: [SPEC_TREE_CONFIG.ROOT_DIRECTORY, directoryName].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR),
+            }, migratingRecognitionOptions());
+            return entry?.type === SPEC_TREE_ENTRY_TYPE.NODE ? entry.slug : undefined;
+          });
+
+          expect([...slugs, ...directorySlugs]).not.toHaveLength(0);
+          for (const slug of [...slugs, ...directorySlugs]) {
             expect(NODE_STATUS_READABLE_SLUGS).toContain(slug);
             expect(slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u);
           }
         },
         { level: PROPERTY_LEVEL.L1 },
       );
-    }
-  });
-
-  it("generates untracked node-status paths whose node directories carry readable slugs", () => {
-    assertProperty(
-      NODE_STATUS_TEST_GENERATOR.untrackedNodeStatusPath(),
-      (statusPath) => {
-        const entry = recognizeSpecTreeFilesystemEntry({
-          type: SPEC_TREE_FILESYSTEM_RECORD_TYPE.DIRECTORY,
-          relativePath: posix.dirname(statusPath),
-        }, migratingRecognitionOptions());
-        expect(entry?.type).toBe(SPEC_TREE_ENTRY_TYPE.NODE);
-        const slug = entry?.type === SPEC_TREE_ENTRY_TYPE.NODE ? entry.slug : undefined;
-        expect(NODE_STATUS_READABLE_SLUGS).toContain(slug);
-        expect(slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u);
-      },
-      { level: PROPERTY_LEVEL.L1 },
-    );
-  });
+    },
+  );
 });

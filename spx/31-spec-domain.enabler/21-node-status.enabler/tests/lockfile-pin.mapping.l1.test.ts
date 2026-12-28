@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  NODE_STATUS_CLAIM_SECTION,
-  NODE_STATUS_CURRENCY,
-  NODE_STATUS_EVIDENCE_OUTCOME,
-  withoutLockfile,
-} from "@/lib/node-status";
+import { NODE_STATUS_CURRENCY, NODE_STATUS_EVIDENCE_OUTCOME, withoutLockfile } from "@/lib/node-status";
 import { lockfileNamesOf, testingRegistry } from "@/test/registry";
-import { lockfileNameDomain, lockfilePinCases, pinHoldsLockfile } from "@testing/generators/node-status/lockfile-pin";
+import { lockfilePinCases, pinHoldsLockfile } from "@testing/generators/node-status/lockfile-pin";
 import { withLockfilePinRepository } from "@testing/harnesses/node-status/lockfile-pin";
 
 describe("the pin of a result holds the lockfile exactly when the result is Deterministic or Attested", () => {
@@ -17,6 +12,7 @@ describe("the pin of a result holds the lockfile exactly when the result is Dete
       await withLockfilePinRepository(lockfileName, async (repository) => {
         await repository.projectAndCommit();
         const written = await repository.reportedResult(section);
+        expect(written?.verdict).toBe(NODE_STATUS_EVIDENCE_OUTCOME.PASSED);
         expect(written?.read?.includes(repository.lockfilePath)).toBe(pinHoldsLockfile(mode));
 
         await repository.commitLockfileOnlyChange();
@@ -30,17 +26,17 @@ describe("the pin of a result holds the lockfile exactly when the result is Dete
   );
 });
 
-describe("a sealed audit run that judged the lockfile backs an evidence entry across a lockfile-only commit", () => {
-  it.each(lockfileNameDomain())(
-    "projects the evidence entry current, with a pin that names no lockfile, from a run that judged %s recorded before that commit",
-    async (lockfileName) => {
+describe("a sealed audit run that judged the lockfile backs its Agentic entry across a lockfile-only commit", () => {
+  it.each(lockfilePinCases().filter(({ mode }) => !pinHoldsLockfile(mode)))(
+    "projects the $section entry current, with a pin that names no lockfile, from a run that judged $lockfileName recorded before that commit",
+    async ({ lockfileName, section }) => {
       await withLockfilePinRepository(lockfileName, async (repository) => {
         await repository.projectAfterLockfileOnlyChange();
 
-        const evidence = await repository.reportedResult(NODE_STATUS_CLAIM_SECTION.EVIDENCE);
-        expect(evidence?.verdict).toBe(NODE_STATUS_EVIDENCE_OUTCOME.PASSED);
-        expect(evidence?.read?.includes(repository.lockfilePath)).toBe(false);
-        expect(evidence?.currency).toBe(NODE_STATUS_CURRENCY.CURRENT);
+        const written = await repository.reportedResult(section);
+        expect(written?.verdict).toBe(NODE_STATUS_EVIDENCE_OUTCOME.PASSED);
+        expect(written?.read?.includes(repository.lockfilePath)).toBe(false);
+        expect(written?.currency).toBe(NODE_STATUS_CURRENCY.CURRENT);
       });
     },
   );

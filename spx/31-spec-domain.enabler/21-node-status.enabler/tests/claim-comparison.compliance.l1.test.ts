@@ -17,6 +17,7 @@ import {
   PROBE_TEST_GENERATOR,
 } from "@testing/generators/verify/probe";
 import {
+  claimEntryLocations,
   committedClaimSet,
   nodeStatusAttribution,
   withClaimEntry,
@@ -31,6 +32,17 @@ describe("ALWAYS: the committed-status comparison reports a difference exactly w
     const committed = committedClaimSet(fixture);
 
     expect(compareNodeStatusClaims(committed, committedClaimSet(fixture))).toEqual([]);
+  });
+
+  it("compares claim sets whose claims hold an entry in every section", () => {
+    const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.claimComparison());
+    const committed = committedClaimSet(fixture);
+
+    for (const nodeId of fixture.nodeIds) {
+      expect(new Set(claimEntryLocations(committed, nodeId).map((location) => location.section))).toEqual(
+        new Set(Object.values(NODE_STATUS_CLAIM_SECTION)),
+      );
+    }
   });
 
   it("reports none when only the pin commit of one entry differs", () => {
@@ -51,10 +63,7 @@ describe("ALWAYS: the committed-status comparison reports a difference exactly w
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.claimComparison());
     const repinned = fixture.nodeIds.reduce(
       (claims, nodeId) =>
-        [
-          ...fixture.testKeys.map((key) => ({ nodeId, section: NODE_STATUS_CLAIM_SECTION.TEST, key })),
-          { nodeId, section: NODE_STATUS_CLAIM_SECTION.AUDIT, key: fixture.auditSlug },
-        ].reduce(
+        claimEntryLocations(claims, nodeId).reduce(
           (accumulated, location) =>
             withClaimEntry(
               accumulated,
@@ -112,42 +121,32 @@ describe("ALWAYS: the committed-status comparison reports a difference exactly w
     }
   });
 
-  it("reports the node, section and key of an entry whose verdict differs, in a test entry and in an audit entry", () => {
+  it("reports the node, section and key of an entry whose verdict differs, in an entry of every section", () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.claimComparison());
     const committed = committedClaimSet(fixture);
     const [nodeId = ""] = fixture.nodeIds;
-    const [testKey = ""] = fixture.testKeys;
 
-    for (
-      const location of [
-        { nodeId, section: NODE_STATUS_CLAIM_SECTION.TEST, key: testKey },
-        { nodeId, section: NODE_STATUS_CLAIM_SECTION.AUDIT, key: fixture.auditSlug },
-      ]
-    ) {
-      const regenerated = withClaimEntry(
-        committed,
-        location,
-        (entry) => ({ ...entry, [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.FAILED }),
-      );
+    for (const location of claimEntryLocations(committed, nodeId)) {
+      for (const verdict of [NODE_STATUS_EVIDENCE_OUTCOME.FAILED, NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN]) {
+        const regenerated = withClaimEntry(
+          committed,
+          location,
+          (entry) => ({ ...entry, [NODE_STATUS_CLAIM_FIELD.VERDICT]: verdict }),
+        );
 
-      expect(compareNodeStatusClaims(committed, regenerated), location.section).toEqual([
-        { ...location, kind: NODE_STATUS_CLAIM_DIFFERENCE.ENTRY },
-      ]);
+        expect(compareNodeStatusClaims(committed, regenerated), `${location.section} ${verdict}`).toEqual([
+          { ...location, kind: NODE_STATUS_CLAIM_DIFFERENCE.ENTRY },
+        ]);
+      }
     }
   });
 
-  it("reports the node, section and key of an entry whose read set differs, in a test entry and in an audit entry", () => {
+  it("reports the node, section and key of an entry whose read set differs, in an entry of every section", () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.claimComparison());
     const committed = committedClaimSet(fixture);
     const [nodeId = ""] = fixture.nodeIds;
-    const [testKey = ""] = fixture.testKeys;
 
-    for (
-      const location of [
-        { nodeId, section: NODE_STATUS_CLAIM_SECTION.TEST, key: testKey },
-        { nodeId, section: NODE_STATUS_CLAIM_SECTION.AUDIT, key: fixture.auditSlug },
-      ]
-    ) {
+    for (const location of claimEntryLocations(committed, nodeId)) {
       const regenerated = withClaimEntry(
         committed,
         location,
@@ -219,14 +218,8 @@ describe("ALWAYS: the committed-status comparison reports a difference exactly w
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.claimComparison());
     const committed = committedClaimSet(fixture);
     const [nodeId = ""] = fixture.nodeIds;
-    const [testKey = ""] = fixture.testKeys;
 
-    for (
-      const location of [
-        { nodeId, section: NODE_STATUS_CLAIM_SECTION.TEST, key: testKey },
-        { nodeId, section: NODE_STATUS_CLAIM_SECTION.AUDIT, key: fixture.auditSlug },
-      ]
-    ) {
+    for (const location of claimEntryLocations(committed, nodeId)) {
       const regenerated = withClaimEntry(
         committed,
         location,
@@ -244,14 +237,8 @@ describe("ALWAYS: the committed-status comparison reports a difference exactly w
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.claimComparison());
     const committed = committedClaimSet(fixture);
     const [nodeId = ""] = fixture.nodeIds;
-    const [testKey = ""] = fixture.testKeys;
 
-    for (
-      const location of [
-        { nodeId, section: NODE_STATUS_CLAIM_SECTION.TEST, key: testKey },
-        { nodeId, section: NODE_STATUS_CLAIM_SECTION.AUDIT, key: fixture.auditSlug },
-      ]
-    ) {
+    for (const location of claimEntryLocations(committed, nodeId)) {
       const withoutEntry = withoutClaimEntry(committed, location);
       const expected = [{ ...location, kind: NODE_STATUS_CLAIM_DIFFERENCE.ENTRY }];
 
@@ -267,18 +254,10 @@ describe("ALWAYS: the committed-status comparison reports a difference exactly w
     const without = withoutClaim(committed, nodeId);
     const expected = [
       { nodeId, kind: NODE_STATUS_CLAIM_DIFFERENCE.STATE },
-      ...fixture.testKeys.map((key) => ({
-        nodeId,
+      ...claimEntryLocations(committed, nodeId).map((location) => ({
+        ...location,
         kind: NODE_STATUS_CLAIM_DIFFERENCE.ENTRY,
-        section: NODE_STATUS_CLAIM_SECTION.TEST,
-        key,
       })),
-      {
-        nodeId,
-        kind: NODE_STATUS_CLAIM_DIFFERENCE.ENTRY,
-        section: NODE_STATUS_CLAIM_SECTION.AUDIT,
-        key: fixture.auditSlug,
-      },
     ];
 
     for (

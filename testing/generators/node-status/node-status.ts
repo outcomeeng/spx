@@ -196,6 +196,73 @@ export const NODE_STATUS_TEST_GENERATOR = {
   recordedVerdict: arbitraryRecordedVerdict,
 } as const;
 
+/** The names one generated value gives its nodes: the slugs it reports, and the node directory names that carry one. */
+export type GeneratedNodeNames = {
+  readonly slugs: readonly string[];
+  readonly directoryNames: readonly string[];
+};
+
+/** A generator of `NODE_STATUS_TEST_GENERATOR` that names nodes, beside the names each of its values gives them. */
+export type NodeNameGenerator = {
+  readonly name: string;
+  readonly names: fc.Arbitrary<GeneratedNodeNames>;
+};
+
+/**
+ * Every generator of `NODE_STATUS_TEST_GENERATOR` that names nodes. The table holds a key for each generator, so a
+ * new generator does not compile until it states here how it names nodes, or that it names none.
+ */
+export function enumerateNodeNameGenerators(): readonly NodeNameGenerator[] {
+  const ofNodes = (nodes: readonly { readonly slug: string; readonly dirName: string }[]): GeneratedNodeNames => ({
+    slugs: nodes.map((node) => node.slug),
+    directoryNames: nodes.map((node) => node.dirName),
+  });
+  const ofPinnedNode = (node: PinnedNodeFixture): GeneratedNodeNames =>
+    ofNodes(node.ancestor === undefined ? [node] : [node, node.ancestor]);
+  const table: Readonly<
+    Record<keyof typeof NODE_STATUS_TEST_GENERATOR, fc.Arbitrary<GeneratedNodeNames> | undefined>
+  > = {
+    classificationTree: arbitraryClassificationTree().map(({ nodes }) => ofNodes(nodes)),
+    classificationTreeWithVerificationReferences: arbitraryClassificationTreeWithVerificationReferences()
+      .map(({ nodes }) => ofNodes(nodes)),
+    delegationTree: arbitraryDelegationTree().map(({ nodes }) => ofNodes(nodes)),
+    statusReference: undefined,
+    evidenceOutcome: undefined,
+    contradictingEvidenceOutcome: undefined,
+    statusWriterTree: arbitraryStatusWriterTree().map(({ nodes }) => ofNodes(nodes)),
+    stagedTrackedFiles: undefined,
+    nonSuccessGitExit: undefined,
+    gitRunnerFailure: undefined,
+    trackedFile: undefined,
+    trackedFileSet: undefined,
+    trackedPathProbe: undefined,
+    untrackedNodeStatusPath: arbitraryUntrackedNodeStatusPath().map((statusPath) => ({
+      slugs: [],
+      directoryNames: statusPath.split(SPEC_TREE_PATH_SEPARATOR).slice(1, -1),
+    })),
+    pinnedNode: arbitraryPinnedNode().map(ofPinnedNode),
+    nestedPinnedNode: arbitraryNestedPinnedNode().map(ofPinnedNode),
+    variantParent: fc.constantFrom(...Object.values(VARIANT_PARTITION)).chain(arbitraryVariantParent)
+      .map(({ parentDirName, parentSlug, variants }) =>
+        ofNodes([{ dirName: parentDirName, slug: parentSlug }, ...variants])
+      ),
+    methodologyVersion: undefined,
+    methodologyVersionWithShape: undefined,
+    statusWriterTreeUnderMethodology: fc.constantFrom(...Object.values(NODE_STATUS_CLAIM_SHAPE))
+      .chain(arbitraryStatusWriterTreeUnderMethodology)
+      .map(({ tree }) => ofNodes(tree.nodes)),
+    recordedRunSets: undefined,
+    trackedPathInclusionCase: undefined,
+    commitId: undefined,
+    claimComparison: arbitraryClaimComparison().map(({ nodeIds }) => ({ slugs: nodeIds, directoryNames: [] })),
+    committedClaimDrift: undefined,
+    pinCurrencyCheckout: arbitraryPinCurrencyCheckout().map(({ node }) => ofPinnedNode(node)),
+    productName: arbitraryNodeSlug().map((slug) => ({ slugs: [slug], directoryNames: [] })),
+    recordedVerdict: undefined,
+  };
+  return Object.entries(table).flatMap(([name, names]) => (names === undefined ? [] : [{ name, names }]));
+}
+
 /** What a recorded run reported for one result: its verdict and the subject paths it read. */
 export type RecordedRun = {
   readonly verdict: NodeStatusEvidenceOutcome;

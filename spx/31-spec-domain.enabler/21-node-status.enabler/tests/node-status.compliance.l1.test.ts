@@ -7,6 +7,7 @@ import {
   createNodeStatusExcludeReader,
   createNodeStatusFile,
   createNodeStatusProvider,
+  createNodeStatusTreeSource,
   NODE_STATUS_CLAIM_FIELD,
   NODE_STATUS_CLAIM_SECTION,
   NODE_STATUS_CLAIM_SHAPE,
@@ -68,26 +69,37 @@ describe("spx spec status --update claim shape", () => {
     }
   });
 
-  it("NEVER: a status read path writes a 4.0 claim — reading it, with its pins compared against git, changes no file", async () => {
+  it("NEVER: a status read path writes a 4.0 claim — neither where a node holds none nor over the one it holds, its pins compared against git", async () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
     await withPinnedNodeRepository(
       fixture,
       currentMethodologyConfig(),
       async (repository) => {
+        const { productDir } = repository.env;
+        const recording = createChangeRecordingFileTree(repository.env.files);
+        const target = { ...repository.target, files: recording.files };
+        const runReadPaths = async (): Promise<void> => {
+          await statusCommand({ cwd: productDir, ...target, onWarning: () => undefined });
+          await readSpecTree({
+            source: createNodeStatusTreeSource(productDir, recording.files),
+            evidence: await createNodeStatusProvider(productDir, target),
+          });
+          createNodeStatusExcludeReader(productDir, recording.files);
+          readNodeStatus(join(productDir, repository.nodePath), recording.files);
+        };
+
+        await runReadPaths();
+
+        expect(recording.changedPaths).toEqual([]);
+        expect(await listNodeStatusFiles(repository.env)).toEqual([]);
+
         await repository.writeClaim(repository.passedTestClaim(0));
         await repository.editSubject(fixture.editedSubject);
         const before = await readNodeStatusFiles(repository.env);
 
-        await statusCommand({
-          cwd: repository.env.productDir,
-          ...repository.target,
-          onWarning: () => undefined,
-        });
-        await readSpecTree({
-          source: repository.env.treeSource(),
-          evidence: await createNodeStatusProvider(repository.env.productDir, repository.target),
-        });
+        await runReadPaths();
 
+        expect(recording.changedPaths).toEqual([]);
         expect(await readNodeStatusFiles(repository.env)).toEqual(before);
         expect(await readSpecTreeWorkingChanges(repository.target)).toEqual([
           `${repository.nodePath}/${NODE_STATUS_FILENAME}`,
@@ -155,23 +167,26 @@ describe("status read paths", () => {
     await withClassificationTree(
       sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.classificationTree()),
       async ({ env, target, expectations, recordOutcomeEvidence }) => {
+        const recording = createChangeRecordingFileTree(env.files);
+        const readTarget = { ...target, files: recording.files };
         const runReadPaths = async (): Promise<void> => {
-          await statusCommand({ cwd: env.productDir, ...target, onWarning: () => undefined });
+          await statusCommand({ cwd: env.productDir, ...readTarget, onWarning: () => undefined });
           await readSpecTree({
-            source: env.treeSource(),
-            evidence: await createNodeStatusProvider(env.productDir, target),
+            source: createNodeStatusTreeSource(env.productDir, recording.files),
+            evidence: await createNodeStatusProvider(env.productDir, readTarget),
           });
-          createNodeStatusExcludeReader(env.productDir, env.files);
+          createNodeStatusExcludeReader(env.productDir, recording.files);
           for (const expectation of expectations) {
             readVersion1NodeStatus(
               join(env.productDir, SPEC_TREE_CONFIG.ROOT_DIRECTORY, expectation.nodeId),
-              env.files,
+              recording.files,
             );
           }
         };
 
         await runReadPaths();
 
+        expect(recording.changedPaths).toEqual([]);
         expect(await listNodeStatusFiles(env)).toEqual([]);
 
         await updateNodeStatus({
@@ -185,6 +200,7 @@ describe("status read paths", () => {
 
         await runReadPaths();
 
+        expect(recording.changedPaths).toEqual([]);
         expect(await readNodeStatusFiles(env)).toEqual(writtenByUpdate);
       },
     );
@@ -313,6 +329,31 @@ describe("spx spec status --update over a current committed projection", () => {
       },
     );
   });
+
+  it("NEVER: writes a 4.0 claim that already equals the projection byte for byte", async () => {
+    const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
+    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+      const { env, target } = repository;
+      const subject = repository.subjectPaths[0] ?? "";
+      const options = {
+        ...target,
+        resolveOutcome: repository.passingOutcomes,
+        resolveReadPaths: () => Promise.resolve([subject]),
+        resolveAttributedResults: repository.passedAttributedResults([subject]),
+      };
+      await updateNodeStatus(options);
+      await repository.commitAll();
+      const bytesBefore = await readNodeStatusFiles(env);
+      expect(Object.keys(bytesBefore)).toEqual([`${repository.nodePath}/${NODE_STATUS_FILENAME}`]);
+
+      const recording = createChangeRecordingFileTree(env.files);
+      await updateNodeStatus({ ...options, files: recording.files });
+
+      expect(recording.changedPaths).toEqual([]);
+      expect(await readNodeStatusFiles(env)).toEqual(bytesBefore);
+      expect(await readSpecTreeWorkingChanges(target)).toEqual([]);
+    });
+  });
 });
 
 describe("spx spec status --update over a drifted committed projection", () => {
@@ -353,6 +394,43 @@ describe("spx spec status --update over a drifted committed projection", () => {
       },
     );
   });
+
+  it("ALWAYS: rewrites a committed 4.0 claim whose verdict differs from the recorded evidence, leaving spx/ changed", async () => {
+    const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
+    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+      const { env, target } = repository;
+      const statusPath = `${repository.nodePath}/${NODE_STATUS_FILENAME}`;
+      const [testKey = ""] = repository.testKeys;
+      const subject = repository.subjectPaths[0] ?? "";
+      const drifted = {
+        ...repository.passedEntry([repository.specPath, repository.testPaths[0] ?? "", subject]),
+        [NODE_STATUS_CLAIM_FIELD.VERDICT]: NODE_STATUS_EVIDENCE_OUTCOME.FAILED,
+      };
+      await repository.writeClaim({ [NODE_STATUS_CLAIM_SECTION.TEST]: { [testKey]: drifted } });
+      await repository.commitAll();
+      expect(await readSpecTreeWorkingChanges(target)).toEqual([]);
+
+      await updateNodeStatus({
+        ...target,
+        resolveOutcome: repository.passingOutcomes,
+        resolveReadPaths: () => Promise.resolve([subject]),
+        resolveAttributedResults: repository.passedAttributedResults([subject]),
+      });
+
+      expect(await readSpecTreeWorkingChanges(target)).toEqual([statusPath]);
+      const written = readNodeStatus(join(env.productDir, repository.nodePath), env.files);
+      expect(written?.shape).toBe(NODE_STATUS_CLAIM_SHAPE.CURRENT);
+      if (written?.shape !== NODE_STATUS_CLAIM_SHAPE.CURRENT) return;
+      const results = nodeStatusClaimResults(written.claim);
+      expect(results).toHaveLength(
+        repository.testKeys.length + repository.auditRuleSlugs.length + repository.evidenceKinds.length,
+      );
+      for (const result of results) {
+        expect(result.entry[NODE_STATUS_CLAIM_FIELD.VERDICT], result.key).toBe(NODE_STATUS_EVIDENCE_OUTCOME.PASSED);
+      }
+      expect(written.claim[NODE_STATUS_CLAIM_FIELD.STATE]).toBe(SPEC_TREE_NODE_STATE.PASSING);
+    });
+  });
 });
 
 describe("a missing spx.status.json", () => {
@@ -384,6 +462,70 @@ describe("a missing spx.status.json", () => {
         ).resolves.toEqual(renderSpecStatus(projectSpecTree(live), OUTPUT_FORMAT.JSON));
       },
     );
+  });
+});
+
+describe("a missing spx.status.json under a 4.0 methodology", () => {
+  it("NEVER: is an error or a fixed state — the reader returns nothing and status reports the live-derived state", async () => {
+    const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
+    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+      const { env, target } = repository;
+      const provider = await createNodeStatusProvider(env.productDir, target);
+      const live = await readSpecTree({ source: createNodeStatusTreeSource(env.productDir, env.files) });
+      const sourceEntry = live.entries.find((entry) =>
+        entry.type === SPEC_TREE_ENTRY_TYPE.NODE && entry.id === repository.nodeId
+      );
+
+      expect(readNodeStatus(join(env.productDir, repository.nodePath), env.files)).toBeUndefined();
+      expect(sourceEntry?.type).toBe(SPEC_TREE_ENTRY_TYPE.NODE);
+      if (sourceEntry?.type === SPEC_TREE_ENTRY_TYPE.NODE) {
+        expect(provider.stateForNode?.(sourceEntry, [])).toBeUndefined();
+      }
+      await expect(
+        statusCommand({ cwd: env.productDir, ...target, format: OUTPUT_FORMAT.JSON, onWarning: () => undefined }),
+      ).resolves.toEqual(renderSpecStatus(projectSpecTree(live), OUTPUT_FORMAT.JSON));
+    });
+  });
+});
+
+describe("spx spec status --update tracked-tree boundary under a 4.0 methodology", () => {
+  it("NEVER: writes into a node-shaped directory git does not track, and removes a stale spx.status.json already there", async () => {
+    const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
+    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+      await repository.env.writeRaw(
+        sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.untrackedNodeStatusPath([repository.nodeId])),
+        serializeNodeStatus(createNodeStatusFile({})),
+      );
+
+      await updateNodeStatus({ ...repository.target, resolveOutcome: repository.passingOutcomes });
+
+      expect(await listNodeStatusFiles(repository.env)).toEqual([`${repository.nodePath}/${NODE_STATUS_FILENAME}`]);
+    });
+  });
+
+  it("ALWAYS: records a tracked node directory's evidence in full, including an evidence file not yet individually tracked", async () => {
+    const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
+    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+      const { env, target } = repository;
+      const untrackedKey = [
+        SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME,
+        sampleGeneratedValue(SPEC_TREE_TEST_GENERATOR.evidenceFileName()),
+      ].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR);
+      await env.writeRaw(
+        [repository.nodePath, untrackedKey].join(SPEC_TREE_GRAMMAR.PATH_SEPARATOR),
+        await env.readFile(repository.testPaths[0] ?? ""),
+      );
+
+      await updateNodeStatus({ ...target, resolveOutcome: repository.passingOutcomes });
+
+      const written = readNodeStatus(join(env.productDir, repository.nodePath), env.files);
+      expect(
+        written?.shape === NODE_STATUS_CLAIM_SHAPE.CURRENT
+          ? Object.keys(written.claim[NODE_STATUS_CLAIM_FIELD.VERIFICATION][NODE_STATUS_CLAIM_SECTION.TEST] ?? {})
+            .sort(compareAsciiStrings)
+          : undefined,
+      ).toEqual([...repository.testKeys, untrackedKey].sort(compareAsciiStrings));
+    });
   });
 });
 

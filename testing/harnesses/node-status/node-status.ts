@@ -1176,9 +1176,9 @@ export async function withVariantTree(
 }
 
 /**
- * The committed claim set of a comparison fixture: every node holds a passing 4.0 claim whose test entries and
- * audit entry are passed and pinned to the fixture's first commit over its read paths, the audit entry carrying
- * the fixture's first actor and run.
+ * The committed claim set of a comparison fixture: every node holds a passing 4.0 claim with entries in every
+ * section, each passed and pinned to the fixture's first commit over its read paths. The probe, audit and evidence
+ * entries carry the fixture's first actor and run, and the probe entries a composite pin.
  */
 export function committedClaimSet(fixture: ClaimComparisonFixture): ReadonlyMap<string, NodeStatusClaim> {
   const [commit] = fixture.commits;
@@ -1187,20 +1187,45 @@ export function committedClaimSet(fixture: ClaimComparisonFixture): ReadonlyMap<
     [NODE_STATUS_CLAIM_FIELD.COMMIT]: commit,
     [NODE_STATUS_CLAIM_FIELD.READ]: fixture.readPaths,
   });
+  const attributed = (): NodeStatusClaimEntry => ({
+    ...passed(),
+    ...nodeStatusAttribution(fixture.actorIds[0], fixture.runs[0]),
+  });
+  const compositePin = sampleGeneratedValue(arbitraryProbeCompositePin({ commitSha: commit }));
   return new Map(
     fixture.nodeIds.map((nodeId): [string, NodeStatusClaim] => [nodeId, {
       [NODE_STATUS_CLAIM_FIELD.STATE]: SPEC_TREE_NODE_STATE.PASSING,
       [NODE_STATUS_CLAIM_FIELD.MALLEABILITY]: NODE_STATUS_DEFAULT_MALLEABILITY,
       [NODE_STATUS_CLAIM_FIELD.VERIFICATION]: {
         [NODE_STATUS_CLAIM_SECTION.TEST]: Object.fromEntries(fixture.testKeys.map((key) => [key, passed()])),
-        [NODE_STATUS_CLAIM_SECTION.AUDIT]: {
-          [fixture.auditSlug]: {
-            ...passed(),
-            ...nodeStatusAttribution(fixture.actorIds[0], fixture.runs[0]),
-          },
-        },
+        [NODE_STATUS_CLAIM_SECTION.EVAL]: Object.fromEntries(fixture.testKeys.map((key) => [key, passed()])),
+        [NODE_STATUS_CLAIM_SECTION.PROBE]: Object.fromEntries(
+          fixture.testKeys.map((
+            key,
+          ) => [key, { ...attributed(), [NODE_STATUS_CLAIM_FIELD.COMPOSITE_PIN]: compositePin }]),
+        ),
+        [NODE_STATUS_CLAIM_SECTION.AUDIT]: { [fixture.auditSlug]: attributed() },
+        [NODE_STATUS_CLAIM_SECTION.EVIDENCE]: { [NODE_STATUS_CLAIM_SECTION.TEST]: attributed() },
       },
     }]),
+  );
+}
+
+/** Where an entry of a claim set stands. */
+export type ClaimEntryLocation = {
+  readonly nodeId: string;
+  readonly section: NodeStatusClaimSection;
+  readonly key: string;
+};
+
+/** Every entry of the claim of `nodeId`, section by section. */
+export function claimEntryLocations(
+  claims: ReadonlyMap<string, NodeStatusClaim>,
+  nodeId: string,
+): readonly ClaimEntryLocation[] {
+  const verification = claims.get(nodeId)?.[NODE_STATUS_CLAIM_FIELD.VERIFICATION] ?? {};
+  return Object.values(NODE_STATUS_CLAIM_SECTION).flatMap((section) =>
+    Object.keys(verification[section] ?? {}).map((key) => ({ nodeId, section, key }))
   );
 }
 
@@ -1216,7 +1241,7 @@ export function withClaimState(
 /** A copy of `claims` in which the entry of `nodeId` at `section` and `key` is replaced by `change` applied to it. */
 export function withClaimEntry(
   claims: ReadonlyMap<string, NodeStatusClaim>,
-  location: { readonly nodeId: string; readonly section: NodeStatusClaimSection; readonly key: string },
+  location: ClaimEntryLocation,
   change: (entry: NodeStatusClaimEntry) => NodeStatusClaimEntry,
 ): ReadonlyMap<string, NodeStatusClaim> {
   return replaceClaim(claims, location.nodeId, (claim) => {
@@ -1237,7 +1262,7 @@ export function withClaimEntry(
 /** A copy of `claims` in which the entry of `nodeId` at `section` and `key` is absent. */
 export function withoutClaimEntry(
   claims: ReadonlyMap<string, NodeStatusClaim>,
-  location: { readonly nodeId: string; readonly section: NodeStatusClaimSection; readonly key: string },
+  location: ClaimEntryLocation,
 ): ReadonlyMap<string, NodeStatusClaim> {
   return replaceClaim(claims, location.nodeId, (claim) => {
     const verification = claim[NODE_STATUS_CLAIM_FIELD.VERIFICATION];
