@@ -60,8 +60,10 @@ describe("spec context show rendering", () => {
           }
           expect(text.startsWith(entry.content, cursor), entry.path).toBe(true);
           cursor += entry.content.length;
+          // The closing delimiter stands on its own line, behind an added line
+          // break only when the text before it ends inside a line.
           const closing = `${
-            entry.content.endsWith(syntax.LINE_BREAK) ? "" : syntax.LINE_BREAK
+            text.slice(0, cursor).endsWith(syntax.LINE_BREAK) ? "" : syntax.LINE_BREAK
           }${syntax.CLOSE_TAG_START}${SPEC_CONTEXT_FRAME.DOCUMENT}${syntax.CLOSE_TAG_END}`;
           expect(text.startsWith(closing, cursor), entry.path).toBe(true);
           cursor += closing.length;

@@ -131,7 +131,7 @@ for tid in IDS:
         meta = j.get("metadata") or {}
         head = "---\n" + "".join(f"{k}: {v}\n" for k, v in meta.items()) + "---\n" if meta else ""
         c = j["content"]
-        frames.append(f'<spx-document path="{j["path"]}">\n{head}{c}{"" if c.endswith(chr(10)) else chr(10)}</spx-document>')
+        frames.append(f'<spx-document path="{j["path"]}">\n{head}{c}{"" if c == "" or c.endswith(chr(10)) else chr(10)}</spx-document>')
     rebuilt = "\n\n".join(frames)
     rows = []
     if text.rstrip("\n") != rebuilt.rstrip("\n"):
