@@ -35,3 +35,15 @@ The test "removes the payload directory of every run whose journal carries a ter
 **Impact:** one timeout seals the whole full-suite run `failed`. `spx spec status --update` then projects every module of that run `not-run`, because a run that did not pass cannot tell a passed module from one that failed to load. One slow test can therefore turn every claim in the tree to `not-run` until a fully passing run follows.
 
 **Settlement condition:** the test completes within its time limit under full-suite load, through a smaller generated case set, a limit sized to its work, or a cheaper fixture, and a full run passes with it.
+
+## A file-scoped run records the commit of the checkout, not the one that was judged
+
+**Source:** a report from the use of `spx verification run compare` in another product, on 2026-12-26.
+
+`start` records a head commit for every scope type, the `file` scope included. A `file` scope names a product-relative path and no revision, so `resolveStartHeadCommit` in `src/commands/verify/cli.ts` takes the commit the checkout stands on. `start` has no option that names another one.
+
+**Evidence:** the audit runs `2026-12-26_22-41-04-251-f6c770f11c4e` and `2026-12-26_22-40-42-562-4d2d5144c9a2` of outcomeeng/changes#2069 judged the commit `0315803c2`, as their unit ids say. Both record `cd038a4b5`.
+
+**Impact:** `compare` and every other reader of the recorded head commit attribute the verdict to a commit nobody judged, whenever the checkout stands on another commit than the judged file.
+
+**Settlement condition:** `start` of a `file`-scoped run takes the judged commit from the caller, records it as the run's head commit, and refuses a commit that does not hold the file.
