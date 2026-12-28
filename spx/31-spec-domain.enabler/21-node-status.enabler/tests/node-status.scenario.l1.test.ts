@@ -670,6 +670,29 @@ describe("a node with no spx.status.json", () => {
       },
     );
   });
+
+  it("derives its lifecycle state live instead of reading a file under a 4.0 methodology", async () => {
+    const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
+    await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+      const { env, target } = repository;
+      expect(await listNodeStatusFiles(env)).toEqual([]);
+
+      const provider = await createNodeStatusProvider(env.productDir, target);
+      const liveSnapshot = await readSpecTree({ source: env.treeSource() });
+      const providedSnapshot = await readSpecTree({ source: env.treeSource(), evidence: provider });
+      const sourceEntry = liveSnapshot.entries.find((entry) =>
+        entry.type === SPEC_TREE_ENTRY_TYPE.NODE && entry.id === repository.nodeId
+      );
+
+      expect(sourceEntry?.type).toBe(SPEC_TREE_ENTRY_TYPE.NODE);
+      if (sourceEntry?.type === SPEC_TREE_ENTRY_TYPE.NODE) {
+        expect(provider.stateForNode?.(sourceEntry, [])).toBeUndefined();
+      }
+      expect(providedSnapshot.allNodes.find((node) => node.id === repository.nodeId)?.state).toBe(
+        liveSnapshot.allNodes.find((node) => node.id === repository.nodeId)?.state,
+      );
+    });
+  });
 });
 
 describe("spx spec status --update over a node with linked verification references", () => {

@@ -119,6 +119,64 @@ describe.each([
     },
   );
 
+  it.each([
+    { history: SPEC_TREE_NODE_STATE.PASSING, failAfterPassing: false },
+    { history: SPEC_TREE_NODE_STATE.FAILING, failAfterPassing: true },
+  ])(
+    "all-passed: after an earlier claim recorded `$history`, an update where every row passes resolves `passing`",
+    async ({ failAfterPassing }) => {
+      const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
+      await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+        const [firstRow = "", secondRow = ""] = repository.auditRuleSlugs;
+        const [firstSubject = ""] = repository.subjectPaths;
+        const { PASSED, FAILED } = NODE_STATUS_EVIDENCE_OUTCOME;
+        const read = [repository.specPath, firstSubject];
+
+        expect(await projectAudits(repository, { [firstRow]: PASSED, [secondRow]: PASSED }, read)).toBe(
+          SPEC_TREE_NODE_STATE.PASSING,
+        );
+        if (failAfterPassing) {
+          expect(await projectAudits(repository, { [firstRow]: PASSED, [secondRow]: FAILED }, read)).toBe(
+            SPEC_TREE_NODE_STATE.FAILING,
+          );
+        } else {
+          await repository.editSubject(0);
+          await repository.commitAll();
+        }
+
+        const recorded = await projectAudits(repository, { [firstRow]: PASSED, [secondRow]: PASSED }, read);
+
+        expect(recorded).toBe(SPEC_TREE_NODE_STATE.PASSING);
+        expect(await repository.readState()).toBe(SPEC_TREE_NODE_STATE.PASSING);
+      }, auditOnlySpec);
+    },
+  );
+
+  it(
+    "regressed boundary: after `passing` was recorded and the spec later changed, a failing row resolves `specified`",
+    async () => {
+      const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode());
+      await withPinnedNodeRepository(fixture, currentMethodologyConfig(), async (repository) => {
+        const [firstRow = "", secondRow = ""] = repository.auditRuleSlugs;
+        const [firstSubject = ""] = repository.subjectPaths;
+        const { PASSED, FAILED } = NODE_STATUS_EVIDENCE_OUTCOME;
+        const read = [repository.specPath, firstSubject];
+
+        expect(await projectAudits(repository, { [firstRow]: PASSED, [secondRow]: PASSED }, read)).toBe(
+          SPEC_TREE_NODE_STATE.PASSING,
+        );
+        await repository.editSpecText();
+        await repository.commitAll();
+        expect(await repository.readState()).toBe(SPEC_TREE_NODE_STATE.SPECIFIED);
+
+        const recorded = await projectAudits(repository, { [firstRow]: PASSED, [secondRow]: FAILED }, read);
+
+        expect(recorded).toBe(SPEC_TREE_NODE_STATE.SPECIFIED);
+        expect(await repository.readState()).toBe(SPEC_TREE_NODE_STATE.SPECIFIED);
+      }, auditOnlySpec);
+    },
+  );
+
   it(
     "one-stale: `spx spec status` reads the committed stale `passed` entry as `specified` before any `--update`",
     async () => {

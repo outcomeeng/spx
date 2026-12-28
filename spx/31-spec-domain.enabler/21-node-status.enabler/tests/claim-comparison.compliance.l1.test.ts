@@ -78,34 +78,58 @@ describe("ALWAYS: the committed-status comparison reports a difference exactly w
     expect(compareNodeStatusClaims(committedClaimSet(fixture), repinned)).toEqual([]);
   });
 
-  it("reports none when only the actor of an attributed entry differs", () => {
+  it("reports none when only the actor of an attributed entry differs, in every attributed section", () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.claimComparison());
+    const committed = committedClaimSet(fixture);
     const [nodeId = ""] = fixture.nodeIds;
-
-    const regenerated = withClaimEntry(
-      committedClaimSet(fixture),
-      { nodeId, section: NODE_STATUS_CLAIM_SECTION.AUDIT, key: fixture.auditSlug },
-      (entry) => ({
-        ...entry,
-        [NODE_STATUS_CLAIM_FIELD.ACTOR]:
-          nodeStatusAttribution(fixture.actorIds[1], fixture.runs[0])[NODE_STATUS_CLAIM_FIELD.ACTOR],
-      }),
+    const attributedSections = [
+      NODE_STATUS_CLAIM_SECTION.PROBE,
+      NODE_STATUS_CLAIM_SECTION.AUDIT,
+      NODE_STATUS_CLAIM_SECTION.EVIDENCE,
+    ] as const;
+    const attributedLocations = claimEntryLocations(committed, nodeId).filter((location) =>
+      attributedSections.includes(location.section as (typeof attributedSections)[number])
     );
+    expect(new Set(attributedLocations.map((location) => location.section))).toEqual(new Set(attributedSections));
 
-    expect(compareNodeStatusClaims(committedClaimSet(fixture), regenerated)).toEqual([]);
+    for (const location of attributedLocations) {
+      const regenerated = withClaimEntry(
+        committed,
+        location,
+        (entry) => ({
+          ...entry,
+          [NODE_STATUS_CLAIM_FIELD.ACTOR]:
+            nodeStatusAttribution(fixture.actorIds[1], fixture.runs[0])[NODE_STATUS_CLAIM_FIELD.ACTOR],
+        }),
+      );
+
+      expect(compareNodeStatusClaims(committed, regenerated), location.section).toEqual([]);
+    }
   });
 
-  it("reports none when only the run of an attributed entry differs", () => {
+  it("reports none when only the run of an attributed entry differs, in every attributed section", () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.claimComparison());
+    const committed = committedClaimSet(fixture);
     const [nodeId = ""] = fixture.nodeIds;
-
-    const regenerated = withClaimEntry(
-      committedClaimSet(fixture),
-      { nodeId, section: NODE_STATUS_CLAIM_SECTION.AUDIT, key: fixture.auditSlug },
-      (entry) => ({ ...entry, [NODE_STATUS_CLAIM_FIELD.RUN]: fixture.runs[1] }),
+    const attributedSections = [
+      NODE_STATUS_CLAIM_SECTION.PROBE,
+      NODE_STATUS_CLAIM_SECTION.AUDIT,
+      NODE_STATUS_CLAIM_SECTION.EVIDENCE,
+    ] as const;
+    const attributedLocations = claimEntryLocations(committed, nodeId).filter((location) =>
+      attributedSections.includes(location.section as (typeof attributedSections)[number])
     );
+    expect(new Set(attributedLocations.map((location) => location.section))).toEqual(new Set(attributedSections));
 
-    expect(compareNodeStatusClaims(committedClaimSet(fixture), regenerated)).toEqual([]);
+    for (const location of attributedLocations) {
+      const regenerated = withClaimEntry(
+        committed,
+        location,
+        (entry) => ({ ...entry, [NODE_STATUS_CLAIM_FIELD.RUN]: fixture.runs[1] }),
+      );
+
+      expect(compareNodeStatusClaims(committed, regenerated), location.section).toEqual([]);
+    }
   });
 
   it("reports the node, and no entry, when the state of a node differs, for every state other than the committed one", () => {
@@ -121,22 +145,34 @@ describe("ALWAYS: the committed-status comparison reports a difference exactly w
     }
   });
 
-  it("reports the node, section and key of an entry whose verdict differs, in an entry of every section", () => {
+  it("reports the node, section and key of an entry whose verdict differs, for every pair of distinct verdicts in every section", () => {
     const fixture = sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.claimComparison());
-    const committed = committedClaimSet(fixture);
+    const base = committedClaimSet(fixture);
     const [nodeId = ""] = fixture.nodeIds;
+    const verdicts = Object.values(NODE_STATUS_EVIDENCE_OUTCOME);
 
-    for (const location of claimEntryLocations(committed, nodeId)) {
-      for (const verdict of [NODE_STATUS_EVIDENCE_OUTCOME.FAILED, NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN]) {
-        const regenerated = withClaimEntry(
-          committed,
+    for (const location of claimEntryLocations(base, nodeId)) {
+      for (const leftVerdict of verdicts) {
+        const committed = withClaimEntry(
+          base,
           location,
-          (entry) => ({ ...entry, [NODE_STATUS_CLAIM_FIELD.VERDICT]: verdict }),
+          (entry) => ({ ...entry, [NODE_STATUS_CLAIM_FIELD.VERDICT]: leftVerdict }),
         );
+        for (const rightVerdict of verdicts) {
+          if (rightVerdict === leftVerdict) continue;
+          const regenerated = withClaimEntry(
+            base,
+            location,
+            (entry) => ({ ...entry, [NODE_STATUS_CLAIM_FIELD.VERDICT]: rightVerdict }),
+          );
 
-        expect(compareNodeStatusClaims(committed, regenerated), `${location.section} ${verdict}`).toEqual([
-          { ...location, kind: NODE_STATUS_CLAIM_DIFFERENCE.ENTRY },
-        ]);
+          expect(
+            compareNodeStatusClaims(committed, regenerated),
+            `${location.section} ${leftVerdict} ${rightVerdict}`,
+          ).toEqual([
+            { ...location, kind: NODE_STATUS_CLAIM_DIFFERENCE.ENTRY },
+          ]);
+        }
       }
     }
   });

@@ -73,31 +73,53 @@ describe("assertion-audit-fold: each assertion unit of a sealed audit run folds 
         expect(entry?.verdict).toBe(NODE_STATUS_EVIDENCE_OUTCOME.NOT_RUN);
         expect(entry?.commit).toBeUndefined();
         expect(entry?.read).toBeUndefined();
+        expect(entry?.actor).toBeUndefined();
+        expect(entry?.run).toBeUndefined();
       },
     );
   });
 
-  it("newer-run-same-slug: the newer run with a current pin folds, and the older run folds nowhere", async () => {
-    await withAssertionAuditRepository(
-      sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode()),
-      PINNED_SPEC_FIXTURE.DEFAULT,
-      async (fold) => {
-        const [slug = ""] = fold.repository.auditRuleSlugs;
-        const [subject = ""] = fold.repository.subjectPaths;
-        const older = await fold.recordRun(JOURNAL_RUN_STATE_STATUS.APPROVED, [
-          { slug, judgedPaths: [subject], blocking: false },
-        ]);
-        const newer = await fold.recordRun(JOURNAL_RUN_STATE_STATUS.REJECTED, [
-          { slug, judgedPaths: [subject], blocking: true },
-        ]);
-        await fold.projectAndCommit();
-        const entry = await fold.auditEntry(slug);
-        expect(entry?.run).toBe(newer.run);
-        expect((await fold.auditEntries()).map((candidate) => candidate.run)).not.toContain(older.run);
-        expect(entry?.verdict).toBe(NODE_STATUS_EVIDENCE_OUTCOME.FAILED);
-      },
-    );
-  });
+  it.each([
+    {
+      label: "rejected after approved",
+      olderStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
+      olderBlocking: false,
+      newerStatus: JOURNAL_RUN_STATE_STATUS.REJECTED,
+      newerBlocking: true,
+      expectedVerdict: NODE_STATUS_EVIDENCE_OUTCOME.FAILED,
+    },
+    {
+      label: "approved after rejected",
+      olderStatus: JOURNAL_RUN_STATE_STATUS.REJECTED,
+      olderBlocking: true,
+      newerStatus: JOURNAL_RUN_STATE_STATUS.APPROVED,
+      newerBlocking: false,
+      expectedVerdict: NODE_STATUS_EVIDENCE_OUTCOME.PASSED,
+    },
+  ])(
+    "newer-run-same-slug ($label): the newer run with a current pin folds, and the older run folds nowhere",
+    async ({ olderStatus, olderBlocking, newerStatus, newerBlocking, expectedVerdict }) => {
+      await withAssertionAuditRepository(
+        sampleGeneratedValue(NODE_STATUS_TEST_GENERATOR.pinnedNode()),
+        PINNED_SPEC_FIXTURE.DEFAULT,
+        async (fold) => {
+          const [slug = ""] = fold.repository.auditRuleSlugs;
+          const [subject = ""] = fold.repository.subjectPaths;
+          const older = await fold.recordRun(olderStatus, [
+            { slug, judgedPaths: [subject], blocking: olderBlocking },
+          ]);
+          const newer = await fold.recordRun(newerStatus, [
+            { slug, judgedPaths: [subject], blocking: newerBlocking },
+          ]);
+          await fold.projectAndCommit();
+          const entry = await fold.auditEntry(slug);
+          expect(entry?.run).toBe(newer.run);
+          expect((await fold.auditEntries()).map((candidate) => candidate.run)).not.toContain(older.run);
+          expect(entry?.verdict).toBe(expectedVerdict);
+        },
+      );
+    },
+  );
 
   it("stale-pin: a run whose judged paths changed since its commit yields no entry", async () => {
     await withAssertionAuditRepository(
