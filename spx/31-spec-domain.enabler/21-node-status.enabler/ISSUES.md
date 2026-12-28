@@ -69,3 +69,13 @@
 **Impact:** a level-1 test's result depends on the environment of the process that runs it, and setting the variable to place a run's journal in another scope fails tests that do not concern scope.
 
 **Settlement condition:** each of those tests passes with `SPX_VERIFY_BRANCH` set to any value, because the test supplies the environment the reader resolves its scope from, and the reader's own tests cover the override through an injected environment.
+
+## `spec status --update` drops the `probe` and `eval` entries of a claim
+
+`isEvidenceFile` in `src/lib/spec-tree/index.ts` takes a file as evidence only where it stands directly in `tests/` and carries the name of a test. A `probes/<slug>/probe.md` and an eval therefore never become evidence of their Node. `spec status --update` hands `foldNodeClaim` in `src/lib/node-status/fold.ts` the evidence it found, and the fold builds the `test`, `eval` and `probe` sections anew from that list alone. A committed entry that is not in the list is left out of the written claim.
+
+**Evidence:** the path was read in the code at `7f8444d5f` and not run there. With spx 0.11.0, `spec status --update` removed five `not-run` entries of the `probe` section from the claim of one Node of another product, whose spec links Probes that all stand in the tree.
+
+**Impact:** each update deletes committed Probe results and declared Probes from the claim. The composite pin that [`spx/31-spec-domain.enabler/21-node-status.enabler/15-status-file-contract.pdr.md`](spx/31-spec-domain.enabler/21-node-status.enabler/15-status-file-contract.pdr.md) governs is never written, because the fold receives no Probe path.
+
+**Settlement condition:** the Probes and evals a spec links reach the fold, `spec status --update` keeps or renews each of their entries, and a test proves it with a Node that links one of each.
