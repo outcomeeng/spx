@@ -5,7 +5,7 @@
     "test": {
       "tests/launch-runner-test-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "f8602a91875e03886395e58841420a93b309058d",
         "read": [
           "pnpm-lock.yaml",
           "spx/36-session.enabler/87-session-pick.enabler/21-launch-runner-test-harness.enabler/launch-runner-test-harness.md",

@@ -5,7 +5,7 @@
     "test": {
       "tests/session-id.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "f8602a91875e03886395e58841420a93b309058d",
         "read": [
           "pnpm-lock.yaml",
           "spx/50-hooks.capability/21-session-start.capability/21-session-id.capability/session-id.spec.md",
@@ -420,7 +420,7 @@
       },
       "tests/session-id.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "f8602a91875e03886395e58841420a93b309058d",
         "read": [
           "pnpm-lock.yaml",
           "spx/50-hooks.capability/21-session-start.capability/21-session-id.capability/session-id.spec.md",
@@ -835,7 +835,7 @@
       },
       "tests/session-id.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "f8602a91875e03886395e58841420a93b309058d",
         "read": [
           "pnpm-lock.yaml",
           "spx/50-hooks.capability/21-session-start.capability/21-session-id.capability/session-id.spec.md",

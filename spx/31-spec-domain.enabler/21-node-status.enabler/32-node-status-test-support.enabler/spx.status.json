@@ -1,11 +1,11 @@
 {
-  "state": "failing",
+  "state": "passing",
   "malleability": "implementation",
   "verification": {
     "test": {
       "tests/node-status-test-support.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "f8602a91875e03886395e58841420a93b309058d",
         "read": [
           "package.json",
           "pnpm-lock.yaml",
@@ -142,6 +142,7 @@
           "testing/generators/config/descriptors.ts",
           "testing/generators/git-name/git-name.ts",
           "testing/generators/methodology/tree.ts",
+          "testing/generators/node-status/node-name-generators.ts",
           "testing/generators/node-status/node-status.ts",
           "testing/generators/sample.ts",
           "testing/generators/spec-tree/evidence-file-name.ts",
@@ -154,6 +155,7 @@
           "testing/generators/testing/typescript-runner.ts",
           "testing/generators/verify/probe.ts",
           "testing/harnesses/file-tree-walk.ts",
+          "testing/harnesses/node-status/case-coverage.ts",
           "testing/harnesses/node-status/in-memory-repository.ts",
           "testing/harnesses/node-status/node-status.ts",
           "testing/harnesses/node-status/status-product.ts",
@@ -171,22 +173,36 @@
     },
     "audit": {
       "classification-tree-storage": {
-        "verdict": "not-run"
+        "verdict": "passed",
+        "commit": "f8602a91875e03886395e58841420a93b309058d",
+        "read": [
+          "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/node-status-test-support.md",
+          "testing/harnesses/node-status/node-status-boundary.ts",
+          "testing/harnesses/node-status/node-status.ts",
+          "testing/harnesses/node-status/status-product.ts",
+          "testing/harnesses/spec-tree/in-memory-spec-tree.ts",
+          "testing/harnesses/spec-tree/spec-tree.ts"
+        ],
+        "actor": {
+          "kind": "agent",
+          "id": "verifier"
+        },
+        "run": "2026-12-28_21-25-06-450-3a73223618a9"
       }
     },
     "evidence": {
       "test": {
         "verdict": "passed",
-        "commit": "1e3ba7c28fb8300a87a50d0be715a2ff9b96c96e",
+        "commit": "f8602a91875e03886395e58841420a93b309058d",
         "read": [
           "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/node-status-test-support.md",
           "spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler/tests/node-status-test-support.property.l1.test.ts"
         ],
         "actor": {
           "kind": "agent",
-          "id": "spx-advisor-1"
+          "id": "verifier"
         },
-        "run": "2026-12-24_23-18-08-942-679147c3c9b1"
+        "run": "2026-12-28_21-25-04-778-54d9dc6ec48b"
       }
     }
   }
