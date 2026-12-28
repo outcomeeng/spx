@@ -1,11 +1,11 @@
-# Plan: journal-streaming Vitest reporter (slice-1 /apply)
+# Plan: journal-streaming Vitest reporter
 
-> Reconcile against `spx/34-verification.enabler/PLAN.md` (the all-slice program
+> Reconcile against `spx/34-verification.enabler/PLAN.md` (the program
 > plan), `spx/34-verification.enabler/verification.md`,
 > `spx/34-verification.enabler/43-execute.enabler/execute.md`, this node's
 > `typescript-test.md`, and the child spec
 > `spx/41-test.enabler/21-typescript-test.enabler/32-journal-reporter.enabler/journal-reporter.md`
-> first. This note is coordination for the reporter slice, not product truth.
+> first. This note is coordination for the reporter, not product truth.
 
 ## Composed structure
 
