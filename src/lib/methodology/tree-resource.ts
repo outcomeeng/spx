@@ -180,9 +180,13 @@ export async function resolveFoundationManifest(
   fs: MethodologyTreeFileSystem,
 ): Promise<Result<ResolvedFoundationManifest>> {
   const manifestPath = join(treeDir, FOUNDATION_MANIFEST_RELATIVE_PATH);
+  const resolvedPath = await containedTreeResourcePath(treeDir, FOUNDATION_MANIFEST_RELATIVE_PATH, fs);
+  if (resolvedPath === undefined) {
+    return { ok: false, error: formatFoundationManifestUnreadableError(manifestPath) };
+  }
   let manifestText: string;
   try {
-    manifestText = await fs.readFile(manifestPath);
+    manifestText = await fs.readFile(resolvedPath);
   } catch {
     return { ok: false, error: formatFoundationManifestUnreadableError(manifestPath) };
   }

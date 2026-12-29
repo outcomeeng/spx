@@ -6,6 +6,7 @@ import { METHODOLOGY_CONFIG_FIELDS } from "@/config/methodology";
 import { SPEC_CONTEXT_COMMAND_PATH, SPEC_DOMAIN_CLI } from "@/interfaces/cli/spec";
 import type { FileTree } from "@/lib/file-system/file-tree";
 import {
+  formatFoundationManifestUnreadableError,
   formatMethodologyVersionName,
   FOUNDATION_MANIFEST_FIELDS,
   FOUNDATION_MANIFEST_RELATIVE_PATH,
@@ -258,6 +259,27 @@ describe("spec context understand payload", () => {
       await env.files.removeFile(corePath);
       env.symlink(escapePath, corePath);
       expect(await contextShowFailure(options)).toContain(restored.corePath);
+    });
+  });
+
+  it("fails with the unreadable-manifest diagnostic when the manifest escapes the tree by symbolic link", async () => {
+    await withInMemoryContextEnv(methodologyTreeConfig(), async (env) => {
+      await env.materialize();
+      const snapshot = await env.readFilesystemSnapshot();
+      const target = snapshot.allNodes[0];
+      const fixture = await writeMethodologyTree(env);
+      const escapePath = join(fixture.treeRoot, SPEC_CONTEXT_ESCAPE_TARGET_FILENAME);
+      await env.files.writeText(escapePath, await env.files.readText(fixture.manifestPath));
+      await env.files.removeFile(fixture.manifestPath);
+      env.symlink(escapePath, fixture.manifestPath);
+      const options = {
+        ...env.collaborators,
+        targets: [target.id],
+        cwd: env.productDir,
+        methodology: true,
+        methodologyTreeRoot: fixture.treeRoot,
+      };
+      expect(await contextShowFailure(options)).toBe(formatFoundationManifestUnreadableError(fixture.manifestPath));
     });
   });
 
