@@ -14,3 +14,11 @@
 **Impact:** the conformance assertion cannot tell the manifest-named compact-recovery resource from the core resource; the two policy and precedence scenarios at the CLI boundary cannot tell a false or Codex policy from an unresolved directive; the default-Claude marker scenario passes or fails with the invoking environment; the fixture paths, the resolver wiring and the per-case process and directory setup are a second source of test data and policy beside the generator and the harness.
 
 **Settlement condition:** the `RESOLVED` fixture writes distinct bytes for the core and the compact-recovery resource and the conformance case compares against the compact-recovery bytes; the two L2 policy cases declare a methodology version the shipped tree serves, so the policy alone decides the output; the marker case sets `CLAUDE_SESSION_ID` and `CODEX_THREAD_ID` to the empty string for the child; the resource paths come from a generator over the manifest's path domain; the mapping test takes its resolver from the harness; the hook CLI harness supplies the controlling-process and invocation-directory setup.
+
+## The compact-output mapping test covers no manifest symbolic link escaping the tree
+
+**Evidence:** `tests/compact-output.mapping.l1.test.ts` and `testing/harnesses/hooks/compact-recovery.ts` exercise absent manifests, invalid manifests, and an uncontained directive resource, with no case where `skills/understand/manifest.json` is a symbolic link resolving outside `treeDir`. `resolveCompactRecoveryDirective` (`src/lib/methodology/compact-recovery.ts` line 57) delegates manifest reading to `resolveFoundationManifest` (`src/lib/methodology/tree-resource.ts`), which enforces containment through `containedTreeResourcePath`.
+
+**Impact:** a compact-recovery implementation that bypasses `resolveFoundationManifest` and reads `skills/understand/manifest.json` directly passes every `compact-output` test while violating the tree containment boundary.
+
+**Settlement condition:** `tests/compact-output.mapping.l1.test.ts` includes a case where `skills/understand/manifest.json` is a symbolic link resolving outside `treeDir`, asserting the unresolved-directive degradation (no compact stdout, stderr diagnostic naming the unreadable manifest, and successful hook completion).

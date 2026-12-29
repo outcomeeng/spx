@@ -45,3 +45,15 @@
 **Impact:** Node-status claim coverage counts an audit slug that the spec-tree reader excludes, and accepts a repeated slug that the spec-tree reader rejects, so the status projection and the spec-tree snapshot report different audit rules for one spec.
 
 **Settlement condition:** Both derivations read through the one spec-tree reader, which is the scope of outcomeeng/changes#776 ("spx reads audit and evidence tags outside code spans through one spec-tree reader"). That Change is blocked by outcomeeng/changes#317, which rewrites `src/lib/node-status/spec-declaration.ts`, and by outcomeeng/changes#480.
+
+## Fenced code blocks and multi-backtick code spans are misclassified across spec-tree evidence readers `src/lib/spec-tree/evidence-references.ts` `161` `correctness`
+
+**Evidence:** Two related parsing gaps in `src/lib/spec-tree/` allow fenced or code-span text to be read as live assertions or drop live rows after code blocks:
+
+- `isTagEligible` (`src/lib/spec-tree/evidence-references.ts` lines 161–163) checks `specLine.inAssertions` and the bullet prefix without checking `!specLine.fenced`, so a list-item tag inside a fenced code block under `## Assertions` still counts as an evidence or audit tag in `readSpecEvidenceReferences` and `readSpecAuditTagSlugs`.
+- `CODE_SPAN_PATTERN` (`src/lib/spec-tree/evidence-references.ts` line 66, ``/`[^`]*`/gu``) strips only single-backtick spans in `withoutCodeSpans` (lines 105–107), so a tag enclosed in a multi-backtick code span (such as two backticks) has its paired delimiter backticks stripped as empty spans and the enclosed tag still counts as evidence.
+- `FENCE_PATTERN` (`src/lib/spec-tree/leading-slug.ts` line 61) and `specTreeTextLines` (lines 159–175) open a backtick fence on any line starting with three or more backticks even when the info string contains backticks (such as a line holding inline triple-backtick code like `` ``` sample ``` ``), leaving the fence open for the rest of the document; and line 169 closes an open fence on any line starting with at least as many matching fence characters even when trailing non-whitespace text follows (such as `` ```ts `` inside an open fence), inverting the fence state so the real closing fence reopens a fence and hides subsequent rows.
+
+**Impact:** A fenced bullet or multi-backtick code span under `## Assertions` produces false evidence references, and an inline triple-backtick code line or a fence containing an info-string line hides all subsequent 4.0 rows so those rows lose their owner.
+
+**Settlement condition:** `isTagEligible` excludes fenced lines (`!specLine.fenced`), `withoutCodeSpans` strips CommonMark multi-backtick code spans matching opening and closing backtick counts, and `specTreeTextLines` enforces CommonMark opening-fence (no backticks in backtick fence info strings) and closing-fence (only optional trailing whitespace after the closing marker) rules, with tests covering fenced bullets, double-backtick code spans, inline triple-backtick lines, and fenced info-string lines.
