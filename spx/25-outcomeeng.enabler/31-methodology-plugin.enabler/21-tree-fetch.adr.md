@@ -8,8 +8,8 @@ SO THAT every consumer reads offline, byte-identical shipped methodology and mig
 
 ### Test.Property: tree line parsing and fetch planning
 
-- pure-line-parse: ALWAYS: the methodology line is derived from the declared version by a pure parse in `src/lib/methodology/tree.ts`: the first two dot-separated components of an exact version, and a failure for any value that is not an exact version.
-- deterministic-fetch-plan: ALWAYS: fetch planning — argument parsing, line derivation from `methodology.provides`, the copy set, and the `source.json` content — yields identical plans for identical plugin-manifest text and arguments.
+- pure-line-parse: For every declared version, the methodology line is derived by a pure parse in `src/lib/methodology/tree.ts`: the first two dot-separated components of an exact version, and a failure for any value that is not an exact version.
+- deterministic-fetch-plan: For every plugin-manifest text and every set of arguments, fetch planning — argument parsing, line derivation from `methodology.provides`, the copy set, and the `source.json` content — yields identical plans for identical input.
 
 ### Test.Compliance: tree diagnostics and line replacement
 
