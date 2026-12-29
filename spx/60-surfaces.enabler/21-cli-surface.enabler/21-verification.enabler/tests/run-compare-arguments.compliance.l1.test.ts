@@ -13,8 +13,8 @@ import { createVerificationStoreReadCounter, parseRunComparisonJson } from "@tes
 describe("verification run compare argument compliance through the Commander program", () => {
   it("compare-two-runs: rejects an invocation naming no --run before any comparison reads the store or runs git", async () => {
     const fixture = await createInMemoryChangeRunsCliFixture();
-    const violations = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.comparedRunCountViolations());
-    const invocation = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.runComparisonInvocation(violations.absent));
+    const absentRunCount = 0;
+    const invocation = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.runComparisonInvocation(absentRunCount));
     const reads = createVerificationStoreReadCounter(fixture.cli.fs);
     const gitCallsBefore = fixture.cli.repository.received.length;
     const result = await fixture.cli.runVerify(
