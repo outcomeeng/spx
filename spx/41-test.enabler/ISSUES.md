@@ -241,3 +241,13 @@ The output named `reusedRun: .../run-2026-10-25_12-32-51-037-eaa1a5e7c7e5.jsonl`
 **Impact:** The Index order states that both language runners precede the harness their test harnesses need. A reader of the Walk at either runner Node finds no lower-Index provider for `observeRecordingCommandRunner`.
 
 **Settlement condition:** `26-test-harness.enabler` sits at an Index above 17 and below 21, so that it precedes both language runner Nodes and follows `17-test-generators.enabler`.
+
+## A selected test file the report omits does not fail the run
+
+When a runner leaves out a file it was given while other files of the run pass, `spx test` records the verdict `not-run` for that file, prints nothing about it and exits 0. Vitest does so for a file that no project or `include` of the product's configuration takes.
+
+**Evidence:** read in the code at `7f8444d5f`, not run. `recordedPathVerdicts` in `src/commands/test/dispatch.ts` gives `not-run` to a path the report omits. `aggregateTestExitCode` in `src/domains/test/aggregation.ts` reads the exit codes of the runners and the count of unsupported selections, and no verdict. `reportAndExit` in `src/interfaces/cli/test.ts` warns of unresolved targets, unmatched files and gated runners, and not of a file without a result.
+
+**Impact:** a test that never ran is lost without a sign, and a caller that reads the exit code takes the selection as passed. A product with several Vitest projects in one configuration meets it as soon as no project takes a file.
+
+**Settlement condition:** a run in which a dispatched file has no result names that file and exits non-zero, and a test proves it with a report that omits one of two files.
