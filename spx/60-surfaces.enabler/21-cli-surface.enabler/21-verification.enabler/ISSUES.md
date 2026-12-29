@@ -102,3 +102,13 @@ The table `run-command-paths` of [`spx/60-surfaces.enabler/21-cli-surface.enable
 **Impact:** a reader who takes the table as the whole command surface does not learn that a caller can seal several runs from one manifest.
 
 **Settlement condition:** the table names `spx verification run batch` as a case, and the test evidence of the table covers it.
+
+## Built-CLI verification fixtures manage temp directories by hand
+
+**Class:** temp-directory lifecycle (test-evidence audit run `2026-12-29_14-09-14-111-9593b9107576`, `no-hand-rolled-temp-dir` and `removal-under-temp-root` of [`spx/22-test-environment.enabler/21-callback-scoped-environment.adr.md`](spx/22-test-environment.enabler/21-callback-scoped-environment.adr.md)).
+
+**Evidence:** `testing/harnesses/verify/built-cli.ts` — imported by `tests/verification.scenario.l2.test.ts` (and `21-record-run.enabler/tests/record-run.scenario.l2.test.ts`) — imports `mkdtemp` and `rm` from `node:fs/promises` and `tmpdir` from `node:os`, and both handle-returning fixtures (`createBuiltVerificationRunsFixture` and `createBuiltRecordRunFixture`) create `workspaceRoot` with `mkdtemp(join(tmpdir(), ...))` and delete it in `dispose()` with `rm(workspaceRoot, { recursive: true, force: true })` instead of `createTempDir` and `removeTempDir` from `testing/harnesses/with-temp-dir.ts`. This defect already stood on `main` at `4b8b850ec` (lines 10, 11, 225, 270, 308, and 394; unchanged on this branch at lines 10, 11, 239, 294, 331, and 418).
+
+**Impact:** if either fixture fails partway through setup after `mkdtemp`, the temporary directory leaks because no `try`/`catch` cleans it up; and calling `rm(..., { recursive: true, force: true })` directly bypasses the `os.tmpdir()` containment check before removal.
+
+**Settlement condition:** both `createBuiltVerificationRunsFixture` and `createBuiltRecordRunFixture` obtain their temporary directories through `createTempDir` and remove them through `removeTempDir` from `testing/harnesses/with-temp-dir.ts`, cleaning up on setup failure as well as in `dispose()`, with the direct `mkdtemp`, `tmpdir`, and `rm` usage removed from `testing/harnesses/verify/built-cli.ts`.
