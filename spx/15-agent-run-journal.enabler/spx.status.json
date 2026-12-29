@@ -5,7 +5,7 @@
     "test": {
       "tests/agent-run-journal-append-only.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -21,7 +21,7 @@
       },
       "tests/agent-run-journal-concurrency.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -37,7 +37,7 @@
       },
       "tests/agent-run-journal-concurrency.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -53,7 +53,7 @@
       },
       "tests/agent-run-journal.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -69,7 +69,7 @@
       },
       "tests/agent-run-journal.conformance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -97,7 +97,7 @@
       },
       "tests/agent-run-journal.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -124,7 +124,7 @@
       },
       "tests/agent-run-journal.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",
@@ -155,7 +155,7 @@
       },
       "tests/runtime-config.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/15-agent-run-journal.enabler/agent-run-journal.md",

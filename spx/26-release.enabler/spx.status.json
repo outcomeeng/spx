@@ -5,7 +5,7 @@
     "test": {
       "tests/decision-citation.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/release.md",
@@ -160,7 +160,7 @@
       },
       "tests/endpoint-grammar.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/release.md",
@@ -303,10 +303,13 @@
           "testing/generators/literal/snippets.ts",
           "testing/generators/release/changelog.ts",
           "testing/generators/release/endpoint-declaration.ts",
+          "testing/generators/release/ownership-forms.ts",
           "testing/generators/release/product-context.ts",
           "testing/generators/release/release.ts",
           "testing/generators/sample.ts",
           "testing/generators/spec-tree/evidence-file-name.ts",
+          "testing/generators/spec-tree/evidence-references.ts",
+          "testing/generators/spec-tree/grammar-selection.ts",
           "testing/generators/spec-tree/kind-grammar.ts",
           "testing/generators/spec-tree/naming-schema-version.ts",
           "testing/generators/spec-tree/spec-tree.ts",
@@ -318,7 +321,7 @@
       },
       "tests/release-cli.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/release.md",
@@ -456,7 +459,7 @@
       },
       "tests/release-context.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/release.md",
@@ -618,7 +621,7 @@
       },
       "tests/spec-less-node.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/26-release.enabler/release.md",
