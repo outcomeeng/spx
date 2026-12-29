@@ -283,6 +283,33 @@ describe("spec context understand payload", () => {
     });
   });
 
+  it("reads the manifest as before when its symbolic link resolves inside the tree", async () => {
+    await withInMemoryContextEnv(methodologyTreeConfig(), async (env) => {
+      await env.materialize();
+      const snapshot = await env.readFilesystemSnapshot();
+      const target = snapshot.allNodes[0];
+      const fixture = await writeMethodologyTree(env);
+      const insideTarget = join(fixture.treeDir, sampleGeneratedValue(arbitraryPathSegment()));
+      await env.files.writeText(insideTarget, await env.files.readText(fixture.manifestPath));
+      await env.files.removeFile(fixture.manifestPath);
+      env.symlink(insideTarget, fixture.manifestPath);
+      const options = {
+        ...env.collaborators,
+        targets: [target.id],
+        cwd: env.productDir,
+        methodology: true,
+        methodologyTreeRoot: fixture.treeRoot,
+      };
+      const entries = await contextShowEntries(options);
+      expect(entries[0]).toEqual({
+        type: SPEC_CONTEXT_ENTRY_TYPE.DOCUMENT,
+        path: methodologyFoundationDocumentPath(fixture),
+        metadata: {},
+        content: fixture.coreText,
+      });
+    });
+  });
+
   it("cli-agent-markers: delivers the Claude, the Claude, the Codex and the Claude bundle's core body, in that order", async () => {
     await withInMemoryContextEnv(methodologyTreeConfig(), async (env) => {
       await env.materialize();
