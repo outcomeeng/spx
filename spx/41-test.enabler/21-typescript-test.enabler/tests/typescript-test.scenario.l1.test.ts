@@ -10,7 +10,7 @@ import {
   sampleTypescriptRunnerValue,
   TYPESCRIPT_RUNNER_TEST_GENERATOR,
 } from "@testing/generators/testing/typescript-runner";
-import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
+import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
 import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 import {
   runReportedEntriesScenario,
@@ -209,7 +209,7 @@ describe("typescript test runner invocation", () => {
           expect(runner.calls).toHaveLength(1);
         });
       },
-      { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
+      PROPERTY_CLASSIFICATION.SMALL_L1,
     );
   });
 });
