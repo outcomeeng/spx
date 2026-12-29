@@ -15,6 +15,8 @@ describe("verification command family compliance", () => {
   it("no-top-level-verb: exposes verification runs only under the single spx verification root command", () => {
     const surface = inspectCliVerificationSurface();
     expect(surface.verifyDomainRootTokens).toEqual([VERIFICATION_SURFACE_RULE.rootCommandName]);
+    expect(surface.rootProgramOptions).toEqual(VERIFICATION_SURFACE_RULE.allowedRootProgramOptions);
+    expect(surface.rootProgramHasAction).toBe(false);
     expect(surface.allRootCommandTokens).toEqual(VERIFICATION_SURFACE_RULE.allowedRootCommandTokens);
 
     const verificationRoots = surface.allRootCommands.filter(
@@ -90,6 +92,8 @@ describe("verification command family compliance", () => {
     expect(list.stderr).not.toContain(fixture.firstRun.runToken);
     expect(list.stderr).not.toContain(fixture.otherChangeRun.runToken);
     expect(reads.readCount()).toBe(0);
+    expect(reads.writeCount()).toBe(0);
+    expect(reads.removalCount()).toBe(0);
     expect(fixture.cli.repository.received.length).toBe(gitCallsBefore);
   });
 
@@ -153,6 +157,7 @@ describe("verification command family compliance", () => {
       [headlessFixture.headedRun.runToken, headlessFixture.headlessRun.runToken],
       [headlessFixture.headlessRun.runToken, headlessFixture.headedRun.runToken],
       [headlessFixture.headlessRun.runToken, headlessFixture.headlessRun.runToken],
+      [headlessFixture.headedFileRun.runToken, headlessFixture.headlessRun.runToken],
     ];
     for (const [first, second] of headlessPairs) {
       const headlessCompare = await headlessFixture.cli.run([
@@ -171,9 +176,28 @@ describe("verification command family compliance", () => {
       expect(headlessCompare.stderr).toContain(VERIFICATION_SURFACE_RULE.comparisonErrors.headCommitAbsent);
       expect(headlessCompare.stderr).toContain(headlessFixture.headlessRun.runToken);
     }
+    const headedFilePairs: readonly [string, string][] = [
+      [headlessFixture.headedFileRun.runToken, headlessFixture.headedRun.runToken],
+      [headlessFixture.headedRun.runToken, headlessFixture.headedFileRun.runToken],
+    ];
+    for (const [first, second] of headedFilePairs) {
+      const headedFileCompare = await headlessFixture.cli.run([
+        VERIFICATION_SURFACE_RULE.rootCommandName,
+        VERIFICATION_SURFACE_RULE.runCommandName,
+        VERIFICATION_SURFACE_RULE.compareCommandName,
+        VERIFICATION_SURFACE_RULE.changeFlag,
+        headlessFixture.change,
+        VERIFICATION_SURFACE_RULE.runFlag,
+        first,
+        VERIFICATION_SURFACE_RULE.runFlag,
+        second,
+      ]);
+      expect(headedFileCompare.exitCode, headedFileCompare.stderr).toBe(VERIFICATION_SURFACE_RULE.okExitCode);
+    }
     expect(Object.keys(headlessFixture.storeBefore).map((path) => basename(path))).toEqual(
       expect.arrayContaining([
         runFileName(headlessFixture.headedRun.runToken),
+        runFileName(headlessFixture.headedFileRun.runToken),
         runFileName(headlessFixture.headlessRun.runToken),
       ]),
     );

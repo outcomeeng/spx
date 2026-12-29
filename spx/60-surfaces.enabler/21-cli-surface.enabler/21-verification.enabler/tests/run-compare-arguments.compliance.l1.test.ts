@@ -1,9 +1,12 @@
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { VERIFICATION_SURFACE_RULE } from "@testing/fixtures/verify/verification-surface";
 import { arbitrarySourceFilePath } from "@testing/generators/literal/literal";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { CHANGE_RUNS_TEST_GENERATOR } from "@testing/generators/verify/change-runs";
+import { VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
 import { createInMemoryChangeRunsCliFixture } from "@testing/harnesses/verify/in-memory-cli";
 import { createVerificationStoreReadCounter, parseRunComparisonJson } from "@testing/harnesses/verify/verification-cli";
@@ -30,6 +33,8 @@ describe("verification run compare argument compliance through the Commander pro
     expect(result.stdout).toHaveLength(0);
     expect(result.stderr).toContain(VERIFICATION_SURFACE_RULE.runFlag);
     expect(reads.readCount()).toBe(0);
+    expect(reads.writeCount()).toBe(0);
+    expect(reads.removalCount()).toBe(0);
     expect(fixture.cli.repository.received.length).toBe(gitCallsBefore);
   });
 
@@ -55,6 +60,8 @@ describe("verification run compare argument compliance through the Commander pro
         expect(result.stdout).toHaveLength(0);
         expect(result.stderr).toContain(VERIFICATION_SURFACE_RULE.runFlag);
         expect(reads.readCount()).toBe(0);
+        expect(reads.writeCount()).toBe(0);
+        expect(reads.removalCount()).toBe(0);
         expect(fixture.cli.repository.received.length).toBe(gitCallsBefore);
       },
       PROPERTY_CLASSIFICATION.SMALL_L1,
@@ -95,12 +102,15 @@ describe("verification run compare argument compliance through the Commander pro
 
   it("compare-no-input: rejects an invocation carrying a fresh --input (stdin or file path) before any comparison reads the store or runs git", async () => {
     const fixture = await createInMemoryChangeRunsCliFixture();
-    const inputSources: readonly string[] = [
-      VERIFICATION_SURFACE_RULE.stdinInputSource,
-      sampleGeneratedValue(arbitrarySourceFilePath()),
+    const validInputJson = JSON.stringify(sampleGeneratedValue(VERIFY_TEST_GENERATOR.inputPayload()));
+    const existingInputFile = sampleGeneratedValue(arbitrarySourceFilePath());
+    await fixture.cli.writeFile(join(fixture.cli.productDir, existingInputFile), validInputJson);
+    const inputSources: readonly (readonly [string, string | undefined])[] = [
+      [VERIFICATION_SURFACE_RULE.stdinInputSource, validInputJson],
+      [existingInputFile, undefined],
     ];
 
-    for (const inputSource of inputSources) {
+    for (const [inputSource, stdinPayload] of inputSources) {
       const reads = createVerificationStoreReadCounter(fixture.cli.fs);
       const gitCallsBefore = fixture.cli.repository.received.length;
       const result = await fixture.cli.run(
@@ -117,12 +127,14 @@ describe("verification run compare argument compliance through the Commander pro
           VERIFICATION_SURFACE_RULE.inputFlag,
           inputSource,
         ],
-        { fs: reads.fs },
+        { fs: reads.fs, ...(stdinPayload === undefined ? {} : { input: stdinPayload }) },
       );
       expect(result.exitCode).not.toBe(VERIFICATION_SURFACE_RULE.okExitCode);
       expect(result.stdout).toHaveLength(0);
       expect(result.stderr).toContain(VERIFICATION_SURFACE_RULE.inputFlag);
       expect(reads.readCount()).toBe(0);
+      expect(reads.writeCount()).toBe(0);
+      expect(reads.removalCount()).toBe(0);
       expect(fixture.cli.repository.received.length).toBe(gitCallsBefore);
     }
   });

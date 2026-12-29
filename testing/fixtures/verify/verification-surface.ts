@@ -39,6 +39,8 @@ export const VERIFICATION_SURFACE_RULE = {
     runAmbiguous: "the Change records more than one verification run with this run token",
     headCommitAbsent: "the run records no head commit, so the paths it judged have no content identity",
   },
+  /** Exact sorted option flags declared directly on the root CLI program. */
+  allowedRootProgramOptions: ["--directory", "-C"],
   /** Exact sorted names and aliases of every top-level command registered on the CLI program. */
   allowedRootCommandTokens: [
     "agent",

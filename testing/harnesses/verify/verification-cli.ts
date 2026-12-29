@@ -60,6 +60,8 @@ export interface RootCommandSurface {
 /** Observed top-level command tree of the real CLI program and the standalone `verifyDomain` registration. */
 export interface CliVerificationSurface {
   readonly verifyDomainRootTokens: readonly string[];
+  readonly rootProgramOptions: readonly string[];
+  readonly rootProgramHasAction: boolean;
   readonly allRootCommandTokens: readonly string[];
   readonly allRootCommands: readonly RootCommandSurface[];
 }
@@ -124,6 +126,10 @@ function collectSubtreeOptionSets(command: Command): readonly (readonly string[]
 /** Inspect the real `createCliProgram()` command tree and the standalone `verifyDomain` registration. */
 export function inspectCliVerificationSurface(): CliVerificationSurface {
   const fullProgram = createCliProgram();
+  const rootProgramOptions = [...directOptionFlags(fullProgram)].sort(compareAsciiStrings);
+  const rootProgramWithAction = fullProgram as Command & { readonly _actionHandler?: unknown };
+  const rootProgramHasAction = rootProgramWithAction._actionHandler !== null
+    && rootProgramWithAction._actionHandler !== undefined;
   const allRootCommands: RootCommandSurface[] = fullProgram.commands.map((command) => ({
     name: command.name(),
     tokens: directCommandTokens(command),
@@ -140,18 +146,28 @@ export function inspectCliVerificationSurface(): CliVerificationSurface {
   const verifyOnlyProgram = createCliProgram({ domains: [verifyDomain] });
   const verifyDomainRootTokens = verifyOnlyProgram.commands.flatMap((command) => directCommandTokens(command));
 
-  return { verifyDomainRootTokens, allRootCommandTokens, allRootCommands };
+  return {
+    verifyDomainRootTokens,
+    rootProgramOptions,
+    rootProgramHasAction,
+    allRootCommandTokens,
+    allRootCommands,
+  };
 }
 
-/** A file system wrapper that counts every directory listing and file read it serves. */
+/** A file system wrapper that counts every read, write, and removal it serves. */
 export interface VerificationStoreReadCounter {
   readonly fs: StateStoreFileSystem;
   readCount(): number;
+  writeCount(): number;
+  removalCount(): number;
 }
 
-/** Wrap `fs` so every `readdir` and `readFile` call increments the counter while delegating unchanged. */
+/** Wrap `fs` so every read, write, and removal call increments its counter while delegating unchanged. */
 export function createVerificationStoreReadCounter(fs: StateStoreFileSystem): VerificationStoreReadCounter {
   let reads = 0;
+  let writes = 0;
+  let removals = 0;
   return {
     fs: createDelegatingStateStoreFileSystem(fs, {
       readdir: async (path, options) => {
@@ -162,8 +178,34 @@ export function createVerificationStoreReadCounter(fs: StateStoreFileSystem): Ve
         reads += 1;
         return fs.readFile(path, encoding);
       },
+      mkdir: async (path, options) => {
+        writes += 1;
+        return fs.mkdir(path, options);
+      },
+      writeFile: async (path, data, options) => {
+        writes += 1;
+        return fs.writeFile(path, data, options);
+      },
+      appendFile: async (path, data) => {
+        writes += 1;
+        return fs.appendFile(path, data);
+      },
+      link: async (existingPath, newPath) => {
+        writes += 1;
+        return fs.link(existingPath, newPath);
+      },
+      rename: async (from, to) => {
+        writes += 1;
+        return fs.rename(from, to);
+      },
+      rm: async (path, options) => {
+        removals += 1;
+        return fs.rm(path, options);
+      },
     }),
     readCount: () => reads,
+    writeCount: () => writes,
+    removalCount: () => removals,
   };
 }
 
@@ -185,16 +227,17 @@ export async function createEmptyVerifyCliFixture(): Promise<EmptyVerifyCliFixtu
   };
 }
 
-/** In-memory CLI fixture holding one headed run and one headless run of the same Change. */
+/** In-memory CLI fixture holding one headed changeset run, one headed file run, and one headless file run of the same Change. */
 export interface HeadlessRunComparisonCliFixture {
   readonly cli: InMemoryVerifyCli;
   readonly change: string;
   readonly headedRun: InMemoryStartedVerificationRun;
+  readonly headedFileRun: InMemoryStartedVerificationRun;
   readonly headlessRun: InMemoryStartedVerificationRun;
   readonly storeBefore: Readonly<Record<string, string>>;
 }
 
-/** Build an in-memory CLI fixture with one headed changeset run and one headless file run of one Change. */
+/** Build an in-memory CLI fixture with a headed changeset run, a headed file run, and a headless file run of one Change. */
 export async function createHeadlessRunComparisonCliFixture(): Promise<HeadlessRunComparisonCliFixture> {
   const scenario = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.scenario());
   const cli = await createInMemoryVerifyCli();
@@ -249,10 +292,34 @@ export async function createHeadlessRunComparisonCliFixture(): Promise<HeadlessR
   const [headedBranchSlug] = relative(branchScopesDir(cli.productDir), headedReport.locator.storageNamespace)
     .split(sep);
 
+  const headedFileStart = await cli.runVerify(
+    [VERIFY_CLI.startCommandName],
+    [
+      cliFlagOf(VERIFY_CLI.verificationTypeOption),
+      VERIFY_VERIFICATION_TYPE.REVIEW,
+      cliFlagOf(VERIFY_CLI.scopeTypeOption),
+      VERIFY_SCOPE_TYPE.FILE,
+      cliFlagOf(VERIFY_CLI.scopeOption),
+      scenario.filePath,
+      cliFlagOf(VERIFY_CLI.inputOption),
+      VERIFY_INPUT_SOURCE.STDIN,
+      cliFlagOf(VERIFY_CLI.changeOption),
+      scenario.change,
+    ],
+    { input: JSON.stringify(sampleGeneratedValue(VERIFY_TEST_GENERATOR.inputPayload())) },
+  );
+  if (headedFileStart.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+    throw new Error(`verification-cli harness: headed file start failed: ${headedFileStart.stderr}`);
+  }
+  const headedFileReport = JSON.parse(headedFileStart.stdout) as VerifyStartReport;
+  const [headedFileBranchSlug] = relative(branchScopesDir(cli.productDir), headedFileReport.locator.storageNamespace)
+    .split(sep);
+
   return {
     cli,
     change: scenario.change,
     headedRun: { runToken: headedReport.runToken, branchSlug: headedBranchSlug },
+    headedFileRun: { runToken: headedFileReport.runToken, branchSlug: headedFileBranchSlug },
     headlessRun: { runToken: headlessReport.runToken, branchSlug: headlessBranchSlug },
     storeBefore: await cli.snapshotBranchScopes(),
   };

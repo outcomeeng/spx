@@ -25,6 +25,8 @@ describe("verification run compare lookup conformance (L1 in-memory)", () => {
     const pairs: readonly [string, string, string][] = [
       [fixture.firstRun.runToken, fixture.otherChangeRun.runToken, fixture.otherChangeRun.runToken],
       [fixture.otherChangeRun.runToken, fixture.secondRun.runToken, fixture.otherChangeRun.runToken],
+      [fixture.firstRun.runToken, fixture.prefixSharingChangeRun.runToken, fixture.prefixSharingChangeRun.runToken],
+      [fixture.prefixSharingChangeRun.runToken, fixture.secondRun.runToken, fixture.prefixSharingChangeRun.runToken],
       [fixture.firstRun.runToken, fixture.changelessRun.runToken, fixture.changelessRun.runToken],
       [fixture.changelessRun.runToken, fixture.secondRun.runToken, fixture.changelessRun.runToken],
     ];
