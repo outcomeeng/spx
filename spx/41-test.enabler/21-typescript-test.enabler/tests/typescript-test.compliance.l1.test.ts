@@ -12,11 +12,7 @@ import { runTestsStreaming, typescriptTestingLanguage } from "@/test/languages/t
 import { testingRegistry } from "@/test/registry";
 import { TEST_PATH_VERDICT } from "@/test/run-state";
 import { detectTypeScript, TYPESCRIPT_MARKER } from "@/validation/discovery/language-finder";
-import vitestConfig, {
-  CLI_EXCLUDE_PROPAGATION_PLUGIN_NAME,
-  propagateProjectExcludes,
-  resolveProjectWorkerBounds,
-} from "@root/vitest.config";
+import vitestConfig, { CLI_EXCLUDE_PROPAGATION_PLUGIN_NAME, resolveProjectWorkerBounds } from "@root/vitest.config";
 import { CONFIG_TEST_GENERATOR } from "@testing/generators/config/descriptors";
 import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
 import {
@@ -44,7 +40,10 @@ import {
   twoDistinctTestPaths,
 } from "@testing/harnesses/testing/typescript-recording-runner";
 
-import { VITEST_PROJECT_NAME, VITEST_PROJECT_POOL } from "@testing/vitest-policy";
+import {
+  EXPECTED_VITEST_PROJECT_NAME,
+  EXPECTED_VITEST_PROJECT_POOL,
+} from "@testing/harnesses/testing/typescript-vitest-oracle";
 
 describe("typescript test runner derives path verdicts from the report, never the exit code", () => {
   it("maps a TypeScript path to passed from the Vitest report despite a non-zero process exit", async () => {
@@ -243,21 +242,30 @@ interface InlineProjectConfig {
   readonly test?: {
     readonly name?: string;
     readonly include?: readonly string[];
+    readonly exclude?: readonly string[];
     readonly sequence?: { readonly groupOrder?: number };
     readonly pool?: string;
     readonly maxWorkers?: number;
   };
 }
 
+interface ExcludePropagationPlugin {
+  readonly name?: string;
+  readonly configureVitest?: (context: {
+    readonly project: { readonly config: { readonly exclude: string[] } };
+    readonly vitest: { readonly config: { readonly exclude: readonly string[] } };
+  }) => void;
+}
+
 describe("vitest multi-project pool and worker bounds", () => {
-  it("declares inline l1 and l2 projects with distinct group orders, bounded pools, and no static node exclusions", () => {
+  it("declares inline l1 and l2 projects with distinct group orders and bounded pools", () => {
     const projects = (vitestConfig.test?.projects ?? []) as readonly InlineProjectConfig[];
-    const l1 = projects.find((project) => project.test?.name === VITEST_PROJECT_NAME.L1);
-    const l2 = projects.find((project) => project.test?.name === VITEST_PROJECT_NAME.L2);
+    const l1 = projects.find((project) => project.test?.name === EXPECTED_VITEST_PROJECT_NAME.L1);
+    const l2 = projects.find((project) => project.test?.name === EXPECTED_VITEST_PROJECT_NAME.L2);
 
     expect(projects.map((project) => project.test?.name)).toEqual([
-      VITEST_PROJECT_NAME.L1,
-      VITEST_PROJECT_NAME.L2,
+      EXPECTED_VITEST_PROJECT_NAME.L1,
+      EXPECTED_VITEST_PROJECT_NAME.L2,
     ]);
     expect(l1).toBeDefined();
     expect(l2).toBeDefined();
@@ -267,30 +275,43 @@ describe("vitest multi-project pool and worker bounds", () => {
     expect(l2?.test?.include).toEqual([`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/**/*.l2.test.ts`]);
     expect(l1?.test?.sequence?.groupOrder).toBe(0);
     expect(l2?.test?.sequence?.groupOrder).toBe(1);
-    expect([VITEST_PROJECT_POOL.THREADS, VITEST_PROJECT_POOL.FORKS]).toContain(l1?.test?.pool);
-    expect(l2?.test?.pool).toBe(VITEST_PROJECT_POOL.FORKS);
+    expect([EXPECTED_VITEST_PROJECT_POOL.THREADS, EXPECTED_VITEST_PROJECT_POOL.FORKS]).toContain(l1?.test?.pool);
+    expect(l2?.test?.pool).toBe(EXPECTED_VITEST_PROJECT_POOL.FORKS);
 
     const expectedBounds = resolveProjectWorkerBounds(process.env.CI, cpus().length);
     expect(l1?.test?.maxWorkers).toBe(expectedBounds.l1);
     expect(l2?.test?.maxWorkers).toBe(expectedBounds.l2);
 
     expect(vitestConfig.test?.include).toBeUndefined();
-    const staticExcludes = vitestConfig.test?.exclude ?? [];
-    expect(staticExcludes.some((pattern) => pattern.startsWith(`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/`))).toBe(false);
-
-    const plugins = (vitestConfig.plugins ?? []) as ReadonlyArray<{ readonly name?: string }>;
-    expect(plugins.some((plugin) => plugin.name === CLI_EXCLUDE_PROPAGATION_PLUGIN_NAME)).toBe(true);
   });
 
-  it("propagates invocation-time exclude patterns onto each project without duplicating existing excludes", () => {
+  it("declares no static node exclusions in shared or inline project exclude lists", () => {
+    const projects = (vitestConfig.test?.projects ?? []) as readonly InlineProjectConfig[];
+    const allStaticExcludes = [
+      ...(vitestConfig.test?.exclude ?? []),
+      ...projects.flatMap((project) => project.test?.exclude ?? []),
+    ];
+    expect(
+      allStaticExcludes.some((pattern) => pattern.split("/").includes(SPEC_TREE_CONFIG.ROOT_DIRECTORY)),
+    ).toBe(false);
+  });
+
+  it("propagates invocation-time exclude patterns onto each project through the vitest config plugin hook without duplicating existing excludes", () => {
+    const plugins = (vitestConfig.plugins ?? []) as readonly ExcludePropagationPlugin[];
+    const plugin = plugins.find((candidate) => candidate.name === CLI_EXCLUDE_PROPAGATION_PLUGIN_NAME);
+    expect(plugin?.configureVitest).toBeInstanceOf(Function);
+
     const [existingPattern] = vitestConfig.test?.exclude ?? [];
     expect(existingPattern).toBeDefined();
-    if (existingPattern === undefined) return;
+    if (existingPattern === undefined || plugin?.configureVitest === undefined) return;
     const nodePath = sampleDispatchValue(TEST_DISPATCH_GENERATOR.nodePath());
-    const cliExcludePattern = typescriptTestingLanguage.excludeFlag(nodePath).replace(/^--exclude=/u, "");
+    const cliExcludePattern = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${nodePath}/**`;
     const projectExcludes = [existingPattern];
 
-    propagateProjectExcludes(projectExcludes, [existingPattern, cliExcludePattern, cliExcludePattern]);
+    plugin.configureVitest({
+      project: { config: { exclude: projectExcludes } },
+      vitest: { config: { exclude: [existingPattern, cliExcludePattern, cliExcludePattern] } },
+    });
 
     expect(projectExcludes).toEqual([existingPattern, cliExcludePattern]);
   });

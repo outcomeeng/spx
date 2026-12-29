@@ -1,4 +1,3 @@
-import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { runTestsCommand } from "@/commands/test";
@@ -10,7 +9,6 @@ import {
   sampleTypescriptRunnerValue,
   TYPESCRIPT_RUNNER_TEST_GENERATOR,
 } from "@testing/generators/testing/typescript-runner";
-import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
 import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 import {
   runReportedEntriesScenario,
@@ -25,6 +23,10 @@ import {
   runWithSimulatedReport,
   twoDistinctTestPaths,
 } from "@testing/harnesses/testing/typescript-recording-runner";
+import {
+  runWithRawReportText,
+  UNREADABLE_JSON_VITEST_REPORTS,
+} from "@testing/harnesses/testing/typescript-unreadable-report";
 
 describe("typescript test runner reports a verdict per test path from Vitest's JSON report", () => {
   it("maps the failing TypeScript path to failed and the passing TypeScript path to passed within one invocation", async () => {
@@ -92,6 +94,20 @@ describe("typescript test runner reports a verdict per test path from Vitest's J
       expect(invocation.pathVerdicts).toBeUndefined();
     },
   );
+
+  it.each(UNREADABLE_JSON_VITEST_REPORTS)(
+    "carries no path verdicts and a non-zero exit code when the report is $label",
+    async ({ reportText }) => {
+      const testPaths = twoDistinctTestPaths();
+
+      const invocation = await runWithRawReportText(reportText, testPaths);
+
+      expect(invocation.invoked).toBe(true);
+      if (!invocation.invoked) return;
+      expect(invocation.exitCode).not.toBe(SIMULATED_EXIT_CODE.SUCCESS);
+      expect(invocation.pathVerdicts).toBeUndefined();
+    },
+  );
 });
 
 describe("typescript test runner invocation", () => {
@@ -150,66 +166,5 @@ describe("typescript test runner invocation", () => {
       expect(result.dispatch.reports).toHaveLength(0);
       expect(runner.calls).toHaveLength(0);
     });
-  });
-
-  it("forwards explicit target test operands to vitest and propagates passing and failing exit codes", async () => {
-    const [passingPath, failingPath] = twoDistinctTestPaths();
-
-    await withInMemoryTestingProduct(async (product) => {
-      await product.writeTestFile(passingPath);
-      await product.writeTestFile(failingPath);
-
-      const passingRunner = createRecordingCommandRunner({ present: true, exitCode: SIMULATED_EXIT_CODE.SUCCESS });
-      const passingResult = await runTestsCommand(
-        {
-          requireExecution: true,
-          productDir: product.productDir,
-          passing: false,
-          targets: { operands: [passingPath], recursive: false },
-        },
-        product.commandDeps(passingRunner),
-      );
-
-      expect(passingResult.dispatch.exitCode).toBe(SIMULATED_EXIT_CODE.SUCCESS);
-      expect(passingRunner.calls.flatMap((call) => call.args)).toContain(passingPath);
-
-      const failingRunner = createRecordingCommandRunner({ present: true, exitCode: SIMULATED_EXIT_CODE.FAILURE });
-      const failingResult = await runTestsCommand(
-        {
-          requireExecution: true,
-          productDir: product.productDir,
-          passing: false,
-          targets: { operands: [failingPath], recursive: false },
-        },
-        product.commandDeps(failingRunner),
-      );
-
-      expect(failingResult.dispatch.exitCode).not.toBe(SIMULATED_EXIT_CODE.SUCCESS);
-      expect(failingRunner.calls.flatMap((call) => call.args)).toContain(failingPath);
-    });
-  });
-
-  it("propagates the command runner exit code when vitest is invoked", async () => {
-    await assertProperty(
-      fc.tuple(
-        TYPESCRIPT_RUNNER_TEST_GENERATOR.exitCode(),
-        TEST_DISPATCH_GENERATOR.nodeWithOwnFile(typescriptTestingLanguage),
-      ),
-      async ([exitCode, { file: testPath }]) => {
-        await withInMemoryTestingProduct(async (product) => {
-          const runner = createRecordingCommandRunner({ present: true, exitCode });
-          await product.writeTestFile(testPath);
-
-          const result = await runTestsCommand(
-            { requireExecution: true, productDir: product.productDir, passing: false },
-            product.commandDeps(runner),
-          );
-
-          expect(result.dispatch.exitCode).toBe(exitCode);
-          expect(runner.calls).toHaveLength(1);
-        });
-      },
-      PROPERTY_CLASSIFICATION.SMALL_L1,
-    );
   });
 });

@@ -1,16 +1,20 @@
 import assert from "node:assert";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+
+import * as fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { runTestsCommand } from "@/commands/test";
 import { CONFIG_FILENAMES } from "@/config/index";
-import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
+import { SPEC_TREE_CONFIG, SPEC_TREE_EVIDENCE_FILE } from "@/lib/spec-tree";
 import { TESTING_CONFIG_FIELDS, TESTING_SECTION } from "@/test/config";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import { typescriptTestingLanguage } from "@/test/languages/typescript";
 import { TEST_PATH_VERDICT } from "@/test/run-state";
 import { TYPESCRIPT_MARKER } from "@/validation/discovery/language-finder";
+import { CONFIG_TEST_GENERATOR } from "@testing/generators/config/descriptors";
+import { sampleGeneratedValue } from "@testing/generators/sample";
 import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
 import { testingCommandDependencies } from "@testing/harnesses/testing/command-support";
 import {
@@ -25,6 +29,7 @@ import {
   VITEST_FIXTURE,
   writeVitestFixture,
 } from "@testing/harnesses/testing/typescript-runner";
+import { EXPECTED_VITEST_LEVEL_TEST_SUFFIX } from "@testing/harnesses/testing/typescript-vitest-oracle";
 import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
 import { VITEST_CONFIG_FILENAME, VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
@@ -34,10 +39,17 @@ describe("typescript test runner drives real vitest", () => {
   let streamingTestFile = "";
   let multiProjectProductDir = "";
   const [excludedNodePath, includedNodePath] = sampleDispatchValue(TEST_DISPATCH_GENERATOR.distinctNodePaths());
-  const excludedL1Path = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${excludedNodePath}/tests/excluded.l1.test.ts`;
-  const excludedL2Path = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${excludedNodePath}/tests/excluded.l2.test.ts`;
-  const includedL1Path = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${includedNodePath}/tests/included.l1.test.ts`;
-  const includedL2Path = `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${includedNodePath}/tests/included.l2.test.ts`;
+  const [excludedL1Stem, excludedL2Stem, includedL1Stem, includedL2Stem] = sampleGeneratedValue(
+    fc.uniqueArray(CONFIG_TEST_GENERATOR.key(), { minLength: 4, maxLength: 4 }),
+  );
+  const excludedL1Path =
+    `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${excludedNodePath}/${SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME}/${excludedL1Stem}${EXPECTED_VITEST_LEVEL_TEST_SUFFIX.L1}`;
+  const excludedL2Path =
+    `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${excludedNodePath}/${SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME}/${excludedL2Stem}${EXPECTED_VITEST_LEVEL_TEST_SUFFIX.L2}`;
+  const includedL1Path =
+    `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${includedNodePath}/${SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME}/${includedL1Stem}${EXPECTED_VITEST_LEVEL_TEST_SUFFIX.L1}`;
+  const includedL2Path =
+    `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${includedNodePath}/${SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME}/${includedL2Stem}${EXPECTED_VITEST_LEVEL_TEST_SUFFIX.L2}`;
 
   beforeAll(async () => {
     const root = await createTempDir("spx-vitest-l2-");
@@ -125,7 +137,7 @@ export default defineConfig({
     if (workspaceRoot !== undefined) await removeTempDir(workspaceRoot).catch(() => {});
   });
 
-  it("verifies passing exit-zero, missing-import failure verdicts, and invocation-time --exclude propagation across inline l1 and l2 projects", async () => {
+  it("excludes node files across inline l1 and l2 projects and exits zero for passing tests when run with excludedNodePaths", async () => {
     const direct = await typescriptTestingLanguage.runTests(
       {
         productDir: multiProjectProductDir,
@@ -144,7 +156,9 @@ export default defineConfig({
       { testPath: excludedL1Path, verdict: TEST_PATH_VERDICT.NOT_RUN },
       { testPath: excludedL2Path, verdict: TEST_PATH_VERDICT.NOT_RUN },
     ]);
+  });
 
+  it("exits non-zero and reports failed for the missing-import test alongside passed for the passing test without exclusion", async () => {
     const mixedWithoutExclusion = await typescriptTestingLanguage.runTests(
       {
         productDir: multiProjectProductDir,
@@ -161,7 +175,9 @@ export default defineConfig({
       { testPath: excludedL1Path, verdict: TEST_PATH_VERDICT.FAILED },
       { testPath: includedL1Path, verdict: TEST_PATH_VERDICT.PASSED },
     ]);
+  });
 
+  it("invokes vitest with the independent exclusion flag and only included paths under spx test passing", async () => {
     const runner = createRepoRootedRecordingCommandRunner();
     const passing = await runTestsCommand(
       {
