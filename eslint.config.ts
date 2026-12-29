@@ -32,7 +32,13 @@ import {
   testRestrictedSyntax,
   tsRestrictedSyntax,
 } from "./eslint-rules/restricted-syntax";
-import { specTreeImportBoundaryConfigs } from "./eslint-rules/spec-tree-boundary";
+import {
+  SPEC_TREE_BOUNDARY_MESSAGE,
+  SPEC_TREE_INTERNAL_ALIAS_PATTERN,
+  SPEC_TREE_LIBRARY_ROOT,
+  SPEC_TREE_RELATIVE_SIBLING_SCOPES,
+  specTreeImportBoundaryConfigs,
+} from "./eslint-rules/spec-tree-boundary";
 import { readTypeScriptExcludeGlobs } from "./src/validation/eslint-config-exclusions";
 import { LINT_POLICY_MANIFESTS, parseLintPolicyManifest } from "./src/validation/lint-policy-constants";
 
@@ -68,6 +74,55 @@ export const ESLINT_TYPESCRIPT_CONFIG_FILES = {
 
 /** Root build-config files: outside the TypeScript project's trees, each loaded by its own tool's native module loader. */
 const ROOT_BUILD_CONFIG_FILES = ["*.config.ts", "eslint.config.*.ts"] as const;
+
+const VERIFICATION_HANDLER_BOUNDARY_MESSAGE =
+  "Import verification command handlers only from `src/interfaces/cli/verify.ts` or within `src/commands/verify/` and `src/commands/verification-exec/`.";
+
+const VERIFICATION_HANDLER_ALLOWED_IMPORTERS = [
+  "src/interfaces/cli/verify.ts",
+  "src/commands/verify/**",
+  "src/commands/verification-exec/**",
+] as const;
+
+const VERIFICATION_HANDLER_PRODUCTION_FILES = [
+  "src/**/*.{js,mjs,cjs,ts,tsx}",
+  "bin/**/*.{js,mjs,cjs,ts,tsx}",
+  "scripts/**/*.{js,mjs,cjs,ts,tsx}",
+] as const;
+
+const VERIFICATION_HANDLER_IMPORT_PATTERN = {
+  regex: "(?:^|/)commands/(?:(?:\\.|[^/]+/\\.\\.)/)*(?:verify|verification-exec)(?:/|$)",
+  message: VERIFICATION_HANDLER_BOUNDARY_MESSAGE,
+} as const;
+
+const VERIFICATION_HANDLER_RELATIVE_COMMANDS_PATTERN = {
+  regex: "^\\..*/(?:verify|verification-exec)(?:/|$)",
+  message: VERIFICATION_HANDLER_BOUNDARY_MESSAGE,
+} as const;
+
+const VERIFICATION_HANDLER_DYNAMIC_IMPORT_SELECTORS = [
+  {
+    selector:
+      "ImportExpression[source.value=/(?:^|\\/)commands\\/(?:(?:\\.|[^/]+\\/\\.\\.)\\/)*(?:verify|verification-exec)(?:\\/|$)/]",
+    message: VERIFICATION_HANDLER_BOUNDARY_MESSAGE,
+  },
+  {
+    selector:
+      "TSImportType[argument.literal.value=/(?:^|\\/)commands\\/(?:(?:\\.|[^/]+\\/\\.\\.)\\/)*(?:verify|verification-exec)(?:\\/|$)/]",
+    message: VERIFICATION_HANDLER_BOUNDARY_MESSAGE,
+  },
+] as const;
+
+const VERIFICATION_HANDLER_RELATIVE_DYNAMIC_IMPORT_SELECTORS = [
+  {
+    selector: "ImportExpression[source.value=/^\\..*\\/(?:verify|verification-exec)(?:\\/|$)/]",
+    message: VERIFICATION_HANDLER_BOUNDARY_MESSAGE,
+  },
+  {
+    selector: "TSImportType[argument.literal.value=/^\\..*\\/(?:verify|verification-exec)(?:\\/|$)/]",
+    message: VERIFICATION_HANDLER_BOUNDARY_MESSAGE,
+  },
+] as const;
 
 export interface BuildEslintConfigOptions {
   readonly typescriptConfigFile?: string;
@@ -306,6 +361,87 @@ export function buildEslintConfig(options: BuildEslintConfigOptions = {}) {
     // Spec-tree library boundary: every module outside the library reaches its
     // contracts through `src/lib/spec-tree/index.ts`, never an internal module.
     ...specTreeImportBoundaryConfigs(),
+
+    // Verification handler boundary: only `src/interfaces/cli/verify.ts` and the
+    // two handler directories may import from `src/commands/verify/` or
+    // `src/commands/verification-exec/`. Flat config replaces `no-restricted-imports`
+    // and `no-restricted-syntax` options across matching blocks, so every
+    // overlapping scope composes the spec-tree, verification-handler, and
+    // TypeScript syntax restrictions explicitly.
+    {
+      files: [...VERIFICATION_HANDLER_PRODUCTION_FILES],
+      ignores: [...VERIFICATION_HANDLER_ALLOWED_IMPORTERS, `${SPEC_TREE_LIBRARY_ROOT}/**`],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          { patterns: [SPEC_TREE_INTERNAL_ALIAS_PATTERN, VERIFICATION_HANDLER_IMPORT_PATTERN] },
+        ],
+      },
+    },
+    {
+      files: [`${SPEC_TREE_LIBRARY_ROOT}/**/*.{js,mjs,cjs,ts,tsx}`],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          { patterns: [VERIFICATION_HANDLER_IMPORT_PATTERN] },
+        ],
+      },
+    },
+    ...SPEC_TREE_RELATIVE_SIBLING_SCOPES.map(({ files, regex }) => ({
+      files: [...files],
+      ignores: [`${SPEC_TREE_LIBRARY_ROOT}/**`],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              SPEC_TREE_INTERNAL_ALIAS_PATTERN,
+              { regex, message: SPEC_TREE_BOUNDARY_MESSAGE },
+              VERIFICATION_HANDLER_IMPORT_PATTERN,
+            ],
+          },
+        ],
+      },
+    })),
+    {
+      files: ["src/commands/**/*.{js,mjs,cjs,ts,tsx}"],
+      ignores: [...VERIFICATION_HANDLER_ALLOWED_IMPORTERS],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              SPEC_TREE_INTERNAL_ALIAS_PATTERN,
+              VERIFICATION_HANDLER_IMPORT_PATTERN,
+              VERIFICATION_HANDLER_RELATIVE_COMMANDS_PATTERN,
+            ],
+          },
+        ],
+      },
+    },
+    {
+      files: [...VERIFICATION_HANDLER_PRODUCTION_FILES],
+      ignores: [...VERIFICATION_HANDLER_ALLOWED_IMPORTERS, "**/*.test.*", "**/*.spec.*"],
+      rules: {
+        "no-restricted-syntax": [
+          "error",
+          ...tsRestrictedSyntax,
+          ...VERIFICATION_HANDLER_DYNAMIC_IMPORT_SELECTORS,
+        ],
+      },
+    },
+    {
+      files: ["src/commands/**/*.{js,mjs,cjs,ts,tsx}"],
+      ignores: [...VERIFICATION_HANDLER_ALLOWED_IMPORTERS, "**/*.test.*", "**/*.spec.*"],
+      rules: {
+        "no-restricted-syntax": [
+          "error",
+          ...tsRestrictedSyntax,
+          ...VERIFICATION_HANDLER_DYNAMIC_IMPORT_SELECTORS,
+          ...VERIFICATION_HANDLER_RELATIVE_DYNAMIC_IMPORT_SELECTORS,
+        ],
+      },
+    },
 
     // Root build-config files sit outside the TypeScript project's trees and are
     // loaded by their own tool's native module loader — Vite's native config
