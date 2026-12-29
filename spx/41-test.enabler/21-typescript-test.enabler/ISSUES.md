@@ -19,3 +19,13 @@ The mapping "Config-driven exclusion flag generation: an excluded node path `{se
 **Scope:** the two candidate readers in `src/test/languages/typescript.ts`. Full runs, which select no related tests, are unaffected.
 
 **Settlement condition:** a candidate path that cannot name a file, because a component of it is a regular file, reads as a missing candidate, and a changed-scope run over a test that imports a JSON module selects that test. This node's tests cover the case, and its test-evidence audit passes.
+
+## Multi-project exclusion depends on an unnamed product plugin and unexercised `configureVitest` hook
+
+The scenario `multi-project-exclusion-propagation` in `typescript-test.md` states a product whose `vitest.config.ts` declares inline `test.projects` separating `l1` and `l2` test files and expects invocation-time `--exclude=spx/{node}/**` flags to exclude the node across every inline project. Vitest does not propagate CLI `--exclude` patterns into inline projects on its own; `tests/typescript-test.scenario.l2.test.ts` passes only because its fixture `vitest.config.ts` embeds a custom `spx:propagate-cli-excludes` plugin with a `configureVitest` hook that the scenario's Given does not name. In this repository's real `vitest.config.ts`, `tests/typescript-test.compliance.l1.test.ts` checks only that a plugin named `spx:propagate-cli-excludes` is registered and calls the exported `propagateProjectExcludes` helper directly, without invoking the plugin's `configureVitest` hook.
+
+**Impact:** A product matching the scenario's Given without that plugin does not exclude inline-project test files, and emptying `configureVitest` in the real `vitest.config.ts` passes every test in this node.
+
+**Scope:** `tests/typescript-test.scenario.l2.test.ts`, `tests/typescript-test.compliance.l1.test.ts`, `vitest.config.ts`, and `multi-project-exclusion-propagation` in `typescript-test.md`.
+
+**Settlement condition:** either the adapter propagates exclusions across inline projects without requiring a product-side plugin or the spec names the required plugin contract, and a test invokes the real `vitest.config.ts` plugin's `configureVitest` hook so an empty hook fails.

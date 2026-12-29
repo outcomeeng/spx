@@ -18,6 +18,7 @@ import {
   linkProductRunnerToolchain,
   stageMixedVitestProduct,
 } from "@testing/harnesses/testing/journal-reporter";
+import { oracleTypescriptExcludeFlag } from "@testing/harnesses/testing/typescript-recording-runner";
 import {
   createRepoRootedRecordingCommandRunner,
   productRootedCommandRunner,
@@ -173,7 +174,7 @@ export default defineConfig({
 
     expect(passing.dispatch.exitCode).toBe(0);
     const invokedArgs = runner.calls.flatMap((call) => call.args);
-    expect(invokedArgs).toContain(typescriptTestingLanguage.excludeFlag(excludedNodePath));
+    expect(invokedArgs).toContain(oracleTypescriptExcludeFlag(excludedNodePath));
     expect(invokedArgs).toContain(includedL1Path);
     expect(invokedArgs).toContain(includedL2Path);
     expect(invokedArgs).not.toContain(excludedL1Path);

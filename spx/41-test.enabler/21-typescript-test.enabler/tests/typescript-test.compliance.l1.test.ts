@@ -13,7 +13,6 @@ import { testingRegistry } from "@/test/registry";
 import { TEST_PATH_VERDICT } from "@/test/run-state";
 import { detectTypeScript, TYPESCRIPT_MARKER } from "@/validation/discovery/language-finder";
 import vitestConfig, {
-  CI_ENV_TRUE,
   CLI_EXCLUDE_PROPAGATION_PLUGIN_NAME,
   propagateProjectExcludes,
   resolveProjectWorkerBounds,
@@ -256,12 +255,16 @@ describe("vitest multi-project pool and worker bounds", () => {
     const l1 = projects.find((project) => project.test?.name === VITEST_PROJECT_NAME.L1);
     const l2 = projects.find((project) => project.test?.name === VITEST_PROJECT_NAME.L2);
 
+    expect(projects.map((project) => project.test?.name)).toEqual([
+      VITEST_PROJECT_NAME.L1,
+      VITEST_PROJECT_NAME.L2,
+    ]);
     expect(l1).toBeDefined();
     expect(l2).toBeDefined();
     expect(l1?.extends).toBe(true);
     expect(l2?.extends).toBe(true);
-    expect(l1?.test?.include).toContain(`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/**/*.l1.test.ts`);
-    expect(l2?.test?.include).toContain(`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/**/*.l2.test.ts`);
+    expect(l1?.test?.include).toEqual([`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/**/*.l1.test.ts`]);
+    expect(l2?.test?.include).toEqual([`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/**/*.l2.test.ts`]);
     expect(l1?.test?.sequence?.groupOrder).toBe(0);
     expect(l2?.test?.sequence?.groupOrder).toBe(1);
     expect([VITEST_PROJECT_POOL.THREADS, VITEST_PROJECT_POOL.FORKS]).toContain(l1?.test?.pool);
@@ -296,11 +299,11 @@ describe("vitest multi-project pool and worker bounds", () => {
     assertProperty(
       fc.tuple(
         fc.integer({ min: 1, max: 64 }),
-        fc.option(fc.constantFrom(CI_ENV_TRUE, String(false), "1", "0", ""), { nil: undefined }),
+        fc.option(fc.constantFrom(String(true), String(false), "1", "0", ""), { nil: undefined }),
       ),
       ([cpuCount, ciEnv]) => {
         const bounds = resolveProjectWorkerBounds(ciEnv, cpuCount);
-        if (ciEnv === CI_ENV_TRUE) {
+        if (ciEnv === String(true)) {
           expect(bounds).toEqual({
             l1: Math.max(1, cpuCount),
             l2: Math.min(2, Math.max(1, Math.floor(cpuCount / 2))),
