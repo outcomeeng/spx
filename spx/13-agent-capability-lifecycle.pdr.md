@@ -6,7 +6,7 @@ SPX treats product configuration as the canonical declaration of one exact Outco
 
 Separating executable updates, capability reconciliation, and methodology migration prevents routine maintenance from silently changing product truth. Exact declarations make agent environments reproducible while a target-methodology-owned migration keeps semantic rewriting with the methodology that defines the target state.
 
-A declared migration source makes a mixed-version tree a governed state rather than an incomplete one. A product that has adopted a new methodology version still holds artifacts written against the previous one, and rewriting the whole tree in one change is neither reviewable nor safe. Declaring the source version lets SPX keep serving both, while a coding agent upgrades each artifact it touches to the target version, so the tree converges through ordinary work instead of a single sweep. The migration closes when no artifact remains at the source version.
+A declared migration source makes a mixed-version tree a governed state rather than an incomplete one. A product that has adopted a new methodology version still holds artifacts written against the previous one, and rewriting the whole tree in one change is neither reviewable nor safe. Declaring the source version lets SPX keep serving both, so a repair changes an artifact in the form it has, and conversion is work of its own. The migration closes when no artifact remains at the source version.
 
 Which methodology version a provider serves is the provider's fact, declared in its plugin manifest — `plugin.json` — as `methodology.provides`, the one version it provides, and `methodology.supports`, the range it supports. SPX reads that declaration where one exists and never infers compatibility from version-string similarity across unrelated numbering schemes. The methodology defines what an exact selection is: its own version directory is a `MAJOR.MINOR` line, and it accepts the line form and the patched form alike, so a toolchain that admitted only one of them would gate what a declaration may state on a fact about the toolchain. A sentinel such as `installed` is rejected because it names no version: a declaration that cannot be compared with a provider's `provides` verifies nothing and lets a product run against whatever happens to be present.
 
@@ -16,7 +16,7 @@ SPX selects the grammar a read accepts from the product's methodology declaratio
 
 1. A coding agent participates in harness environment management only when product configuration explicitly enables it and availability detection finds it; detection never opts an agent in.
 2. Capability status is read-only, apply reproduces committed versions, and update advances and persists only package versions whose declared `methodology.supports` range contains the product's declared methodology version.
-3. A product declares one exact target methodology version and, while a migration is open, the exact version it migrates from; artifacts at either version are valid, a coding agent upgrades every artifact it touches to the target version, and SPX reads the product's spec tree in the grammar those declarations select: the 4.0 grammar for a version on the 4.0 line, the 3.x grammar for a version on the 3.0, 3.1, or 3.2 line, and both while a migration source on one of those three lines is declared.
+3. A product declares one exact target methodology version and, while a migration is open, the exact version it migrates from; artifacts at either version are valid, an edit to an artifact at the migration source may keep that version's form, and SPX reads the product's spec tree in the grammar those declarations select: the 4.0 grammar for a version on the 4.0 line, the 3.x grammar for a version on the 3.0, 3.1, or 3.2 line, and both while a migration source on one of those three lines is declared.
 4. Methodology migration is isolated and resumable, with target-methodology verification governing semantic correctness and SPX governing launch, journaling, state preservation, and completion-envelope correctness.
 
 ## Verification
@@ -50,7 +50,7 @@ SPX selects the grammar a read accepts from the product's methodology declaratio
 
 ### Audit
 
-- ALWAYS: a coding agent that changes an artifact declared at the migration source leaves it conforming to the target methodology version ([audit])
+- ALWAYS: a coding agent that changes an artifact leaves each part it changes valid in the target methodology version or, while one is declared, in the migration source; only a change whose output is a conversion owes that conversion ([audit])
 - ALWAYS: the target methodology owns semantic migration decisions while SPX owns isolation, launch, journaling, resumability, and completion-envelope validation ([audit])
 - ALWAYS: SPX consumes coding-agent-native capability packages from declared sources rather than translating one coding agent's capability artifacts into another agent's native package format ([audit])
 - NEVER: SPX guarantees reconciled behavior when a coding-agent platform violates product-over-user configuration precedence ([audit])
