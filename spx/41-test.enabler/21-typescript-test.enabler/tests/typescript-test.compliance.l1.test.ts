@@ -27,7 +27,7 @@ import {
   sampleJournalReporterValue,
 } from "@testing/generators/testing/journal-reporter";
 import { TYPESCRIPT_RUNNER_TEST_GENERATOR } from "@testing/generators/testing/typescript-runner";
-import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
+import { assertProperty, PROPERTY_CLASSIFICATION, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 import {
   createRecordingEvidenceSink,
@@ -62,7 +62,7 @@ describe("typescript test runner derives path verdicts from the report, never th
           pathVerdicts: [{ testPath: passingPath, verdict: TEST_PATH_VERDICT.PASSED }],
         });
       },
-      { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
+      PROPERTY_CLASSIFICATION.SMALL_L1,
     );
   });
 
@@ -96,7 +96,7 @@ describe("typescript test runner takes a path verdict only from the report entry
           pathVerdicts: [{ testPath, verdict: TEST_PATH_VERDICT.NOT_RUN }],
         });
       },
-      { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
+      PROPERTY_CLASSIFICATION.SMALL_L1,
     );
   });
 
@@ -115,7 +115,7 @@ describe("typescript test runner takes a path verdict only from the report entry
           pathVerdicts: [{ testPath, verdict: exactVerdict }],
         });
       },
-      { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
+      PROPERTY_CLASSIFICATION.SMALL_L1,
     );
   });
 });
@@ -312,7 +312,7 @@ describe("vitest multi-project pool and worker bounds", () => {
           });
         }
       },
-      { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
+      PROPERTY_CLASSIFICATION.SMALL_L1,
     );
   });
 });

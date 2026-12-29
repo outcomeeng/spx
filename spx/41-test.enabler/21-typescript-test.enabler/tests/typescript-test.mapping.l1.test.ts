@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { runTestsCommand } from "@/commands/test";
 import { DEFAULT_SHARD_STRATUM } from "@/domains/verification-exec/sharding";
 import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
-import { TYPESCRIPT_TEST_FILE_PATTERNS, typescriptTestingLanguage } from "@/test/languages/typescript";
+import { typescriptTestingLanguage } from "@/test/languages/typescript";
 import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
 import {
   sampleTypescriptRunnerValue,
@@ -18,12 +18,13 @@ import {
 
 describe("typescript test runner file matching and exclusion flags", () => {
   it("declares every spec-defined TypeScript test-file pattern", () => {
-    expect(typescriptTestingLanguage.testFilePatterns).toEqual(
-      TYPESCRIPT_TEST_FILE_PATTERNS,
-    );
+    expect(typescriptTestingLanguage.testFilePatterns).toEqual([
+      "*.test.ts",
+      "*.test.tsx",
+    ]);
   });
 
-  it.each(TYPESCRIPT_TEST_FILE_PATTERNS)(
+  it.each(["*.test.ts", "*.test.tsx"])(
     "routes registered test-file pattern %s through spx test",
     async (pattern) => {
       const testPath = generatedTestPathForPattern(pattern);
