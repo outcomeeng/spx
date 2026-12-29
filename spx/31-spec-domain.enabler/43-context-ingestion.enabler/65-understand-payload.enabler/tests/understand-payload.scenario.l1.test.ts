@@ -268,7 +268,8 @@ describe("spec context understand payload", () => {
       const snapshot = await env.readFilesystemSnapshot();
       const target = snapshot.allNodes[0];
       const fixture = await writeMethodologyTree(env);
-      const escapePath = join(fixture.treeRoot, SPEC_CONTEXT_ESCAPE_TARGET_FILENAME);
+      const siblingSuffix = sampleGeneratedValue(arbitraryPathSegment());
+      const escapePath = join(`${fixture.treeDir}-${siblingSuffix}`, SPEC_CONTEXT_ESCAPE_TARGET_FILENAME);
       await env.files.writeText(escapePath, await env.files.readText(fixture.manifestPath));
       await env.files.removeFile(fixture.manifestPath);
       env.symlink(escapePath, fixture.manifestPath);
@@ -289,7 +290,11 @@ describe("spec context understand payload", () => {
       const snapshot = await env.readFilesystemSnapshot();
       const target = snapshot.allNodes[0];
       const fixture = await writeMethodologyTree(env);
-      const insideTarget = join(fixture.treeDir, sampleGeneratedValue(arbitraryPathSegment()));
+      const manifestTopSegment = FOUNDATION_MANIFEST_RELATIVE_PATH.split("/")[0];
+      const insideTarget = join(
+        fixture.treeDir,
+        sampleGeneratedValue(arbitraryPathSegment().filter((segment) => segment !== manifestTopSegment)),
+      );
       await env.files.writeText(insideTarget, await env.files.readText(fixture.manifestPath));
       await env.files.removeFile(fixture.manifestPath);
       env.symlink(insideTarget, fixture.manifestPath);
