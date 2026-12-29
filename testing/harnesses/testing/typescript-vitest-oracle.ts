@@ -16,3 +16,9 @@ export const EXPECTED_VITEST_LEVEL_TEST_SUFFIX = {
   L1: ".l1.test.ts",
   L2: ".l2.test.ts",
 } as const;
+
+export const EXPECTED_VITEST_SHARED_EXCLUDES = [
+  "**/node_modules/**",
+  "**/dist/**",
+  "testing/fixtures/**/*.test.ts",
+] as const;

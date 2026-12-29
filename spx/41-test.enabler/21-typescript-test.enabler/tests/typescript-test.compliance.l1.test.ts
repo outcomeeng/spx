@@ -39,10 +39,10 @@ import {
   runWithReportedStatuses,
   twoDistinctTestPaths,
 } from "@testing/harnesses/testing/typescript-recording-runner";
-
 import {
   EXPECTED_VITEST_PROJECT_NAME,
   EXPECTED_VITEST_PROJECT_POOL,
+  EXPECTED_VITEST_SHARED_EXCLUDES,
 } from "@testing/harnesses/testing/typescript-vitest-oracle";
 
 describe("typescript test runner derives path verdicts from the report, never the exit code", () => {
@@ -275,7 +275,7 @@ describe("vitest multi-project pool and worker bounds", () => {
     expect(l2?.test?.include).toEqual([`${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/**/*.l2.test.ts`]);
     expect(l1?.test?.sequence?.groupOrder).toBe(0);
     expect(l2?.test?.sequence?.groupOrder).toBe(1);
-    expect([EXPECTED_VITEST_PROJECT_POOL.THREADS, EXPECTED_VITEST_PROJECT_POOL.FORKS]).toContain(l1?.test?.pool);
+    expect(l1?.test?.pool).toBe(EXPECTED_VITEST_PROJECT_POOL.THREADS);
     expect(l2?.test?.pool).toBe(EXPECTED_VITEST_PROJECT_POOL.FORKS);
 
     const expectedBounds = resolveProjectWorkerBounds(process.env.CI, cpus().length);
@@ -285,15 +285,12 @@ describe("vitest multi-project pool and worker bounds", () => {
     expect(vitestConfig.test?.include).toBeUndefined();
   });
 
-  it("declares no static node exclusions in shared or inline project exclude lists", () => {
+  it("declares only the non-node shared excludes and no inline project exclude lists", () => {
     const projects = (vitestConfig.test?.projects ?? []) as readonly InlineProjectConfig[];
-    const allStaticExcludes = [
-      ...(vitestConfig.test?.exclude ?? []),
-      ...projects.flatMap((project) => project.test?.exclude ?? []),
-    ];
-    expect(
-      allStaticExcludes.some((pattern) => pattern.split("/").includes(SPEC_TREE_CONFIG.ROOT_DIRECTORY)),
-    ).toBe(false);
+    expect(vitestConfig.test?.exclude).toEqual([...EXPECTED_VITEST_SHARED_EXCLUDES]);
+    for (const project of projects) {
+      expect(project.test?.exclude).toBeUndefined();
+    }
   });
 
   it("propagates invocation-time exclude patterns onto each project through the vitest config plugin hook without duplicating existing excludes", () => {
