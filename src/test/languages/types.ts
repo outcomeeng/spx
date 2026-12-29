@@ -44,9 +44,15 @@ export interface RelatedTestCommandResult {
   readonly stderr: string;
 }
 
-/** Related-test resolver output: test-file operands plus the source files they cover. */
+/** One test file that reaches requested source files, with exactly the source files it reaches. */
+export interface RelatedTest {
+  readonly testPath: string;
+  readonly sourcePaths: readonly string[];
+}
+
+/** Related-test resolver output: each related test, plus every source file the resolver accounts for. */
 export interface RelatedTestResolution {
-  readonly testPaths: readonly string[];
+  readonly relatedTests: readonly RelatedTest[];
   readonly resolvedSourcePaths: readonly string[];
 }
 
