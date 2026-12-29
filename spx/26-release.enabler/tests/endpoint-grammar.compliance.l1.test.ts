@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import { RELEASE_CONTEXT_KIND } from "@/domains/release/product-context";
 import { arbitraryReleaseEndpointDeclarationScenario } from "@testing/generators/release/endpoint-declaration";
 import {
+  arbitraryDistinctBranchOwnersScenario,
   arbitraryNonLocalTestLinkScenario,
   arbitraryPartlyOwnedScenario,
   arbitrarySharedScanScenario,
   arbitrarySharedTestTreeScenario,
   arbitraryTestLinkFormScenario,
+  ENDPOINT_GRAMMARS,
   NON_LOCAL_TEST_LINK_CASES,
   SHARED_TEST_TREE_CASE,
   TEST_LINK_FORM_CASES,
@@ -122,6 +124,24 @@ describe("ownership of a changed file through a linked test", () => {
     async (treeCase) => {
       await assertProperty(
         arbitrarySharedTestTreeScenario(treeCase),
+        async (scenario) => {
+          const { context, error } = await observeReleaseOwnershipContext(scenario);
+
+          expect(error).toBeUndefined();
+          expect(
+            context?.filter(({ kind }) => kind === RELEASE_CONTEXT_KIND.SPECIFICATION).map(({ path }) => path),
+          ).toEqual(scenario.expectedSpecificationPaths);
+        },
+        PROPERTY_CLASSIFICATION.SMALL_L1,
+      );
+    },
+  );
+
+  it.each(ENDPOINT_GRAMMARS.map((grammar) => [grammar.label, grammar] as const))(
+    "retains both owners when two tests in distinct branches reach the same changed file, including the deeper owner: %s",
+    async (_label, grammar) => {
+      await assertProperty(
+        arbitraryDistinctBranchOwnersScenario(grammar),
         async (scenario) => {
           const { context, error } = await observeReleaseOwnershipContext(scenario);
 

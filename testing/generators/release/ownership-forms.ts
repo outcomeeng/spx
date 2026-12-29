@@ -3,7 +3,8 @@
  * 3.x test tags (inside Assertions in every position of a three-tag line, and outside Assertions),
  * 4.0 row and Mapping heading test links (including after an earlier link in the same spec),
  * non-local links (climbing and tree-absolute) claiming nothing, two real nodes linking one shared
- * test through a plain directory, and multi-file batched reachability scans.
+ * test through a plain directory, two owners in distinct branches (one deeper) through two
+ * different tests, and multi-file batched reachability scans.
  *
  * @module generators/release/ownership-forms
  */
@@ -71,7 +72,7 @@ const ENDPOINT_GRAMMAR = {
 } as const satisfies Record<string, EndpointGrammar>;
 
 /** The three grammar selections an endpoint's declaration makes. */
-const ENDPOINT_GRAMMARS: readonly EndpointGrammar[] = Object.values(ENDPOINT_GRAMMAR);
+export const ENDPOINT_GRAMMARS: readonly EndpointGrammar[] = Object.values(ENDPOINT_GRAMMAR);
 
 /** A written test-link form: its lines, rendered from drawn slugs and the test paths it links. */
 interface WrittenForm {
@@ -228,11 +229,22 @@ interface EndpointLayout {
 }
 
 const NODE_INDEX = 20;
+const SECOND_BRANCH_INDEX = 25;
 const LATER_NODE_INDEX = 30;
 const LINE_BREAK = "\n";
 
 function indexedName(index: number, slug: string, suffix: string): string {
   return `${index}${SPEC_TREE_GRAMMAR.ORDER.SEPARATOR}${slug}${suffix}`;
+}
+
+function nodeSuffix(grammar: EndpointGrammar): string {
+  return grammar.admitsFourZero ? KIND_REGISTRY.capability.suffix : KIND_REGISTRY.enabler.suffix;
+}
+
+function specFileSuffix(grammar: EndpointGrammar): string {
+  return grammar.admitsFourZero
+    ? SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX
+    : SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX;
 }
 
 function endpointLayout(
@@ -241,10 +253,8 @@ function endpointLayout(
   index: number,
 ): EndpointLayout {
   const root = SPEC_TREE_CONFIG.ROOT_DIRECTORY;
-  const suffix = grammar.admitsFourZero ? KIND_REGISTRY.capability.suffix : KIND_REGISTRY.enabler.suffix;
-  const specSuffix = grammar.admitsFourZero
-    ? SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX
-    : SPEC_TREE_GRAMMAR.SPEC_FILE.PRIOR_SUFFIX;
+  const suffix = nodeSuffix(grammar);
+  const specSuffix = specFileSuffix(grammar);
   const nodeDirectory = posix.join(root, indexedName(index, names.node, suffix));
   return {
     productPath: posix.join(
@@ -459,6 +469,61 @@ export function arbitrarySharedTestTreeScenario(treeCase: SharedTestTreeCase): f
         { path: sharedTestPath, content: releaseOwnershipSourceImport(sharedTestPath, sourceFilePath(source)) },
       ],
       [outerLayout.specificationPath, innerSpecPath],
+    );
+  });
+}
+
+function singleLinkAssertionLines(useFourZero: boolean, ruleSlug: string, testLink: string): readonly string[] {
+  return useFourZero
+    ? ["### Test.Compliance: behavior", "", `- [${ruleSlug}](${testLink}): ALWAYS: behavior stays covered.`]
+    : ["### Compliance", "", `- ALWAYS: behavior stays covered (${TEST_TAG}(${testLink}))`];
+}
+
+/**
+ * One changed source file owned by two nodes in distinct branches through two separate tests,
+ * where the first owner lies one level deeper than the second (`20-branch/20-deep` and `25-sibling`)
+ * so neither owner's release context subsumes the other.
+ */
+export function arbitraryDistinctBranchOwnersScenario(grammar: EndpointGrammar): fc.Arbitrary<OwnershipFormScenario> {
+  return drawnNames().map(({ slugs, ruleSlugs, rootId, releaseData }) => {
+    const [product, branchNode, deepOwner, siblingOwner, laterNode, source, deepTest, siblingTest] = slugs;
+    const [deepRuleSlug, siblingRuleSlug] = ruleSlugs;
+    const branchLayout = endpointLayout(grammar, { product, node: branchNode, rootId }, NODE_INDEX);
+    const deepDirectory = posix.join(
+      branchLayout.nodeDirectory,
+      indexedName(NODE_INDEX, deepOwner, nodeSuffix(grammar)),
+    );
+    const deepSpecPath = posix.join(deepDirectory, `${deepOwner}${specFileSuffix(grammar)}`);
+    const siblingLayout = endpointLayout(grammar, { product, node: siblingOwner, rootId }, SECOND_BRANCH_INDEX);
+    const deepTestLink = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(deepTest));
+    const siblingTestLink = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(siblingTest));
+    const deepTestPath = posix.join(deepDirectory, deepTestLink);
+    const siblingTestPath = posix.join(siblingLayout.nodeDirectory, siblingTestLink);
+    const changedSourcePath = sourceFilePath(source);
+    const deepUsesFourZero = grammar.admitsFourZero && !grammar.admitsThreeX;
+    const siblingUsesFourZero = grammar.admitsFourZero;
+    return singleEndpointScenario(
+      grammar,
+      true,
+      branchLayout,
+      { product, laterNode, source, rootId, releaseData },
+      [
+        { path: branchLayout.specificationPath, content: specificationText(branchNode, []) },
+        {
+          path: deepSpecPath,
+          content: specificationText(deepOwner, singleLinkAssertionLines(deepUsesFourZero, deepRuleSlug, deepTestLink)),
+        },
+        {
+          path: siblingLayout.specificationPath,
+          content: specificationText(
+            siblingOwner,
+            singleLinkAssertionLines(siblingUsesFourZero, siblingRuleSlug, siblingTestLink),
+          ),
+        },
+        { path: deepTestPath, content: releaseOwnershipSourceImport(deepTestPath, changedSourcePath) },
+        { path: siblingTestPath, content: releaseOwnershipSourceImport(siblingTestPath, changedSourcePath) },
+      ],
+      [branchLayout.specificationPath, deepSpecPath, siblingLayout.specificationPath],
     );
   });
 }
