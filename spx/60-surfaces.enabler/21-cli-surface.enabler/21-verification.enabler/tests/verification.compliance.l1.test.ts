@@ -15,7 +15,7 @@ import {
 } from "@testing/harnesses/verify/verification-cli";
 
 describe("verification command family compliance", () => {
-  it("no-journal-mechanics and no-top-level-verb: exposes verification runs only under spx verification and omits journal mechanics", () => {
+  it("no-top-level-verb: exposes verification runs only under the single spx verification root command", () => {
     const surface = inspectCliVerificationSurface();
     expect(surface.verifyDomainRootTokens).toEqual([VERIFICATION_SURFACE_RULE.rootCommandName]);
 
@@ -23,7 +23,6 @@ describe("verification command family compliance", () => {
       (command) => command.name === VERIFICATION_SURFACE_RULE.rootCommandName,
     );
     expect(verificationRoots).toHaveLength(1);
-    const [verificationRoot] = verificationRoots;
 
     const otherRoots = surface.allRootCommands.filter(
       (command) => command.name !== VERIFICATION_SURFACE_RULE.rootCommandName,
@@ -41,6 +40,14 @@ describe("verification command family compliance", () => {
         expect(optionSet.includes(changeFlag) && optionSet.includes(runFlag)).toBe(false);
       }
     }
+  });
+
+  it("no-journal-mechanics: omits journal mechanics from commands, aliases, arguments, and options under spx verification", () => {
+    const surface = inspectCliVerificationSurface();
+    const verificationRoot = surface.allRootCommands.find(
+      (command) => command.name === VERIFICATION_SURFACE_RULE.rootCommandName,
+    );
+    expect(verificationRoot).toBeDefined();
 
     for (const forbiddenCommandName of VERIFICATION_SURFACE_RULE.forbiddenJournalMechanicsCommands) {
       expect(verificationRoot?.subtreeCommandTokens).not.toContain(forbiddenCommandName);

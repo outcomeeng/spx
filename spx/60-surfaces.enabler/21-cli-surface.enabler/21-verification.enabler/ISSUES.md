@@ -79,7 +79,7 @@ This node's terminal output path passes values that originated outside the produ
 
 **Impact:** the remaining descriptor tests in those other nodes evidence argument parsing, rejection, and option mapping against handlers that never run, so a descriptor that passes options the real handlers mishandle, or that reaches the wrong handler, leaves those tests green.
 
-**Settlement condition:** the remaining descriptor-argument cases run in-process over their real command handlers with injected collaborators at L1 (alongside L2 boundary agreement per `spx/12-test-levels.adr.md`), and `createRecordingVerifyHandlers` and the harness functions built on it are removed.
+**Settlement condition:** the remaining descriptor-argument cases run in-process over their real command handlers with injected collaborators at L1 (alongside L2 boundary agreement per [`spx/12-test-levels.adr.md`](spx/12-test-levels.adr.md)), and `createRecordingVerifyHandlers` and the harness functions built on it are removed.
 
 ## The table of run command paths leaves out `spx verification run batch`
 
