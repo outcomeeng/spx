@@ -118,7 +118,7 @@ describe("ownership of a changed file through a linked test", () => {
   );
 
   it.each(Object.values(SHARED_TEST_TREE_CASE))(
-    "retains both linking nodes as exact owners when one test is linked through a plain directory: %s",
+    "does not lose the inner owner when outer and inner nodes both link one shared test through a plain directory: %s",
     async (treeCase) => {
       await assertProperty(
         arbitrarySharedTestTreeScenario(treeCase),

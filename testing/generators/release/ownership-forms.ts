@@ -1,9 +1,9 @@
 /**
  * Generators for release endpoints whose changed source files are owned through linked tests:
- * 3.x test tags (in every position of a three-tag line), 4.0 row and Mapping heading test links
- * (including after an earlier link in the same spec), non-local links (climbing and tree-absolute)
- * claiming nothing, two real nodes linking one shared test through a plain directory, and
- * multi-file batched reachability scans.
+ * 3.x test tags (inside Assertions in every position of a three-tag line, and outside Assertions),
+ * 4.0 row and Mapping heading test links (including after an earlier link in the same spec),
+ * non-local links (climbing and tree-absolute) claiming nothing, two real nodes linking one shared
+ * test through a plain directory, and multi-file batched reachability scans.
  *
  * @module generators/release/ownership-forms
  */
@@ -46,21 +46,20 @@ interface EndpointGrammar {
   readonly admitsFourZero: boolean;
 }
 
-/** The three grammar selections an endpoint's declaration makes. */
-const ENDPOINT_GRAMMARS: readonly EndpointGrammar[] = [
-  {
+const ENDPOINT_GRAMMAR = {
+  THREE_TWO: {
     label: "3.2",
     declaration: { version: SPEC_TREE_METHODOLOGY_LINE.THREE_TWO },
     admitsThreeX: true,
     admitsFourZero: false,
   },
-  {
+  FOUR_ZERO: {
     label: "4.0",
     declaration: { version: SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO },
     admitsThreeX: false,
     admitsFourZero: true,
   },
-  {
+  MIGRATING: {
     label: "4.0 migrating from 3.2",
     declaration: {
       version: SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO,
@@ -69,12 +68,16 @@ const ENDPOINT_GRAMMARS: readonly EndpointGrammar[] = [
     admitsThreeX: true,
     admitsFourZero: true,
   },
-];
+} as const satisfies Record<string, EndpointGrammar>;
+
+/** The three grammar selections an endpoint's declaration makes. */
+const ENDPOINT_GRAMMARS: readonly EndpointGrammar[] = Object.values(ENDPOINT_GRAMMAR);
 
 /** A written test-link form: its lines, rendered from drawn slugs and the test paths it links. */
 interface WrittenForm {
   readonly label: string;
   readonly fourZero: boolean;
+  readonly sectionHeading?: string;
   readonly lines: (
     slug: string,
     otherSlug: string,
@@ -86,9 +89,10 @@ interface WrittenForm {
 
 const TEST_TAG = `[${SPEC_TREE_EVIDENCE_LINK_TEXT.TEST}]`;
 const SOURCE_EXTENSION = `.${SPEC_TREE_GRAMMAR.EVIDENCE.TAILS.TYPESCRIPT.at(-1)}`;
+const NON_ASSERTIONS_SECTION_HEADING = "## Verification";
 
-const TEST_LINK_FORMS: readonly WrittenForm[] = [
-  {
+const TEST_LINK_FORM = {
+  THREE_X_TAG: {
     label: "a test tag",
     fourZero: false,
     lines: (
@@ -97,7 +101,17 @@ const TEST_LINK_FORMS: readonly WrittenForm[] = [
       path,
     ) => ["### Compliance", "", `- ALWAYS: behavior stays covered (${TEST_TAG}(${path}))`],
   },
-  {
+  THREE_X_TAG_OUTSIDE_ASSERTIONS: {
+    label: "a test tag outside Assertions",
+    fourZero: false,
+    sectionHeading: NON_ASSERTIONS_SECTION_HEADING,
+    lines: (
+      _slug,
+      _otherSlug,
+      path,
+    ) => [`- Behavior stays covered (${TEST_TAG}(${path}))`],
+  },
+  THREE_X_FIRST_OF_THREE: {
     label: "the first test tag of a three-tag line",
     fourZero: false,
     lines: (_slug, _otherSlug, path, firstOtherPath, secondOtherPath) => [
@@ -106,7 +120,7 @@ const TEST_LINK_FORMS: readonly WrittenForm[] = [
       `- ALWAYS: behavior stays covered (${TEST_TAG}(${path}), ${TEST_TAG}(${firstOtherPath}), ${TEST_TAG}(${secondOtherPath}))`,
     ],
   },
-  {
+  THREE_X_MIDDLE_OF_THREE: {
     label: "the middle test tag of a three-tag line",
     fourZero: false,
     lines: (_slug, _otherSlug, path, firstOtherPath, secondOtherPath) => [
@@ -115,7 +129,7 @@ const TEST_LINK_FORMS: readonly WrittenForm[] = [
       `- ALWAYS: behavior stays covered (${TEST_TAG}(${firstOtherPath}), ${TEST_TAG}(${path}), ${TEST_TAG}(${secondOtherPath}))`,
     ],
   },
-  {
+  THREE_X_THIRD_OF_THREE: {
     label: "the third test tag of a three-tag line",
     fourZero: false,
     lines: (_slug, _otherSlug, path, firstOtherPath, secondOtherPath) => [
@@ -124,7 +138,7 @@ const TEST_LINK_FORMS: readonly WrittenForm[] = [
       `- ALWAYS: behavior stays covered (${TEST_TAG}(${firstOtherPath}), ${TEST_TAG}(${secondOtherPath}), ${TEST_TAG}(${path}))`,
     ],
   },
-  {
+  FOUR_ZERO_ROW: {
     label: "the second slug of a row group",
     fourZero: true,
     lines: (slug, otherSlug, path, firstOtherPath) => [
@@ -134,7 +148,7 @@ const TEST_LINK_FORMS: readonly WrittenForm[] = [
       `- [${slug}](${path}): ALWAYS: behavior stays covered.`,
     ],
   },
-  {
+  FOUR_ZERO_MAPPING_HEADING: {
     label: "the slug of a Mapping heading after an earlier link",
     fourZero: true,
     lines: (slug, otherSlug, path, firstOtherPath) => [
@@ -147,7 +161,9 @@ const TEST_LINK_FORMS: readonly WrittenForm[] = [
       "Every input maps to its output.",
     ],
   },
-];
+} as const satisfies Record<string, WrittenForm>;
+
+const TEST_LINK_FORMS: readonly WrittenForm[] = Object.values(TEST_LINK_FORM);
 
 /** One endpoint grammar with one written test-link form, and whether the grammar admits the form. */
 export interface OwnershipFormCase {
@@ -182,17 +198,20 @@ export interface NonLocalTestLinkCase {
 
 export const NON_LOCAL_TEST_LINK_CASES: readonly NonLocalTestLinkCase[] = Object.values(NON_LOCAL_TEST_LINK_KIND)
   .flatMap((kind) =>
-    [ENDPOINT_GRAMMARS[0], ENDPOINT_GRAMMARS[1], ENDPOINT_GRAMMARS[2]].map((grammar) => {
-      const form = grammar.admitsFourZero ? TEST_LINK_FORMS[4] : TEST_LINK_FORMS[0];
-      return {
-        label: `${kind} link at a ${grammar.label} endpoint`,
+    ENDPOINT_GRAMMARS.flatMap((grammar) => {
+      const forms: readonly WrittenForm[] = [
+        ...(grammar.admitsThreeX ? [TEST_LINK_FORM.THREE_X_TAG] : []),
+        ...(grammar.admitsFourZero ? [TEST_LINK_FORM.FOUR_ZERO_ROW] : []),
+      ];
+      return forms.map((form) => ({
+        label: `${kind} ${form.label} at a ${grammar.label} endpoint`,
         kind,
         formCase: { label: `${form.label} at a ${grammar.label} endpoint`, grammar, form, admitted: false },
-      };
+      }));
     })
   );
 
-/** An endpoint whose one changed source file has at most one owner, written in the case's form. */
+/** An endpoint whose one changed source file is owned by zero, one, or more nodes, written in the scenario's form. */
 export interface OwnershipFormScenario {
   readonly endpoints: readonly ReleaseEndpointSource[];
   readonly releaseData: ReleaseData;
@@ -240,7 +259,17 @@ function endpointLayout(
   };
 }
 
-function specificationText(slug: string, assertionLines: readonly string[]): string {
+function specificationText(
+  slug: string,
+  lines: readonly string[],
+  sectionHeading: string = SPEC_TREE_ASSERTIONS_HEADING,
+): string {
+  const extraSection = sectionHeading === SPEC_TREE_ASSERTIONS_HEADING
+    ? []
+    : [sectionHeading, "", ...lines, ""];
+  const assertionSection = sectionHeading === SPEC_TREE_ASSERTIONS_HEADING
+    ? [SPEC_TREE_ASSERTIONS_HEADING, "", ...lines]
+    : [SPEC_TREE_ASSERTIONS_HEADING];
   return [
     `# ${slug}`,
     "",
@@ -248,9 +277,8 @@ function specificationText(slug: string, assertionLines: readonly string[]): str
     "SO THAT products",
     "CAN release it",
     "",
-    SPEC_TREE_ASSERTIONS_HEADING,
-    "",
-    ...assertionLines,
+    ...extraSection,
+    ...assertionSection,
     "",
   ].join(LINE_BREAK);
 }
@@ -330,6 +358,7 @@ export function arbitraryTestLinkFormScenario(formCase: OwnershipFormCase): fc.A
           content: specificationText(
             node,
             formCase.form.lines(ruleSlug, otherRuleSlug, testLink, firstOtherLink, secondOtherLink),
+            formCase.form.sectionHeading,
           ),
         },
         { path: testPath, content: releaseOwnershipSourceImport(testPath, sourceFilePath(source)) },
@@ -395,7 +424,9 @@ export const SHARED_TEST_TREE_CASE = {
 export type SharedTestTreeCase = (typeof SHARED_TEST_TREE_CASE)[keyof typeof SHARED_TEST_TREE_CASE];
 
 export function arbitrarySharedTestTreeScenario(treeCase: SharedTestTreeCase): fc.Arbitrary<OwnershipFormScenario> {
-  const grammar = treeCase === SHARED_TEST_TREE_CASE.ALL_FOUR_ZERO ? ENDPOINT_GRAMMARS[1] : ENDPOINT_GRAMMARS[2];
+  const grammar = treeCase === SHARED_TEST_TREE_CASE.ALL_FOUR_ZERO
+    ? ENDPOINT_GRAMMAR.FOUR_ZERO
+    : ENDPOINT_GRAMMAR.MIGRATING;
   return drawnNames().map(({ slugs, ruleSlugs, rootId, releaseData }) => {
     const [product, outerNode, plainDir, innerNode, laterNode, source, test] = slugs;
     const [outerRuleSlug, innerRuleSlug] = ruleSlugs;
@@ -496,8 +527,10 @@ export function arbitrarySharedScanScenario(): fc.Arbitrary<SharedScanScenario> 
     })
     .filter(({ tag, releaseData }) => tag !== releaseData.releaseRef)
     .map(({ product, tag, slugs, ruleSlugs, rootId, releaseData }) => {
-      const [threeX, fourZero] = ENDPOINT_GRAMMARS;
-      const [tagForm, , , , rowForm] = TEST_LINK_FORMS;
+      const threeX = ENDPOINT_GRAMMAR.THREE_TWO;
+      const fourZero = ENDPOINT_GRAMMAR.FOUR_ZERO;
+      const tagForm = TEST_LINK_FORM.THREE_X_TAG;
+      const rowForm = TEST_LINK_FORM.FOUR_ZERO_ROW;
       const [ruleSlug, otherRuleSlug] = ruleSlugs;
       const endpoint = (ref: string, grammar: EndpointGrammar, form: WrittenForm): ReleaseEndpointSource => {
         const layouts = slugs.map((node, index) =>
