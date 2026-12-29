@@ -128,11 +128,24 @@ function arbitraryMergePeriodIdentity(backend: MergePeriodBackend): fc.Arbitrary
   });
 }
 
-function otherMergePeriod(identity: MergePeriodIdentity): MergePeriodIdentity {
+function otherMergePeriods(identity: MergePeriodIdentity): readonly MergePeriodIdentity[] {
   if (identity.backend === MERGE_PERIOD_BACKEND.LOCAL) {
-    return { ...identity, branch: `${identity.branch}${identity.branch.length}` };
+    return [
+      { ...identity, branch: `${identity.branch}${identity.branch.length}` },
+      {
+        backend: MERGE_PERIOD_BACKEND.PULL_REQUEST,
+        provider: identity.branch,
+        repository: identity.branch,
+        pullRequestNumber: 1,
+      },
+    ];
   }
-  return { ...identity, pullRequestNumber: identity.pullRequestNumber + 1 };
+  return [
+    { ...identity, provider: `${identity.provider}${identity.provider.length}` },
+    { ...identity, repository: `${identity.repository}${identity.repository.length}` },
+    { ...identity, pullRequestNumber: identity.pullRequestNumber + 1 },
+    { backend: MERGE_PERIOD_BACKEND.LOCAL, branch: identity.repository },
+  ];
 }
 
 function otherMember(values: readonly string[], current: string): string {
@@ -221,10 +234,10 @@ function arbitrarySelectorMappingCase(backend: MergePeriodBackend): fc.Arbitrary
       verificationType: fc.constantFrom(...VERIFY_VERIFICATION_TYPES),
       scopeType: fc.constantFrom(...VERIFY_SCOPE_TYPES),
       scopeKeys: distinctTokens(2),
-      runTokens: distinctTokens(7),
-      scopeIdentities: distinctTokens(7),
+      runTokens: distinctTokens(10),
+      scopeIdentities: distinctTokens(10),
       unitKeys: distinctTokens(4),
-      recordedAts: arbitraryIsoTimes(7),
+      recordedAts: arbitraryIsoTimes(10),
       identities: distinctIdentityFields(2),
     })
     .chain((draw) =>
@@ -247,6 +260,16 @@ function arbitrarySelectorMappingCase(backend: MergePeriodBackend): fc.Arbitrary
             memberTimes[index],
             index === memberTokens.length - 1 ? probeUnits(draw.unitKeys) : probeUnits(draw.unitKeys.slice(0, 2)),
             index === memberTokens.length - 1 ? findings : [],
+          )
+        );
+        const foreignMergePeriodRuns = otherMergePeriods(draw.mergePeriod).map((mergePeriod, index) =>
+          evidenceRun(
+            { ...address, mergePeriod },
+            draw.runTokens[6 + index],
+            draw.scopeIdentities[6 + index],
+            draw.recordedAts[6 + index],
+            probeUnits(draw.unitKeys.slice(0, 1)),
+            [],
           )
         );
         const nonMembers = [
@@ -274,14 +297,7 @@ function arbitrarySelectorMappingCase(backend: MergePeriodBackend): fc.Arbitrary
             probeUnits(draw.unitKeys.slice(0, 1)),
             [],
           ),
-          evidenceRun(
-            { ...address, mergePeriod: otherMergePeriod(draw.mergePeriod) },
-            draw.runTokens[6],
-            draw.scopeIdentities[6],
-            draw.recordedAts[6],
-            probeUnits(draw.unitKeys.slice(0, 1)),
-            [],
-          ),
+          ...foreignMergePeriodRuns,
         ];
         const current = members[members.length - 1];
         const shuffled = [
@@ -290,8 +306,7 @@ function arbitrarySelectorMappingCase(backend: MergePeriodBackend): fc.Arbitrary
           current,
           nonMembers[1],
           members[0],
-          nonMembers[2],
-          nonMembers[3],
+          ...nonMembers.slice(2),
         ];
         return {
           backend,
@@ -428,8 +443,12 @@ export interface RunSetPriorContextFilterCase {
   readonly runs: readonly RunSetRunEvidence<RunSetProbeScopeUnit, RunSetProbeFinding>[];
   readonly keepRule: string;
   readonly droppedRunToken: string;
+  readonly droppedUnitKey: string;
+  readonly expectedActive: readonly RunSetProbeFinding[];
   readonly expectedResolved: readonly RunSetProbeFinding[];
+  readonly expectedCoverageGaps: readonly RunSetProbeScopeUnit[];
   readonly excludedFingerprints: readonly string[];
+  readonly excludedCoverageGapKeys: readonly string[];
 }
 
 function arbitraryPriorContextFilterCase(backend: MergePeriodBackend): fc.Arbitrary<RunSetPriorContextFilterCase> {
@@ -440,14 +459,16 @@ function arbitraryPriorContextFilterCase(backend: MergePeriodBackend): fc.Arbitr
       scopeType: fc.constantFrom(...VERIFY_SCOPE_TYPES),
       runSetScopeKey: token(),
       rules: distinctTokens(2),
-      runTokens: distinctTokens(3),
-      scopeIdentities: distinctTokens(3),
-      recordedAts: arbitraryIsoTimes(3),
-      identities: distinctIdentityFields(4),
-      fingerprints: distinctTokens(4),
+      runTokens: distinctTokens(4),
+      scopeIdentities: distinctTokens(4),
+      recordedAts: arbitraryIsoTimes(4),
+      identities: distinctIdentityFields(5),
+      fingerprints: distinctTokens(5),
+      unitKeys: distinctTokens(4),
     })
     .chain((draw) => {
       const [keepRule, dropRule] = draw.rules;
+      const [keptGapKey, droppedByNarrowingKey, droppedRunGapKey, currentScopeKey] = draw.unitKeys;
       const withRule = (index: number, rule: string): FindingIdentityFields => ({
         ...draw.identities[index],
         rule,
@@ -459,6 +480,8 @@ function arbitraryPriorContextFilterCase(backend: MergePeriodBackend): fc.Arbitr
           droppedByRule: probeFinding(withRule(1, dropRule)),
           keptOnDroppedRun: probeFinding(withRule(2, keepRule)),
           droppedByRuleOnDroppedRun: probeFinding(withRule(3, dropRule)),
+          droppedEarlierOnly: probeFinding(withRule(4, keepRule)),
+          currentMatchingDroppedEarlier: probeFinding(withRule(4, keepRule)),
         })
         .map((findings) => {
           const address: RunSetAddress = {
@@ -467,42 +490,46 @@ function arbitraryPriorContextFilterCase(backend: MergePeriodBackend): fc.Arbitr
             scopeType: draw.scopeType,
             runSetScopeKey: draw.runSetScopeKey,
           };
-          const survivingPrior = evidenceRun(
+          const droppedPrior = evidenceRun(
             address,
             draw.runTokens[0],
             draw.scopeIdentities[0],
             draw.recordedAts[0],
-            [],
-            [findings.keptSurviving, findings.droppedByRule],
+            probeUnits([droppedRunGapKey]),
+            [findings.keptOnDroppedRun, findings.droppedByRuleOnDroppedRun, findings.droppedEarlierOnly],
           );
-          const droppedPrior = evidenceRun(
+          const survivingPrior = evidenceRun(
             address,
             draw.runTokens[1],
             draw.scopeIdentities[1],
             draw.recordedAts[1],
-            [],
-            [findings.keptOnDroppedRun, findings.droppedByRuleOnDroppedRun],
+            probeUnits([keptGapKey, droppedByNarrowingKey, currentScopeKey]),
+            [findings.keptSurviving, findings.droppedByRule],
           );
           const current = evidenceRun(
             address,
             draw.runTokens[2],
             draw.scopeIdentities[2],
             draw.recordedAts[2],
-            [],
-            [],
+            probeUnits([currentScopeKey]),
+            [findings.currentMatchingDroppedEarlier],
           );
           return {
             backend,
             selector: address,
-            runs: [survivingPrior, droppedPrior, current],
+            runs: [droppedPrior, survivingPrior, current],
             keepRule,
             droppedRunToken: droppedPrior.runToken,
+            droppedUnitKey: droppedByNarrowingKey,
+            expectedActive: [findings.currentMatchingDroppedEarlier],
             expectedResolved: [findings.keptSurviving],
+            expectedCoverageGaps: probeUnits([keptGapKey]),
             excludedFingerprints: [
               findings.droppedByRule.identity.fingerprint,
               findings.keptOnDroppedRun.identity.fingerprint,
               findings.droppedByRuleOnDroppedRun.identity.fingerprint,
             ],
+            excludedCoverageGapKeys: [droppedByNarrowingKey, droppedRunGapKey],
           };
         });
     });
@@ -516,6 +543,7 @@ export function runSetPriorContextFilterCases(): readonly RunSetPriorContextFilt
 /** Identity fields carrying display-metadata properties the identity key must never read. */
 export interface FindingIdentityFieldsWithDisplay extends FindingIdentityFields {
   readonly line: number;
+  readonly position: number;
   readonly providerRecordIdentifier: string;
   readonly producerRelease: string;
 }
@@ -542,22 +570,26 @@ export function arbitraryFindingIdentityStabilityScenario(): fc.Arbitrary<Findin
       replacement: token(),
       displayTokens: distinctTokens(4),
       lines: fc.uniqueArray(fc.integer({ min: 1 }), { minLength: 2, maxLength: 2 }),
+      positions: fc.uniqueArray(fc.integer({ min: 0 }), { minLength: 2, maxLength: 2 }),
     })
     .map((draw) => {
       const [firstProvider, secondProvider, firstRelease, secondRelease] = draw.displayTokens;
       const [firstLine, secondLine] = draw.lines;
+      const [firstPosition, secondPosition] = draw.positions;
       const currentValue = draw.identity[draw.mutatedField];
       const replacement = currentValue === draw.replacement ? `${draw.replacement}-mutated` : draw.replacement;
       return {
         first: {
           ...draw.identity,
           line: firstLine,
+          position: firstPosition,
           providerRecordIdentifier: firstProvider,
           producerRelease: firstRelease,
         },
         second: {
           ...draw.identity,
           line: secondLine,
+          position: secondPosition,
           providerRecordIdentifier: secondProvider,
           producerRelease: secondRelease,
         },
@@ -862,7 +894,243 @@ export function sampleRunSetAuditBoundaryScenario(): RunSetAuditBoundaryScenario
   return sampleVerifyTestValue(arbitraryAuditBoundaryScenario());
 }
 
+/** One invalid-address scenario pairing a valid run set with one invalid selector and one invalid run. */
+export interface InvalidRunSetAddressScenario {
+  readonly validSelector: RunSetSelector;
+  readonly invalidSelector: RunSetSelector;
+  readonly validRuns: readonly RunSetRunEvidence<RunSetProbeScopeUnit, RunSetProbeFinding>[];
+  readonly runsWithInvalidRun: readonly RunSetRunEvidence<RunSetProbeScopeUnit, RunSetProbeFinding>[];
+}
+
+function arbitraryEmptyAddressString(): fc.Arbitrary<string> {
+  return fc.constantFrom("", " ", "\t", " \n ");
+}
+
+function arbitraryInvalidPullRequestNumber(): fc.Arbitrary<number> {
+  return fc.oneof(
+    fc.integer({ min: -10_000, max: 0 }),
+    fc.double({ min: 0.01, max: 10_000, noNaN: true }).filter((value) => !Number.isInteger(value)),
+    fc.constantFrom(Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY),
+  );
+}
+
+function arbitraryInvalidAddressScenarioFor(
+  backend: MergePeriodBackend,
+  mutate: (selector: RunSetSelector, emptyValue: string, invalidPrNumber: number) => RunSetSelector,
+): fc.Arbitrary<InvalidRunSetAddressScenario> {
+  return fc
+    .record({
+      mergePeriod: arbitraryMergePeriodIdentity(backend),
+      verificationType: fc.constantFrom(...VERIFY_VERIFICATION_TYPES),
+      scopeType: fc.constantFrom(...VERIFY_SCOPE_TYPES),
+      runSetScopeKey: token(),
+      runTokens: distinctTokens(2),
+      scopeIdentities: distinctTokens(2),
+      recordedAts: arbitraryIsoTimes(2),
+      unitKeys: distinctTokens(2),
+      emptyValue: arbitraryEmptyAddressString(),
+      invalidPrNumber: arbitraryInvalidPullRequestNumber(),
+    })
+    .map((draw) => {
+      const validSelector: RunSetSelector = {
+        mergePeriod: draw.mergePeriod,
+        verificationType: draw.verificationType,
+        scopeType: draw.scopeType,
+        runSetScopeKey: draw.runSetScopeKey,
+      };
+      const invalidSelector = mutate(validSelector, draw.emptyValue, draw.invalidPrNumber);
+      const validRun = evidenceRun(
+        validSelector,
+        draw.runTokens[0],
+        draw.scopeIdentities[0],
+        draw.recordedAts[0],
+        probeUnits([draw.unitKeys[0]]),
+        [],
+      );
+      const invalidRun = evidenceRun(
+        invalidSelector,
+        draw.runTokens[1],
+        draw.scopeIdentities[1],
+        draw.recordedAts[1],
+        probeUnits([draw.unitKeys[1]]),
+        [],
+      );
+      return {
+        validSelector,
+        invalidSelector,
+        validRuns: [validRun],
+        runsWithInvalidRun: [validRun, invalidRun],
+      };
+    });
+}
+
+function arbitraryInvalidBranchScenario(): fc.Arbitrary<InvalidRunSetAddressScenario> {
+  return arbitraryInvalidAddressScenarioFor(MERGE_PERIOD_BACKEND.LOCAL, (selector, emptyValue) => ({
+    ...selector,
+    mergePeriod: { backend: MERGE_PERIOD_BACKEND.LOCAL, branch: emptyValue },
+  }));
+}
+
+function arbitraryInvalidProviderScenario(): fc.Arbitrary<InvalidRunSetAddressScenario> {
+  return arbitraryInvalidAddressScenarioFor(MERGE_PERIOD_BACKEND.PULL_REQUEST, (selector, emptyValue) => ({
+    ...selector,
+    mergePeriod: selector.mergePeriod.backend === MERGE_PERIOD_BACKEND.PULL_REQUEST
+      ? { ...selector.mergePeriod, provider: emptyValue }
+      : selector.mergePeriod,
+  }));
+}
+
+function arbitraryInvalidRepositoryScenario(): fc.Arbitrary<InvalidRunSetAddressScenario> {
+  return arbitraryInvalidAddressScenarioFor(MERGE_PERIOD_BACKEND.PULL_REQUEST, (selector, emptyValue) => ({
+    ...selector,
+    mergePeriod: selector.mergePeriod.backend === MERGE_PERIOD_BACKEND.PULL_REQUEST
+      ? { ...selector.mergePeriod, repository: emptyValue }
+      : selector.mergePeriod,
+  }));
+}
+
+function arbitraryInvalidPullRequestNumberScenario(): fc.Arbitrary<InvalidRunSetAddressScenario> {
+  return arbitraryInvalidAddressScenarioFor(
+    MERGE_PERIOD_BACKEND.PULL_REQUEST,
+    (selector, _emptyValue, invalidPrNumber) => ({
+      ...selector,
+      mergePeriod: selector.mergePeriod.backend === MERGE_PERIOD_BACKEND.PULL_REQUEST
+        ? { ...selector.mergePeriod, pullRequestNumber: invalidPrNumber }
+        : selector.mergePeriod,
+    }),
+  );
+}
+
+function arbitraryInvalidScopeKeyScenario(): fc.Arbitrary<InvalidRunSetAddressScenario> {
+  return fc.constantFrom(...MERGE_PERIOD_BACKENDS).chain((backend) =>
+    arbitraryInvalidAddressScenarioFor(backend, (selector, emptyValue) => ({
+      ...selector,
+      runSetScopeKey: emptyValue,
+    }))
+  );
+}
+
+function arbitraryValidAddressScenario(): fc.Arbitrary<{
+  readonly selector: RunSetSelector;
+  readonly runs: readonly RunSetRunEvidence<RunSetProbeScopeUnit, RunSetProbeFinding>[];
+}> {
+  return fc
+    .record({
+      backend: fc.constantFrom(...MERGE_PERIOD_BACKENDS),
+      branch: fc.string({ minLength: 1 }).filter((value) => value.trim().length > 0),
+      provider: fc.string({ minLength: 1 }).filter((value) => value.trim().length > 0),
+      repository: fc.string({ minLength: 1 }).filter((value) => value.trim().length > 0),
+      pullRequestNumber: fc.integer({ min: 1 }),
+      verificationType: token(),
+      scopeType: fc.constantFrom(...VERIFY_SCOPE_TYPES),
+      runSetScopeKey: fc.string({ minLength: 1 }).filter((value) => value.trim().length > 0),
+      runToken: token(),
+      scopeIdentity: token(),
+      recordedAt: arbitraryIsoTimes(1),
+    })
+    .map((draw) => {
+      const mergePeriod: MergePeriodIdentity = draw.backend === MERGE_PERIOD_BACKEND.LOCAL
+        ? { backend: MERGE_PERIOD_BACKEND.LOCAL, branch: draw.branch }
+        : {
+          backend: MERGE_PERIOD_BACKEND.PULL_REQUEST,
+          provider: draw.provider,
+          repository: draw.repository,
+          pullRequestNumber: draw.pullRequestNumber,
+        };
+      const selector: RunSetSelector = {
+        mergePeriod,
+        verificationType: draw.verificationType,
+        scopeType: draw.scopeType,
+        runSetScopeKey: draw.runSetScopeKey,
+      };
+      return {
+        selector,
+        runs: [evidenceRun(selector, draw.runToken, draw.scopeIdentity, draw.recordedAt[0], [], [])],
+      };
+    });
+}
+
+/** A boundary scenario carrying invalid scope and finding payloads beside valid ones. */
+export interface RunSetInvalidPayloadBoundaryScenario {
+  readonly verificationType: string;
+  readonly runSelector: VerifyRunSelector;
+  readonly events: readonly JournalEvent[];
+  readonly expectedScopePayloads: readonly JsonValue[];
+  readonly expectedFindingPayloads: readonly JsonValue[];
+}
+
+function arbitraryInvalidPayloadBoundaryScenario(): fc.Arbitrary<RunSetInvalidPayloadBoundaryScenario> {
+  return fc
+    .record({
+      validScope: VERIFY_TEST_GENERATOR.scopePayload(),
+      validFinding: VERIFY_TEST_GENERATOR.reviewFinding(),
+      invalidFinding: VERIFY_TEST_GENERATOR.invalidReviewFinding(),
+      scopeType: fc.constantFrom(...VERIFY_SCOPE_TYPES),
+      scopeIdentity: token(),
+      runToken: token(),
+      idempotencyKeys: distinctTokens(4),
+      streamToken: token(),
+      epochMs: fc.integer({ min: 0, max: 4_000_000_000_000 }),
+    })
+    .map((draw) => {
+      const at = new Date(draw.epochMs);
+      const validScopePayload = reviewScopePayload(draw.validScope);
+      const validFindingPayload = reviewFindingPayload(draw.validFinding);
+      const invalidScopePayload: JsonValue = null;
+      const inputs: readonly JournalEventInput[] = [
+        buildRunContextEvent({ runToken: draw.runToken, driveMode: VERIFY_DRIVE_MODE.CALLER, at }),
+        buildAppendEvent({
+          eventType: VERIFY_APPEND_EVENT_TYPE.SCOPE,
+          idempotencyKey: draw.idempotencyKeys[0],
+          payload: invalidScopePayload,
+          at,
+        }),
+        buildAppendEvent({
+          eventType: VERIFY_APPEND_EVENT_TYPE.SCOPE,
+          idempotencyKey: draw.idempotencyKeys[1],
+          payload: validScopePayload,
+          at,
+        }),
+        buildAppendEvent({
+          eventType: VERIFY_APPEND_EVENT_TYPE.FINDING,
+          idempotencyKey: draw.idempotencyKeys[2],
+          payload: draw.invalidFinding as JsonValue,
+          at,
+        }),
+        buildAppendEvent({
+          eventType: VERIFY_APPEND_EVENT_TYPE.FINDING,
+          idempotencyKey: draw.idempotencyKeys[3],
+          payload: validFindingPayload,
+          at,
+        }),
+        buildTerminalEvent({
+          runToken: draw.runToken,
+          terminalStatus: JOURNAL_RUN_STATE_STATUS.REJECTED,
+          at,
+        }),
+      ];
+      return {
+        verificationType: VERIFY_VERIFICATION_TYPE.REVIEW,
+        runSelector: { scopeType: draw.scopeType, scopeIdentity: draw.scopeIdentity },
+        events: stampEvents(inputs, draw.streamToken, draw.runToken),
+        expectedScopePayloads: [validScopePayload],
+        expectedFindingPayloads: [validFindingPayload],
+      };
+    });
+}
+
+/** One invalid-payload boundary scenario, sampled deterministically. */
+export function sampleRunSetInvalidPayloadBoundaryScenario(): RunSetInvalidPayloadBoundaryScenario {
+  return sampleVerifyTestValue(arbitraryInvalidPayloadBoundaryScenario());
+}
+
 /** The run-set generator surface for run-set orchestration tests. */
 export const RUN_SET_TEST_GENERATOR = {
   findingIdentityStabilityScenario: arbitraryFindingIdentityStabilityScenario,
+  invalidBranchScenario: arbitraryInvalidBranchScenario,
+  invalidProviderScenario: arbitraryInvalidProviderScenario,
+  invalidRepositoryScenario: arbitraryInvalidRepositoryScenario,
+  invalidPullRequestNumberScenario: arbitraryInvalidPullRequestNumberScenario,
+  invalidScopeKeyScenario: arbitraryInvalidScopeKeyScenario,
+  validAddressScenario: arbitraryValidAddressScenario,
 } as const;

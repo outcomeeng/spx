@@ -38,8 +38,39 @@ export interface PullRequestMergePeriod {
 
 export type MergePeriodIdentity = LocalMergePeriod | PullRequestMergePeriod;
 
+const RUN_SET_ADDRESS_ERROR = {
+  EMPTY_BRANCH: "Run-set local merge period requires a non-empty branch identity",
+  EMPTY_PROVIDER: "Run-set pull-request merge period requires a non-empty provider",
+  EMPTY_REPOSITORY: "Run-set pull-request merge period requires a non-empty repository identity",
+  INVALID_PULL_REQUEST_NUMBER: "Run-set pull-request merge period requires a positive whole pull-request number",
+  EMPTY_SCOPE_KEY: "Run-set address requires a non-empty run-set scope key",
+} as const;
+
+function isNonEmptyAddressField(value: string): boolean {
+  return value.trim().length > 0;
+}
+
+function assertValidMergePeriodIdentity(identity: MergePeriodIdentity): void {
+  if (identity.backend === MERGE_PERIOD_BACKEND.LOCAL) {
+    if (!isNonEmptyAddressField(identity.branch)) {
+      throw new Error(RUN_SET_ADDRESS_ERROR.EMPTY_BRANCH);
+    }
+    return;
+  }
+  if (!isNonEmptyAddressField(identity.provider)) {
+    throw new Error(RUN_SET_ADDRESS_ERROR.EMPTY_PROVIDER);
+  }
+  if (!isNonEmptyAddressField(identity.repository)) {
+    throw new Error(RUN_SET_ADDRESS_ERROR.EMPTY_REPOSITORY);
+  }
+  if (!Number.isInteger(identity.pullRequestNumber) || identity.pullRequestNumber <= 0) {
+    throw new Error(RUN_SET_ADDRESS_ERROR.INVALID_PULL_REQUEST_NUMBER);
+  }
+}
+
 /** The canonical comparison key of a merge-period identity. */
 export function mergePeriodKey(identity: MergePeriodIdentity): string {
+  assertValidMergePeriodIdentity(identity);
   if (identity.backend === MERGE_PERIOD_BACKEND.LOCAL) {
     return JSON.stringify([identity.backend, identity.branch]);
   }
@@ -87,8 +118,12 @@ function runSetAddressKey(address: {
   readonly scopeType: VerifyScopeType;
   readonly runSetScopeKey: string;
 }): string {
+  const periodKey = mergePeriodKey(address.mergePeriod);
+  if (!isNonEmptyAddressField(address.runSetScopeKey)) {
+    throw new Error(RUN_SET_ADDRESS_ERROR.EMPTY_SCOPE_KEY);
+  }
   return JSON.stringify([
-    mergePeriodKey(address.mergePeriod),
+    periodKey,
     address.verificationType,
     address.scopeType,
     address.runSetScopeKey,

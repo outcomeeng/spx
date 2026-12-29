@@ -5,7 +5,7 @@ import { RUN_SET_TEST_GENERATOR } from "@testing/generators/verify/run-set";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 
 describe("finding identity properties", () => {
-  it("keeps the identity key stable across display-only line, provider-record, and producer-release changes", () => {
+  it("keeps the identity key stable across display-only line, byte-position, provider-record, and producer-release changes", () => {
     assertProperty(
       RUN_SET_TEST_GENERATOR.findingIdentityStabilityScenario(),
       (scenario) => {

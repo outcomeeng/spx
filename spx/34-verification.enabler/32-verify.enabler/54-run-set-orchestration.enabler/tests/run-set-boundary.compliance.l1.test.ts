@@ -5,9 +5,12 @@ import { foldRunSetRunEvidence, MERGE_PERIOD_BACKEND } from "@/domains/verify/ru
 import {
   jsonScopeUnitKey,
   reviewPayloadProbeIdentity,
+  RUN_SET_TEST_GENERATOR,
   sampleRunSetAuditBoundaryScenario,
   sampleRunSetBoundaryScenario,
+  sampleRunSetInvalidPayloadBoundaryScenario,
 } from "@testing/generators/verify/run-set";
+import { assertProperty, PROPERTY_CLASSIFICATION } from "@testing/harnesses/property/property";
 
 describe("run-set prior-context boundary compliance", () => {
   it("restores the same typed prior-run evidence when rendered comment and terminal-output events are interleaved", () => {
@@ -31,6 +34,17 @@ describe("run-set prior-context boundary compliance", () => {
 
   it("restores an audit run's root scope, child scope, and finding exactly as recorded", () => {
     const scenario = sampleRunSetAuditBoundaryScenario();
+    const restored = foldRunSetRunEvidence({
+      verificationType: scenario.verificationType,
+      selector: scenario.runSelector,
+      events: scenario.events,
+    });
+    expect(restored.scopeUnits).toEqual(scenario.expectedScopePayloads);
+    expect(restored.findings).toEqual(scenario.expectedFindingPayloads);
+  });
+
+  it("excludes malformed scope and finding payloads while restoring validated verify evidence", () => {
+    const scenario = sampleRunSetInvalidPayloadBoundaryScenario();
     const restored = foldRunSetRunEvidence({
       verificationType: scenario.verificationType,
       selector: scenario.runSelector,
@@ -114,5 +128,46 @@ describe("run-set prior-context boundary compliance", () => {
     for (const excluded of [...scenario.expectedFindingPayloads, ...scenario.expectedScopePayloads]) {
       expect(JSON.stringify(projection)).not.toContain(JSON.stringify(excluded));
     }
+  });
+
+  it("refuses invalid selector or resolved run addresses through readRunSetContext", async () => {
+    const boundary = sampleRunSetBoundaryScenario();
+    await assertProperty(
+      RUN_SET_TEST_GENERATOR.invalidScopeKeyScenario(),
+      async (addressScenario) => {
+        await expect(
+          readRunSetContext({
+            readRuns: () => Promise.resolve([boundary.priorRun]),
+            selector: addressScenario.invalidSelector,
+            runAddress: () => ({
+              mergePeriod: addressScenario.validSelector.mergePeriod,
+              verificationType: boundary.verificationType,
+              scopeType: addressScenario.validSelector.scopeType,
+              runSetScopeKey: addressScenario.validSelector.runSetScopeKey,
+              scopeIdentity: boundary.scopeIdentityByToken[boundary.priorRun.runToken] ?? boundary.priorRun.runToken,
+            }),
+            findingIdentity: reviewPayloadProbeIdentity,
+            scopeUnitKey: jsonScopeUnitKey,
+          }),
+        ).rejects.toThrow();
+
+        await expect(
+          readRunSetContext({
+            readRuns: () => Promise.resolve([boundary.priorRun]),
+            selector: addressScenario.validSelector,
+            runAddress: () => ({
+              mergePeriod: addressScenario.invalidSelector.mergePeriod,
+              verificationType: boundary.verificationType,
+              scopeType: addressScenario.invalidSelector.scopeType,
+              runSetScopeKey: addressScenario.invalidSelector.runSetScopeKey,
+              scopeIdentity: boundary.scopeIdentityByToken[boundary.priorRun.runToken] ?? boundary.priorRun.runToken,
+            }),
+            findingIdentity: reviewPayloadProbeIdentity,
+            scopeUnitKey: jsonScopeUnitKey,
+          }),
+        ).rejects.toThrow();
+      },
+      PROPERTY_CLASSIFICATION.SMALL_L1,
+    );
   });
 });

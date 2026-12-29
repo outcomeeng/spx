@@ -63,10 +63,21 @@ describe("run-set projection mapping", () => {
         priorContext: (run) =>
           run.runToken === mapping.droppedRunToken
             ? undefined
-            : { ...run, findings: run.findings.filter((finding) => finding.identity.rule === mapping.keepRule) },
+            : {
+              ...run,
+              scopeUnits: run.scopeUnits.filter((unit) => unit.unitKey !== mapping.droppedUnitKey),
+              findings: run.findings.filter((finding) => finding.identity.rule === mapping.keepRule),
+            },
       });
+      expect(projection.activeFindings).toEqual(mapping.expectedActive);
+      expect(projection.reopenedFindings).toEqual([]);
       expect(projection.resolvedFindings).toEqual(mapping.expectedResolved);
+      expect(projection.coverageGaps).toEqual(mapping.expectedCoverageGaps);
       expect(projection.priorRuns.map((run) => run.runToken)).not.toContain(mapping.droppedRunToken);
+      const projectedGapKeys = projection.coverageGaps.map(probeScopeUnitKey);
+      for (const excludedGapKey of mapping.excludedCoverageGapKeys) {
+        expect(projectedGapKeys).not.toContain(excludedGapKey);
+      }
       const projectedFingerprints = [
         ...projection.priorRuns.flatMap((run) => run.findings),
         ...projection.activeFindings,
