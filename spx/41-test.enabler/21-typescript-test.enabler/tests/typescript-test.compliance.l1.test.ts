@@ -32,7 +32,12 @@ import {
   sampleJournalReporterValue,
 } from "@testing/generators/testing/journal-reporter";
 import { TYPESCRIPT_RUNNER_TEST_GENERATOR } from "@testing/generators/testing/typescript-runner";
-import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
+import {
+  assertProperty,
+  PROPERTY_CLASSIFICATION,
+  PROPERTY_LEVEL,
+  PROPERTY_SIZE,
+} from "@testing/harnesses/property/property";
 import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 import {
   createRecordingEvidenceSink,
@@ -262,27 +267,52 @@ describe("result of a related-test request", () => {
     );
   });
 
-  it("is empty for a product without TypeScript", async () => {
+  it("is empty and reads nothing for a product without TypeScript or with no changed files", async () => {
     await assertProperty(
       arbitraryImportGraphScenario(),
       async (scenario) => {
-        const { resolution } = await observeRelatedTests({ ...scenario, typescriptPresent: false });
+        const absent = await observeRelatedTests({ ...scenario, typescriptPresent: false });
+        const empty = await observeRelatedTests({ ...scenario, changedPaths: [] });
 
-        expect(resolution).toEqual({ relatedTests: [], resolvedSourcePaths: [] });
+        expect(absent.resolution).toEqual({ relatedTests: [], resolvedSourcePaths: [] });
+        expect(absent.reads).toEqual([]);
+        expect(empty.resolution).toEqual({ relatedTests: [], resolvedSourcePaths: [] });
+        expect(empty.reads).toEqual([]);
       },
-      { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
+      PROPERTY_CLASSIFICATION.SMALL_L1,
     );
   });
 
-  it("fails when a module read is denied", async () => {
+  it("emits each candidate test path once even when repeated in the request", async () => {
+    await assertProperty(
+      arbitraryImportGraphScenario(),
+      async (scenario) => {
+        const { resolution } = await observeRelatedTests({
+          ...scenario,
+          testPaths: [...scenario.testPaths, ...scenario.testPaths],
+        });
+
+        expect(resolution.relatedTests.map(({ testPath }) => testPath)).toEqual(
+          scenario.expected.map(({ testPath }) => testPath),
+        );
+      },
+      PROPERTY_CLASSIFICATION.SMALL_L1,
+    );
+  });
+
+  it("fails when reading either a candidate test file or an imported module is denied", async () => {
     await assertProperty(
       arbitraryMixedCandidateScenario(),
       async (scenario) => {
+        const existingCandidate = scenario.expected[0]?.testPath ?? scenario.testPaths[0];
         await expect(observeRelatedTests({ ...scenario, deniedPath: scenario.importedModulePath })).rejects.toThrow(
           scenario.importedModulePath,
         );
+        await expect(observeRelatedTests({ ...scenario, deniedPath: existingCandidate })).rejects.toThrow(
+          existingCandidate,
+        );
       },
-      { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
+      PROPERTY_CLASSIFICATION.SMALL_L1,
     );
   });
 });

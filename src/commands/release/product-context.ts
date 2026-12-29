@@ -277,6 +277,7 @@ async function resolveEndpointOwnership(
   changedPaths: readonly string[],
   registry: TestingRegistry,
 ): Promise<readonly ReleaseEndpointPathOwnership[]> {
+  if (changedPaths.length === 0) return [];
   const nodeDeclarations = await readNodeDeclarations(endpoint);
   const linkedOwners = linkedTestOwners(endpoint.snapshot, nodeDeclarations, endpoint.selection);
   const auditOwners = auditDeclarationOwners(await readAuditDeclarations(endpoint, nodeDeclarations), changedPaths);

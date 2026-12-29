@@ -12,6 +12,8 @@ import { posix } from "node:path";
 
 import * as fc from "fast-check";
 
+import { TEST_RELEVANT_SOURCE_ROOT_PREFIX } from "@/config/source-roots";
+import { SPEC_TREE_GRAMMAR } from "@/lib/spec-tree";
 import { compareAsciiStrings } from "@/lib/state-store";
 import type { RelatedTest } from "@/test/languages/types";
 import { typescriptTestingLanguage } from "@/test/languages/typescript";
@@ -35,8 +37,8 @@ export interface ImportGraphScenario {
 
 type ModuleEdge = { readonly from: number; readonly to: number };
 
-const SOURCE_DIRECTORY = "src";
-const SOURCE_EXTENSION = ".ts";
+const SOURCE_DIRECTORY = TEST_RELEVANT_SOURCE_ROOT_PREFIX.SOURCE.replace(/\/$/u, "");
+const SOURCE_EXTENSION = `.${SPEC_TREE_GRAMMAR.EVIDENCE.TAILS.TYPESCRIPT.at(-1)}`;
 const LINE_BREAK = "\n";
 const MODULE_COUNT = 7;
 const TEST_COUNT = 4;
@@ -128,7 +130,11 @@ export interface MixedCandidateScenario extends ImportGraphScenario {
 export function arbitraryMixedCandidateScenario(): fc.Arbitrary<MixedCandidateScenario> {
   return arbitraryImportGraphScenario().chain((scenario) => {
     const importedModulePath = scenario.changedPaths[0];
-    const missingTestPath = `${posix.dirname(scenario.testPaths[0])}/missing-${posix.basename(scenario.testPaths[0])}`;
+    const existing = new Set(scenario.testPaths);
+    let missingTestPath = `${posix.dirname(scenario.testPaths[0])}/missing-${posix.basename(scenario.testPaths[0])}`;
+    while (existing.has(missingTestPath)) {
+      missingTestPath = `${posix.dirname(missingTestPath)}/missing-${posix.basename(missingTestPath)}`;
+    }
     const candidates = [...scenario.testPaths, missingTestPath, importedModulePath];
     return fc
       .shuffledSubarray(candidates, { minLength: candidates.length, maxLength: candidates.length })

@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { RELEASE_CONTEXT_KIND } from "@/domains/release/product-context";
+import { linkedTestOwners, RELEASE_CONTEXT_KIND } from "@/domains/release/product-context";
 import { arbitraryReleaseEndpointDeclarationScenario } from "@testing/generators/release/endpoint-declaration";
 import {
+  arbitraryClimbingTestLinkScenario,
   arbitraryPartlyOwnedScenario,
+  arbitrarySharedLinkedTestOwnersScenario,
   arbitrarySharedScanScenario,
-  arbitrarySharedTestScenario,
   arbitraryTestLinkFormScenario,
   TEST_LINK_FORM_CASES,
 } from "@testing/generators/release/ownership-forms";
 import { arbitraryReleaseEndpointGrammarScenario } from "@testing/generators/release/product-context";
-import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
+import { assertProperty, PROPERTY_CLASSIFICATION, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { observeReleaseCommandOverEndpoints } from "@testing/harnesses/release/endpoint-declaration";
 import {
   observeReleaseOwnershipContext,
@@ -91,23 +92,35 @@ describe("ownership of a changed file through a linked test", () => {
               : expect.objectContaining({ message: expect.stringContaining(scenario.changedSourcePath) }),
           );
         },
-        { level: PROPERTY_LEVEL.L1, size: PROPERTY_SIZE.SMALL },
+        { ...PROPERTY_CLASSIFICATION.SMALL_L1 },
       );
     },
   );
-});
 
-describe("a changed file reached by a test linked from two node specifications", () => {
-  it("has both linking nodes as owners", async () => {
+  it("rejects climbing test links outside the linking node's own directory", async () => {
     await assertProperty(
-      arbitrarySharedTestScenario(),
+      arbitraryClimbingTestLinkScenario(),
       async (scenario) => {
         const { context, error } = await observeReleaseOwnershipContext(scenario);
 
-        expect(error).toBeUndefined();
-        expect(
-          new Set(context?.filter(({ kind }) => kind === RELEASE_CONTEXT_KIND.SPECIFICATION).map(({ path }) => path)),
-        ).toEqual(new Set(scenario.ownerSpecificationPaths));
+        expect(context).toBeUndefined();
+        expect(error).toEqual(
+          expect.objectContaining({ message: expect.stringContaining(scenario.changedSourcePath) }),
+        );
+      },
+      PROPERTY_CLASSIFICATION.SMALL_L1,
+    );
+  });
+});
+
+describe("a test path linked from two node specifications", () => {
+  it("retains every linking node as an owner", () => {
+    assertProperty(
+      arbitrarySharedLinkedTestOwnersScenario(),
+      (scenario) => {
+        const owners = linkedTestOwners(scenario.snapshot, scenario.specifications, scenario.selection);
+
+        expect(new Set(owners.get(scenario.sharedTestPath))).toEqual(new Set(scenario.expectedOwnerNodeIds));
       },
       { level: PROPERTY_LEVEL.L1 },
     );

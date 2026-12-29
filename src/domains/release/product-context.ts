@@ -8,10 +8,13 @@ import {
   recognizeSpecTreeFilesystemEntry,
   resolveSpecTreePathOwnership,
   selectsThreeXGrammar,
+  SPEC_TREE_ASSERTIONS_HEADING,
   SPEC_TREE_ENTRY_TYPE,
   SPEC_TREE_EVIDENCE_KEY_KIND,
+  SPEC_TREE_EVIDENCE_LINK_TEXT,
   SPEC_TREE_EVIDENCE_TARGET,
   SPEC_TREE_FILESYSTEM_RECORD_TYPE,
+  SPEC_TREE_LINK_KIND,
   SPEC_TREE_PATH_OWNERSHIP_RESULT_KIND,
   SPEC_TREE_ROOT_PREFIX,
   SPEC_TREE_VERIFICATION_TYPE,
@@ -25,8 +28,10 @@ import {
 import { encodeReleasePromptData } from "./prompt-data";
 import type { ReleaseData } from "./release-data";
 
-const TEST_LINK_PATTERN = /\[test\]\(([^)]+)\)/gu;
+const TEST_LINK_PATTERN = new RegExp(String.raw`\[${SPEC_TREE_EVIDENCE_LINK_TEXT.TEST}\]\(([^)]+)\)`, "gu");
 const INLINE_CODE_PATTERN = /`([^`]+)`/gu;
+const FENCE_OPEN_PATTERN = /^ {0,3}(`{3,}|~{3,})/u;
+const HEADING_LEVEL_TWO_PREFIX = "## ";
 const AUDIT_TAG = "[audit";
 const MARKDOWN_LINK_OPEN_TOKEN = "link_open";
 const MARKDOWN_LINK_HREF_ATTRIBUTE = "href";
@@ -236,12 +241,52 @@ function snapshotLinkedTestClaims(snapshot: SpecTreeSnapshot): readonly OwnerCla
   });
 }
 
-function threeXLinkedTestClaims(specifications: readonly ReleaseEndpointDeclaration[]): readonly OwnerClaim[] {
+function assertionLinesOutsideFences(content: string): readonly string[] {
+  const result: string[] = [];
+  let inAssertions = false;
+  let fenceChar: string | undefined;
+  let fenceLength = 0;
+  for (const line of content.split("\n")) {
+    const trimmed = line.trim();
+    const fence = FENCE_OPEN_PATTERN.exec(line);
+    if (fenceChar !== undefined) {
+      if (fence !== null && fence[1][0] === fenceChar && fence[1].length >= fenceLength) {
+        fenceChar = undefined;
+      }
+      continue;
+    }
+    if (fence !== null) {
+      fenceChar = fence[1][0];
+      fenceLength = fence[1].length;
+      continue;
+    }
+    if (trimmed === SPEC_TREE_ASSERTIONS_HEADING) {
+      inAssertions = true;
+      continue;
+    }
+    if (trimmed.startsWith(HEADING_LEVEL_TWO_PREFIX)) {
+      inAssertions = false;
+      continue;
+    }
+    if (inAssertions) result.push(line.replace(INLINE_CODE_PATTERN, ""));
+  }
+  return result;
+}
+
+function threeXLinkedTestClaims(
+  specifications: readonly ReleaseEndpointDeclaration[],
+  selection: SpecTreeGrammarSelection,
+): readonly OwnerClaim[] {
+  const grammar = specTreeLinkGrammar(selection);
   return specifications.flatMap((specification) =>
-    [...specification.content.matchAll(TEST_LINK_PATTERN)].map((match): OwnerClaim => ({
-      path: posix.normalize(posix.join(posix.dirname(specification.path), match[1])),
-      ownerNodeId: specification.ownerNodeId,
-    }))
+    assertionLinesOutsideFences(specification.content).flatMap((line) =>
+      [...line.matchAll(TEST_LINK_PATTERN)].flatMap((match): readonly OwnerClaim[] => {
+        const link = grammar.parseSpecTreeLink(match[1]);
+        if (link.kind !== SPEC_TREE_LINK_KIND.NODE_LOCAL) return [];
+        const resolved = grammar.resolveSpecTreeLink(specification.path, link);
+        return resolved === null ? [] : [{ path: resolved, ownerNodeId: specification.ownerNodeId }];
+      })
+    )
   );
 }
 
@@ -257,8 +302,9 @@ function groupOwners(claims: readonly OwnerClaim[]): ReadonlyMap<string, readonl
 
 /**
  * Maps each linked test path to the nodes whose specifications link it: every resolved test
- * reference the spec-tree snapshot carries under the endpoint's grammar, plus every 3.x test tag
- * link when the endpoint's selection admits the 3.x grammar so multi-tag lines keep every owner.
+ * reference the spec-tree snapshot carries under the endpoint's grammar, plus every node-local
+ * 3.x test tag link under assertions when the endpoint's selection admits the 3.x grammar so
+ * multi-tag lines keep every owner.
  */
 export function linkedTestOwners(
   snapshot: SpecTreeSnapshot,
@@ -267,7 +313,9 @@ export function linkedTestOwners(
 ): ReadonlyMap<string, readonly string[]> {
   const claims = [
     ...snapshotLinkedTestClaims(snapshot),
-    ...(selection === undefined || selectsThreeXGrammar(selection) ? threeXLinkedTestClaims(specifications) : []),
+    ...(selection !== undefined && selectsThreeXGrammar(selection)
+      ? threeXLinkedTestClaims(specifications, selection)
+      : []),
   ];
   return groupOwners(claims);
 }

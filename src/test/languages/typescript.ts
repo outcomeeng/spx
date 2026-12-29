@@ -470,10 +470,13 @@ async function relatedTestPaths(
   request: RelatedTestRequest,
   deps: RelatedTestDependencies,
 ): Promise<RelatedTestResolution> {
-  if (!detect(request.productDir, deps)) {
+  if (!detect(request.productDir, deps) || request.sourcePaths.length === 0) {
     return { relatedTests: [], resolvedSourcePaths: [] };
   }
-  const testPaths = request.candidateTestPaths.filter(matchesTestFile);
+  const testPaths = [...new Set(request.candidateTestPaths.filter(matchesTestFile))];
+  if (testPaths.length === 0) {
+    return { relatedTests: [], resolvedSourcePaths: [] };
+  }
   const mappings = await typescriptPathMappings(deps);
   const graph = await readImportGraph(testPaths, new Set(request.sourcePaths), mappings, deps);
   const relatedTests = testPaths

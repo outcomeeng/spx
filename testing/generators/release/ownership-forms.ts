@@ -1,7 +1,7 @@
 /**
  * Generators for release endpoints whose changed source files are owned through linked tests:
- * single and multi-tag 3.x test links, 4.0 row and Mapping heading test links, one test linked by
- * two specs, and multi-file batched reachability scans.
+ * single and multi-tag 3.x test links, 4.0 row and Mapping heading test links, forbidden climbing
+ * links, one test linked by two specs, and multi-file batched reachability scans.
  *
  * @module generators/release/ownership-forms
  */
@@ -10,19 +10,30 @@ import { posix } from "node:path";
 
 import fc from "fast-check";
 
+import { TEST_RELEVANT_SOURCE_ROOT_PREFIX } from "@/config/source-roots";
+import type { ReleaseEndpointDeclaration } from "@/domains/release/product-context";
 import type { ReleaseData } from "@/domains/release/release-data";
 import {
   KIND_REGISTRY,
   renderSpecTreeRootFrontMatter,
+  SPEC_TREE_ASSERTIONS_HEADING,
   SPEC_TREE_CONFIG,
+  SPEC_TREE_EVIDENCE_KEY_KIND,
+  SPEC_TREE_EVIDENCE_LINK_TEXT,
+  SPEC_TREE_EVIDENCE_TARGET,
   SPEC_TREE_GRAMMAR,
   SPEC_TREE_METHODOLOGY_LINE,
+  SPEC_TREE_NODE_STATE,
+  SPEC_TREE_VERIFICATION_TYPE,
+  type SpecTreeGrammarSelection,
   type SpecTreeMethodologyDeclaration,
+  type SpecTreeNode,
+  type SpecTreeSnapshot,
 } from "@/lib/spec-tree";
 import { TYPESCRIPT_MARKER } from "@/validation/discovery/language-finder";
 import { arbitraryPathSegment } from "@testing/generators/git-name/git-name";
 import { arbitraryRuleSlug } from "@testing/generators/spec-tree/evidence-references";
-import { SPEC_TREE_TEST_GENERATOR } from "@testing/generators/spec-tree/spec-tree";
+import { SPEC_TREE_TEST_GENERATOR, specTreeGrammarSelectionForLine } from "@testing/generators/spec-tree/spec-tree";
 
 import {
   RELEASE_OWNERSHIP_FIXTURE_CONTENT,
@@ -70,22 +81,25 @@ const ENDPOINT_GRAMMARS: readonly EndpointGrammar[] = [
 interface WrittenForm {
   readonly label: string;
   readonly fourZero: boolean;
-  readonly lines: (slug: string, path: string, otherPath: string) => readonly string[];
+  readonly lines: (slug: string, path: string, firstOtherPath: string, secondOtherPath: string) => readonly string[];
 }
+
+const TEST_TAG = `[${SPEC_TREE_EVIDENCE_LINK_TEXT.TEST}]`;
+const SOURCE_EXTENSION = `.${SPEC_TREE_GRAMMAR.EVIDENCE.TAILS.TYPESCRIPT.at(-1)}`;
 
 const TEST_LINK_FORMS: readonly WrittenForm[] = [
   {
     label: "a test tag",
     fourZero: false,
-    lines: (_slug, path) => ["### Compliance", "", `- ALWAYS: behavior stays covered ([test](${path}))`],
+    lines: (_slug, path) => ["### Compliance", "", `- ALWAYS: behavior stays covered (${TEST_TAG}(${path}))`],
   },
   {
-    label: "the second test tag of a line",
+    label: "the middle test tag of a three-tag line",
     fourZero: false,
-    lines: (_slug, path, otherPath) => [
+    lines: (_slug, path, firstOtherPath, secondOtherPath) => [
       "### Compliance",
       "",
-      `- ALWAYS: behavior stays covered ([test](${otherPath}), [test](${path}))`,
+      `- ALWAYS: behavior stays covered (${TEST_TAG}(${firstOtherPath}), ${TEST_TAG}(${path}), ${TEST_TAG}(${secondOtherPath}))`,
     ],
   },
   {
@@ -176,7 +190,7 @@ function specificationText(slug: string, assertionLines: readonly string[]): str
     "SO THAT products",
     "CAN release it",
     "",
-    "## Assertions",
+    SPEC_TREE_ASSERTIONS_HEADING,
     "",
     ...assertionLines,
     "",
@@ -189,12 +203,12 @@ function testFileName(slug: string): string {
 }
 
 function sourceFilePath(slug: string): string {
-  return `src/${slug}.ts`;
+  return `${TEST_RELEVANT_SOURCE_ROOT_PREFIX.SOURCE}${slug}${SOURCE_EXTENSION}`;
 }
 
 function drawnNames() {
   return fc.record({
-    slugs: fc.uniqueArray(arbitraryPathSegment(), { minLength: 6, maxLength: 6 }),
+    slugs: fc.uniqueArray(arbitraryPathSegment(), { minLength: 7, maxLength: 7 }),
     ruleSlug: arbitraryRuleSlug(),
     rootId: SPEC_TREE_TEST_GENERATOR.sourceId(),
     releaseData: RELEASE_TEST_GENERATOR.releaseData(),
@@ -239,10 +253,11 @@ function singleEndpointScenario(
 /** An endpoint whose changed file one linked test reaches, linked in the case's form alone. */
 export function arbitraryTestLinkFormScenario(formCase: OwnershipFormCase): fc.Arbitrary<OwnershipFormScenario> {
   return drawnNames().map(({ slugs, ruleSlug, rootId, releaseData }) => {
-    const [product, node, laterNode, source, test, otherTest] = slugs;
+    const [product, node, laterNode, source, test, firstOtherTest, secondOtherTest] = slugs;
     const layout = endpointLayout(formCase.grammar, { product, node, rootId }, NODE_INDEX);
     const testLink = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(test));
-    const otherTestLink = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(otherTest));
+    const firstOtherLink = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(firstOtherTest));
+    const secondOtherLink = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(secondOtherTest));
     const testPath = posix.join(layout.nodeDirectory, testLink);
     return singleEndpointScenario(
       formCase,
@@ -251,13 +266,103 @@ export function arbitraryTestLinkFormScenario(formCase: OwnershipFormCase): fc.A
       [
         {
           path: layout.specificationPath,
-          content: specificationText(node, formCase.form.lines(ruleSlug, testLink, otherTestLink)),
+          content: specificationText(node, formCase.form.lines(ruleSlug, testLink, firstOtherLink, secondOtherLink)),
         },
         { path: testPath, content: releaseOwnershipSourceImport(testPath, sourceFilePath(source)) },
-        { path: posix.join(layout.nodeDirectory, otherTestLink), content: releaseOwnershipSourceContent(0) },
+        { path: posix.join(layout.nodeDirectory, firstOtherLink), content: releaseOwnershipSourceContent(0) },
+        { path: posix.join(layout.nodeDirectory, secondOtherLink), content: releaseOwnershipSourceContent(0) },
       ],
       [layout.specificationPath],
     );
+  });
+}
+
+/** An endpoint whose spec links a test only through a forbidden climbing path (`../`), claiming no owner. */
+export function arbitraryClimbingTestLinkScenario(): fc.Arbitrary<OwnershipFormScenario> {
+  const cases = TEST_LINK_FORM_CASES.filter(({ admitted }) => admitted);
+  return fc.tuple(fc.constantFrom(...cases), drawnNames()).map(
+    ([formCase, { slugs, ruleSlug, rootId, releaseData }]) => {
+      const [product, node, otherNode, laterNode, source, test] = slugs;
+      const layout = endpointLayout(formCase.grammar, { product, node, rootId }, NODE_INDEX);
+      const other = endpointLayout(formCase.grammar, { product, node: otherNode, rootId }, NODE_INDEX);
+      const testLink = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(test));
+      const testPath = posix.join(other.nodeDirectory, testLink);
+      const climbingHref = posix.relative(layout.nodeDirectory, testPath);
+      return {
+        ...singleEndpointScenario(
+          { ...formCase, admitted: false },
+          layout,
+          { product, laterNode, source, rootId, releaseData },
+          [
+            {
+              path: layout.specificationPath,
+              content: specificationText(
+                node,
+                formCase.form.lines(ruleSlug, climbingHref, climbingHref, climbingHref),
+              ),
+            },
+            { path: other.specificationPath, content: specificationText(otherNode, []) },
+            { path: testPath, content: releaseOwnershipSourceImport(testPath, sourceFilePath(source)) },
+          ],
+          [layout.specificationPath],
+        ),
+        expectedSpecificationPaths: undefined,
+      };
+    },
+  );
+}
+
+/** Two distinct nodes whose snapshot evidence references resolve to one shared test path. */
+export interface SharedLinkedTestOwnersScenario {
+  readonly snapshot: SpecTreeSnapshot;
+  readonly specifications: readonly ReleaseEndpointDeclaration[];
+  readonly selection: SpecTreeGrammarSelection;
+  readonly sharedTestPath: string;
+  readonly expectedOwnerNodeIds: readonly string[];
+}
+
+export function arbitrarySharedLinkedTestOwnersScenario(): fc.Arbitrary<SharedLinkedTestOwnersScenario> {
+  return drawnNames().map(({ slugs }) => {
+    const [firstNode, secondNode, test] = slugs;
+    const nodeDir = posix.join(
+      SPEC_TREE_CONFIG.ROOT_DIRECTORY,
+      indexedName(NODE_INDEX, firstNode, KIND_REGISTRY.capability.suffix),
+    );
+    const relativeTestLink = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(test));
+    const sharedTestPath = posix.join(nodeDir, relativeTestLink);
+    const makeNode = (id: string, slug: string): SpecTreeNode => ({
+      id,
+      slug,
+      kind: "capability",
+      orderSegments: [NODE_INDEX],
+      ref: { id, path: posix.join(nodeDir, `${slug}${SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX}`) },
+      state: SPEC_TREE_NODE_STATE.SPECIFIED,
+      decisions: [],
+      children: [],
+      evidenceReferences: [{
+        verificationType: SPEC_TREE_VERIFICATION_TYPE.TEST,
+        key: { kind: SPEC_TREE_EVIDENCE_KEY_KIND.PATH, path: relativeTestLink },
+        target: SPEC_TREE_EVIDENCE_TARGET.RESOLVED,
+      }],
+    });
+    const firstId = indexedName(NODE_INDEX, firstNode, KIND_REGISTRY.capability.suffix);
+    const secondId = indexedName(NODE_INDEX, secondNode, KIND_REGISTRY.capability.suffix);
+    const nodes = [makeNode(firstId, firstNode), makeNode(secondId, secondNode)];
+    return {
+      snapshot: {
+        product: null,
+        nodes,
+        allNodes: nodes,
+        decisions: [],
+        superseded: [],
+        residual: [],
+        entries: [],
+      },
+      specifications: [],
+      selection: specTreeGrammarSelectionForLine(SPEC_TREE_METHODOLOGY_LINE.FOUR_ZERO),
+      sharedTestPath,
+      expectedOwnerNodeIds: [firstId, secondId],
+    };
   });
 }
 
@@ -266,56 +371,6 @@ function withEndpointFiles(
   files: readonly ReleaseEndpointFile[],
 ): readonly ReleaseEndpointSource[] {
   return scenario.endpoints.map((endpoint) => ({ ...endpoint, files: [...endpoint.files, ...files] }));
-}
-
-/** A range whose one changed file is reached by a single test that two distinct node specs link. */
-export interface SharedTestScenario {
-  readonly endpoints: readonly ReleaseEndpointSource[];
-  readonly releaseData: ReleaseData;
-  readonly ownerSpecificationPaths: readonly string[];
-}
-
-/**
- * Two nodes at the same index whose specifications both link the same test file reaching the
- * changed source file, so neither enters the context as a lower-index sibling of the other.
- */
-export function arbitrarySharedTestScenario(): fc.Arbitrary<SharedTestScenario> {
-  const threeX = ENDPOINT_GRAMMARS[0];
-  const [tagForm] = TEST_LINK_FORMS;
-  return drawnNames().map(({ slugs, ruleSlug, rootId, releaseData }) => {
-    const [product, firstNode, secondNode, laterNode, source, test] = slugs;
-    const first = endpointLayout(threeX, { product, node: firstNode, rootId }, NODE_INDEX);
-    const second = endpointLayout(threeX, { product, node: secondNode, rootId }, NODE_INDEX);
-    const later = endpointLayout(threeX, { product, node: laterNode, rootId }, LATER_NODE_INDEX);
-    const testLink = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(test));
-    const testPath = posix.join(first.nodeDirectory, testLink);
-    const secondTestLink = posix.relative(second.nodeDirectory, testPath);
-    const changedSourcePath = sourceFilePath(source);
-    const { version, migratingFrom } = threeX.declaration;
-    return {
-      endpoints: [{
-        ref: releaseData.releaseRef,
-        files: [
-          releaseEndpointMethodologyDeclaration(version, migratingFrom),
-          { path: first.productPath, content: first.productText },
-          { path: TYPESCRIPT_MARKER, content: RELEASE_OWNERSHIP_FIXTURE_CONTENT.TYPESCRIPT_CONFIG },
-          {
-            path: first.specificationPath,
-            content: specificationText(firstNode, tagForm.lines(ruleSlug, testLink, testLink)),
-          },
-          {
-            path: second.specificationPath,
-            content: specificationText(secondNode, tagForm.lines(ruleSlug, secondTestLink, secondTestLink)),
-          },
-          { path: later.specificationPath, content: specificationText(laterNode, []) },
-          { path: testPath, content: releaseOwnershipSourceImport(testPath, changedSourcePath) },
-          { path: changedSourcePath, content: releaseOwnershipSourceContent(1) },
-        ],
-      }],
-      releaseData: { ...releaseData, previousTag: null, changedPaths: [changedSourcePath] },
-      ownerSpecificationPaths: [first.specificationPath, second.specificationPath],
-    };
-  });
 }
 
 /** A range with two changed files, of which a linked test reaches one and an unlinked test the other. */
@@ -393,7 +448,7 @@ export function arbitrarySharedScanScenario(): fc.Arbitrary<SharedScanScenario> 
               return [
                 {
                   path: layout.specificationPath,
-                  content: specificationText(slugs[index], form.lines(ruleSlug, testLink, testLink)),
+                  content: specificationText(slugs[index], form.lines(ruleSlug, testLink, testLink, testLink)),
                 },
                 { path: testPath, content: releaseOwnershipSourceImport(testPath, sourceFilePath(slugs[index])) },
                 { path: sourceFilePath(slugs[index]), content: releaseOwnershipSourceContent(index) },
