@@ -13,4 +13,22 @@ export const VERIFICATION_SURFACE_RULE = {
   forbiddenTopLevelVerbs: ["verify"],
   /** Journal-mechanics command names forbidden anywhere under `spx verification`. */
   forbiddenJournalMechanicsCommands: ["append-scope", "append-finding", "event", "journal"],
+  /** Exact sorted leaf command paths declared under `spx verification` by its governing rules. */
+  allowedCommandPaths: [
+    "verification input inspect",
+    "verification run batch",
+    "verification run compare",
+    "verification run finding add",
+    "verification run finish",
+    "verification run input",
+    "verification run list",
+    "verification run paths",
+    "verification run reconcile",
+    "verification run render",
+    "verification run scope add",
+    "verification run start",
+    "verification run status",
+    "verification test import-shards",
+    "verification test run",
+  ],
 } as const;

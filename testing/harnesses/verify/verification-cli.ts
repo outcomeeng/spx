@@ -40,11 +40,13 @@ import {
   type InMemoryVerifyCli,
 } from "@testing/harnesses/verify/in-memory-cli";
 
-/** One top-level CLI command's names, aliases, subtree tokens, and per-command option flag sets. */
+/** One top-level CLI command's names, aliases, subtree tokens, leaf paths, and option flag sets. */
 export interface RootCommandSurface {
   readonly name: string;
   readonly tokens: readonly string[];
   readonly subtreeCommandTokens: readonly string[];
+  readonly subtreeLeafPaths: readonly string[];
+  readonly subtreeAliases: readonly string[];
   readonly subcommandOptionSets: readonly (readonly string[])[];
 }
 
@@ -71,6 +73,19 @@ function collectSubtreeCommandTokens(command: Command): readonly string[] {
   ];
 }
 
+function collectSubtreeLeafPaths(command: Command, prefix: readonly string[] = []): readonly string[] {
+  const path = [...prefix, command.name()];
+  if (command.commands.length === 0) return [path.join(" ")];
+  return command.commands.flatMap((child) => collectSubtreeLeafPaths(child, path));
+}
+
+function collectSubtreeAliases(command: Command): readonly string[] {
+  return [
+    ...command.aliases(),
+    ...command.commands.flatMap((child) => collectSubtreeAliases(child)),
+  ];
+}
+
 function collectSubtreeOptionSets(command: Command): readonly (readonly string[])[] {
   return [
     directOptionFlags(command),
@@ -85,6 +100,8 @@ export function inspectCliVerificationSurface(): CliVerificationSurface {
     name: command.name(),
     tokens: directCommandTokens(command),
     subtreeCommandTokens: collectSubtreeCommandTokens(command),
+    subtreeLeafPaths: [...collectSubtreeLeafPaths(command)].sort(compareAsciiStrings),
+    subtreeAliases: collectSubtreeAliases(command),
     subcommandOptionSets: collectSubtreeOptionSets(command),
   }));
 

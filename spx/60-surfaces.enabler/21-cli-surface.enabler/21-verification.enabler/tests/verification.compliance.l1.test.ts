@@ -43,6 +43,8 @@ describe("verification command family compliance", () => {
     for (const forbiddenCommandName of VERIFICATION_SURFACE_RULE.forbiddenJournalMechanicsCommands) {
       expect(verificationRoot?.subtreeCommandTokens).not.toContain(forbiddenCommandName);
     }
+    expect(verificationRoot?.subtreeLeafPaths).toEqual(VERIFICATION_SURFACE_RULE.allowedCommandPaths);
+    expect(verificationRoot?.subtreeAliases).toEqual([]);
   });
 
   it("list-requires-change: rejects an invocation without --change, naming the option and listing nothing, while the store holds runs", async () => {
