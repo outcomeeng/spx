@@ -25,6 +25,7 @@ import {
 import { VERIFICATION_RUN_CLI_SURFACE, VERIFY_CLI } from "@/interfaces/cli/verify";
 import { branchScopesDir } from "@/lib/state-store";
 import { RUN_PAYLOAD_REPORTING_FIXTURE } from "@testing/fixtures/verify/record-run/run-payload-reporting";
+import { VERIFICATION_SURFACE_RULE } from "@testing/fixtures/verify/verification-surface";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
   CHANGE_RUNS_TEST_GENERATOR,
@@ -86,23 +87,16 @@ function builtCliEnvironment(): NodeJS.ProcessEnv {
   };
 }
 
-/** Run `node bin/spx.js verification run <commandPath> <options>` from `cwd`, piping `input` to stdin. */
-async function runBuiltVerificationRun(
+/** Run `node bin/spx.js <argv...>` from `cwd`, piping `input` to stdin. */
+async function runBuiltCli(
   cwd: string,
-  commandPath: readonly string[],
-  options: readonly string[],
+  argv: readonly string[],
   input?: string | Uint8Array,
 ): Promise<BuiltVerificationCliRun> {
   await requireBuiltCli();
   const result = await execa(
     NODE_EXECUTABLE,
-    [
-      CLI_PATH,
-      VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
-      VERIFICATION_RUN_CLI_SURFACE.runCommandName,
-      ...commandPath,
-      ...options,
-    ],
+    [CLI_PATH, ...argv],
     { cwd, env: builtCliEnvironment(), extendEnv: false, input: input ?? "", reject: false },
   );
   return {
@@ -110,6 +104,25 @@ async function runBuiltVerificationRun(
     stderr: result.stderr,
     exitCode: result.exitCode ?? BUILT_CLI_MISSING_EXIT_CODE,
   };
+}
+
+/** Run `node bin/spx.js verification run <commandPath> <options>` from `cwd`, piping `input` to stdin. */
+async function runBuiltVerificationRun(
+  cwd: string,
+  commandPath: readonly string[],
+  options: readonly string[],
+  input?: string | Uint8Array,
+): Promise<BuiltVerificationCliRun> {
+  return runBuiltCli(
+    cwd,
+    [
+      VERIFICATION_RUN_CLI_SURFACE.rootCommandName,
+      VERIFICATION_RUN_CLI_SURFACE.runCommandName,
+      ...commandPath,
+      ...options,
+    ],
+    input,
+  );
 }
 
 interface ChangesetRunRepository {
@@ -164,7 +177,7 @@ export interface BuiltStartedVerificationRun {
 /**
  * Shared built-CLI fixture for `spx verification run list` and `compare`, built once in `beforeAll`:
  * one real Git repository holding two judged review runs of one Change across two commits whose
- * blobs differ in one judged file.
+ * blobs differ in one judged file, plus one judged review run of a distinct Change.
  */
 export interface BuiltVerificationRunsFixture {
   readonly scenario: ChangeRunsScenario;
@@ -173,6 +186,7 @@ export interface BuiltVerificationRunsFixture {
   readonly secondHead: string;
   readonly firstRun: BuiltStartedVerificationRun;
   readonly secondRun: BuiltStartedVerificationRun;
+  readonly otherChangeRun: BuiltStartedVerificationRun;
   runListForChange(): Promise<BuiltVerificationCliRun>;
   runCompare(firstRunToken: string, secondRunToken: string): Promise<BuiltVerificationCliRun>;
   dispose(): Promise<void>;
@@ -230,9 +244,16 @@ export async function createBuiltVerificationRunsFixture(): Promise<BuiltVerific
   const firstHead = await commitRepositoryFiles(repoDir, comparison.files);
   const secondHead = await commitRepositoryFiles(repoDir, [comparison.revision]);
 
-  const [firstRun, secondRun] = await Promise.all([
+  const [firstRun, secondRun, otherChangeRun] = await Promise.all([
     startJudgedBuiltReviewRun(repoDir, initial.baseCommit, firstHead, comparison.firstJudgedPaths, scenario.change),
     startJudgedBuiltReviewRun(repoDir, initial.baseCommit, secondHead, comparison.secondJudgedPaths, scenario.change),
+    startJudgedBuiltReviewRun(
+      repoDir,
+      initial.baseCommit,
+      secondHead,
+      comparison.secondJudgedPaths,
+      scenario.otherChange,
+    ),
   ]);
 
   return {
@@ -242,28 +263,30 @@ export async function createBuiltVerificationRunsFixture(): Promise<BuiltVerific
     secondHead,
     firstRun,
     secondRun,
+    otherChangeRun,
 
     runListForChange(): Promise<BuiltVerificationCliRun> {
-      return runBuiltVerificationRun(
-        repoDir,
-        [VERIFY_CLI.listCommandName],
-        [flagOf(VERIFY_CLI.changeOption), scenario.change],
-      );
+      return runBuiltCli(repoDir, [
+        VERIFICATION_SURFACE_RULE.rootCommandName,
+        VERIFICATION_SURFACE_RULE.runCommandName,
+        VERIFICATION_SURFACE_RULE.listCommandName,
+        VERIFICATION_SURFACE_RULE.changeFlag,
+        scenario.change,
+      ]);
     },
 
     runCompare(firstRunToken: string, secondRunToken: string): Promise<BuiltVerificationCliRun> {
-      return runBuiltVerificationRun(
-        repoDir,
-        [VERIFY_CLI.compareCommandName],
-        [
-          flagOf(VERIFY_CLI.changeOption),
-          scenario.change,
-          flagOf(VERIFY_CLI.runOption),
-          firstRunToken,
-          flagOf(VERIFY_CLI.runOption),
-          secondRunToken,
-        ],
-      );
+      return runBuiltCli(repoDir, [
+        VERIFICATION_SURFACE_RULE.rootCommandName,
+        VERIFICATION_SURFACE_RULE.runCommandName,
+        VERIFICATION_SURFACE_RULE.compareCommandName,
+        VERIFICATION_SURFACE_RULE.changeFlag,
+        scenario.change,
+        VERIFICATION_SURFACE_RULE.runFlag,
+        firstRunToken,
+        VERIFICATION_SURFACE_RULE.runFlag,
+        secondRunToken,
+      ]);
     },
 
     async dispose(): Promise<void> {

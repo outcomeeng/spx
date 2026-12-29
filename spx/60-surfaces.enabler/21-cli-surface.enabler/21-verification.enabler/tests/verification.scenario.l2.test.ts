@@ -1,10 +1,10 @@
 import type { ESLint } from "eslint";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
-import { VERIFY_RUN_COMPARISON_STATUS } from "@/domains/verify/change-runs";
+import { compareAsciiStrings } from "@/lib/state-store";
 import { SPEC_TREE_BOUNDARY_MESSAGE } from "@eslint-rules/spec-tree-boundary";
 import { VERIFICATION_HANDLER_BOUNDARY_FIXTURE } from "@testing/fixtures/verify/verification-handler-boundary";
+import { VERIFICATION_SURFACE_RULE } from "@testing/fixtures/verify/verification-surface";
 import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import {
@@ -29,21 +29,24 @@ describe("verification run list and compare through the built executable", () =>
     await fixture?.dispose();
   });
 
-  it("list-includes-run: reports the Change's listing as JSON, including the runs recorded for that Change", async () => {
+  it("list-includes-run: reports the Change's listing as JSON, holding exactly the runs recorded for that Change under their verification type and excluding another Change's run", async () => {
     const list = await fixture.runListForChange();
-    expect(list.exitCode, list.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    expect(list.exitCode, list.stderr).toBe(VERIFICATION_SURFACE_RULE.okExitCode);
     const report = parseChangeRunsReport(list.stdout);
     expect(report.change).toBe(fixture.scenario.change);
-    const listedTokens = Object.values(report.runs)
-      .flat()
-      .map((run) => run.runToken);
-    expect(listedTokens).toContain(fixture.firstRun.runToken);
-    expect(listedTokens).toContain(fixture.secondRun.runToken);
+    expect(Object.keys(report.runs).sort(compareAsciiStrings)).toEqual(VERIFICATION_SURFACE_RULE.verificationTypes);
+    const reviewTokens = report.runs.review.map((run) => run.runToken).sort(compareAsciiStrings);
+    const expectedTokens = [fixture.firstRun.runToken, fixture.secondRun.runToken].sort(compareAsciiStrings);
+    expect(reviewTokens).toEqual(expectedTokens);
+    expect(reviewTokens).not.toContain(fixture.otherChangeRun.runToken);
+    expect(report.runs.audit).toEqual([]);
+    expect(report.runs.probe).toEqual([]);
+    expect(report.runs.test).toEqual([]);
   });
 
   it("compare-reports-change: reports as JSON the one file both runs judged whose content differs between their head commits as changed, and every other file both judged as unchanged", async () => {
     const compare = await fixture.runCompare(fixture.firstRun.runToken, fixture.secondRun.runToken);
-    expect(compare.exitCode, compare.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
+    expect(compare.exitCode, compare.stderr).toBe(VERIFICATION_SURFACE_RULE.okExitCode);
     const report = parseRunComparisonReport(compare.stdout);
     expect(report.change).toBe(fixture.scenario.change);
     expect(report.first).toEqual(
@@ -58,8 +61,8 @@ describe("verification run list and compare through the built executable", () =>
         fixture.comparison.commonPaths.map((path) => [
           path,
           path === fixture.comparison.changedPath
-            ? VERIFY_RUN_COMPARISON_STATUS.CHANGED
-            : VERIFY_RUN_COMPARISON_STATUS.UNCHANGED,
+            ? VERIFICATION_SURFACE_RULE.comparisonPathStatus.changed
+            : VERIFICATION_SURFACE_RULE.comparisonPathStatus.unchanged,
         ]),
       ),
     );

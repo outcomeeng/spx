@@ -2,16 +2,18 @@ import { join, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { VERIFY_RUN_COMPARISON_ERROR } from "@/commands/verify/change-runs";
-import { VERIFY_CLI_EXIT_CODE, VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD } from "@/commands/verify/cli";
-import { VERIFY_CLI } from "@/interfaces/cli/verify";
+import { VERIFICATION_SURFACE_RULE } from "@testing/fixtures/verify/verification-surface";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
-import { cliFlagOf, createInMemoryChangeRunsCliFixture } from "@testing/harnesses/verify/in-memory-cli";
+import { createInMemoryChangeRunsCliFixture } from "@testing/harnesses/verify/in-memory-cli";
 import {
   createAmbiguousRunComparisonCliFixture,
   createEmptyVerifyCliFixture,
 } from "@testing/harnesses/verify/verification-cli";
+
+function diagnosticTokens(stderr: string): readonly string[] {
+  return stderr.trim().split(/\s+/);
+}
 
 describe("verification run compare lookup conformance (L1 in-memory)", () => {
   it("compare-lookup-diagnostic: names the requested --run token, --change value, and searched branch-scope directory when either run is outside the Change", async () => {
@@ -27,21 +29,27 @@ describe("verification run compare lookup conformance (L1 in-memory)", () => {
       [fixture.changelessRun.runToken, fixture.secondRun.runToken, fixture.changelessRun.runToken],
     ];
     for (const [firstToken, secondToken, missingToken] of pairs) {
-      const result = await fixture.cli.runVerify([VERIFY_CLI.compareCommandName], [
-        cliFlagOf(VERIFY_CLI.changeOption),
+      const result = await fixture.cli.run([
+        VERIFICATION_SURFACE_RULE.rootCommandName,
+        VERIFICATION_SURFACE_RULE.runCommandName,
+        VERIFICATION_SURFACE_RULE.compareCommandName,
+        VERIFICATION_SURFACE_RULE.changeFlag,
         fixture.scenario.change,
-        cliFlagOf(VERIFY_CLI.runOption),
+        VERIFICATION_SURFACE_RULE.runFlag,
         firstToken,
-        cliFlagOf(VERIFY_CLI.runOption),
+        VERIFICATION_SURFACE_RULE.runFlag,
         secondToken,
       ]);
-      expect(result.exitCode, result.stderr).not.toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(result.exitCode, result.stderr).not.toBe(VERIFICATION_SURFACE_RULE.okExitCode);
       expect(result.stdout).toHaveLength(0);
-      expect(result.stderr).toContain(VERIFY_RUN_COMPARISON_ERROR.RUN_NOT_IN_CHANGE);
-      expect(result.stderr).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.RUN}${missingToken}`);
-      expect(result.stderr).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.CHANGE}${fixture.scenario.change}`);
-      expect(result.stderr).toContain(
-        `${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.TARGET}${join(fixture.storeRoot, fixture.otherChangeRun.branchSlug)}`,
+      expect(result.stderr).toContain(VERIFICATION_SURFACE_RULE.comparisonErrors.runNotInChange);
+      const tokens = diagnosticTokens(result.stderr);
+      expect(tokens).toContain(`${VERIFICATION_SURFACE_RULE.lookupDiagnosticFields.run}${missingToken}`);
+      expect(tokens).toContain(`${VERIFICATION_SURFACE_RULE.lookupDiagnosticFields.change}${fixture.scenario.change}`);
+      expect(tokens).toContain(
+        `${VERIFICATION_SURFACE_RULE.lookupDiagnosticFields.target}${
+          join(fixture.storeRoot, fixture.otherChangeRun.branchSlug)
+        }`,
       );
     }
   });
@@ -59,20 +67,24 @@ describe("verification run compare lookup conformance (L1 in-memory)", () => {
       [absentToken, fixture.distinctRunToken],
     ];
     for (const [firstToken, secondToken] of pairs) {
-      const result = await fixture.cli.runVerify([VERIFY_CLI.compareCommandName], [
-        cliFlagOf(VERIFY_CLI.changeOption),
+      const result = await fixture.cli.run([
+        VERIFICATION_SURFACE_RULE.rootCommandName,
+        VERIFICATION_SURFACE_RULE.runCommandName,
+        VERIFICATION_SURFACE_RULE.compareCommandName,
+        VERIFICATION_SURFACE_RULE.changeFlag,
         fixture.change,
-        cliFlagOf(VERIFY_CLI.runOption),
+        VERIFICATION_SURFACE_RULE.runFlag,
         firstToken,
-        cliFlagOf(VERIFY_CLI.runOption),
+        VERIFICATION_SURFACE_RULE.runFlag,
         secondToken,
       ]);
-      expect(result.exitCode, result.stderr).not.toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(result.exitCode, result.stderr).not.toBe(VERIFICATION_SURFACE_RULE.okExitCode);
       expect(result.stdout).toHaveLength(0);
-      expect(result.stderr).toContain(VERIFY_RUN_COMPARISON_ERROR.RUN_NOT_IN_CHANGE);
-      expect(result.stderr).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.RUN}${absentToken}`);
-      expect(result.stderr).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.CHANGE}${fixture.change}`);
-      expect(result.stderr).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.TARGET}${expectedSearchedTarget}`);
+      expect(result.stderr).toContain(VERIFICATION_SURFACE_RULE.comparisonErrors.runNotInChange);
+      const tokens = diagnosticTokens(result.stderr);
+      expect(tokens).toContain(`${VERIFICATION_SURFACE_RULE.lookupDiagnosticFields.run}${absentToken}`);
+      expect(tokens).toContain(`${VERIFICATION_SURFACE_RULE.lookupDiagnosticFields.change}${fixture.change}`);
+      expect(tokens).toContain(`${VERIFICATION_SURFACE_RULE.lookupDiagnosticFields.target}${expectedSearchedTarget}`);
     }
   });
 
@@ -82,20 +94,24 @@ describe("verification run compare lookup conformance (L1 in-memory)", () => {
     const secondToken = sampleGeneratedValue(
       VERIFY_TEST_GENERATOR.runToken().filter((token) => token !== firstToken),
     );
-    const result = await fixture.cli.runVerify([VERIFY_CLI.compareCommandName], [
-      cliFlagOf(VERIFY_CLI.changeOption),
+    const result = await fixture.cli.run([
+      VERIFICATION_SURFACE_RULE.rootCommandName,
+      VERIFICATION_SURFACE_RULE.runCommandName,
+      VERIFICATION_SURFACE_RULE.compareCommandName,
+      VERIFICATION_SURFACE_RULE.changeFlag,
       fixture.change,
-      cliFlagOf(VERIFY_CLI.runOption),
+      VERIFICATION_SURFACE_RULE.runFlag,
       firstToken,
-      cliFlagOf(VERIFY_CLI.runOption),
+      VERIFICATION_SURFACE_RULE.runFlag,
       secondToken,
     ]);
-    expect(result.exitCode, result.stderr).not.toBe(VERIFY_CLI_EXIT_CODE.OK);
+    expect(result.exitCode, result.stderr).not.toBe(VERIFICATION_SURFACE_RULE.okExitCode);
     expect(result.stdout).toHaveLength(0);
-    expect(result.stderr).toContain(VERIFY_RUN_COMPARISON_ERROR.RUN_NOT_IN_CHANGE);
-    expect(result.stderr).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.RUN}${firstToken}`);
-    expect(result.stderr).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.CHANGE}${fixture.change}`);
-    expect(result.stderr).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.TARGET}${fixture.storeRoot}`);
+    expect(result.stderr).toContain(VERIFICATION_SURFACE_RULE.comparisonErrors.runNotInChange);
+    const tokens = diagnosticTokens(result.stderr);
+    expect(tokens).toContain(`${VERIFICATION_SURFACE_RULE.lookupDiagnosticFields.run}${firstToken}`);
+    expect(tokens).toContain(`${VERIFICATION_SURFACE_RULE.lookupDiagnosticFields.change}${fixture.change}`);
+    expect(tokens).toContain(`${VERIFICATION_SURFACE_RULE.lookupDiagnosticFields.target}${fixture.storeRoot}`);
   });
 
   it("compare-lookup-diagnostic: names the requested --run token, --change value, and searched branch-scope directories when a --run token matches more than one run of the Change", async () => {
@@ -107,23 +123,27 @@ describe("verification run compare lookup conformance (L1 in-memory)", () => {
       [fixture.distinctRunToken, fixture.ambiguousRunToken],
     ];
     for (const [firstToken, secondToken] of pairs) {
-      const result = await fixture.cli.runVerify([VERIFY_CLI.compareCommandName], [
-        cliFlagOf(VERIFY_CLI.changeOption),
+      const result = await fixture.cli.run([
+        VERIFICATION_SURFACE_RULE.rootCommandName,
+        VERIFICATION_SURFACE_RULE.runCommandName,
+        VERIFICATION_SURFACE_RULE.compareCommandName,
+        VERIFICATION_SURFACE_RULE.changeFlag,
         fixture.change,
-        cliFlagOf(VERIFY_CLI.runOption),
+        VERIFICATION_SURFACE_RULE.runFlag,
         firstToken,
-        cliFlagOf(VERIFY_CLI.runOption),
+        VERIFICATION_SURFACE_RULE.runFlag,
         secondToken,
       ]);
-      expect(result.exitCode, result.stderr).not.toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(result.exitCode, result.stderr).not.toBe(VERIFICATION_SURFACE_RULE.okExitCode);
       expect(result.stdout).toHaveLength(0);
-      expect(result.stderr).toContain(VERIFY_RUN_COMPARISON_ERROR.RUN_AMBIGUOUS);
-      expect(result.stderr).toContain(
-        `${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.RUN}${fixture.ambiguousRunToken}`,
+      expect(result.stderr).toContain(VERIFICATION_SURFACE_RULE.comparisonErrors.runAmbiguous);
+      const tokens = diagnosticTokens(result.stderr);
+      expect(tokens).toContain(
+        `${VERIFICATION_SURFACE_RULE.lookupDiagnosticFields.run}${fixture.ambiguousRunToken}`,
       );
-      expect(result.stderr).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.CHANGE}${fixture.change}`);
-      expect(result.stderr).toContain(
-        `${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.TARGET}${expectedSearchedTarget}`,
+      expect(tokens).toContain(`${VERIFICATION_SURFACE_RULE.lookupDiagnosticFields.change}${fixture.change}`);
+      expect(tokens).toContain(
+        `${VERIFICATION_SURFACE_RULE.lookupDiagnosticFields.target}${expectedSearchedTarget}`,
       );
     }
   });

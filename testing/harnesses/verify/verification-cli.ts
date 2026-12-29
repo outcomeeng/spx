@@ -46,20 +46,21 @@ export function parseRunComparisonJson(stdout: string): VerifyRunComparisonRepor
   return JSON.parse(stdout) as VerifyRunComparisonReport;
 }
 
-/** One top-level CLI command's names, aliases, subtree tokens, leaf paths, non-leaf argument counts, and option sets. */
+/** One top-level CLI command's names, aliases, subtree tokens, leaf paths, command arguments, and option sets. */
 export interface RootCommandSurface {
   readonly name: string;
   readonly tokens: readonly string[];
   readonly subtreeCommandTokens: readonly string[];
   readonly subtreeLeafPaths: readonly string[];
   readonly subtreeAliases: readonly string[];
-  readonly nonLeafArgumentCounts: readonly number[];
+  readonly subtreeCommandArguments: Readonly<Record<string, readonly string[]>>;
   readonly subcommandOptionSets: readonly (readonly string[])[];
 }
 
 /** Observed top-level command tree of the real CLI program and the standalone `verifyDomain` registration. */
 export interface CliVerificationSurface {
   readonly verifyDomainRootTokens: readonly string[];
+  readonly allRootCommandTokens: readonly string[];
   readonly allRootCommands: readonly RootCommandSurface[];
 }
 
@@ -93,12 +94,24 @@ function collectSubtreeAliases(command: Command): readonly string[] {
   ];
 }
 
-function collectNonLeafArgumentCounts(command: Command): readonly number[] {
-  if (command.commands.length === 0) return [];
-  return [
-    command.registeredArguments.length,
-    ...command.commands.flatMap((child) => collectNonLeafArgumentCounts(child)),
+function formatRegisteredArgument(
+  argument: Command["registeredArguments"][number],
+): string {
+  const inner = argument.variadic ? `${argument.name()}...` : argument.name();
+  return argument.required ? `<${inner}>` : `[${inner}]`;
+}
+
+function collectSubtreeCommandArguments(
+  command: Command,
+  prefix: readonly string[] = [],
+): Readonly<Record<string, readonly string[]>> {
+  const path = [...prefix, command.name()];
+  const entries: (readonly [string, readonly string[]])[] = [
+    [path.join(" "), command.registeredArguments.map(formatRegisteredArgument)],
+    ...command.commands.flatMap((child) => Object.entries(collectSubtreeCommandArguments(child, path))),
   ];
+  entries.sort(([left], [right]) => compareAsciiStrings(left, right));
+  return Object.fromEntries(entries);
 }
 
 function collectSubtreeOptionSets(command: Command): readonly (readonly string[])[] {
@@ -117,14 +130,17 @@ export function inspectCliVerificationSurface(): CliVerificationSurface {
     subtreeCommandTokens: collectSubtreeCommandTokens(command),
     subtreeLeafPaths: [...collectSubtreeLeafPaths(command)].sort(compareAsciiStrings),
     subtreeAliases: collectSubtreeAliases(command),
-    nonLeafArgumentCounts: collectNonLeafArgumentCounts(command),
+    subtreeCommandArguments: collectSubtreeCommandArguments(command),
     subcommandOptionSets: collectSubtreeOptionSets(command),
   }));
+  const allRootCommandTokens = allRootCommands
+    .flatMap((command) => command.tokens)
+    .sort(compareAsciiStrings);
 
   const verifyOnlyProgram = createCliProgram({ domains: [verifyDomain] });
   const verifyDomainRootTokens = verifyOnlyProgram.commands.flatMap((command) => directCommandTokens(command));
 
-  return { verifyDomainRootTokens, allRootCommands };
+  return { verifyDomainRootTokens, allRootCommandTokens, allRootCommands };
 }
 
 /** A file system wrapper that counts every directory listing and file read it serves. */
