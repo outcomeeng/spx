@@ -5,7 +5,7 @@
     "test": {
       "tests/typescript.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "4705d9dbfdc1232c5b5ade9e4b748d9ad68e8d3b",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-language-detection.enabler/32-typescript.enabler/tests/typescript.compliance.l1.test.ts",
@@ -99,7 +99,7 @@
       },
       "tests/typescript.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "4705d9dbfdc1232c5b5ade9e4b748d9ad68e8d3b",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-language-detection.enabler/32-typescript.enabler/tests/typescript.mapping.l1.test.ts",
@@ -193,7 +193,7 @@
       },
       "tests/typescript.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "4705d9dbfdc1232c5b5ade9e4b748d9ad68e8d3b",
         "read": [
           "pnpm-lock.yaml",
           "spx/17-language-detection.enabler/32-typescript.enabler/tests/typescript.scenario.l1.test.ts",
