@@ -13,6 +13,22 @@ import {
   rejectEvidenceRequirement,
   rejectEvidenceRequirementAt,
 } from "@/domains/verify/evidence-rejection";
+import { isVerifyChangeIdentity } from "@/domains/verify/identity-forms";
+import {
+  isJsonRecord,
+  type JsonRecord,
+  OPTIONAL_FIELD_STATE,
+  type OptionalField,
+  optionalFieldValue,
+  readOptionalPositiveInteger,
+  readOptionalRecord,
+  readOptionalString,
+  readRequiredRecord,
+  readRequiredString,
+  readRequiredStrings,
+  readRequiredStringValue,
+  requireValidOptionalFields,
+} from "@/domains/verify/payload-reading";
 import {
   probeArtifactDigestsMatch,
   type ProbeCompositePin,
@@ -985,113 +1001,7 @@ export function parseAppendPayload(raw: string): JsonValue | undefined {
   }
 }
 
-function isJsonRecord(
-  value: JsonValue | undefined,
-): value is { readonly [key: string]: JsonValue } {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function readRequiredString(
-  record: { readonly [key: string]: JsonValue },
-  field: string,
-): string | undefined {
-  const value = record[field];
-  return typeof value === "string" && value.length > 0 ? value : undefined;
-}
-
-function readRequiredStringValue(
-  record: { readonly [key: string]: JsonValue },
-  field: string,
-): string | undefined {
-  const value = record[field];
-  return typeof value === "string" ? value : undefined;
-}
-
-const OPTIONAL_FIELD_STATE = {
-  ABSENT: "absent",
-  INVALID: "invalid",
-  PRESENT: "present",
-} as const;
-
-type OptionalField<T> =
-  | { readonly state: typeof OPTIONAL_FIELD_STATE.ABSENT }
-  | { readonly state: typeof OPTIONAL_FIELD_STATE.INVALID }
-  | { readonly state: typeof OPTIONAL_FIELD_STATE.PRESENT; readonly value: T };
-
-function readOptionalString(
-  record: { readonly [key: string]: JsonValue },
-  field: string,
-): OptionalField<string> {
-  if (!(field in record)) return { state: OPTIONAL_FIELD_STATE.ABSENT };
-  const value = record[field];
-  return typeof value === "string" && value.length > 0
-    ? { state: OPTIONAL_FIELD_STATE.PRESENT, value }
-    : { state: OPTIONAL_FIELD_STATE.INVALID };
-}
-
-function readOptionalPositiveInteger(
-  record: { readonly [key: string]: JsonValue },
-  field: string,
-): OptionalField<number> {
-  if (!(field in record)) return { state: OPTIONAL_FIELD_STATE.ABSENT };
-  const value = record[field];
-  return typeof value === "number" && Number.isInteger(value) && value > 0
-    ? { state: OPTIONAL_FIELD_STATE.PRESENT, value }
-    : { state: OPTIONAL_FIELD_STATE.INVALID };
-}
-
-function optionalFieldValue<T>(field: OptionalField<T>): T | undefined {
-  return field.state === OPTIONAL_FIELD_STATE.PRESENT ? field.value : undefined;
-}
-
-function readRequiredRecord(
-  record: { readonly [key: string]: JsonValue },
-  field: string,
-): { readonly [key: string]: JsonValue } | undefined {
-  const value = record[field];
-  return isJsonRecord(value) ? value : undefined;
-}
-
-function readOptionalRecord(
-  record: { readonly [key: string]: JsonValue },
-  field: string,
-): OptionalField<{ readonly [key: string]: JsonValue }> {
-  if (!(field in record)) return { state: OPTIONAL_FIELD_STATE.ABSENT };
-  const value = record[field];
-  return isJsonRecord(value)
-    ? { state: OPTIONAL_FIELD_STATE.PRESENT, value }
-    : { state: OPTIONAL_FIELD_STATE.INVALID };
-}
-
-/**
- * Read several required string fields at once, refusing at the first one missing or malformed.
- * Reading them as a set keeps a validator's per-field reasons without one branch per field.
- */
-function readRequiredStrings<K extends string>(
-  record: { readonly [key: string]: JsonValue },
-  fields: readonly K[],
-  ...path: readonly string[]
-): EvidenceValidationResult<{ readonly [field in K]: string }> {
-  const read = {} as { [field in K]: string };
-  for (const field of fields) {
-    const value = readRequiredString(record, field);
-    if (value === undefined) return rejectEvidenceField(...path, field);
-    read[field] = value;
-  }
-  return acceptEvidence(read);
-}
-
-/**
- * Check several already-read optional fields at once, refusing at the first malformed one. An
- * absent optional field is valid; only a present-but-malformed value refuses.
- */
-function requireValidOptionalFields(
-  reads: readonly (readonly [string, OptionalField<unknown>])[],
-  ...path: readonly string[]
-): EvidenceValidationResult<undefined> {
-  const invalid = reads.find(([, field]) => field.state === OPTIONAL_FIELD_STATE.INVALID);
-  return invalid === undefined ? acceptEvidence(undefined) : rejectEvidenceField(...path, invalid[0]);
-}
+export { isVerifyChangeIdentity };
 
 function isReviewFindingDisposition(
   value: JsonValue | undefined,
@@ -1356,12 +1266,12 @@ function readReviewFindingMetadata(
 }
 
 /** Whether the payload carries a field at all, well-formed or not. */
-function carriesField(record: { readonly [key: string]: JsonValue }, field: string): boolean {
+function carriesField(record: JsonRecord, field: string): boolean {
   return field in record;
 }
 
 function readAnchoredReviewFinding(
-  payload: { readonly [key: string]: JsonValue },
+  payload: JsonRecord,
   common: Omit<UnanchoredReviewFinding, "path">,
   lineValue: number | undefined,
   positionValue: number | undefined,
@@ -2904,18 +2814,6 @@ export function isVerifyVerifierKind(value: string): value is VerifyVerifierKind
 /** Whether a Verifier id names a Verifier: a non-empty value that is not only whitespace. */
 export function isVerifyVerifierId(value: string): boolean {
   return value.trim().length > 0;
-}
-
-/**
- * The canonical Change identity form `owner/repo#N`: an owner and a repository name, each one or
- * more ASCII letters, digits, `-`, `_`, or `.`, and a positive issue number written without a
- * leading zero.
- */
-const VERIFY_CHANGE_IDENTITY_PATTERN = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+#[1-9][0-9]*$/;
-
-/** Whether a value is a Change identity in the canonical `owner/repo#N` form. */
-export function isVerifyChangeIdentity(value: string): boolean {
-  return VERIFY_CHANGE_IDENTITY_PATTERN.test(value);
 }
 
 /** The id prefix the run-context event carries; with the run token it forms a stable per-run event id. */
