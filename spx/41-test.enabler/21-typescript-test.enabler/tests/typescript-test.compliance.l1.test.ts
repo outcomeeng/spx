@@ -330,7 +330,7 @@ describe("vitest multi-project pool and worker bounds", () => {
           l2: Math.min(2, Math.max(1, Math.floor(cpuCount / 4))),
         });
       },
-      PROPERTY_CLASSIFICATION.SMALL_L1,
+      { level: PROPERTY_LEVEL.L1 },
     );
   });
 });

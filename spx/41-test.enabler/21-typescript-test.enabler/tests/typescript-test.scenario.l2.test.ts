@@ -31,6 +31,7 @@ import {
   VITEST_FIXTURE,
   writeVitestFixture,
 } from "@testing/harnesses/testing/typescript-runner";
+import { EXPECTED_TYPESCRIPT_LANGUAGE_NAME } from "@testing/harnesses/testing/typescript-stratum-oracle";
 import {
   EXPECTED_MIXED_FIXTURE_FAILING_CASE,
   EXPECTED_VITEST_LEVEL_TEST_SUFFIX,
@@ -264,7 +265,7 @@ export default defineConfig({
 
     const sink = createRecordingEvidenceSink();
     const streamingRun = testingRegistry.languages.find(
-      (language) => language.runTestsStreaming !== undefined,
+      (language) => language.name === EXPECTED_TYPESCRIPT_LANGUAGE_NAME,
     )?.runTestsStreaming;
     expect(streamingRun).toBeDefined();
     if (streamingRun === undefined) return;
@@ -281,13 +282,13 @@ export default defineConfig({
   it("starts the Vitest Node API installed in the product directory rather than the harness install", async () => {
     const sink = createRecordingEvidenceSink();
     const streamingRun = testingRegistry.languages.find(
-      (language) => language.runTestsStreaming !== undefined,
+      (language) => language.name === EXPECTED_TYPESCRIPT_LANGUAGE_NAME,
     )?.runTestsStreaming;
     expect(streamingRun).toBeDefined();
     if (streamingRun === undefined) return;
     const invocation = await streamingRun(
       { productDir: customVitestProductDir, testPaths: [customSentinelPath] },
-      { sink, isLanguagePresent: () => true },
+      { sink },
     );
 
     expect(invocation).toEqual({ invoked: true, terminalStatus: JOURNAL_RUN_TERMINAL_STATUS.PASSED });
@@ -300,13 +301,13 @@ export default defineConfig({
     const sink = createRecordingEvidenceSink();
 
     const streamingRun = testingRegistry.languages.find(
-      (language) => language.runTestsStreaming !== undefined,
+      (language) => language.name === EXPECTED_TYPESCRIPT_LANGUAGE_NAME,
     )?.runTestsStreaming;
     expect(streamingRun).toBeDefined();
     if (streamingRun === undefined) return;
     const invocation = await streamingRun(
       { productDir: streamingProductDir, testPaths: [streamingTestFile] },
-      { sink, isLanguagePresent: () => true },
+      { sink },
     );
 
     const expectedModuleId = await realpath(join(streamingProductDir, streamingTestFile));
