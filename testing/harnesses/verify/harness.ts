@@ -51,6 +51,7 @@ import {
   type VerificationContextSubject,
 } from "@/domains/verification-context/context";
 import { verificationContextFilePath } from "@/domains/verification-context/path";
+import { type ReviewJudgedFinding, type ReviewJudgment } from "@/domains/verify/review-payload";
 import {
   AUDIT_CLASS,
   AUDIT_COVERAGE_REQUIREMENT,
@@ -131,6 +132,7 @@ import {
   arbitraryInvalidAuditFinding,
 } from "@testing/generators/verify/audit";
 import type { RunComparisonInvocation } from "@testing/generators/verify/change-runs";
+import { type FindingWithKey as JudgedFindingWithKey, REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
 import {
   arbitraryArgvSafeFileScopeIdentityScenario,
   arbitraryArgvSafeToken,
@@ -1632,6 +1634,55 @@ export async function startedRunToken(scenario: VerifyRunContextScenario, deps: 
     throw new Error(`verify start failed in harness: ${started.output}`);
   }
   return parseStartReport(started.output).runToken;
+}
+
+/** Record the judgment of a review started without a Change identity, holding `judged`, throwing on failure. */
+export async function appendJudgment(
+  scenario: VerifyRunContextScenario,
+  deps: VerifyCliDeps,
+  runToken: string,
+  judged: readonly ReviewJudgedFinding[],
+): Promise<ReviewJudgment> {
+  const judgment = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.judgment(judged));
+  const appended = await verifyAppendScopeCommand(
+    verifyAppendOptions(scenario, {
+      run: runToken,
+      payload: JSON.stringify(judgment),
+      idempotencyKey: `${sampleVerifyTestValue(VERIFY_TEST_GENERATOR.idempotencyKey())}-judgment`,
+    }),
+    deps,
+  );
+  if (appended.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+    throw new Error(`verify judgment add failed in harness: ${appended.output}`);
+  }
+  return judgment;
+}
+
+/**
+ * Record on a review started without a Change identity the judgment that holds the batch, then each
+ * judged finding of the batch, and return the batch, throwing on failure.
+ */
+export async function appendJudgedFindingBatch(
+  scenario: VerifyRunContextScenario,
+  deps: VerifyCliDeps,
+  runToken: string,
+  findings: readonly JudgedFindingWithKey[] = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.blockingFindingBatch()),
+): Promise<readonly JudgedFindingWithKey[]> {
+  await appendJudgment(scenario, deps, runToken, findings.map(({ judged }) => judged));
+  for (const entry of findings) {
+    const appended = await verifyAppendFindingCommand(
+      verifyAppendOptions(scenario, {
+        run: runToken,
+        payload: JSON.stringify(entry.finding),
+        idempotencyKey: entry.idempotencyKey,
+      }),
+      deps,
+    );
+    if (appended.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+      throw new Error(`verify finding add failed in harness: ${appended.output}`);
+    }
+  }
+  return findings;
 }
 
 /**

@@ -19,6 +19,40 @@ import {
   validateProbeManifest,
   verifyProbeManifestSignature,
 } from "@/domains/verify/probe-manifest";
+import {
+  EARLIER_REVIEW_FINDING_MARK_FIELDS,
+  earlierReviewFindingMarkPath,
+  isReviewJudgmentPayload,
+  judgedFindingOf,
+  type JudgedReviewFinding,
+  type JudgedReviewFindingMetadata,
+  type JudgedReviewTerminalMetadata,
+  NEW_REVIEW_FINDING_MARK_FIELDS,
+  newReviewFindingMarkPath,
+  recordPiecePath,
+  REVIEW_FINDING_GROUND,
+  REVIEW_FINDING_OUTCOME,
+  REVIEW_PAYLOAD_FIELD,
+  REVIEW_PIECE_FORM,
+  REVIEW_PIECE_FORM_FIELDS,
+  REVIEW_REMOVED_SIDE,
+  type ReviewFindingCarrier,
+  type ReviewFindingGround,
+  type ReviewFindingOutcome,
+  type ReviewFindingSide,
+  type ReviewJudgedChange,
+  type ReviewJudgedFinding,
+  reviewJudgedFindingKey,
+  type ReviewJudgment,
+  type ReviewPiece,
+  type ReviewPieceForm,
+  reviewPieceForm,
+  type ReviewSecondLook,
+  type ReviewWithdrawal,
+  validateJudgedReviewFinding,
+  validateJudgedReviewTerminalMetadata,
+  validateReviewJudgment,
+} from "@/domains/verify/review-payload";
 import type { JournalEvent, JournalEventInput, JsonValue } from "@/lib/agent-run-journal";
 import { RUNTIME_EVENT_NAMESPACE_DEFAULT } from "@/lib/agent-run-journal/config";
 import { GIT_ADD_STATUS_EXAMPLE } from "@/lib/git/name-status";
@@ -1188,28 +1222,40 @@ function evidencePayloadValidator<T>(
   return (input) => validator(input.payload);
 }
 
-/** The field names the `review` finding, scope, and terminal-metadata payload schemas declare. */
-export const REVIEW_PAYLOAD_FIELD = {
-  PATH: "path",
-  ORIGINAL_COMMIT: "originalCommit",
-  DIFF_HUNK: "diffHunk",
-  BODY: "body",
-  SIDE: "side",
-  FINDING: "finding",
-  DISPOSITION: "disposition",
-  SUMMARY: "summary",
-  ISSUES_ENTRY: "issuesEntry",
-  BASE_REF_EVIDENCE: "baseRefEvidence",
-  LINE: "line",
-  POSITION: "position",
-  PROVIDER_IDENTITY: "providerIdentity",
-  URL: "url",
-  COMMIT: "commit",
-  COVERAGE_STATE: "coverageState",
-  ACTOR: "actor",
-  STATE: "state",
-  SUBMITTED_AT: "submittedAt",
-} as const;
+export {
+  EARLIER_REVIEW_FINDING_MARK_FIELDS,
+  earlierReviewFindingMarkPath,
+  isReviewJudgmentPayload,
+  judgedFindingOf,
+  type JudgedReviewFinding,
+  type JudgedReviewFindingMetadata,
+  type JudgedReviewTerminalMetadata,
+  NEW_REVIEW_FINDING_MARK_FIELDS,
+  newReviewFindingMarkPath,
+  recordPiecePath,
+  REVIEW_FINDING_GROUND,
+  REVIEW_FINDING_OUTCOME,
+  REVIEW_PAYLOAD_FIELD,
+  REVIEW_PIECE_FORM,
+  REVIEW_PIECE_FORM_FIELDS,
+  REVIEW_REMOVED_SIDE,
+  type ReviewFindingCarrier,
+  type ReviewFindingGround,
+  type ReviewFindingOutcome,
+  type ReviewFindingSide,
+  type ReviewJudgedChange,
+  type ReviewJudgedFinding,
+  reviewJudgedFindingKey,
+  type ReviewJudgment,
+  type ReviewPiece,
+  type ReviewPieceForm,
+  reviewPieceForm,
+  type ReviewSecondLook,
+  type ReviewWithdrawal,
+  validateJudgedReviewFinding,
+  validateJudgedReviewTerminalMetadata,
+  validateReviewJudgment,
+};
 
 /** The required string-valued fields of the `review` finding schema, read as one set. */
 const REQUIRED_REVIEW_FINDING_STRING_FIELDS = [
@@ -1401,6 +1447,11 @@ function readAnchoredReviewFinding(
  */
 export function validateReviewFinding(payload: JsonValue): EvidenceValidationResult<ReviewFinding> {
   if (!isJsonRecord(payload)) return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.PAYLOAD_IS_OBJECT);
+  const newMark = newReviewFindingMarkPath(payload);
+  const earlierMark = earlierReviewFindingMarkPath(payload);
+  if (newMark !== undefined && earlierMark !== undefined) {
+    return rejectEvidenceRequirementAt(EVIDENCE_REQUIREMENT.REVIEW_FINDING_NOT_IN_EARLIER_FORM, [earlierMark]);
+  }
   const required = readRequiredStrings(payload, REQUIRED_REVIEW_FINDING_STRING_FIELDS);
   if (!required.ok) return forwardEvidenceRejection(required);
   const finding = readReviewFindingMetadata(payload.finding, REVIEW_PAYLOAD_FIELD.FINDING);
@@ -1479,6 +1530,10 @@ export function validateReviewScope(payload: JsonValue): EvidenceValidationResul
 
 export function validateReviewTerminalMetadata(payload: JsonValue): EvidenceValidationResult<ReviewTerminalMetadata> {
   if (!isJsonRecord(payload)) return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.PAYLOAD_IS_OBJECT);
+  if (Object.hasOwn(payload, REVIEW_PAYLOAD_FIELD.JUDGES)) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.JUDGES);
+  if (Object.hasOwn(payload, REVIEW_PAYLOAD_FIELD.WITHDRAWN)) {
+    return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.WITHDRAWN);
+  }
   const actor = readRequiredString(payload, REVIEW_PAYLOAD_FIELD.ACTOR);
   if (actor === undefined) return rejectEvidenceField(REVIEW_PAYLOAD_FIELD.ACTOR);
   const body = readRequiredStringValue(payload, REVIEW_PAYLOAD_FIELD.BODY);
@@ -2494,6 +2549,94 @@ export function validateJudgedDeletionsAgainstInventory(
     : rejectEvidenceRequirementAt(EVIDENCE_REQUIREMENT.JUDGED_DELETION_LISTED_AS_DELETED, unlisted);
 }
 
+const SCOPE_NEUTRAL_FIELDS: readonly string[] = Object.values(VERIFY_SCOPE_PAYLOAD_FIELD);
+
+function reviewJudgmentOf(events: readonly JournalEvent[]): ReviewJudgment | undefined {
+  for (const event of events) {
+    if (event.type !== VERIFY_APPEND_EVENT_TYPE.SCOPE || !isJsonRecord(event.data)) continue;
+    const judgment = validateReviewJudgment(event.data[VERIFY_APPEND_EVENT_FIELD.PAYLOAD], SCOPE_NEUTRAL_FIELDS);
+    if (judgment.ok) return judgment.value;
+  }
+  return undefined;
+}
+
+function hasRecordedEarlierReviewFinding(events: readonly JournalEvent[]): boolean {
+  return events.some((event) => {
+    if (event.type !== VERIFY_APPEND_EVENT_TYPE.FINDING || !isJsonRecord(event.data)) return false;
+    return validateReviewFinding(event.data[VERIFY_APPEND_EVENT_FIELD.PAYLOAD]).ok;
+  });
+}
+
+function recordedJudgedReviewFindings(
+  events: readonly JournalEvent[],
+): readonly { readonly seq: number; readonly finding: JudgedReviewFinding; readonly judgedKey: string }[] {
+  return events.flatMap((event) => {
+    if (event.type !== VERIFY_APPEND_EVENT_TYPE.FINDING || !isJsonRecord(event.data)) return [];
+    const finding = validateJudgedReviewFinding(event.data[VERIFY_APPEND_EVENT_FIELD.PAYLOAD]);
+    return finding.ok
+      ? [{ seq: event.seq, finding: finding.value, judgedKey: reviewJudgedFindingKey(judgedFindingOf(finding.value)) }]
+      : [];
+  });
+}
+
+function validateReviewScopeForRun(
+  input: EvidenceValidationInput,
+): EvidenceValidationResult<ReviewScopeUnit | ReviewJudgment> {
+  if (!isReviewJudgmentPayload(input.payload)) return validateReviewScope(input.payload);
+  const judgment = validateReviewJudgment(input.payload, SCOPE_NEUTRAL_FIELDS);
+  if (!judgment.ok) return judgment;
+  if (reviewJudgmentOf(input.events) !== undefined) {
+    return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.REVIEW_ONE_JUDGMENT);
+  }
+  if (hasRecordedEarlierReviewFinding(input.events)) {
+    return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.REVIEW_FORMS_NEVER_MIXED);
+  }
+  const { change } = judgment.value;
+  const [named, field] = "reference" in change
+    ? [change.reference, REVIEW_PAYLOAD_FIELD.REFERENCE]
+    : [undefined, REVIEW_PAYLOAD_FIELD.NONE];
+  return named === changeIdentityOf(input.events)
+    ? judgment
+    : rejectEvidenceRequirementAt(EVIDENCE_REQUIREMENT.REVIEW_JUDGED_CHANGE_IS_THE_RUNS, [
+      [REVIEW_PAYLOAD_FIELD.CHANGE, field],
+    ]);
+}
+
+function validateReviewFindingForRun(
+  input: EvidenceValidationInput,
+): EvidenceValidationResult<ReviewFinding | JudgedReviewFinding> {
+  if (!isJsonRecord(input.payload)) return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.PAYLOAD_IS_OBJECT);
+  const earlierMark = earlierReviewFindingMarkPath(input.payload);
+  const newMark = newReviewFindingMarkPath(input.payload);
+  if (earlierMark !== undefined && newMark !== undefined) {
+    return rejectEvidenceRequirementAt(EVIDENCE_REQUIREMENT.REVIEW_FINDING_NOT_IN_EARLIER_FORM, [earlierMark]);
+  }
+  const judgment = reviewJudgmentOf(input.events);
+  if (judgment !== undefined) {
+    const finding = validateJudgedReviewFinding(input.payload);
+    if (!finding.ok) return finding;
+    const recordPiece = "none" in judgment.change ? recordPiecePath(finding.value.finding) : undefined;
+    if (recordPiece !== undefined) {
+      return rejectEvidenceRequirementAt(EVIDENCE_REQUIREMENT.REVIEW_RECORD_PIECE_NEEDS_CHANGE, [
+        [REVIEW_PAYLOAD_FIELD.FINDING, ...recordPiece],
+      ]);
+    }
+    const key = reviewJudgedFindingKey(judgedFindingOf(finding.value));
+    if (!judgment.findings.some((judged) => reviewJudgedFindingKey(judged) === key)) {
+      return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.REVIEW_FINDING_IN_JUDGMENT);
+    }
+    return recordedJudgedReviewFindings(input.events).some(({ judgedKey }) => judgedKey === key)
+      ? rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.REVIEW_FINDING_ANSWERS_ONCE)
+      : finding;
+  }
+  if (newMark !== undefined) {
+    const finding = validateJudgedReviewFinding(input.payload);
+    if (!finding.ok) return finding;
+    return rejectEvidenceRequirement(EVIDENCE_REQUIREMENT.REVIEW_FINDING_AFTER_JUDGMENT);
+  }
+  return validateReviewFinding(input.payload);
+}
+
 /**
  * The evidence-validator registry keyed by verification type and evidence kind. Dispatch is a
  * registry lookup, not verification-type-name branching; a new verification type registers
@@ -2515,8 +2658,8 @@ const EVIDENCE_VALIDATORS: Readonly<
     [VERIFY_EVIDENCE_KIND.TERMINAL_METADATA]: validateAuditTerminal,
   },
   [VERIFY_VERIFICATION_TYPE.REVIEW]: {
-    [VERIFY_EVIDENCE_KIND.SCOPE]: scopeEvidenceValidator(evidencePayloadValidator(validateReviewScope)),
-    [VERIFY_EVIDENCE_KIND.FINDING]: evidencePayloadValidator(validateReviewFinding),
+    [VERIFY_EVIDENCE_KIND.SCOPE]: scopeEvidenceValidator(validateReviewScopeForRun),
+    [VERIFY_EVIDENCE_KIND.FINDING]: validateReviewFindingForRun,
     [VERIFY_EVIDENCE_KIND.TERMINAL_METADATA]: validateReviewTerminal,
   },
   [VERIFY_VERIFICATION_TYPE.TEST]: {

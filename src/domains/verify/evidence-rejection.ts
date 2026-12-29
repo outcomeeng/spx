@@ -37,6 +37,28 @@ const FIELD_PATH_LIST_SEPARATOR = ", ";
 export const EVIDENCE_REQUIREMENT = {
   PAYLOAD_IS_OBJECT: "the payload is a JSON object",
   REVIEW_FINDING_ANCHOR: "a review finding anchors to a line or to a position",
+  REVIEW_FINDING_NOT_IN_EARLIER_FORM: "a review finding carries no field of the earlier form outside its pieces",
+  REVIEW_FORMS_NEVER_MIXED: "a review run that holds an earlier finding records no judgment",
+  REVIEW_PIECE_HAS_A_FORM: "a piece takes one of the seven forms",
+  REVIEW_PIECE_HOLDS_ITS_FORM: "a piece holds no field beside those of its form",
+  REVIEW_MISSING_THING_IN_FAULT: "a missing thing stands among the pieces that show the fault alone",
+  REVIEW_CARRIER_HOLDS_ONE_FIELD: "a carrier holds exactly one of change and list",
+  REVIEW_CARRIER_OF_OLDER_ALONE: "an older finding alone holds a carrier",
+  REVIEW_OLDER_LOOK_FOUND_NOTHING: "the second look of an older finding found no piece",
+  REVIEW_BLOCKS_LOOK_CLOSES_FAULT:
+    "the pieces the second look of a blocking finding found stand, in the same order, after the others of its fault",
+  REVIEW_JUDGED_FINDING_FIELDS: "a finding of the judgment holds its ground, fault, against, summary, and body alone",
+  REVIEW_JUDGED_FINDINGS_DIFFER: "no two findings of the judgment agree in ground, fault, against, summary, and body",
+  REVIEW_JUDGED_CHANGE_OR_REASON:
+    "a judgment names either a Change with the checksum of its text or the reason why there is none",
+  REVIEW_RECORD_PIECE_NEEDS_CHANGE: "wording of the record stands only in a review whose judgment names a Change",
+  REVIEW_JUDGED_CHANGE_IS_THE_RUNS:
+    "the judgment names the Change the run was started with, and no Change where the run was started without one",
+  REVIEW_ONE_JUDGMENT: "a review records one judgment",
+  REVIEW_FINDING_AFTER_JUDGMENT: "a review finding is recorded after the judgment of its run",
+  REVIEW_FINDING_IN_JUDGMENT:
+    "a review finding answers to a finding of the judgment with the same ground, against, summary, and body, and the same fault before the pieces of its second look",
+  REVIEW_FINDING_ANSWERS_ONCE: "a finding of the judgment is recorded once",
   AUDIT_KIND_MATCHES_CLASS: "the audit kind is compatible with the audit class",
   AUDIT_CHANGESET_CLASS_NEEDS_CHANGESET_SCOPE:
     "a unit whose audit class is the changeset itself is recorded only in a changeset-scoped run",

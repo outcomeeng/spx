@@ -9,6 +9,16 @@
 
 import * as fc from "fast-check";
 
+import { EVIDENCE_FIELD_INDEX } from "@/domains/verify/payload-fields";
+import {
+  isReviewJudgmentPayload,
+  newReviewFindingMarkPath,
+  REVIEW_FINDING_GROUND,
+  REVIEW_FINDING_OUTCOME,
+  REVIEW_REMOVED_SIDE,
+  validateJudgedReviewFinding,
+  validateReviewJudgment,
+} from "@/domains/verify/review-payload";
 import {
   AUDIT_CLASS,
   AUDIT_COVERAGE_REQUIREMENT,
@@ -38,6 +48,7 @@ import type { JsonValue } from "@/lib/agent-run-journal";
 import { arbitraryDomainLiteral, arbitraryTestFilePath } from "@testing/generators/literal/literal";
 import { arbitraryAuditFinding, auditFindingAtSeverity } from "@testing/generators/verify/audit";
 import { PROBE_TEST_GENERATOR } from "@testing/generators/verify/probe";
+import { REVIEW_FINDING_COURSE, REVIEW_TEST_GENERATOR } from "@testing/generators/verify/review";
 import {
   arbitraryBaseRefEvidence,
   arbitraryIssuesEntryReference,
@@ -71,8 +82,12 @@ const PURE_EVIDENCE_VALIDATORS: Readonly<
     [EVIDENCE_HELP_KIND.FINDING]: validateAuditFinding,
   },
   [VERIFY_VERIFICATION_TYPE.REVIEW]: {
-    [EVIDENCE_HELP_KIND.SCOPE]: validateReviewScope,
-    [EVIDENCE_HELP_KIND.FINDING]: validateReviewFinding,
+    [EVIDENCE_HELP_KIND.SCOPE]: (payload) =>
+      isReviewJudgmentPayload(payload) ? validateReviewJudgment(payload) : validateReviewScope(payload),
+    [EVIDENCE_HELP_KIND.FINDING]: (payload) =>
+      isRecord(payload) && newReviewFindingMarkPath(payload) !== undefined
+        ? validateJudgedReviewFinding(payload)
+        : validateReviewFinding(payload),
   },
   [VERIFY_VERIFICATION_TYPE.TEST]: {
     [EVIDENCE_HELP_KIND.SCOPE]: validateTestScope,
@@ -125,13 +140,33 @@ function reviewFindingCases(): readonly JsonValue[] {
     finding.side !== undefined && finding.finding.disposition === REVIEW_FINDING_DISPOSITION.FILED
   );
   return [
-    json(sampleVerifyTestValue(anchoredFiled.filter((finding) => finding.line !== undefined))),
-    json(sampleVerifyTestValue(anchoredFiled.filter((finding) => finding.position !== undefined))),
-  ];
+    sampleVerifyTestValue(anchoredFiled.filter((finding) => finding.line !== undefined)),
+    sampleVerifyTestValue(anchoredFiled.filter((finding) => finding.position !== undefined)),
+    ...Object.values(REVIEW_FINDING_COURSE).map((course) =>
+      sampleVerifyTestValue(REVIEW_TEST_GENERATOR.findingOfEveryForm(course))
+    ),
+    ...["change", "list"].map((field) =>
+      sampleVerifyTestValue(
+        REVIEW_TEST_GENERATOR.findingOfEveryForm(REVIEW_FINDING_COURSE.OLDER).filter(({ finding }) =>
+          finding.carrier !== undefined && field in finding.carrier
+        ),
+      )
+    ),
+  ].map(json);
 }
 
 function reviewScopeCases(): readonly JsonValue[] {
-  return [json(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewScopeUnit()))];
+  const { finding, body } = sampleVerifyTestValue(
+    REVIEW_TEST_GENERATOR.findingOfEveryForm(REVIEW_FINDING_COURSE.BLOCKS),
+  );
+  const { ground, fault, against, summary } = finding;
+  const change = sampleVerifyTestValue(VERIFY_TEST_GENERATOR.changeIdentity());
+  const { judged } = sampleVerifyTestValue(REVIEW_TEST_GENERATOR.findingCase());
+  return [
+    sampleVerifyTestValue(VERIFY_TEST_GENERATOR.reviewScopeUnit()),
+    sampleVerifyTestValue(REVIEW_TEST_GENERATOR.judgment([{ ground, fault, against, summary, body }], change)),
+    sampleVerifyTestValue(REVIEW_TEST_GENERATOR.judgment([judged])),
+  ].map(json);
 }
 
 function testScopeCases(): readonly JsonValue[] {
@@ -201,8 +236,11 @@ function isRecord(value: JsonValue | undefined): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Every object-key path of `payload`, outermost first; an array is a leaf. */
+/** Every object-key path of `payload`, outermost first; the records of a list stand under their positions. */
 export function payloadFieldPaths(payload: JsonValue, prefix: readonly string[] = []): string[][] {
+  if (Array.isArray(payload)) {
+    return payload.flatMap((entry, index) => payloadFieldPaths(entry, [...prefix, String(index)]));
+  }
   if (!isRecord(payload)) return [];
   return Object.entries(payload).flatMap(([key, value]) => {
     const path = [...prefix, key];
@@ -215,8 +253,11 @@ function editAt(
   path: readonly string[],
   edit: (record: JsonRecord, key: string) => JsonRecord,
 ): JsonValue {
-  if (!isRecord(payload) || path.length === 0) return payload;
   const [head = "", ...rest] = path;
+  if (Array.isArray(payload)) {
+    return payload.map((entry, index) => String(index) === head ? editAt(entry, rest, edit) : entry);
+  }
+  if (!isRecord(payload) || path.length === 0) return payload;
   if (rest.length === 0) return edit(payload, head);
   return { ...payload, [head]: editAt(payload[head] ?? null, rest, edit) };
 }
@@ -237,15 +278,24 @@ export function withField(payload: JsonValue, path: readonly string[], value: Js
 /** The string value at `path` in `payload`, or `undefined` when it holds no string. */
 export function stringAt(payload: JsonValue, path: readonly string[]): string | undefined {
   let value: JsonValue | undefined = payload;
-  for (const key of path) value = isRecord(value) ? value[key] : undefined;
+  for (const key of path) {
+    if (Array.isArray(value)) value = value[Number(key)];
+    else value = isRecord(value) ? value[key] : undefined;
+  }
   return typeof value === "string" ? value : undefined;
 }
 
 const QUOTED_FIELD_PATH = /"([^"]+)"/g;
+const LIST_POSITION = /^\d+$/;
 
-/** Every field path a rejection reason names in quotes. */
+/** The name the help gives the field at `path`, where one segment stands for every position of a list. */
+export function helpFieldName(path: readonly string[]): string {
+  return path.map((segment) => LIST_POSITION.test(segment) ? EVIDENCE_FIELD_INDEX : segment).join(".");
+}
+
+/** The help name of every field path a rejection reason names in quotes. */
 export function rejectedFieldPaths(reason: string): string[] {
-  return [...reason.matchAll(QUOTED_FIELD_PATH)].map((match) => String(match[1]));
+  return [...reason.matchAll(QUOTED_FIELD_PATH)].map((match) => helpFieldName(String(match[1]).split(".")));
 }
 
 /**
@@ -262,6 +312,9 @@ export function enumeratedValueCandidates(): readonly string[] {
       ...Object.values(AUDIT_FINDING_SEVERITY),
       ...Object.values(REVIEW_ANCHOR_SIDE),
       ...Object.values(REVIEW_FINDING_DISPOSITION),
+      ...Object.values(REVIEW_FINDING_GROUND),
+      ...Object.values(REVIEW_FINDING_OUTCOME),
+      REVIEW_REMOVED_SIDE,
       ...Object.values(REVIEW_SCOPE_COVERAGE_STATE),
       ...Object.values(PROBE_UNIT_KIND),
     ]),

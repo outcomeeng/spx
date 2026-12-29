@@ -44,6 +44,7 @@ import {
   evidenceRejectionReason,
   helpAllowedValues,
   helpFieldLine,
+  helpFieldName,
   helpOptionFlags,
   helpSectionLines,
   payloadFieldPaths,
@@ -98,7 +99,7 @@ function expectEnumeratedValuesListed(section: readonly string[], helpCase: Evid
   const outsider = unenumeratedValue(candidates);
   for (const path of payloadFieldPaths(helpCase.payload)) {
     if (stringAt(helpCase.payload, path) === undefined) continue;
-    const name = path.join(".");
+    const name = helpFieldName(path);
     const namesField = (value: string): boolean => {
       const reason = evidenceRejectionReason(
         helpCase.verificationType,
