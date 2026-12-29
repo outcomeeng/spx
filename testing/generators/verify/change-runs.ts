@@ -184,16 +184,25 @@ export interface ComparedRunCountViolations {
 const ABSENT_RUN_COUNT = 0;
 const SINGLE_RUN_COUNT = 1;
 const MIN_EXCESS_RUN_COUNT = 3;
-const BEYOND_BOUNDARY_RUN_COUNT_MIN = 4;
-const BEYOND_BOUNDARY_RUN_COUNT_MAX = 7;
+const MAX_EXCESS_RUN_COUNT = 10;
 
 export function arbitraryComparedRunCountViolations(): fc.Arbitrary<ComparedRunCountViolations> {
   return fc
-    .integer({ min: BEYOND_BOUNDARY_RUN_COUNT_MIN, max: BEYOND_BOUNDARY_RUN_COUNT_MAX })
+    .integer({ min: MIN_EXCESS_RUN_COUNT + 1, max: MAX_EXCESS_RUN_COUNT })
     .map((beyondBoundary) => ({
       absent: ABSENT_RUN_COUNT,
       present: [SINGLE_RUN_COUNT, MIN_EXCESS_RUN_COUNT, beyondBoundary],
     }));
+}
+
+/** A compare invocation naming `--run` once or three-to-ten times, violating the two-run rule. */
+export function arbitraryPresentRunCountViolationInvocation(): fc.Arbitrary<RunComparisonInvocation> {
+  return fc
+    .oneof(
+      fc.constant(SINGLE_RUN_COUNT),
+      fc.integer({ min: MIN_EXCESS_RUN_COUNT, max: MAX_EXCESS_RUN_COUNT }),
+    )
+    .chain((runCount) => arbitraryRunComparisonInvocation(runCount));
 }
 
 export const CHANGE_RUNS_TEST_GENERATOR = {
@@ -202,6 +211,8 @@ export const CHANGE_RUNS_TEST_GENERATOR = {
   runComparisonInvocation: (runCount: number): fc.Arbitrary<RunComparisonInvocation> =>
     arbitraryRunComparisonInvocation(runCount),
   comparedRunCountViolations: (): fc.Arbitrary<ComparedRunCountViolations> => arbitraryComparedRunCountViolations(),
+  presentRunCountViolationInvocation: (): fc.Arbitrary<RunComparisonInvocation> =>
+    arbitraryPresentRunCountViolationInvocation(),
   evidenceFreeTerminalStatuses: (): fc.Arbitrary<Readonly<Record<ChangesetEvidenceType, string>>> =>
     arbitraryEvidenceFreeTerminalStatuses(),
 } as const;

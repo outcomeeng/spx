@@ -1,8 +1,8 @@
 /**
  * In-memory Level 1 CLI harnesses for `spx verification` family compliance and conformance tests:
- * full-program command surface inspection, store read counting, headless-run comparison fixtures,
- * and ambiguous-run-token comparison fixtures, all backed by the real Commander descriptor and
- * real verify command handlers over in-memory collaborators.
+ * full-program command surface inspection, store read counting, empty-store fixtures, headless-run
+ * comparison fixtures, and ambiguous-run-token comparison fixtures, all backed by the real
+ * Commander descriptor and real verify command handlers over in-memory collaborators.
  *
  * @module testing/harnesses/verify/verification-cli
  */
@@ -12,6 +12,7 @@ import { join, relative, sep } from "node:path";
 import type { Command } from "commander";
 
 import { VERIFY_CLI_EXIT_CODE, type VerifyStartReport } from "@/commands/verify/cli";
+import type { VerifyRunComparisonReport } from "@/domains/verify/change-runs";
 import {
   VERIFY_INPUT_SOURCE,
   VERIFY_SCOPE_SEPARATOR,
@@ -30,7 +31,7 @@ import {
 import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { CHANGE_RUNS_TEST_GENERATOR } from "@testing/generators/verify/change-runs";
-import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import { VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
 import { createDelegatingStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
 import {
   cliFlagOf,
@@ -40,13 +41,19 @@ import {
   type InMemoryVerifyCli,
 } from "@testing/harnesses/verify/in-memory-cli";
 
-/** One top-level CLI command's names, aliases, subtree tokens, leaf paths, and option flag sets. */
+/** Parse the structured JSON comparison report printed by `spx verification run compare`. */
+export function parseRunComparisonJson(stdout: string): VerifyRunComparisonReport {
+  return JSON.parse(stdout) as VerifyRunComparisonReport;
+}
+
+/** One top-level CLI command's names, aliases, subtree tokens, leaf paths, non-leaf argument counts, and option sets. */
 export interface RootCommandSurface {
   readonly name: string;
   readonly tokens: readonly string[];
   readonly subtreeCommandTokens: readonly string[];
   readonly subtreeLeafPaths: readonly string[];
   readonly subtreeAliases: readonly string[];
+  readonly nonLeafArgumentCounts: readonly number[];
   readonly subcommandOptionSets: readonly (readonly string[])[];
 }
 
@@ -86,6 +93,14 @@ function collectSubtreeAliases(command: Command): readonly string[] {
   ];
 }
 
+function collectNonLeafArgumentCounts(command: Command): readonly number[] {
+  if (command.commands.length === 0) return [];
+  return [
+    command.registeredArguments.length,
+    ...command.commands.flatMap((child) => collectNonLeafArgumentCounts(child)),
+  ];
+}
+
 function collectSubtreeOptionSets(command: Command): readonly (readonly string[])[] {
   return [
     directOptionFlags(command),
@@ -102,6 +117,7 @@ export function inspectCliVerificationSurface(): CliVerificationSurface {
     subtreeCommandTokens: collectSubtreeCommandTokens(command),
     subtreeLeafPaths: [...collectSubtreeLeafPaths(command)].sort(compareAsciiStrings),
     subtreeAliases: collectSubtreeAliases(command),
+    nonLeafArgumentCounts: collectNonLeafArgumentCounts(command),
     subcommandOptionSets: collectSubtreeOptionSets(command),
   }));
 
@@ -135,6 +151,24 @@ export function createVerificationStoreReadCounter(fs: StateStoreFileSystem): Ve
   };
 }
 
+/** In-memory CLI fixture whose branch-scope store holds zero runs. */
+export interface EmptyVerifyCliFixture {
+  readonly cli: InMemoryVerifyCli;
+  readonly change: string;
+  readonly storeRoot: string;
+}
+
+/** Build an in-memory CLI fixture with no recorded verification runs in the store. */
+export async function createEmptyVerifyCliFixture(): Promise<EmptyVerifyCliFixture> {
+  const scenario = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.scenario());
+  const cli = await createInMemoryVerifyCli();
+  return {
+    cli,
+    change: scenario.change,
+    storeRoot: branchScopesDir(cli.productDir),
+  };
+}
+
 /** In-memory CLI fixture holding one headed run and one headless run of the same Change. */
 export interface HeadlessRunComparisonCliFixture {
   readonly cli: InMemoryVerifyCli;
@@ -164,7 +198,7 @@ export async function createHeadlessRunComparisonCliFixture(): Promise<HeadlessR
       cliFlagOf(VERIFY_CLI.changeOption),
       scenario.change,
     ],
-    { input: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())), git: nonGit },
+    { input: JSON.stringify(sampleGeneratedValue(VERIFY_TEST_GENERATOR.inputPayload())), git: nonGit },
   );
   if (headlessStart.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
     throw new Error(`verification-cli harness: headless start failed: ${headlessStart.stderr}`);
@@ -190,7 +224,7 @@ export async function createHeadlessRunComparisonCliFixture(): Promise<HeadlessR
       cliFlagOf(VERIFY_CLI.changeOption),
       scenario.change,
     ],
-    { input: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())) },
+    { input: JSON.stringify(sampleGeneratedValue(VERIFY_TEST_GENERATOR.inputPayload())) },
   );
   if (headedStart.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
     throw new Error(`verification-cli harness: headed start failed: ${headedStart.stderr}`);
@@ -244,7 +278,7 @@ export async function createAmbiguousRunComparisonCliFixture(): Promise<Ambiguou
 
   cli.repository.checkoutNewBranch(scenario.firstBranch);
   const firstStart = await cli.runVerify([VERIFY_CLI.startCommandName], startOptions, {
-    input: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())),
+    input: JSON.stringify(sampleGeneratedValue(VERIFY_TEST_GENERATOR.inputPayload())),
   });
   if (firstStart.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
     throw new Error(`verification-cli harness: first start failed: ${firstStart.stderr}`);
@@ -253,7 +287,7 @@ export async function createAmbiguousRunComparisonCliFixture(): Promise<Ambiguou
 
   cli.repository.checkoutNewBranch(scenario.secondBranch);
   const secondStart = await cli.runVerify([VERIFY_CLI.startCommandName], startOptions, {
-    input: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())),
+    input: JSON.stringify(sampleGeneratedValue(VERIFY_TEST_GENERATOR.inputPayload())),
   });
   if (secondStart.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
     throw new Error(`verification-cli harness: second start failed: ${secondStart.stderr}`);

@@ -13,6 +13,10 @@ export const VERIFICATION_SURFACE_RULE = {
   forbiddenTopLevelVerbs: ["verify"],
   /** Journal-mechanics command names forbidden anywhere under `spx verification`. */
   forbiddenJournalMechanicsCommands: ["append-scope", "append-finding", "event", "journal"],
+  /** Option flag fragments that expose journal-mechanics internals under `spx verification`. */
+  forbiddenJournalOptionSubstrings: ["journal"],
+  /** Option flag prefixes that expose append mechanics under `spx verification`. */
+  forbiddenJournalOptionPrefixes: ["--append-"],
   /** Exact sorted leaf command paths declared under `spx verification` by its governing rules. */
   allowedCommandPaths: [
     "verification input inspect",

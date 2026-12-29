@@ -10,6 +10,7 @@ import { VERIFICATION_SURFACE_RULE } from "@testing/fixtures/verify/verification
 import { cliFlagOf, createInMemoryChangeRunsCliFixture } from "@testing/harnesses/verify/in-memory-cli";
 import {
   createHeadlessRunComparisonCliFixture,
+  createVerificationStoreReadCounter,
   inspectCliVerificationSurface,
 } from "@testing/harnesses/verify/verification-cli";
 
@@ -18,10 +19,11 @@ describe("verification command family compliance", () => {
     const surface = inspectCliVerificationSurface();
     expect(surface.verifyDomainRootTokens).toEqual([VERIFICATION_SURFACE_RULE.rootCommandName]);
 
-    const verificationRoot = surface.allRootCommands.find(
+    const verificationRoots = surface.allRootCommands.filter(
       (command) => command.name === VERIFICATION_SURFACE_RULE.rootCommandName,
     );
-    expect(verificationRoot).toBeDefined();
+    expect(verificationRoots).toHaveLength(1);
+    const [verificationRoot] = verificationRoots;
 
     const otherRoots = surface.allRootCommands.filter(
       (command) => command.name !== VERIFICATION_SURFACE_RULE.rootCommandName,
@@ -45,6 +47,18 @@ describe("verification command family compliance", () => {
     }
     expect(verificationRoot?.subtreeLeafPaths).toEqual(VERIFICATION_SURFACE_RULE.allowedCommandPaths);
     expect(verificationRoot?.subtreeAliases).toEqual([]);
+    expect(verificationRoot?.nonLeafArgumentCounts.every((count) => count === 0)).toBe(true);
+    for (const optionSet of verificationRoot?.subcommandOptionSets ?? []) {
+      for (const flag of optionSet) {
+        const lowerFlag = flag.toLowerCase();
+        for (const forbiddenSubstring of VERIFICATION_SURFACE_RULE.forbiddenJournalOptionSubstrings) {
+          expect(lowerFlag).not.toContain(forbiddenSubstring);
+        }
+        for (const forbiddenPrefix of VERIFICATION_SURFACE_RULE.forbiddenJournalOptionPrefixes) {
+          expect(lowerFlag.startsWith(forbiddenPrefix)).toBe(false);
+        }
+      }
+    }
   });
 
   it("list-requires-change: rejects an invocation without --change, naming the option and listing nothing, while the store holds runs", async () => {
@@ -52,10 +66,16 @@ describe("verification command family compliance", () => {
     expect(Object.keys(fixture.storeBefore).map((path) => basename(path))).toContain(
       runFileName(fixture.firstRun.runToken),
     );
-    const list = await fixture.cli.runVerify([VERIFY_CLI.listCommandName], []);
+    const reads = createVerificationStoreReadCounter(fixture.cli.fs);
+    const gitCallsBefore = fixture.cli.repository.received.length;
+    const list = await fixture.cli.runVerify([VERIFY_CLI.listCommandName], [], { fs: reads.fs });
     expect(list.exitCode).not.toBe(VERIFY_CLI_EXIT_CODE.OK);
     expect(list.stdout).toHaveLength(0);
     expect(list.stderr).toContain(VERIFY_CLI.changeOption);
+    expect(list.stderr).not.toContain(fixture.firstRun.runToken);
+    expect(list.stderr).not.toContain(fixture.otherChangeRun.runToken);
+    expect(reads.readCount()).toBe(0);
+    expect(fixture.cli.repository.received.length).toBe(gitCallsBefore);
   });
 
   it("list-read-only: appends no journal event and seals no run: the store's branch scopes are unchanged by a listing", async () => {
@@ -88,6 +108,8 @@ describe("verification command family compliance", () => {
       [fixture.firstRun.runToken, fixture.changelessRun.runToken, fixture.changelessRun.runToken],
       [fixture.otherChangeRun.runToken, fixture.secondRun.runToken, fixture.otherChangeRun.runToken],
       [fixture.changelessRun.runToken, fixture.secondRun.runToken, fixture.changelessRun.runToken],
+      [fixture.otherChangeRun.runToken, fixture.otherChangeRun.runToken, fixture.otherChangeRun.runToken],
+      [fixture.changelessRun.runToken, fixture.changelessRun.runToken, fixture.changelessRun.runToken],
     ];
     for (const [first, second, rejectedToken] of rejectedPairs) {
       const result = await runCompare(first, second);
@@ -101,6 +123,7 @@ describe("verification command family compliance", () => {
     const headlessPairs: readonly [string, string][] = [
       [headlessFixture.headedRun.runToken, headlessFixture.headlessRun.runToken],
       [headlessFixture.headlessRun.runToken, headlessFixture.headedRun.runToken],
+      [headlessFixture.headlessRun.runToken, headlessFixture.headlessRun.runToken],
     ];
     for (const [first, second] of headlessPairs) {
       const headlessCompare = await headlessFixture.cli.runVerify([VERIFY_CLI.compareCommandName], [
