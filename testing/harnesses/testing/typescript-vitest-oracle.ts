@@ -22,3 +22,6 @@ export const EXPECTED_VITEST_SHARED_EXCLUDES = [
   "**/dist/**",
   "testing/fixtures/**/*.test.ts",
 ] as const;
+
+export const EXPECTED_VITEST_PACKAGE_NAME = "vitest";
+export const EXPECTED_MIXED_FIXTURE_FAILING_CASE = "mixed suite failing case";

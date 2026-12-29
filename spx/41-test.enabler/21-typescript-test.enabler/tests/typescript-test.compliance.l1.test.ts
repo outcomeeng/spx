@@ -22,6 +22,7 @@ import {
   sampleJournalReporterValue,
 } from "@testing/generators/testing/journal-reporter";
 import { TYPESCRIPT_RUNNER_TEST_GENERATOR } from "@testing/generators/testing/typescript-runner";
+import { VITEST_WORKER_BOUNDS_GENERATOR } from "@testing/generators/testing/vitest-worker-bounds";
 import { assertProperty, PROPERTY_CLASSIFICATION, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 import {
@@ -316,22 +317,18 @@ describe("vitest multi-project pool and worker bounds", () => {
   it("derives project maxWorkers from CI === 'true' alone while preserving local host caps when CI !== 'true'", () => {
     assertProperty(
       fc.tuple(
-        fc.integer({ min: 1, max: 64 }),
-        fc.option(fc.constantFrom(String(true), String(false), "1", "0", ""), { nil: undefined }),
+        VITEST_WORKER_BOUNDS_GENERATOR.cpuCount(),
+        VITEST_WORKER_BOUNDS_GENERATOR.nonTrueCiEnv(),
       ),
-      ([cpuCount, ciEnv]) => {
-        const bounds = resolveProjectWorkerBounds(ciEnv, cpuCount);
-        if (ciEnv === String(true)) {
-          expect(bounds).toEqual({
-            l1: Math.max(1, cpuCount),
-            l2: Math.min(2, Math.max(1, Math.floor(cpuCount / 2))),
-          });
-        } else {
-          expect(bounds).toEqual({
-            l1: Math.max(2, Math.floor(cpuCount / 2)),
-            l2: Math.min(2, Math.max(1, Math.floor(cpuCount / 4))),
-          });
-        }
+      ([cpuCount, nonTrueCiEnv]) => {
+        expect(resolveProjectWorkerBounds(String(true), cpuCount)).toEqual({
+          l1: Math.max(1, cpuCount),
+          l2: Math.min(2, Math.max(1, Math.floor(cpuCount / 2))),
+        });
+        expect(resolveProjectWorkerBounds(nonTrueCiEnv, cpuCount)).toEqual({
+          l1: Math.max(2, Math.floor(cpuCount / 2)),
+          l2: Math.min(2, Math.max(1, Math.floor(cpuCount / 4))),
+        });
       },
       PROPERTY_CLASSIFICATION.SMALL_L1,
     );

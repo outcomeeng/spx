@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { VITEST_PACKAGE_NAME, VITEST_RUN_MODE } from "@/test/languages/journal-reporter";
+import { VITEST_RUN_MODE } from "@/test/languages/journal-reporter";
 import { expectedFindingsForScenario, expectedScopeForScenario } from "@testing/generators/testing/journal-reporter";
 import { TYPESCRIPT_RUNNER_TEST_GENERATOR } from "@testing/generators/testing/typescript-runner";
 import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
@@ -17,6 +17,7 @@ import {
   consumerInstalledPackageNames,
   readProductRuntimeDependencyNames,
 } from "@testing/harnesses/testing/typescript-recording-runner";
+import { EXPECTED_VITEST_PACKAGE_NAME } from "@testing/harnesses/testing/typescript-vitest-oracle";
 
 describe("journal-streaming run resolves the Vitest Node API from the product under test", () => {
   it("resolves against the request's product directory and imports the specifier that resolution returned", async () => {
@@ -145,15 +146,15 @@ describe("journal-streaming run over a product that supplies no runner", () => {
 describe("adapter package runtime dependencies", () => {
   it("detects Vitest declared under any manifest field a package manager installs for consumers", () => {
     assertProperty(
-      TYPESCRIPT_RUNNER_TEST_GENERATOR.manifestInstalling(VITEST_PACKAGE_NAME),
+      TYPESCRIPT_RUNNER_TEST_GENERATOR.manifestInstalling(EXPECTED_VITEST_PACKAGE_NAME),
       (manifestText) => {
-        expect(consumerInstalledPackageNames(manifestText)).toContain(VITEST_PACKAGE_NAME);
+        expect(consumerInstalledPackageNames(manifestText)).toContain(EXPECTED_VITEST_PACKAGE_NAME);
       },
       { level: PROPERTY_LEVEL.L1 },
     );
   });
 
   it("never declares Vitest a runtime dependency of the adapter's own package", async () => {
-    await expect(readProductRuntimeDependencyNames()).resolves.not.toContain(VITEST_PACKAGE_NAME);
+    await expect(readProductRuntimeDependencyNames()).resolves.not.toContain(EXPECTED_VITEST_PACKAGE_NAME);
   });
 });

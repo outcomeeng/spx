@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { runTestsCommand } from "@/commands/test";
 import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
 import { typescriptTestingLanguage } from "@/test/languages/typescript";
+import { testingRegistry } from "@/test/registry";
 import { sampleGeneratedValue } from "@testing/generators/sample";
 import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
 import { arbitrarySpecTreeTestStem } from "@testing/generators/testing/runner-paths";
@@ -10,13 +11,17 @@ import {
   sampleTypescriptRunnerValue,
   TYPESCRIPT_RUNNER_TEST_GENERATOR,
 } from "@testing/generators/testing/typescript-runner";
+import { assertProperty, PROPERTY_LEVEL } from "@testing/harnesses/property/property";
 import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 import {
   createRecordingCommandRunner,
   generatedTestPathForPattern,
   oracleTypescriptExcludeFlag,
 } from "@testing/harnesses/testing/typescript-recording-runner";
-import { EXPECTED_TYPESCRIPT_SHARD_STRATUM_SUFFIXES } from "@testing/harnesses/testing/typescript-stratum-oracle";
+import {
+  EXPECTED_TYPESCRIPT_LANGUAGE_NAME,
+  EXPECTED_TYPESCRIPT_SHARD_STRATUM_SUFFIXES,
+} from "@testing/harnesses/testing/typescript-stratum-oracle";
 
 describe("typescript test runner file matching and exclusion flags", () => {
   it("declares every spec-defined TypeScript test-file pattern", () => {
@@ -46,6 +51,16 @@ describe("typescript test runner file matching and exclusion flags", () => {
       });
     },
   );
+
+  it("does not match files outside the TypeScript test-file patterns", () => {
+    assertProperty(
+      TYPESCRIPT_RUNNER_TEST_GENERATOR.nonTestFilePath(),
+      (filePath) => {
+        expect(typescriptTestingLanguage.matchesTestFile(filePath)).toBe(false);
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
 
   it.each(
     sampleTypescriptRunnerValue(
@@ -79,9 +94,8 @@ describe("typescript test runner file matching and exclusion flags", () => {
           product.commandDeps(runner),
         );
 
-        expect(runner.calls.flatMap((call) => call.args)).toContain(
-          oracleTypescriptExcludeFlag(nodePath),
-        );
+        const expectedFlag = oracleTypescriptExcludeFlag(nodePath);
+        expect(runner.calls.flatMap((call) => call.args).filter((arg) => arg === expectedFlag)).toHaveLength(1);
       });
     },
   );
@@ -89,8 +103,12 @@ describe("typescript test runner file matching and exclusion flags", () => {
   it.each(EXPECTED_TYPESCRIPT_SHARD_STRATUM_SUFFIXES)(
     "classifies a generated test path ending in %s into shard stratum %s",
     (suffix, expectedStratum) => {
+      const descriptor = testingRegistry.languages.find(
+        (language) => language.name === EXPECTED_TYPESCRIPT_LANGUAGE_NAME,
+      );
+      expect(descriptor?.shardStratum).toBeDefined();
       const stem = sampleGeneratedValue(arbitrarySpecTreeTestStem());
-      expect(typescriptTestingLanguage.shardStratum?.(`${stem}${suffix}`)).toBe(expectedStratum);
+      expect(descriptor?.shardStratum?.(`${stem}${suffix}`)).toBe(expectedStratum);
     },
   );
 });

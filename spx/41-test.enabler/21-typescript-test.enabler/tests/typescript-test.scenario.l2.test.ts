@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, realpath, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import * as fc from "fast-check";
@@ -11,6 +11,7 @@ import { SPEC_TREE_CONFIG, SPEC_TREE_EVIDENCE_FILE } from "@/lib/spec-tree";
 import { TESTING_CONFIG_FIELDS, TESTING_SECTION } from "@/test/config";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import { typescriptTestingLanguage } from "@/test/languages/typescript";
+import { testingRegistry } from "@/test/registry";
 import { TEST_PATH_VERDICT } from "@/test/run-state";
 import { TYPESCRIPT_MARKER } from "@/validation/discovery/language-finder";
 import { CONFIG_TEST_GENERATOR } from "@testing/generators/config/descriptors";
@@ -22,6 +23,7 @@ import {
   linkProductRunnerToolchain,
   stageMixedVitestProduct,
 } from "@testing/harnesses/testing/journal-reporter";
+import { stageDistinguishableProductVitest } from "@testing/harnesses/testing/typescript-custom-vitest";
 import { oracleTypescriptExcludeFlag } from "@testing/harnesses/testing/typescript-recording-runner";
 import {
   createRepoRootedRecordingCommandRunner,
@@ -29,7 +31,10 @@ import {
   VITEST_FIXTURE,
   writeVitestFixture,
 } from "@testing/harnesses/testing/typescript-runner";
-import { EXPECTED_VITEST_LEVEL_TEST_SUFFIX } from "@testing/harnesses/testing/typescript-vitest-oracle";
+import {
+  EXPECTED_MIXED_FIXTURE_FAILING_CASE,
+  EXPECTED_VITEST_LEVEL_TEST_SUFFIX,
+} from "@testing/harnesses/testing/typescript-vitest-oracle";
 import { createTempDir, removeTempDir } from "@testing/harnesses/with-temp-dir";
 import { VITEST_CONFIG_FILENAME, VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
@@ -38,9 +43,12 @@ describe("typescript test runner drives real vitest", () => {
   let streamingProductDir = "";
   let streamingTestFile = "";
   let multiProjectProductDir = "";
+  let symlinkedMultiProjectProductDir = "";
+  let markerlessProductDir = "";
+  let customVitestProductDir = "";
   const [excludedNodePath, includedNodePath] = sampleDispatchValue(TEST_DISPATCH_GENERATOR.distinctNodePaths());
-  const [excludedL1Stem, excludedL2Stem, includedL1Stem, includedL2Stem] = sampleGeneratedValue(
-    fc.uniqueArray(CONFIG_TEST_GENERATOR.key(), { minLength: 4, maxLength: 4 }),
+  const [excludedL1Stem, excludedL2Stem, includedL1Stem, includedL2Stem, customSentinelStem] = sampleGeneratedValue(
+    fc.uniqueArray(CONFIG_TEST_GENERATOR.key(), { minLength: 5, maxLength: 5 }),
   );
   const excludedL1Path =
     `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${excludedNodePath}/${SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME}/${excludedL1Stem}${EXPECTED_VITEST_LEVEL_TEST_SUFFIX.L1}`;
@@ -50,18 +58,27 @@ describe("typescript test runner drives real vitest", () => {
     `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${includedNodePath}/${SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME}/${includedL1Stem}${EXPECTED_VITEST_LEVEL_TEST_SUFFIX.L1}`;
   const includedL2Path =
     `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${includedNodePath}/${SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME}/${includedL2Stem}${EXPECTED_VITEST_LEVEL_TEST_SUFFIX.L2}`;
+  const customSentinelPath =
+    `${SPEC_TREE_CONFIG.ROOT_DIRECTORY}/${includedNodePath}/${SPEC_TREE_EVIDENCE_FILE.DIRECTORY_NAME}/${customSentinelStem}${EXPECTED_VITEST_LEVEL_TEST_SUFFIX.L1}`;
 
   beforeAll(async () => {
     const root = await createTempDir("spx-vitest-l2-");
     try {
       streamingProductDir = join(root, "streaming-product");
       multiProjectProductDir = join(root, "multi-project-product");
+      symlinkedMultiProjectProductDir = join(root, "multi-project-product-link");
+      markerlessProductDir = join(root, "markerless-product");
+      customVitestProductDir = join(root, "custom-vitest-product");
       await Promise.all([
         mkdir(streamingProductDir, { recursive: true }),
         mkdir(multiProjectProductDir, { recursive: true }),
+        mkdir(markerlessProductDir, { recursive: true }),
+        mkdir(customVitestProductDir, { recursive: true }),
       ]);
 
       streamingTestFile = await stageMixedVitestProduct(streamingProductDir);
+      await writeFile(join(streamingProductDir, TYPESCRIPT_MARKER), "{}");
+      await stageDistinguishableProductVitest(customVitestProductDir);
 
       await linkProductRunnerToolchain(multiProjectProductDir);
       await writeFile(
@@ -125,6 +142,7 @@ export default defineConfig({
       await writeVitestFixture(multiProjectProductDir, excludedL2Path, VITEST_FIXTURE.FAILING);
       await writeVitestFixture(multiProjectProductDir, includedL1Path, VITEST_FIXTURE.PASSING);
       await writeVitestFixture(multiProjectProductDir, includedL2Path, VITEST_FIXTURE.PASSING);
+      await symlink(await realpath(multiProjectProductDir), symlinkedMultiProjectProductDir, "dir");
 
       workspaceRoot = root;
     } catch (error) {
@@ -197,11 +215,93 @@ export default defineConfig({
     expect(invokedArgs).not.toContain(excludedL2Path);
   });
 
+  it("reports the verdict of a test path when the product directory is reached through a real symbolic link", async () => {
+    const linked = await typescriptTestingLanguage.runTests(
+      {
+        productDir: symlinkedMultiProjectProductDir,
+        testPaths: [includedL1Path],
+        excludedNodePaths: [],
+      },
+      productRootedCommandRunner(),
+    );
+
+    expect(linked.invoked).toBe(true);
+    assert(linked.invoked);
+    expect(linked.exitCode).toBe(0);
+    expect(linked.pathVerdicts).toEqual([{ testPath: includedL1Path, verdict: TEST_PATH_VERDICT.PASSED }]);
+  });
+
+  it("gates runs on the real tsconfig.json marker file when no detection override is supplied", async () => {
+    const presentCalls: string[] = [];
+    const present = await typescriptTestingLanguage.runTests(
+      { productDir: multiProjectProductDir, testPaths: [includedL1Path], excludedNodePaths: [] },
+      {
+        runCommand: async (command) => {
+          presentCalls.push(command);
+          return { exitCode: 0 };
+        },
+        readReport: async () => JSON.stringify({ testResults: [] }),
+        removeReport: async () => {},
+      },
+    );
+
+    expect(present.invoked).toBe(true);
+    expect(presentCalls).toHaveLength(1);
+
+    const absentCalls: string[] = [];
+    const absent = await typescriptTestingLanguage.runTests(
+      { productDir: markerlessProductDir, testPaths: [includedL1Path], excludedNodePaths: [] },
+      {
+        runCommand: async (command) => {
+          absentCalls.push(command);
+          return { exitCode: 0 };
+        },
+      },
+    );
+
+    expect(absent).toEqual({ invoked: false });
+    expect(absentCalls).toHaveLength(0);
+
+    const sink = createRecordingEvidenceSink();
+    const streamingRun = testingRegistry.languages.find(
+      (language) => language.runTestsStreaming !== undefined,
+    )?.runTestsStreaming;
+    expect(streamingRun).toBeDefined();
+    if (streamingRun === undefined) return;
+    const absentStreaming = await streamingRun(
+      { productDir: markerlessProductDir, testPaths: [streamingTestFile] },
+      { sink },
+    );
+
+    expect(absentStreaming).toEqual({ invoked: false });
+    expect(sink.scopes).toEqual([]);
+    expect(sink.findings).toEqual([]);
+  });
+
+  it("starts the Vitest Node API installed in the product directory rather than the harness install", async () => {
+    const sink = createRecordingEvidenceSink();
+    const streamingRun = testingRegistry.languages.find(
+      (language) => language.runTestsStreaming !== undefined,
+    )?.runTestsStreaming;
+    expect(streamingRun).toBeDefined();
+    if (streamingRun === undefined) return;
+    const invocation = await streamingRun(
+      { productDir: customVitestProductDir, testPaths: [customSentinelPath] },
+      { sink, isLanguagePresent: () => true },
+    );
+
+    expect(invocation).toEqual({ invoked: true, terminalStatus: JOURNAL_RUN_TERMINAL_STATUS.PASSED });
+    expect(sink.scopes).toEqual([{ moduleId: customSentinelPath }]);
+    expect(sink.findings).toEqual([]);
+  });
+
   it("resolves the default vitest starter and streams evidence when driven with only a sink", async () => {
     const exitCodeBeforeRun = process.exitCode;
     const sink = createRecordingEvidenceSink();
 
-    const streamingRun = typescriptTestingLanguage.runTestsStreaming;
+    const streamingRun = testingRegistry.languages.find(
+      (language) => language.runTestsStreaming !== undefined,
+    )?.runTestsStreaming;
     expect(streamingRun).toBeDefined();
     if (streamingRun === undefined) return;
     const invocation = await streamingRun(
@@ -209,9 +309,14 @@ export default defineConfig({
       { sink, isLanguagePresent: () => true },
     );
 
+    const expectedModuleId = await realpath(join(streamingProductDir, streamingTestFile));
     expect(sink.scopes).toHaveLength(1);
+    expect(sink.scopes[0]?.moduleId).toBe(expectedModuleId);
     expect(sink.findings).toHaveLength(1);
-    expect(sink.findings[0]?.moduleId).toBe(sink.scopes[0]?.moduleId);
+    expect(sink.findings[0]?.moduleId).toBe(expectedModuleId);
+    expect(sink.findings[0]?.testName).toBe(EXPECTED_MIXED_FIXTURE_FAILING_CASE);
+    expect(sink.findings[0]?.errors.length).toBeGreaterThan(0);
+    expect(sink.findings[0]?.errors.some((message) => message.trim().length > 0)).toBe(true);
     expect(invocation).toEqual({ invoked: true, terminalStatus: JOURNAL_RUN_TERMINAL_STATUS.FAILED });
     expect(process.exitCode).toBe(exitCodeBeforeRun);
   });
