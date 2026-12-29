@@ -31,6 +31,7 @@ import type { ReleaseData } from "./release-data";
 const TEST_LINK_PATTERN = new RegExp(String.raw`\[${SPEC_TREE_EVIDENCE_LINK_TEXT.TEST}\]\(([^)]+)\)`, "gu");
 const INLINE_CODE_PATTERN = /`([^`]+)`/gu;
 const FENCE_OPEN_PATTERN = /^ {0,3}(`{3,}|~{3,})/u;
+const FENCE_CLOSE_PATTERN = /^ {0,3}(`{3,}|~{3,})[ \t]*$/u;
 const HEADING_LEVEL_TWO_PREFIX = "## ";
 const AUDIT_TAG = "[audit";
 const MARKDOWN_LINK_OPEN_TOKEN = "link_open";
@@ -248,16 +249,17 @@ function assertionLinesOutsideFences(content: string): readonly string[] {
   let fenceLength = 0;
   for (const line of content.split("\n")) {
     const trimmed = line.trim();
-    const fence = FENCE_OPEN_PATTERN.exec(line);
     if (fenceChar !== undefined) {
-      if (fence !== null && fence[1][0] === fenceChar && fence[1].length >= fenceLength) {
+      const closeFence = FENCE_CLOSE_PATTERN.exec(line);
+      if (closeFence !== null && closeFence[1][0] === fenceChar && closeFence[1].length >= fenceLength) {
         fenceChar = undefined;
       }
       continue;
     }
-    if (fence !== null) {
-      fenceChar = fence[1][0];
-      fenceLength = fence[1].length;
+    const openFence = FENCE_OPEN_PATTERN.exec(line);
+    if (openFence !== null) {
+      fenceChar = openFence[1][0];
+      fenceLength = openFence[1].length;
       continue;
     }
     if (trimmed === SPEC_TREE_ASSERTIONS_HEADING) {

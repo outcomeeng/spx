@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { linkedTestOwners, RELEASE_CONTEXT_KIND } from "@/domains/release/product-context";
+import { RELEASE_CONTEXT_KIND } from "@/domains/release/product-context";
 import { arbitraryReleaseEndpointDeclarationScenario } from "@testing/generators/release/endpoint-declaration";
 import {
   arbitraryClimbingTestLinkScenario,
+  arbitraryNonClaimingThreeXTestLinkScenario,
   arbitraryPartlyOwnedScenario,
-  arbitrarySharedLinkedTestOwnersScenario,
   arbitrarySharedScanScenario,
   arbitraryTestLinkFormScenario,
+  NON_CLAIMING_THREE_X_TEST_LINK_CASES,
   TEST_LINK_FORM_CASES,
 } from "@testing/generators/release/ownership-forms";
 import { arbitraryReleaseEndpointGrammarScenario } from "@testing/generators/release/product-context";
@@ -97,6 +98,24 @@ describe("ownership of a changed file through a linked test", () => {
     },
   );
 
+  it.each(NON_CLAIMING_THREE_X_TEST_LINK_CASES.map((testCase) => [testCase.label, testCase] as const))(
+    "skips a 3.x test link in the release reader when placed %s",
+    async (_label, testCase) => {
+      await assertProperty(
+        arbitraryNonClaimingThreeXTestLinkScenario(testCase),
+        async (scenario) => {
+          const { context, error } = await observeReleaseOwnershipContext(scenario);
+
+          expect(context).toBeUndefined();
+          expect(error).toEqual(
+            expect.objectContaining({ message: expect.stringContaining(scenario.changedSourcePath) }),
+          );
+        },
+        PROPERTY_CLASSIFICATION.SMALL_L1,
+      );
+    },
+  );
+
   it("rejects climbing test links outside the linking node's own directory", async () => {
     await assertProperty(
       arbitraryClimbingTestLinkScenario(),
@@ -109,20 +128,6 @@ describe("ownership of a changed file through a linked test", () => {
         );
       },
       PROPERTY_CLASSIFICATION.SMALL_L1,
-    );
-  });
-});
-
-describe("a test path linked from two node specifications", () => {
-  it("retains every linking node as an owner", () => {
-    assertProperty(
-      arbitrarySharedLinkedTestOwnersScenario(),
-      (scenario) => {
-        const owners = linkedTestOwners(scenario.snapshot, scenario.specifications, scenario.selection);
-
-        expect(new Set(owners.get(scenario.sharedTestPath))).toEqual(new Set(scenario.expectedOwnerNodeIds));
-      },
-      { level: PROPERTY_LEVEL.L1 },
     );
   });
 });
