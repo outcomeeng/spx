@@ -243,7 +243,10 @@ function createReleaseEndpointSpecTreeSource(
       if (sourceRef.path === undefined) throw new Error("Committed source refs require a path");
       return await readCommittedText(sourceRef.path);
     },
-    ...(selection === undefined ? {} : { linkGrammar: async () => specTreeLinkGrammar(selection) }),
+    ...(selection === undefined ? {} : {
+      linkGrammar: async () => specTreeLinkGrammar(selection),
+      grammarSelection: async () => selection,
+    }),
   };
 }
 
@@ -275,17 +278,16 @@ async function resolveEndpointOwnership(
   registry: TestingRegistry,
 ): Promise<readonly ReleaseEndpointPathOwnership[]> {
   const nodeDeclarations = await readNodeDeclarations(endpoint);
-  const linkedOwners = linkedTestOwners(nodeDeclarations);
+  const linkedOwners = linkedTestOwners(endpoint.snapshot, nodeDeclarations, endpoint.selection);
   const auditOwners = auditDeclarationOwners(await readAuditDeclarations(endpoint, nodeDeclarations), changedPaths);
   const evidence = await relatedEvidence(productDir, endpoint, changedPaths, registry);
   return changedPaths.map((path) => {
     if (!evidence.sourcePaths.has(path)) return { path, classifiedAsSource: false, candidateNodeIds: [] };
     const reachingTests = evidence.testPathsBySource.get(path) ?? [];
-    const claimedNodeIds = new Set(auditOwners.get(path) ?? []);
-    for (const testPath of reachingTests) {
-      const owner = linkedOwners.get(testPath);
-      if (owner !== undefined) claimedNodeIds.add(owner);
-    }
+    const claimedNodeIds = new Set([
+      ...(auditOwners.get(path) ?? []),
+      ...reachingTests.flatMap((testPath) => linkedOwners.get(testPath) ?? []),
+    ]);
     return reduceEndpointClaims(endpoint.snapshot, path, [...claimedNodeIds]);
   });
 }

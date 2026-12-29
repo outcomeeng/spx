@@ -7,10 +7,14 @@ import {
   readSpecTreeDeclaredRootKind,
   recognizeSpecTreeFilesystemEntry,
   resolveSpecTreePathOwnership,
+  selectsThreeXGrammar,
   SPEC_TREE_ENTRY_TYPE,
+  SPEC_TREE_EVIDENCE_KEY_KIND,
+  SPEC_TREE_EVIDENCE_TARGET,
   SPEC_TREE_FILESYSTEM_RECORD_TYPE,
   SPEC_TREE_PATH_OWNERSHIP_RESULT_KIND,
   SPEC_TREE_ROOT_PREFIX,
+  SPEC_TREE_VERIFICATION_TYPE,
   type SpecTreeGrammarSelection,
   specTreeLinkGrammar,
   type SpecTreeNode,
@@ -212,16 +216,60 @@ export function reduceEndpointClaims(
   };
 }
 
-/** Maps each linked test path to the node whose specification links it. */
-export function linkedTestOwners(specifications: readonly ReleaseEndpointDeclaration[]): ReadonlyMap<string, string> {
-  const owners = new Map<string, string>();
-  for (const specification of specifications) {
-    for (const match of specification.content.matchAll(TEST_LINK_PATTERN)) {
-      const linkedPath = match[1];
-      owners.set(posix.normalize(posix.join(posix.dirname(specification.path), linkedPath)), specification.ownerNodeId);
-    }
+type OwnerClaim = { readonly path: string; readonly ownerNodeId: string };
+
+function snapshotLinkedTestClaims(snapshot: SpecTreeSnapshot): readonly OwnerClaim[] {
+  return snapshot.allNodes.flatMap((node) => {
+    const specificationPath = node.ref?.path;
+    if (specificationPath === undefined) return [];
+    const specDir = posix.dirname(specificationPath);
+    return node.evidenceReferences.flatMap((reference): readonly OwnerClaim[] => {
+      if (
+        reference.verificationType !== SPEC_TREE_VERIFICATION_TYPE.TEST
+        || reference.key.kind !== SPEC_TREE_EVIDENCE_KEY_KIND.PATH
+        || reference.target !== SPEC_TREE_EVIDENCE_TARGET.RESOLVED
+      ) {
+        return [];
+      }
+      return [{ path: posix.normalize(posix.join(specDir, reference.key.path)), ownerNodeId: node.id }];
+    });
+  });
+}
+
+function threeXLinkedTestClaims(specifications: readonly ReleaseEndpointDeclaration[]): readonly OwnerClaim[] {
+  return specifications.flatMap((specification) =>
+    [...specification.content.matchAll(TEST_LINK_PATTERN)].map((match): OwnerClaim => ({
+      path: posix.normalize(posix.join(posix.dirname(specification.path), match[1])),
+      ownerNodeId: specification.ownerNodeId,
+    }))
+  );
+}
+
+function groupOwners(claims: readonly OwnerClaim[]): ReadonlyMap<string, readonly string[]> {
+  const owners = new Map<string, Set<string>>();
+  for (const { path, ownerNodeId } of claims) {
+    const pathOwners = owners.get(path) ?? new Set<string>();
+    pathOwners.add(ownerNodeId);
+    owners.set(path, pathOwners);
   }
-  return owners;
+  return new Map([...owners].map(([path, pathOwners]) => [path, [...pathOwners]]));
+}
+
+/**
+ * Maps each linked test path to the nodes whose specifications link it: every resolved test
+ * reference the spec-tree snapshot carries under the endpoint's grammar, plus every 3.x test tag
+ * link when the endpoint's selection admits the 3.x grammar so multi-tag lines keep every owner.
+ */
+export function linkedTestOwners(
+  snapshot: SpecTreeSnapshot,
+  specifications: readonly ReleaseEndpointDeclaration[],
+  selection?: SpecTreeGrammarSelection,
+): ReadonlyMap<string, readonly string[]> {
+  const claims = [
+    ...snapshotLinkedTestClaims(snapshot),
+    ...(selection === undefined || selectsThreeXGrammar(selection) ? threeXLinkedTestClaims(specifications) : []),
+  ];
+  return groupOwners(claims);
 }
 
 /** Maps each changed path an audit declaration names in inline code to the nodes declaring it. */
