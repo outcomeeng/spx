@@ -85,9 +85,11 @@ describe("spec context understand payload of the shipped bundle", () => {
       }
     }
   });
+});
 
+describe("spec context manifest containment on the real file system", () => {
   it("refuses a manifest whose real symbolic link escapes the tree through defaultMethodologyTreeFileSystem and reads one that stays inside", async () => {
-    const manifestTopSegment = FOUNDATION_MANIFEST_RELATIVE_PATH.split("/")[0];
+    const manifestTopSegment = FOUNDATION_MANIFEST_RELATIVE_PATH.split(posix.sep)[0];
     const segment = sampleGeneratedValue(arbitraryPathSegment().filter((part) => part !== manifestTopSegment));
     const manifestText = JSON.stringify({
       [FOUNDATION_MANIFEST_FIELDS.SCHEMA_VERSION]: FOUNDATION_MANIFEST_SCHEMA_VERSION,
