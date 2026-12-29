@@ -2,7 +2,6 @@ import * as fc from "fast-check";
 
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import { REVIEW_TERMINAL_STATUSES, VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
-import { VERIFY_CLI } from "@/interfaces/cli/verify";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import { arbitrarySourceFilePath } from "@testing/generators/literal/literal";
 import { type ChangesetEvidenceType, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
@@ -172,28 +171,18 @@ export function arbitraryRunComparisonInvocation(runCount: number): fc.Arbitrary
   });
 }
 
-/**
- * The `--run` counts that violate the comparison's run count at its boundary: `absent`, the count of
- * an invocation naming no run at all, and `present`, every other count below the count `compare`
- * requires together with the first count beyond it.
- */
-export interface ComparedRunCountViolations {
-  readonly absent: number;
-  readonly present: readonly number[];
-}
+const SINGLE_RUN_COUNT = 1;
+const MIN_EXCESS_RUN_COUNT = 3;
+const MAX_EXCESS_RUN_COUNT = 10;
 
-const ABSENT_RUN_COUNT = 0;
-
-export function comparedRunCountViolations(): ComparedRunCountViolations {
-  return {
-    absent: ABSENT_RUN_COUNT,
-    present: [
-      ...Array.from({ length: VERIFY_CLI.compareRunCount }, (_, index) => index).filter((count) =>
-        count !== ABSENT_RUN_COUNT
-      ),
-      VERIFY_CLI.compareRunCount + 1,
-    ],
-  };
+/** A compare invocation naming `--run` once or three-to-ten times, violating the two-run rule. */
+export function arbitraryPresentRunCountViolationInvocation(): fc.Arbitrary<RunComparisonInvocation> {
+  return fc
+    .oneof(
+      fc.constant(SINGLE_RUN_COUNT),
+      fc.integer({ min: MIN_EXCESS_RUN_COUNT, max: MAX_EXCESS_RUN_COUNT }),
+    )
+    .chain((runCount) => arbitraryRunComparisonInvocation(runCount));
 }
 
 export const CHANGE_RUNS_TEST_GENERATOR = {
@@ -201,7 +190,8 @@ export const CHANGE_RUNS_TEST_GENERATOR = {
   runComparison: (): fc.Arbitrary<RunComparisonScenario> => arbitraryRunComparisonScenario(),
   runComparisonInvocation: (runCount: number): fc.Arbitrary<RunComparisonInvocation> =>
     arbitraryRunComparisonInvocation(runCount),
-  comparedRunCountViolations: (): ComparedRunCountViolations => comparedRunCountViolations(),
+  presentRunCountViolationInvocation: (): fc.Arbitrary<RunComparisonInvocation> =>
+    arbitraryPresentRunCountViolationInvocation(),
   evidenceFreeTerminalStatuses: (): fc.Arbitrary<Readonly<Record<ChangesetEvidenceType, string>>> =>
     arbitraryEvidenceFreeTerminalStatuses(),
 } as const;

@@ -417,7 +417,7 @@ export interface InMemoryStartedVerificationRun {
   readonly branchSlug: string;
 }
 
-/** Shared in-memory CLI fixture with two runs of one Change, one of another Change, and one changeless run. */
+/** Shared in-memory CLI fixture with two runs of one Change, one of another Change, one of a prefix-sharing Change, and one changeless run. */
 export interface InMemoryChangeRunsCliFixture {
   readonly cli: InMemoryVerifyCli;
   readonly scenario: ChangeRunsScenario;
@@ -425,6 +425,7 @@ export interface InMemoryChangeRunsCliFixture {
   readonly firstRun: InMemoryStartedVerificationRun;
   readonly secondRun: InMemoryStartedVerificationRun;
   readonly otherChangeRun: InMemoryStartedVerificationRun;
+  readonly prefixSharingChangeRun: InMemoryStartedVerificationRun;
   readonly changelessRun: InMemoryStartedVerificationRun;
   readonly storeRoot: string;
   readonly storeBefore: Readonly<Record<string, string>>;
@@ -519,6 +520,13 @@ export async function createInMemoryChangeRunsCliFixture(): Promise<InMemoryChan
     comparison.secondJudgedPaths,
     scenario.otherChange,
   );
+  const prefixSharingChangeRun = await startJudgedInMemoryReviewRun(
+    cli,
+    baseCommit,
+    secondHead,
+    comparison.secondJudgedPaths,
+    scenario.prefixSharingChange,
+  );
   const changelessRun = await startJudgedInMemoryReviewRun(
     cli,
     baseCommit,
@@ -533,6 +541,7 @@ export async function createInMemoryChangeRunsCliFixture(): Promise<InMemoryChan
     firstRun,
     secondRun,
     otherChangeRun,
+    prefixSharingChangeRun,
     changelessRun,
     storeRoot: branchScopesDir(cli.productDir),
     storeBefore: await cli.snapshotBranchScopes(),

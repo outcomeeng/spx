@@ -42,29 +42,29 @@ This node's terminal output path passes values that originated outside the produ
 
 **Class:** source-ownership (test-evidence audit findings `f-001` and `f-002`).
 
-**Evidence:** the test-evidence audit of this node, run 1 at `65e35d2b15b8ca92dd8afdc0ee5f4b95bf67d272`, rejected `src/interfaces/cli/verify.ts` lines 49 to 51: `VERIFICATION_RUN_CLI_SURFACE.forbiddenRunCommandNames` (`journal`, `event`, `append-scope`, `append-finding`) and `VERIFICATION_RUN_CLI_SURFACE.forbiddenRootCommandName` (`verify`) are vocabulary no production code registers or reads, kept in a production module so tests can assert the names are absent. Line 50 of the same range, `forbiddenRunHelpTerms`, has the same shape. The readers are `tests/verification.compliance.l1.test.ts`, `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/record-run.compliance.l1.test.ts`, and `testing/generators/verify/verify.ts`. These lines are outside the `origin/main..HEAD` diff of that audit. The naming entry above covers a different defect: its subject is the `verify` spelling of the descriptor, not what the descriptor carries.
+**Evidence:** the test-evidence audit of this node, run 1 at `65e35d2b15b8ca92dd8afdc0ee5f4b95bf67d272`, rejected `src/interfaces/cli/verify.ts` (originally lines 49 to 51, now lines 95 to 97): `VERIFICATION_RUN_CLI_SURFACE.forbiddenRunCommandNames` (`journal`, `event`, `append-scope`, `append-finding`) and `VERIFICATION_RUN_CLI_SURFACE.forbiddenRootCommandName` (`verify`) are vocabulary no production code registers or reads, kept in a production module so tests can assert the names are absent. Line 96 of the same range, `forbiddenRunHelpTerms`, has the same shape. This node's `tests/verification.compliance.l1.test.ts` no longer reads them; the remaining readers are `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/record-run.compliance.l1.test.ts` and `testing/generators/verify/verify.ts`. The naming entry above covers a different defect: its subject is the `verify` spelling of the descriptor, not what the descriptor carries.
 
-**Impact:** the production command surface carries a list of commands it does not have. A reader of the descriptor cannot tell registered vocabulary from test vocabulary. The negative evidence also checks only the names on that list, so a journal-mechanics command path the list omits passes unnoticed.
+**Impact:** the production command surface carries a list of commands it does not have. A reader of the descriptor cannot tell registered vocabulary from test vocabulary. The negative evidence in `21-record-run.enabler` also checks only the names on that list, so a journal-mechanics command path the list omits passes unnoticed.
 
 **Settlement condition:** `VERIFICATION_RUN_CLI_SURFACE` carries only vocabulary that the CLI registers or consumes. The forbidden names live with the evidence that asserts their absence, and a test-evidence audit of this node and of `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler` reports no source-ownership finding on the descriptor.
 
-## The NEVER-`spx verify` evidence checks one name, not which root commands reach the run lifecycle
+## The NEVER-`spx verify` behavioral test cannot catch an existing top-level command reaching verification handlers
 
-**Class:** coupling and falsifiability (test-evidence audit finding `f-003`).
+**Class:** coupling and falsifiability (narrowed pre-existing gap from test-evidence audit finding `f-003`).
 
-**Evidence:** the same audit run rejected `tests/verification.compliance.l1.test.ts` line 8. The assertion "NEVER: a top-level verb command such as `spx verify` manages verification runs" is evidenced by checking that the registered root command names do not contain `verify`. The test does not observe which root commands reach the verification-run lifecycle handlers. This line is outside the `origin/main..HEAD` diff of that audit.
+**Evidence:** `verification.md` states `no-top-level-verb`: "NEVER: a top-level verb command such as `spx verify` manages verification runs". That gap is older than this branch: `b8badaca5` introduced the row with no test (`[audit]`), `a3cd013f0` linked it to the compliance test without checking other top-level commands' handler reach, and `de018e0f9` carried the row and test into `21-verification.enabler`. `tests/verification.compliance.l1.test.ts` now compares all registered top-level command names and aliases of `createCliProgram()` against a closed list in `testing/fixtures/verify/verification-surface.ts` and checks the root program's own options and action, so any newly added top-level command or root option/action fails the linked L1 test. What remains shown by no test is an existing top-level command already in that closed list whose action reaches `src/commands/verify/*` or `src/commands/verification-exec/*` under non-flagged option names.
 
-**Impact:** a top-level verb under any other name that manages verification runs, such as `spx check`, or a `verify` alias attached to a registered command, leaves the test green while it breaks the assertion. The evidence is coupled to one spelling rather than to the behavior the assertion forbids.
+**Impact:** an existing non-`verification` top-level command whose action reaches verification-run handlers without `--verification-type` or `--change`+`--run` leaves the linked L1 test green.
 
-**Settlement condition:** the evidence for this assertion observes the root commands whose actions reach the verification-run lifecycle handlers, and fails when any root command other than `verification` reaches them. A test-evidence audit of this node reports no finding on that assertion.
+**Settlement condition:** either the CLI domain boundary exposes a program-wide handler injection seam that lets a behavioral test verify existing top-level commands, or the row's scope aligns with what behavioral tests enforce, and a test-evidence audit of this node reports no finding on `no-top-level-verb`.
 
 ## The shared verification harness carries test predicates into this node's evidence
 
 **Class:** assertion ownership (test-evidence audit finding `f-004`, WARNING). The shared-harness defect is recorded in `spx/34-verification.enabler/32-verify.enabler/ISSUES.md` under "Shared verification harness owns test predicates and unclassified Git doubles".
 
-**Node-local fact:** the same audit run warned that `testing/harnesses/verify/harness.ts` imports `expect` at line 146. That line is outside the `origin/main..HEAD` diff of the audit. This node's `tests/verification.compliance.l1.test.ts` imports `inspectVerificationRunCommandNames` from that module, so the shared defect reaches evidence outside `spx/34-verification.enabler/32-verify.enabler`. The inventory in that entry counts importers only under `spx/34-verification.enabler/32-verify.enabler`.
+**Node-local fact:** all four test files in this node transitively reach `testing/harnesses/verify/harness.ts` — a shared harness module that imports and calls `expect`: `tests/run-compare-arguments.compliance.l1.test.ts`, `tests/verification.compliance.l1.test.ts`, and `tests/verification.conformance.l1.test.ts` reach it through `testing/harnesses/verify/in-memory-cli.ts` → `in-memory-repository.ts` → `finish-repository.ts` → `harness.ts`, and `tests/verification.scenario.l2.test.ts` reaches it through `testing/harnesses/verify/built-cli.ts` → `repository.ts` → both `change-runs.ts` and `finish-repository.ts` → `harness.ts` as well as directly through `change-runs.ts` → `harness.ts`. Many other Nodes rest on `testing/harnesses/verify/harness.ts`, so removing `expect` from it belongs to that shared settlement rather than this Node's evidence repair.
 
-**Settlement condition:** the shared entry settles, and this node's tests import from the shared harness only observation and resource APIs that hold no `expect` and no assertion predicate.
+**Settlement condition:** the shared entry settles, or every transitive harness path from all four test files of this node (`in-memory-cli.ts` / `in-memory-repository.ts` / `finish-repository.ts`, `built-cli.ts` / `repository.ts`, and `change-runs.ts`) stops importing `testing/harnesses/verify/harness.ts`, so no test in this node reaches a harness module carrying `expect` or assertion predicates.
 
 ## Assertion count above the decomposition trigger
 
@@ -74,29 +74,24 @@ This node's terminal output path passes values that originated outside the produ
 
 **Settlement condition:** a decomposition of `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler` places the inspection command paths in an inspection child node.
 
-## Ambiguous run token lacks evidence
-
-**Evidence:** the run-lookup rule of [`spx/60-surfaces.enabler/21-cli-surface.enabler/13-verify-command-surface.pdr.md`](spx/60-surfaces.enabler/21-cli-surface.enabler/13-verify-command-surface.pdr.md) that covers `compare` includes a `--run` value naming more than one run of the Change (`RUN_AMBIGUOUS`). The test generators build no ambiguous run token, so no lookup case exercises that diagnostic.
-
-**Impact:** the ambiguous branch of the `compare` lookup diagnostic can drop the `--change` value, the `--run` token, or the searched target without any test failing.
-
-**Settlement condition:** a generator builds an ambiguous run token, and a lookup case asserts the diagnostic it produces.
-
 ## Descriptor evidence runs through recording handlers in place of the real handlers
 
-**Evidence:** `createRecordingVerifyHandlers` in `testing/harnesses/verify/harness.ts` builds handlers that record their options and return an empty result, and five harness functions pass them to `registerVerifyCommands` in place of the real command handlers, the compare and list handlers among them: `observeRejectedVerificationArgs`, `recordVerificationRunHandlerOptions`, `recordVerifyStartOptions`, `observeVerificationRunComparisonParse`, and `observeVerificationRunStartChange`. Five test files reach them:
+**Evidence:** `createRecordingVerifyHandlers` in `testing/harnesses/verify/harness.ts` builds handlers that record their options and return an empty result, and three harness functions pass them to `registerVerifyCommands` in place of the real command handlers: `observeRejectedVerificationArgs` (currently with no test callers), `recordVerificationRunHandlerOptions`, and `recordVerifyStartOptions` (`observeVerificationRunStartChange` and `observeVerificationRunStartVerifier` invoke the real `verifyStartCommand` and use recording handlers only for unused sibling handlers). This node's `tests/run-compare-arguments.compliance.l1.test.ts` now drives the descriptor over the real `compare` handler, and `observeVerificationRunComparisonParse` has been removed. Two test files in `21-record-run.enabler` still reach those recording-only helpers:
 
-- `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/tests/run-compare-arguments.compliance.l1.test.ts`
 - `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/record-run.compliance.l1.test.ts`
 - `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/file-scope.mapping.l1.test.ts`
-- `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/change-identity.scenario.l1.test.ts`
+
+Separately, three test files reach `countingVerifyHandlers` via `observeVerificationInvocation` in `testing/harnesses/verify/rejected-invocation.ts`:
+
 - `spx/34-verification.enabler/32-verify.enabler/21-run-context.enabler/tests/verify-drive-mode.compliance.l1.test.ts`
+- `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/batch-sealing.compliance.l1.test.ts`
+- `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler/tests/record-run.compliance.l1.test.ts`
 
-[`spx/14-cli-composition.adr.md`](spx/14-cli-composition.adr.md) rules: "NEVER: a descriptor is verified by mocking its command handlers, or a handler by mocking its domain functions — each layer is exercised with the real layer beneath it (domain logic in isolation, handlers against temporary fixtures, descriptors through the built executable), so the split removes the need to mock".
+[`spx/14-cli-composition.adr.md`](spx/14-cli-composition.adr.md) rules: "NEVER: a descriptor is verified by mocking or stubbing its command handlers, or a handler by mocking its domain functions — each layer is exercised with the real layer beneath it (domain logic in isolation, handlers against injected in-memory collaborators at level 1 or temporary fixtures at level 2, and descriptors in-process over their real command handlers with injected collaborators at level 1 alongside built-executable boundary agreement at level 2 per [`spx/12-test-levels.adr.md`](spx/12-test-levels.adr.md)), so the split removes the need to mock".
 
-**Impact:** the descriptor's argument parsing, rejection, and option mapping are evidenced against handlers that never run, so a descriptor that passes options the real handlers mishandle, or that reaches the wrong handler, leaves these tests green.
+**Impact:** the remaining descriptor tests in those other nodes evidence argument parsing, rejection, and option mapping against handlers that never run, so a descriptor that passes options the real handlers mishandle, or that reaches the wrong handler, leaves those tests green.
 
-**Settlement condition:** the descriptor-argument cases run through the built executable at L2, and `createRecordingVerifyHandlers` and the harness functions built on it are removed.
+**Settlement condition:** the remaining descriptor-argument cases run in-process over their real command handlers with injected collaborators at L1 (alongside L2 boundary agreement per [`spx/12-test-levels.adr.md`](spx/12-test-levels.adr.md)), and `createRecordingVerifyHandlers`, the recording helpers built on it, and `countingVerifyHandlers` are removed.
 
 ## The table of run command paths leaves out `spx verification run batch`
 
