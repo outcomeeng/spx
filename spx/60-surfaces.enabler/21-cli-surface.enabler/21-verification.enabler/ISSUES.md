@@ -48,16 +48,6 @@ This node's terminal output path passes values that originated outside the produ
 
 **Settlement condition:** `VERIFICATION_RUN_CLI_SURFACE` carries only vocabulary that the CLI registers or consumes. The forbidden names live with the evidence that asserts their absence, and a test-evidence audit of this node and of `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler` reports no source-ownership finding on the descriptor.
 
-## The NEVER-`spx verify` evidence cannot catch a separate domain reaching verification handlers without flagged options
-
-**Class:** coupling and falsifiability (remaining gap from test-evidence audit finding `f-003`).
-
-**Evidence:** `tests/verification.compliance.l1.test.ts` now verifies that `verifyDomain` registers only `verification` with no aliases (catching any extra root command or alias registered in `src/interfaces/cli/verify.ts`), that exactly one `verification` root command exists in `createCliProgram()`, and that no other registered root command carries `verify` or verification-run options (`--verification-type`, or `--change` with `--run`). What remains unobserved by behavioral tests is a separate `CLI_DOMAINS` entry under another name that calls `src/commands/verify/*` or `src/commands/verification-exec/*` handlers directly without those option signatures (for example positional-only `spx check <path>`, `--change`-only `list`, `--manifest`-only `batch`, or renamed flags): `Domain.register` exposes no injectable handlers for unrelated domains, level-1 tests cannot invoke unrelated domains' real host I/O, and tests cannot read `src/` or use `vi.mock()`.
-
-**Impact:** a new domain added to `CLI_DOMAINS` under another name that avoids `--verification-type` and `--change`+`--run` while importing verification handlers directly leaves the behavioral test green.
-
-**Settlement condition:** an import-boundary rule (such as a `dependency-cruiser` rule restricting `src/commands/verify/*` and `src/commands/verification-exec/*` imports from `src/interfaces/cli/` to `src/interfaces/cli/verify.ts`) prevents any other CLI domain from reaching verification-run handlers, and a test-evidence audit of this node reports no finding on `no-top-level-verb`.
-
 ## Assertion count above the decomposition trigger
 
 **Evidence:** `verification.md` holds 12 assertions against the decomposition trigger of about 7. Its run-inspection command paths — `status`, `render`, `list`, and `compare` of `spx verification run` — form a concern separable from the family's vocabulary boundary; `PLAN.md` of this node records those command paths as family-level, held in the parent rather than in either child.
