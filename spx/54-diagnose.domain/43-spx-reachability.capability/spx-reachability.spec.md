@@ -10,7 +10,7 @@ CAN fold spx tool health into the overall environment verdict
 
 ## Test.Mapping: spx-reachability-classification
 
-The `spx-reachability` check maps `PATH` resolution, reported version, probe outcome, and optional version floor to a fixed verdict, bucket, and non-empty remediation hint. Precedence runs in order: an errored probe wins over an absent `spx`, that over an absent floor, and that over a version or floor that cannot be compared.
+The `spx-reachability` check maps `PATH` resolution, reported version, probe outcome, and optional version floor to a fixed verdict, bucket, and non-empty remediation hint. Precedence runs in order: an errored probe wins over an absent `spx`, that over an absent floor, that over a version or floor that cannot be compared, and that over `reachable` and `below-floor`.
 
 | Case                  | Observed `spx` probe and floor readings                                                                                                                                                                | Verdict and bucket               | Remediation hint                                                         |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------------ |

@@ -10,7 +10,7 @@ CAN fold worktree-pool health into the overall environment verdict
 
 ## Test.Mapping: worktree-pool-classification
 
-The `worktree-pool` check maps worktree layout and canonical-checkout branch standing readings to a fixed verdict, bucket, and non-empty remediation hint, keeping `running` and `free` occupancy counts informational. Precedence runs in order: errored snapshot, one or more linked worktrees on a non-bare repository, bare-repository pool with missing designated main checkout, bare-repository pool with designated main checkout and missing default branch or failed branch probe, detached designated main checkout, designated main checkout on the wrong branch, else `compliant`.
+The `worktree-pool` check maps worktree layout and canonical-checkout branch standing readings to a fixed verdict, bucket, and non-empty remediation hint, keeping `running` and `free` occupancy counts informational. Precedence runs in order: errored snapshot; one or more linked worktrees on a non-bare repository; lone working tree, which is `compliant`; then for a bare-repository pool: missing designated main checkout, missing default branch or failed branch probe, detached designated main checkout, designated main checkout on the wrong branch, else `compliant`.
 
 | Case                       | Observed worktree layout and canonical-checkout standing                                                                                                                  | Verdict and bucket                            | Remediation hint                                                                       |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -23,7 +23,7 @@ The `worktree-pool` check maps worktree layout and canonical-checkout branch sta
 
 ## Test.Mapping: worktree-pool-snapshot
 
-The shared worktree pool snapshot derives worktree layout, canonical-standing, and `running`/`free` occupancy fields and classifies them through the `worktree-pool` verdict and bucket mapping.
+The shared worktree pool snapshot derives worktree layout, canonical-standing, and `running`/`free` occupancy fields and classifies them through the `worktree-pool` verdict and bucket mapping. Every snapshot that did not error reports `running` as the number of worktrees with a live claim and `free` as the number with a missing or dead claim, whatever the verdict.
 
 | Case                       | Shared worktree pool snapshot inputs                                                                            | Derived verdict, bucket, and occupancy                                                            |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -39,7 +39,7 @@ The shared worktree pool snapshot derives worktree layout, canonical-standing, a
 
 ## Test.Property: worktree pool occupancy
 
-- occupancy-preserves-compliant: Adding a free worktree or dead claim to a compliant bare-repository pool never degrades `compliant` and only changes `running` and `free`; a compliant pool in which every worktree is `running` stays `compliant`, and `running` plus `free` equal the number of active worktrees.
+- occupancy-preserves-compliant: Adding a free worktree to a compliant bare-repository pool keeps it `compliant`, raises `free` by one and leaves `running` as it is; a dead claim on a free worktree changes nothing; a compliant pool in which every worktree is `running` stays `compliant`.
 
 ## Audit: worktree pool boundaries
 
