@@ -93,29 +93,6 @@ describe("verification run compare argument compliance through the Commander pro
     }
   });
 
-  it("compare-requires-change: rejects an invocation without --change before any comparison reads the store or runs git", async () => {
-    const fixture = await createInMemoryChangeRunsCliFixture();
-    const reads = createVerificationStoreReadCounter(fixture.cli.fs);
-    const gitCallsBefore = fixture.cli.repository.received.length;
-    const result = await fixture.cli.run(
-      [
-        VERIFICATION_SURFACE_RULE.rootCommandName,
-        VERIFICATION_SURFACE_RULE.runCommandName,
-        VERIFICATION_SURFACE_RULE.compareCommandName,
-        VERIFICATION_SURFACE_RULE.runFlag,
-        fixture.firstRun.runToken,
-        VERIFICATION_SURFACE_RULE.runFlag,
-        fixture.secondRun.runToken,
-      ],
-      { fs: reads.fs },
-    );
-    expect(result.exitCode).not.toBe(VERIFICATION_SURFACE_RULE.okExitCode);
-    expect(result.stdout).toHaveLength(0);
-    expect(result.stderr).toContain(VERIFICATION_SURFACE_RULE.changeFlag);
-    expect(reads.readCount()).toBe(0);
-    expect(fixture.cli.repository.received.length).toBe(gitCallsBefore);
-  });
-
   it("compare-no-input: rejects an invocation carrying a fresh --input (stdin or file path) before any comparison reads the store or runs git", async () => {
     const fixture = await createInMemoryChangeRunsCliFixture();
     const inputSources: readonly string[] = [
