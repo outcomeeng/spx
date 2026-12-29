@@ -50,13 +50,13 @@ This node's terminal output path passes values that originated outside the produ
 
 ## The NEVER-`spx verify` behavioral test cannot catch an existing top-level command reaching verification handlers
 
-**Class:** coupling and falsifiability (narrowed gap from test-evidence audit finding `f-003`).
+**Class:** coupling and falsifiability (narrowed pre-existing gap from test-evidence audit finding `f-003`).
 
-**Evidence:** `tests/verification.compliance.l1.test.ts` compares all registered top-level command names and aliases of `createCliProgram()` against a closed list in `testing/fixtures/verify/verification-surface.ts`, so any newly added top-level command fails the linked L1 test. What remains unobserved by behavioral tests alone is an existing top-level command already in that closed list whose action calls `src/commands/verify/*` or `src/commands/verification-exec/*` under non-flagged option names.
+**Evidence:** `verification.md` states `no-top-level-verb`: "NEVER: a top-level verb command such as `spx verify` manages verification runs". That gap is older than this branch: `b8badaca5` introduced the row with no test (`[audit]`), `a3cd013f0` linked it to the compliance test without checking other top-level commands' handler reach, and `de018e0f9` carried the row and test into `21-verification.enabler`. `tests/verification.compliance.l1.test.ts` now compares all registered top-level command names and aliases of `createCliProgram()` against a closed list in `testing/fixtures/verify/verification-surface.ts`, so any newly added top-level command fails the linked L1 test. What remains shown by no test is an existing top-level command already in that closed list whose action reaches `src/commands/verify/*` or `src/commands/verification-exec/*` under non-flagged option names. The `no-restricted-imports` and `no-restricted-syntax` settings in `eslint.config.ts` hold that case in Validate.
 
-**Impact:** an existing non-`verification` domain whose action calls verification-run handlers without `--verification-type` or `--change`+`--run` leaves the behavioral L1 test green unless an import-boundary check remains in place (final disposition follows the Director's decision on the `eslint.config.ts` boundary).
+**Impact:** an existing non-`verification` top-level command whose action calls verification-run handlers without `--verification-type` or `--change`+`--run` leaves the linked L1 test green and is caught only by Validate (`eslint.config.ts`).
 
-**Settlement condition:** either the `eslint.config.ts` handler import boundary and its L2 verification stay in place, or the Director settles how the existing-domain boundary is governed, and a test-evidence audit of this node reports no finding on `no-top-level-verb`.
+**Settlement condition:** either the CLI domain boundary exposes a program-wide handler injection seam that lets a behavioral test verify existing top-level commands, or the row's scope aligns with what behavioral tests and Validate each enforce, and a test-evidence audit of this node reports no finding on `no-top-level-verb`.
 
 ## The shared verification harness carries test predicates into this node's evidence
 
