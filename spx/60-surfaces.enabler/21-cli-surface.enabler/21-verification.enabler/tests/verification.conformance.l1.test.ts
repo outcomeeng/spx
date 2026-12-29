@@ -6,6 +6,7 @@ import { VERIFY_RUN_COMPARISON_ERROR } from "@/commands/verify/change-runs";
 import { VERIFY_CLI_EXIT_CODE, VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD } from "@/commands/verify/cli";
 import { VERIFY_CLI } from "@/interfaces/cli/verify";
 import { cliFlagOf, createInMemoryChangeRunsCliFixture } from "@testing/harnesses/verify/in-memory-cli";
+import { createAmbiguousRunComparisonCliFixture } from "@testing/harnesses/verify/verification-cli";
 
 describe("verification run compare lookup conformance (L1 in-memory)", () => {
   it("compare-lookup-diagnostic: names the requested --run token, --change value, and searched branch-scope directory when either run is not in the Change", async () => {
@@ -27,7 +28,7 @@ describe("verification run compare lookup conformance (L1 in-memory)", () => {
         cliFlagOf(VERIFY_CLI.runOption),
         secondToken,
       ]);
-      expect(result.exitCode).not.toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(result.exitCode, result.stderr).not.toBe(VERIFY_CLI_EXIT_CODE.OK);
       expect(result.stderr).toContain(VERIFY_RUN_COMPARISON_ERROR.RUN_NOT_IN_CHANGE);
       expect(result.stderr).toContain(
         `${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.RUN}${fixture.otherChangeRun.runToken}`,
@@ -35,6 +36,36 @@ describe("verification run compare lookup conformance (L1 in-memory)", () => {
       expect(result.stderr).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.CHANGE}${fixture.scenario.change}`);
       expect(result.stderr).toContain(
         `${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.TARGET}${join(fixture.storeRoot, fixture.otherChangeRun.branchSlug)}`,
+      );
+    }
+  });
+
+  it("compare-lookup-diagnostic: names the requested --run token, --change value, and searched branch-scope directories when a --run token matches more than one run of the Change", async () => {
+    const fixture = await createAmbiguousRunComparisonCliFixture();
+    const expectedSearchedTarget = fixture.branchSlugs.map((slug) => join(fixture.storeRoot, slug)).join(",");
+
+    const pairs: readonly [string, string][] = [
+      [fixture.ambiguousRunToken, fixture.distinctRunToken],
+      [fixture.distinctRunToken, fixture.ambiguousRunToken],
+    ];
+    for (const [firstToken, secondToken] of pairs) {
+      const result = await fixture.cli.runVerify([VERIFY_CLI.compareCommandName], [
+        cliFlagOf(VERIFY_CLI.changeOption),
+        fixture.change,
+        cliFlagOf(VERIFY_CLI.runOption),
+        firstToken,
+        cliFlagOf(VERIFY_CLI.runOption),
+        secondToken,
+      ]);
+      expect(result.exitCode, result.stderr).not.toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(result.stdout).toHaveLength(0);
+      expect(result.stderr).toContain(VERIFY_RUN_COMPARISON_ERROR.RUN_AMBIGUOUS);
+      expect(result.stderr).toContain(
+        `${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.RUN}${fixture.ambiguousRunToken}`,
+      );
+      expect(result.stderr).toContain(`${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.CHANGE}${fixture.change}`);
+      expect(result.stderr).toContain(
+        `${VERIFY_RUN_NOT_FOUND_DIAGNOSTIC_FIELD.TARGET}${expectedSearchedTarget}`,
       );
     }
   });

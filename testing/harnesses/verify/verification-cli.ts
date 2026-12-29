@@ -1,0 +1,277 @@
+/**
+ * In-memory Level 1 CLI harnesses for `spx verification` family compliance and conformance tests:
+ * full-program command surface inspection, store read counting, headless-run comparison fixtures,
+ * and ambiguous-run-token comparison fixtures, all backed by the real Commander descriptor and
+ * real verify command handlers over in-memory collaborators.
+ *
+ * @module testing/harnesses/verify/verification-cli
+ */
+
+import { join, relative, sep } from "node:path";
+
+import type { Command } from "commander";
+
+import { VERIFY_CLI_EXIT_CODE, type VerifyStartReport } from "@/commands/verify/cli";
+import {
+  VERIFY_INPUT_SOURCE,
+  VERIFY_SCOPE_SEPARATOR,
+  VERIFY_SCOPE_TYPE,
+  VERIFY_VERIFICATION_TYPE,
+} from "@/domains/verify/verify";
+import { createCliProgram } from "@/interfaces/cli/program";
+import { VERIFY_CLI, verifyDomain } from "@/interfaces/cli/verify";
+import {
+  branchScopesDir,
+  compareAsciiStrings,
+  runFileName,
+  STATE_STORE_TEXT_ENCODING,
+  type StateStoreFileSystem,
+} from "@/lib/state-store";
+import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
+import { sampleGeneratedValue } from "@testing/generators/sample";
+import { CHANGE_RUNS_TEST_GENERATOR } from "@testing/generators/verify/change-runs";
+import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
+import { createDelegatingStateStoreFileSystem } from "@testing/harnesses/state/in-memory-file-system";
+import {
+  cliFlagOf,
+  createInMemoryVerifyCli,
+  createNonGitDependencies,
+  type InMemoryStartedVerificationRun,
+  type InMemoryVerifyCli,
+} from "@testing/harnesses/verify/in-memory-cli";
+
+/** One top-level CLI command's names, aliases, subtree tokens, and per-command option flag sets. */
+export interface RootCommandSurface {
+  readonly name: string;
+  readonly tokens: readonly string[];
+  readonly subtreeCommandTokens: readonly string[];
+  readonly subcommandOptionSets: readonly (readonly string[])[];
+}
+
+/** Observed top-level command tree of the real CLI program and the standalone `verifyDomain` registration. */
+export interface CliVerificationSurface {
+  readonly verifyDomainRootTokens: readonly string[];
+  readonly allRootCommands: readonly RootCommandSurface[];
+}
+
+function directCommandTokens(command: Command): readonly string[] {
+  return [command.name(), ...command.aliases()];
+}
+
+function directOptionFlags(command: Command): readonly string[] {
+  return command.options.flatMap((option) =>
+    [option.short, option.long].filter((flag): flag is string => flag !== undefined)
+  );
+}
+
+function collectSubtreeCommandTokens(command: Command): readonly string[] {
+  return [
+    ...directCommandTokens(command),
+    ...command.commands.flatMap((child) => collectSubtreeCommandTokens(child)),
+  ];
+}
+
+function collectSubtreeOptionSets(command: Command): readonly (readonly string[])[] {
+  return [
+    directOptionFlags(command),
+    ...command.commands.flatMap((child) => collectSubtreeOptionSets(child)),
+  ];
+}
+
+/** Inspect the real `createCliProgram()` command tree and the standalone `verifyDomain` registration. */
+export function inspectCliVerificationSurface(): CliVerificationSurface {
+  const fullProgram = createCliProgram();
+  const allRootCommands: RootCommandSurface[] = fullProgram.commands.map((command) => ({
+    name: command.name(),
+    tokens: directCommandTokens(command),
+    subtreeCommandTokens: collectSubtreeCommandTokens(command),
+    subcommandOptionSets: collectSubtreeOptionSets(command),
+  }));
+
+  const verifyOnlyProgram = createCliProgram({ domains: [verifyDomain] });
+  const verifyDomainRootTokens = verifyOnlyProgram.commands.flatMap((command) => directCommandTokens(command));
+
+  return { verifyDomainRootTokens, allRootCommands };
+}
+
+/** A file system wrapper that counts every directory listing and file read it serves. */
+export interface VerificationStoreReadCounter {
+  readonly fs: StateStoreFileSystem;
+  readCount(): number;
+}
+
+/** Wrap `fs` so every `readdir` and `readFile` call increments the counter while delegating unchanged. */
+export function createVerificationStoreReadCounter(fs: StateStoreFileSystem): VerificationStoreReadCounter {
+  let reads = 0;
+  return {
+    fs: createDelegatingStateStoreFileSystem(fs, {
+      readdir: async (path, options) => {
+        reads += 1;
+        return fs.readdir(path, options);
+      },
+      readFile: async (path, encoding) => {
+        reads += 1;
+        return fs.readFile(path, encoding);
+      },
+    }),
+    readCount: () => reads,
+  };
+}
+
+/** In-memory CLI fixture holding one headed run and one headless run of the same Change. */
+export interface HeadlessRunComparisonCliFixture {
+  readonly cli: InMemoryVerifyCli;
+  readonly change: string;
+  readonly headedRun: InMemoryStartedVerificationRun;
+  readonly headlessRun: InMemoryStartedVerificationRun;
+  readonly storeBefore: Readonly<Record<string, string>>;
+}
+
+/** Build an in-memory CLI fixture with one headed changeset run and one headless file run of one Change. */
+export async function createHeadlessRunComparisonCliFixture(): Promise<HeadlessRunComparisonCliFixture> {
+  const scenario = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.scenario());
+  const cli = await createInMemoryVerifyCli();
+  const nonGit = createNonGitDependencies();
+
+  const headlessStart = await cli.runVerify(
+    [VERIFY_CLI.startCommandName],
+    [
+      cliFlagOf(VERIFY_CLI.verificationTypeOption),
+      VERIFY_VERIFICATION_TYPE.REVIEW,
+      cliFlagOf(VERIFY_CLI.scopeTypeOption),
+      VERIFY_SCOPE_TYPE.FILE,
+      cliFlagOf(VERIFY_CLI.scopeOption),
+      scenario.filePath,
+      cliFlagOf(VERIFY_CLI.inputOption),
+      VERIFY_INPUT_SOURCE.STDIN,
+      cliFlagOf(VERIFY_CLI.changeOption),
+      scenario.change,
+    ],
+    { input: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())), git: nonGit },
+  );
+  if (headlessStart.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+    throw new Error(`verification-cli harness: headless start failed: ${headlessStart.stderr}`);
+  }
+  const headlessReport = JSON.parse(headlessStart.stdout) as VerifyStartReport;
+  const [headlessBranchSlug] = relative(branchScopesDir(cli.productDir), headlessReport.locator.storageNamespace)
+    .split(sep);
+
+  const baseCommit = cli.repository.headCommit();
+  const commitMessage = sampleGeneratedValue(arbitraryDomainLiteral());
+  const headCommit = cli.repository.commit({ [scenario.filePath]: commitMessage }, commitMessage);
+  const headedStart = await cli.runVerify(
+    [VERIFY_CLI.startCommandName],
+    [
+      cliFlagOf(VERIFY_CLI.verificationTypeOption),
+      VERIFY_VERIFICATION_TYPE.REVIEW,
+      cliFlagOf(VERIFY_CLI.scopeTypeOption),
+      VERIFY_SCOPE_TYPE.CHANGESET,
+      cliFlagOf(VERIFY_CLI.scopeOption),
+      `${baseCommit}${VERIFY_SCOPE_SEPARATOR}${headCommit}`,
+      cliFlagOf(VERIFY_CLI.inputOption),
+      VERIFY_INPUT_SOURCE.STDIN,
+      cliFlagOf(VERIFY_CLI.changeOption),
+      scenario.change,
+    ],
+    { input: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())) },
+  );
+  if (headedStart.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+    throw new Error(`verification-cli harness: headed start failed: ${headedStart.stderr}`);
+  }
+  const headedReport = JSON.parse(headedStart.stdout) as VerifyStartReport;
+  const [headedBranchSlug] = relative(branchScopesDir(cli.productDir), headedReport.locator.storageNamespace)
+    .split(sep);
+
+  return {
+    cli,
+    change: scenario.change,
+    headedRun: { runToken: headedReport.runToken, branchSlug: headedBranchSlug },
+    headlessRun: { runToken: headlessReport.runToken, branchSlug: headlessBranchSlug },
+    storeBefore: await cli.snapshotBranchScopes(),
+  };
+}
+
+/** In-memory CLI fixture holding one Change with one ambiguous run token present in two branch scopes. */
+export interface AmbiguousRunComparisonCliFixture {
+  readonly cli: InMemoryVerifyCli;
+  readonly change: string;
+  readonly ambiguousRunToken: string;
+  readonly distinctRunToken: string;
+  readonly branchSlugs: readonly string[];
+  readonly storeRoot: string;
+}
+
+/**
+ * Build an in-memory CLI fixture for one Change where one run token matches two recorded runs
+ * across two distinct branch scopes beside a second unambiguous run of the same Change.
+ */
+export async function createAmbiguousRunComparisonCliFixture(): Promise<AmbiguousRunComparisonCliFixture> {
+  const scenario = sampleGeneratedValue(CHANGE_RUNS_TEST_GENERATOR.scenario());
+  const cli = await createInMemoryVerifyCli();
+  const baseCommit = cli.repository.headCommit();
+  const commitMessage = sampleGeneratedValue(arbitraryDomainLiteral());
+  const headCommit = cli.repository.commit({ [scenario.filePath]: commitMessage }, commitMessage);
+  const scopeIdentity = `${baseCommit}${VERIFY_SCOPE_SEPARATOR}${headCommit}`;
+  const startOptions = [
+    cliFlagOf(VERIFY_CLI.verificationTypeOption),
+    VERIFY_VERIFICATION_TYPE.REVIEW,
+    cliFlagOf(VERIFY_CLI.scopeTypeOption),
+    VERIFY_SCOPE_TYPE.CHANGESET,
+    cliFlagOf(VERIFY_CLI.scopeOption),
+    scopeIdentity,
+    cliFlagOf(VERIFY_CLI.inputOption),
+    VERIFY_INPUT_SOURCE.STDIN,
+    cliFlagOf(VERIFY_CLI.changeOption),
+    scenario.change,
+  ];
+
+  cli.repository.checkoutNewBranch(scenario.firstBranch);
+  const firstStart = await cli.runVerify([VERIFY_CLI.startCommandName], startOptions, {
+    input: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())),
+  });
+  if (firstStart.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+    throw new Error(`verification-cli harness: first start failed: ${firstStart.stderr}`);
+  }
+  const firstReport = JSON.parse(firstStart.stdout) as VerifyStartReport;
+
+  cli.repository.checkoutNewBranch(scenario.secondBranch);
+  const secondStart = await cli.runVerify([VERIFY_CLI.startCommandName], startOptions, {
+    input: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())),
+  });
+  if (secondStart.exitCode !== VERIFY_CLI_EXIT_CODE.OK) {
+    throw new Error(`verification-cli harness: second start failed: ${secondStart.stderr}`);
+  }
+  const secondReport = JSON.parse(secondStart.stdout) as VerifyStartReport;
+
+  // Duplicate the first run's journal files (the run file and its sequence/marker sidecars) into
+  // the second branch scope so the same run token resolves to two recorded runs of the Change.
+  const firstRunPrefix = runFileName(firstReport.runToken);
+  const firstEntries = await cli.fs.readdir(firstReport.locator.storageNamespace, { withFileTypes: true });
+  await cli.fs.mkdir(secondReport.locator.storageNamespace, { recursive: true });
+  for (const entry of firstEntries) {
+    if (!entry.isFile() || !entry.name.startsWith(firstRunPrefix)) continue;
+    const sourcePath = join(firstReport.locator.storageNamespace, entry.name);
+    const duplicatePath = join(secondReport.locator.storageNamespace, entry.name);
+    const content = await cli.fs.readFile(sourcePath, STATE_STORE_TEXT_ENCODING);
+    await cli.fs.writeFile(duplicatePath, content);
+  }
+
+  const storeRoot = branchScopesDir(cli.productDir);
+  const [firstBranchSlug] = relative(storeRoot, firstReport.locator.storageNamespace).split(sep);
+  const [secondBranchSlug] = relative(storeRoot, secondReport.locator.storageNamespace).split(sep);
+  if (firstBranchSlug === secondBranchSlug) {
+    throw new Error(
+      `verification-cli harness: expected distinct branch slugs, got ${firstBranchSlug} (first=${firstReport.locator.storageNamespace}, second=${secondReport.locator.storageNamespace})`,
+    );
+  }
+  const branchSlugs = [firstBranchSlug, secondBranchSlug].sort(compareAsciiStrings);
+
+  return {
+    cli,
+    change: scenario.change,
+    ambiguousRunToken: firstReport.runToken,
+    distinctRunToken: secondReport.runToken,
+    branchSlugs,
+    storeRoot,
+  };
+}

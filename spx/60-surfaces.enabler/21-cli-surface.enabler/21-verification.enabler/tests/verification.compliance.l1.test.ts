@@ -3,34 +3,46 @@ import { basename } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { VERIFY_RUN_COMPARISON_ERROR } from "@/commands/verify/change-runs";
-import { VERIFY_CLI_EXIT_CODE, type VerifyStartReport } from "@/commands/verify/cli";
-import {
-  VERIFY_INPUT_SOURCE,
-  VERIFY_SCOPE_SEPARATOR,
-  VERIFY_SCOPE_TYPE,
-  VERIFY_VERIFICATION_TYPE,
-} from "@/domains/verify/verify";
-import { VERIFICATION_RUN_CLI_SURFACE, VERIFY_CLI } from "@/interfaces/cli/verify";
+import { VERIFY_CLI_EXIT_CODE } from "@/commands/verify/cli";
+import { VERIFY_CLI } from "@/interfaces/cli/verify";
 import { runFileName } from "@/lib/state-store";
-import { arbitraryDomainLiteral } from "@testing/generators/literal/literal";
-import { sampleGeneratedValue } from "@testing/generators/sample";
-import { sampleVerifyTestValue, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
-import { inspectVerificationRunCommandNames } from "@testing/harnesses/verify/harness";
+import { VERIFICATION_SURFACE_RULE } from "@testing/fixtures/verify/verification-surface";
+import { cliFlagOf, createInMemoryChangeRunsCliFixture } from "@testing/harnesses/verify/in-memory-cli";
 import {
-  cliFlagOf,
-  createInMemoryChangeRunsCliFixture,
-  createInMemoryVerifyCli,
-  createNonGitDependencies,
-} from "@testing/harnesses/verify/in-memory-cli";
+  createHeadlessRunComparisonCliFixture,
+  inspectCliVerificationSurface,
+} from "@testing/harnesses/verify/verification-cli";
 
 describe("verification command family compliance", () => {
-  it("keeps journal mechanics out of the public verification command paths and exposes no top-level verify verb", () => {
-    expect(inspectVerificationRunCommandNames().rootCommandNames).not.toContain(
-      VERIFICATION_RUN_CLI_SURFACE.forbiddenRootCommandName,
+  it("no-journal-mechanics and no-top-level-verb: exposes verification runs only under spx verification and omits journal mechanics", () => {
+    const surface = inspectCliVerificationSurface();
+    expect(surface.verifyDomainRootTokens).toEqual([VERIFICATION_SURFACE_RULE.rootCommandName]);
+
+    const verificationRoot = surface.allRootCommands.find(
+      (command) => command.name === VERIFICATION_SURFACE_RULE.rootCommandName,
     );
-    VERIFICATION_RUN_CLI_SURFACE.forbiddenRunCommandNames.forEach((forbiddenCommandName) => {
-      expect(inspectVerificationRunCommandNames().verificationCommandNames).not.toContain(forbiddenCommandName);
-    });
+    expect(verificationRoot).toBeDefined();
+
+    const otherRoots = surface.allRootCommands.filter(
+      (command) => command.name !== VERIFICATION_SURFACE_RULE.rootCommandName,
+    );
+    const verificationTypeFlag = cliFlagOf(VERIFY_CLI.verificationTypeOption);
+    const changeFlag = cliFlagOf(VERIFY_CLI.changeOption);
+    const runFlag = cliFlagOf(VERIFY_CLI.runOption);
+
+    for (const otherRoot of otherRoots) {
+      for (const forbiddenVerb of VERIFICATION_SURFACE_RULE.forbiddenTopLevelVerbs) {
+        expect(otherRoot.tokens).not.toContain(forbiddenVerb);
+      }
+      for (const optionSet of otherRoot.subcommandOptionSets) {
+        expect(optionSet).not.toContain(verificationTypeFlag);
+        expect(optionSet.includes(changeFlag) && optionSet.includes(runFlag)).toBe(false);
+      }
+    }
+
+    for (const forbiddenCommandName of VERIFICATION_SURFACE_RULE.forbiddenJournalMechanicsCommands) {
+      expect(verificationRoot?.subtreeCommandTokens).not.toContain(forbiddenCommandName);
+    }
   });
 
   it("list-requires-change: rejects an invocation without --change, naming the option and listing nothing, while the store holds runs", async () => {
@@ -83,70 +95,32 @@ describe("verification command family compliance", () => {
       expect(result.stderr).toContain(rejectedToken);
     }
 
-    // Headless run: file-scoped run started outside git (no headCommit) beside a headed run of the same Change.
-    const headlessCli = await createInMemoryVerifyCli();
-    const nonGit = createNonGitDependencies();
-    const headlessStart = await headlessCli.runVerify(
-      [VERIFY_CLI.startCommandName],
-      [
-        cliFlagOf(VERIFY_CLI.verificationTypeOption),
-        VERIFY_VERIFICATION_TYPE.REVIEW,
-        cliFlagOf(VERIFY_CLI.scopeTypeOption),
-        VERIFY_SCOPE_TYPE.FILE,
-        cliFlagOf(VERIFY_CLI.scopeOption),
-        fixture.scenario.filePath,
-        cliFlagOf(VERIFY_CLI.inputOption),
-        VERIFY_INPUT_SOURCE.STDIN,
+    const headlessFixture = await createHeadlessRunComparisonCliFixture();
+    const headlessPairs: readonly [string, string][] = [
+      [headlessFixture.headedRun.runToken, headlessFixture.headlessRun.runToken],
+      [headlessFixture.headlessRun.runToken, headlessFixture.headedRun.runToken],
+    ];
+    for (const [first, second] of headlessPairs) {
+      const headlessCompare = await headlessFixture.cli.runVerify([VERIFY_CLI.compareCommandName], [
         cliFlagOf(VERIFY_CLI.changeOption),
-        fixture.scenario.change,
-      ],
-      { input: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())), git: nonGit },
+        headlessFixture.change,
+        cliFlagOf(VERIFY_CLI.runOption),
+        first,
+        cliFlagOf(VERIFY_CLI.runOption),
+        second,
+      ]);
+      expect(headlessCompare.exitCode).not.toBe(VERIFY_CLI_EXIT_CODE.OK);
+      expect(headlessCompare.stdout).toHaveLength(0);
+      expect(headlessCompare.stderr).toContain(VERIFY_RUN_COMPARISON_ERROR.HEAD_COMMIT_ABSENT);
+      expect(headlessCompare.stderr).toContain(headlessFixture.headlessRun.runToken);
+    }
+    expect(Object.keys(headlessFixture.storeBefore).map((path) => basename(path))).toEqual(
+      expect.arrayContaining([
+        runFileName(headlessFixture.headedRun.runToken),
+        runFileName(headlessFixture.headlessRun.runToken),
+      ]),
     );
-    expect(headlessStart.exitCode, headlessStart.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
-    const headlessSecond = JSON.parse(headlessStart.stdout) as VerifyStartReport;
-
-    const headlessBase = headlessCli.repository.headCommit();
-    const headlessCommitMessage = sampleGeneratedValue(arbitraryDomainLiteral());
-    const headlessHead = headlessCli.repository.commit(
-      { [fixture.scenario.filePath]: headlessCommitMessage },
-      headlessCommitMessage,
-    );
-    const headedStart = await headlessCli.runVerify(
-      [VERIFY_CLI.startCommandName],
-      [
-        cliFlagOf(VERIFY_CLI.verificationTypeOption),
-        VERIFY_VERIFICATION_TYPE.REVIEW,
-        cliFlagOf(VERIFY_CLI.scopeTypeOption),
-        VERIFY_SCOPE_TYPE.CHANGESET,
-        cliFlagOf(VERIFY_CLI.scopeOption),
-        `${headlessBase}${VERIFY_SCOPE_SEPARATOR}${headlessHead}`,
-        cliFlagOf(VERIFY_CLI.inputOption),
-        VERIFY_INPUT_SOURCE.STDIN,
-        cliFlagOf(VERIFY_CLI.changeOption),
-        fixture.scenario.change,
-      ],
-      { input: JSON.stringify(sampleVerifyTestValue(VERIFY_TEST_GENERATOR.inputPayload())) },
-    );
-    expect(headedStart.exitCode, headedStart.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);
-    const headlessFirst = JSON.parse(headedStart.stdout) as VerifyStartReport;
-
-    const headlessStoreBefore = await headlessCli.snapshotBranchScopes();
-    const headlessCompare = await headlessCli.runVerify([VERIFY_CLI.compareCommandName], [
-      cliFlagOf(VERIFY_CLI.changeOption),
-      fixture.scenario.change,
-      cliFlagOf(VERIFY_CLI.runOption),
-      headlessFirst.runToken,
-      cliFlagOf(VERIFY_CLI.runOption),
-      headlessSecond.runToken,
-    ]);
-    expect(headlessCompare.exitCode).not.toBe(VERIFY_CLI_EXIT_CODE.OK);
-    expect(headlessCompare.stdout).toHaveLength(0);
-    expect(headlessCompare.stderr).toContain(VERIFY_RUN_COMPARISON_ERROR.HEAD_COMMIT_ABSENT);
-    expect(headlessCompare.stderr).toContain(headlessSecond.runToken);
-    expect(Object.keys(headlessStoreBefore).map((path) => basename(path))).toEqual(
-      expect.arrayContaining([runFileName(headlessFirst.runToken), runFileName(headlessSecond.runToken)]),
-    );
-    expect(await headlessCli.snapshotBranchScopes()).toEqual(headlessStoreBefore);
+    expect(await headlessFixture.cli.snapshotBranchScopes()).toEqual(headlessFixture.storeBefore);
 
     const sameChange = await runCompare(fixture.firstRun.runToken, fixture.secondRun.runToken);
     expect(sameChange.exitCode, sameChange.stderr).toBe(VERIFY_CLI_EXIT_CODE.OK);

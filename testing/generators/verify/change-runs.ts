@@ -2,7 +2,6 @@ import * as fc from "fast-check";
 
 import { JOURNAL_RUN_STATE_STATUS } from "@/domains/journal/run-state";
 import { REVIEW_TERMINAL_STATUSES, VERIFY_VERIFICATION_TYPE } from "@/domains/verify/verify";
-import { VERIFY_CLI } from "@/interfaces/cli/verify";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import { arbitrarySourceFilePath } from "@testing/generators/literal/literal";
 import { type ChangesetEvidenceType, VERIFY_TEST_GENERATOR } from "@testing/generators/verify/verify";
@@ -183,17 +182,18 @@ export interface ComparedRunCountViolations {
 }
 
 const ABSENT_RUN_COUNT = 0;
+const SINGLE_RUN_COUNT = 1;
+const MIN_EXCESS_RUN_COUNT = 3;
+const BEYOND_BOUNDARY_RUN_COUNT_MIN = 4;
+const BEYOND_BOUNDARY_RUN_COUNT_MAX = 7;
 
-export function comparedRunCountViolations(): ComparedRunCountViolations {
-  return {
-    absent: ABSENT_RUN_COUNT,
-    present: [
-      ...Array.from({ length: VERIFY_CLI.compareRunCount }, (_, index) => index).filter((count) =>
-        count !== ABSENT_RUN_COUNT
-      ),
-      VERIFY_CLI.compareRunCount + 1,
-    ],
-  };
+export function arbitraryComparedRunCountViolations(): fc.Arbitrary<ComparedRunCountViolations> {
+  return fc
+    .integer({ min: BEYOND_BOUNDARY_RUN_COUNT_MIN, max: BEYOND_BOUNDARY_RUN_COUNT_MAX })
+    .map((beyondBoundary) => ({
+      absent: ABSENT_RUN_COUNT,
+      present: [SINGLE_RUN_COUNT, MIN_EXCESS_RUN_COUNT, beyondBoundary],
+    }));
 }
 
 export const CHANGE_RUNS_TEST_GENERATOR = {
@@ -201,7 +201,7 @@ export const CHANGE_RUNS_TEST_GENERATOR = {
   runComparison: (): fc.Arbitrary<RunComparisonScenario> => arbitraryRunComparisonScenario(),
   runComparisonInvocation: (runCount: number): fc.Arbitrary<RunComparisonInvocation> =>
     arbitraryRunComparisonInvocation(runCount),
-  comparedRunCountViolations: (): ComparedRunCountViolations => comparedRunCountViolations(),
+  comparedRunCountViolations: (): fc.Arbitrary<ComparedRunCountViolations> => arbitraryComparedRunCountViolations(),
   evidenceFreeTerminalStatuses: (): fc.Arbitrary<Readonly<Record<ChangesetEvidenceType, string>>> =>
     arbitraryEvidenceFreeTerminalStatuses(),
 } as const;
