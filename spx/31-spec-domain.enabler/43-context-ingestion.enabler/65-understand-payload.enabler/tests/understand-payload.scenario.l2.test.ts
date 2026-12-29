@@ -1,14 +1,22 @@
-import { readdir, readFile } from "node:fs/promises";
-import { join, posix } from "node:path";
+import { mkdir, readdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { dirname, join, posix } from "node:path";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
 import {
+  defaultMethodologyTreeFileSystem,
+  formatFoundationManifestUnreadableError,
   FOUNDATION_MANIFEST_FIELDS,
+  FOUNDATION_MANIFEST_RELATIVE_PATH,
+  FOUNDATION_MANIFEST_SCHEMA_VERSION,
   FOUNDATION_SKILL_DIR_PLACEHOLDERS,
   METHODOLOGY_CODING_AGENT,
   METHODOLOGY_CODING_AGENTS,
+  resolveFoundationManifest,
 } from "@/lib/methodology";
+import { arbitraryPathSegment } from "@testing/generators/git-name/git-name";
+import { sampleGeneratedValue } from "@testing/generators/sample";
+import { SPEC_CONTEXT_ESCAPE_TARGET_FILENAME } from "@testing/generators/spec-tree/rich-context";
 import { PRODUCT_ROOT } from "@testing/harnesses/constants";
 import {
   shippedFoundationCoreBody,
@@ -16,6 +24,7 @@ import {
   shippedTreeRelativeDir,
 } from "@testing/harnesses/methodology/shipped-tree";
 import { observePackagedFoundation, type PackagedFoundation } from "@testing/harnesses/spec/packaged-foundation";
+import { withTempDir } from "@testing/harnesses/with-temp-dir";
 import { VITEST_TEST_TIMEOUT } from "@testing/vitest-policy";
 
 describe("spec context understand payload through the packaged executable", () => {
@@ -75,5 +84,54 @@ describe("spec context understand payload of the shipped bundle", () => {
         );
       }
     }
+  });
+
+  it("refuses a manifest whose real symbolic link escapes the tree through defaultMethodologyTreeFileSystem and reads one that stays inside", async () => {
+    const manifestTopSegment = FOUNDATION_MANIFEST_RELATIVE_PATH.split("/")[0];
+    const segment = sampleGeneratedValue(arbitraryPathSegment().filter((part) => part !== manifestTopSegment));
+    const manifestText = JSON.stringify({
+      [FOUNDATION_MANIFEST_FIELDS.SCHEMA_VERSION]: FOUNDATION_MANIFEST_SCHEMA_VERSION,
+      [FOUNDATION_MANIFEST_FIELDS.CORE]: segment,
+      [FOUNDATION_MANIFEST_FIELDS.REFERENCES]: [],
+      [FOUNDATION_MANIFEST_FIELDS.TEMPLATES]: [],
+      [FOUNDATION_MANIFEST_FIELDS.EXAMPLES]: [],
+    });
+    await withTempDir(segment, async (rootDir) => {
+      const escapingTreeDir = join(rootDir, segment);
+      const escapingManifestPath = join(escapingTreeDir, FOUNDATION_MANIFEST_RELATIVE_PATH);
+      const outsideDir = `${escapingTreeDir}-${segment}`;
+      const escapeTarget = join(outsideDir, SPEC_CONTEXT_ESCAPE_TARGET_FILENAME);
+      await mkdir(dirname(escapingManifestPath), { recursive: true });
+      await mkdir(outsideDir, { recursive: true });
+      await writeFile(escapeTarget, manifestText);
+      await symlink(escapeTarget, escapingManifestPath);
+
+      expect(await resolveFoundationManifest(escapingTreeDir, defaultMethodologyTreeFileSystem)).toEqual({
+        ok: false,
+        error: formatFoundationManifestUnreadableError(escapingManifestPath),
+      });
+
+      const containedTreeDir = join(outsideDir, segment);
+      const containedManifestPath = join(containedTreeDir, FOUNDATION_MANIFEST_RELATIVE_PATH);
+      const insideTarget = join(containedTreeDir, segment);
+      await mkdir(dirname(containedManifestPath), { recursive: true });
+      await writeFile(insideTarget, manifestText);
+      await symlink(insideTarget, containedManifestPath);
+
+      expect(await resolveFoundationManifest(containedTreeDir, defaultMethodologyTreeFileSystem)).toEqual({
+        ok: true,
+        value: {
+          treeDir: containedTreeDir,
+          manifestPath: containedManifestPath,
+          manifest: {
+            schemaVersion: FOUNDATION_MANIFEST_SCHEMA_VERSION,
+            core: segment,
+            references: [],
+            templates: [],
+            examples: [],
+          },
+        },
+      });
+    });
   });
 });
