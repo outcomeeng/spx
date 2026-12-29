@@ -1,8 +1,9 @@
 /**
  * Generators for release endpoints whose changed source files are owned through linked tests:
- * single and multi-tag 3.x test links, 4.0 row and Mapping heading test links, non-claiming 3.x
- * link placements (fences, nested fence info-strings, inline code spans, outside Assertions),
- * forbidden climbing links, and multi-file batched reachability scans.
+ * 3.x test tags (in every position of a three-tag line), 4.0 row and Mapping heading test links
+ * (including after an earlier link in the same spec), non-local links (climbing and tree-absolute)
+ * claiming nothing, two real nodes linking one shared test through a plain directory, and
+ * multi-file batched reachability scans.
  *
  * @module generators/release/ownership-forms
  */
@@ -70,44 +71,81 @@ const ENDPOINT_GRAMMARS: readonly EndpointGrammar[] = [
   },
 ];
 
-/** A written test-link form: its lines, rendered from a drawn slug and the test paths it links. */
+/** A written test-link form: its lines, rendered from drawn slugs and the test paths it links. */
 interface WrittenForm {
   readonly label: string;
   readonly fourZero: boolean;
-  readonly lines: (slug: string, path: string, firstOtherPath: string, secondOtherPath: string) => readonly string[];
+  readonly lines: (
+    slug: string,
+    otherSlug: string,
+    path: string,
+    firstOtherPath: string,
+    secondOtherPath: string,
+  ) => readonly string[];
 }
 
 const TEST_TAG = `[${SPEC_TREE_EVIDENCE_LINK_TEXT.TEST}]`;
 const SOURCE_EXTENSION = `.${SPEC_TREE_GRAMMAR.EVIDENCE.TAILS.TYPESCRIPT.at(-1)}`;
-const FENCE_MARKER = "```";
 
 const TEST_LINK_FORMS: readonly WrittenForm[] = [
   {
     label: "a test tag",
     fourZero: false,
-    lines: (_slug, path) => ["### Compliance", "", `- ALWAYS: behavior stays covered (${TEST_TAG}(${path}))`],
+    lines: (
+      _slug,
+      _otherSlug,
+      path,
+    ) => ["### Compliance", "", `- ALWAYS: behavior stays covered (${TEST_TAG}(${path}))`],
+  },
+  {
+    label: "the first test tag of a three-tag line",
+    fourZero: false,
+    lines: (_slug, _otherSlug, path, firstOtherPath, secondOtherPath) => [
+      "### Compliance",
+      "",
+      `- ALWAYS: behavior stays covered (${TEST_TAG}(${path}), ${TEST_TAG}(${firstOtherPath}), ${TEST_TAG}(${secondOtherPath}))`,
+    ],
   },
   {
     label: "the middle test tag of a three-tag line",
     fourZero: false,
-    lines: (_slug, path, firstOtherPath, secondOtherPath) => [
+    lines: (_slug, _otherSlug, path, firstOtherPath, secondOtherPath) => [
       "### Compliance",
       "",
       `- ALWAYS: behavior stays covered (${TEST_TAG}(${firstOtherPath}), ${TEST_TAG}(${path}), ${TEST_TAG}(${secondOtherPath}))`,
     ],
   },
   {
-    label: "the slug of a row",
-    fourZero: true,
-    lines: (
-      slug,
-      path,
-    ) => ["### Test.Compliance: behavior", "", `- [${slug}](${path}): ALWAYS: behavior stays covered.`],
+    label: "the third test tag of a three-tag line",
+    fourZero: false,
+    lines: (_slug, _otherSlug, path, firstOtherPath, secondOtherPath) => [
+      "### Compliance",
+      "",
+      `- ALWAYS: behavior stays covered (${TEST_TAG}(${firstOtherPath}), ${TEST_TAG}(${secondOtherPath}), ${TEST_TAG}(${path}))`,
+    ],
   },
   {
-    label: "the slug of a Mapping heading",
+    label: "the second slug of a row group",
     fourZero: true,
-    lines: (slug, path) => [`### Test.Mapping: [${slug}](${path})`, "", "Every input maps to its output."],
+    lines: (slug, otherSlug, path, firstOtherPath) => [
+      "### Test.Compliance: behavior",
+      "",
+      `- [${otherSlug}](${firstOtherPath}): ALWAYS: prior behavior stays covered.`,
+      `- [${slug}](${path}): ALWAYS: behavior stays covered.`,
+    ],
+  },
+  {
+    label: "the slug of a Mapping heading after an earlier link",
+    fourZero: true,
+    lines: (slug, otherSlug, path, firstOtherPath) => [
+      "### Test.Compliance: prior",
+      "",
+      `- [${otherSlug}](${firstOtherPath}): ALWAYS: prior behavior stays covered.`,
+      "",
+      `### Test.Mapping: [${slug}](${path})`,
+      "",
+      "Every input maps to its output.",
+    ],
   },
 ];
 
@@ -128,79 +166,30 @@ export const TEST_LINK_FORM_CASES: readonly OwnershipFormCase[] = ENDPOINT_GRAMM
   }))
 );
 
-interface NonClaimingThreeXPlacement {
+/** Non-local href shapes that must never claim an owner under any admitted grammar. */
+export const NON_LOCAL_TEST_LINK_KIND = {
+  CLIMBING: "climbing",
+  TREE_ABSOLUTE: "tree-absolute",
+} as const;
+
+export type NonLocalTestLinkKind = (typeof NON_LOCAL_TEST_LINK_KIND)[keyof typeof NON_LOCAL_TEST_LINK_KIND];
+
+export interface NonLocalTestLinkCase {
   readonly label: string;
-  readonly renderSpec: (slug: string, testLink: string) => string;
+  readonly kind: NonLocalTestLinkKind;
+  readonly formCase: OwnershipFormCase;
 }
 
-const NON_CLAIMING_THREE_X_PLACEMENTS: readonly NonClaimingThreeXPlacement[] = [
-  {
-    label: "in a non-list line inside a fenced code block",
-    renderSpec: (slug, testLink) =>
-      specificationText(slug, [
-        "### Compliance",
-        "",
-        FENCE_MARKER,
-        `Example (${TEST_TAG}(${testLink}))`,
-        FENCE_MARKER,
-      ]),
-  },
-  {
-    label: "in a non-list line inside a fenced code block after an info-string line",
-    renderSpec: (slug, testLink) =>
-      specificationText(slug, [
-        "### Compliance",
-        "",
-        FENCE_MARKER,
-        `${FENCE_MARKER}ts`,
-        `Example (${TEST_TAG}(${testLink}))`,
-        FENCE_MARKER,
-      ]),
-  },
-  {
-    label: "inside an inline code span",
-    renderSpec: (slug, testLink) =>
-      specificationText(slug, [
-        "### Compliance",
-        "",
-        `- ALWAYS: example \`(${TEST_TAG}(${testLink}))\` stays prose`,
-      ]),
-  },
-  {
-    label: "outside the Assertions section",
-    renderSpec: (slug, testLink) =>
-      [
-        `# ${slug}`,
-        "",
-        `PROVIDES ${slug}`,
-        "SO THAT products",
-        "CAN release it",
-        "",
-        "## Rationale",
-        "",
-        `Reference example (${TEST_TAG}(${testLink})) outside assertions.`,
-        "",
-        SPEC_TREE_ASSERTIONS_HEADING,
-        "",
-      ].join(LINE_BREAK),
-  },
-];
-
-/** One 3.x-admitting grammar paired with one non-claiming placement of a `[test](...)` link. */
-export interface NonClaimingThreeXTestLinkCase {
-  readonly label: string;
-  readonly grammar: EndpointGrammar;
-  readonly placement: NonClaimingThreeXPlacement;
-}
-
-export const NON_CLAIMING_THREE_X_TEST_LINK_CASES: readonly NonClaimingThreeXTestLinkCase[] = ENDPOINT_GRAMMARS
-  .filter(({ admitsThreeX }) => admitsThreeX)
-  .flatMap((grammar) =>
-    NON_CLAIMING_THREE_X_PLACEMENTS.map((placement) => ({
-      label: `${placement.label} at a ${grammar.label} endpoint`,
-      grammar,
-      placement,
-    }))
+export const NON_LOCAL_TEST_LINK_CASES: readonly NonLocalTestLinkCase[] = Object.values(NON_LOCAL_TEST_LINK_KIND)
+  .flatMap((kind) =>
+    [ENDPOINT_GRAMMARS[0], ENDPOINT_GRAMMARS[1], ENDPOINT_GRAMMARS[2]].map((grammar) => {
+      const form = grammar.admitsFourZero ? TEST_LINK_FORMS[4] : TEST_LINK_FORMS[0];
+      return {
+        label: `${kind} link at a ${grammar.label} endpoint`,
+        kind,
+        formCase: { label: `${form.label} at a ${grammar.label} endpoint`, grammar, form, admitted: false },
+      };
+    })
   );
 
 /** An endpoint whose one changed source file has at most one owner, written in the case's form. */
@@ -277,8 +266,8 @@ function sourceFilePath(slug: string): string {
 
 function drawnNames() {
   return fc.record({
-    slugs: fc.uniqueArray(arbitraryPathSegment(), { minLength: 7, maxLength: 7 }),
-    ruleSlug: arbitraryRuleSlug(),
+    slugs: fc.uniqueArray(arbitraryPathSegment(), { minLength: 8, maxLength: 8 }),
+    ruleSlugs: fc.uniqueArray(arbitraryRuleSlug(), { minLength: 2, maxLength: 2 }),
     rootId: SPEC_TREE_TEST_GENERATOR.sourceId(),
     releaseData: RELEASE_TEST_GENERATOR.releaseData(),
   });
@@ -322,8 +311,9 @@ function singleEndpointScenario(
 
 /** An endpoint whose changed file one linked test reaches, linked in the case's form alone. */
 export function arbitraryTestLinkFormScenario(formCase: OwnershipFormCase): fc.Arbitrary<OwnershipFormScenario> {
-  return drawnNames().map(({ slugs, ruleSlug, rootId, releaseData }) => {
+  return drawnNames().map(({ slugs, ruleSlugs, rootId, releaseData }) => {
     const [product, node, laterNode, source, test, firstOtherTest, secondOtherTest] = slugs;
+    const [ruleSlug, otherRuleSlug] = ruleSlugs;
     const layout = endpointLayout(formCase.grammar, { product, node, rootId }, NODE_INDEX);
     const testLink = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(test));
     const firstOtherLink = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(firstOtherTest));
@@ -337,7 +327,10 @@ export function arbitraryTestLinkFormScenario(formCase: OwnershipFormCase): fc.A
       [
         {
           path: layout.specificationPath,
-          content: specificationText(node, formCase.form.lines(ruleSlug, testLink, firstOtherLink, secondOtherLink)),
+          content: specificationText(
+            node,
+            formCase.form.lines(ruleSlug, otherRuleSlug, testLink, firstOtherLink, secondOtherLink),
+          ),
         },
         { path: testPath, content: releaseOwnershipSourceImport(testPath, sourceFilePath(source)) },
         { path: posix.join(layout.nodeDirectory, firstOtherLink), content: releaseOwnershipSourceContent(0) },
@@ -348,22 +341,37 @@ export function arbitraryTestLinkFormScenario(formCase: OwnershipFormCase): fc.A
   });
 }
 
-/** An endpoint whose spec writes a 3.x test link only in a non-claiming placement (fence, code span, or outside Assertions). */
-export function arbitraryNonClaimingThreeXTestLinkScenario(
-  testCase: NonClaimingThreeXTestLinkCase,
+/** An endpoint whose spec links a test only through a forbidden non-local href (`../` or `spx/...`), claiming no owner. */
+export function arbitraryNonLocalTestLinkScenario(
+  testCase: NonLocalTestLinkCase,
 ): fc.Arbitrary<OwnershipFormScenario> {
-  return drawnNames().map(({ slugs, rootId, releaseData }) => {
-    const [product, node, laterNode, source, test] = slugs;
-    const layout = endpointLayout(testCase.grammar, { product, node, rootId }, NODE_INDEX);
+  return drawnNames().map(({ slugs, ruleSlugs, rootId, releaseData }) => {
+    const [product, node, otherNode, laterNode, source, test, decoyTest] = slugs;
+    const [ruleSlug, otherRuleSlug] = ruleSlugs;
+    const { formCase, kind } = testCase;
+    const layout = endpointLayout(formCase.grammar, { product, node, rootId }, NODE_INDEX);
+    const other = endpointLayout(formCase.grammar, { product, node: otherNode, rootId }, NODE_INDEX);
     const testLink = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(test));
-    const testPath = posix.join(layout.nodeDirectory, testLink);
+    const decoyLink = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(decoyTest));
+    const testPath = posix.join(other.nodeDirectory, testLink);
+    const forbiddenHref = kind === NON_LOCAL_TEST_LINK_KIND.CLIMBING
+      ? posix.relative(layout.nodeDirectory, testPath)
+      : testPath;
     return singleEndpointScenario(
-      testCase.grammar,
+      formCase.grammar,
       false,
       layout,
       { product, laterNode, source, rootId, releaseData },
       [
-        { path: layout.specificationPath, content: testCase.placement.renderSpec(node, testLink) },
+        {
+          path: layout.specificationPath,
+          content: specificationText(
+            node,
+            formCase.form.lines(ruleSlug, otherRuleSlug, forbiddenHref, decoyLink, decoyLink),
+          ),
+        },
+        { path: other.specificationPath, content: specificationText(otherNode, []) },
+        { path: posix.join(layout.nodeDirectory, decoyLink), content: releaseOwnershipSourceContent(0) },
         { path: testPath, content: releaseOwnershipSourceImport(testPath, sourceFilePath(source)) },
       ],
       [layout.specificationPath],
@@ -371,37 +379,57 @@ export function arbitraryNonClaimingThreeXTestLinkScenario(
   });
 }
 
-/** An endpoint whose spec links a test only through a forbidden climbing path (`../`), claiming no owner. */
-export function arbitraryClimbingTestLinkScenario(): fc.Arbitrary<OwnershipFormScenario> {
-  const cases = TEST_LINK_FORM_CASES.filter(({ admitted }) => admitted);
-  return fc.tuple(fc.constantFrom(...cases), drawnNames()).map(
-    ([formCase, { slugs, ruleSlug, rootId, releaseData }]) => {
-      const [product, node, otherNode, laterNode, source, test] = slugs;
-      const layout = endpointLayout(formCase.grammar, { product, node, rootId }, NODE_INDEX);
-      const other = endpointLayout(formCase.grammar, { product, node: otherNode, rootId }, NODE_INDEX);
-      const testLink = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(test));
-      const testPath = posix.join(other.nodeDirectory, testLink);
-      const climbingHref = posix.relative(layout.nodeDirectory, testPath);
-      return singleEndpointScenario(
-        formCase.grammar,
-        false,
-        layout,
-        { product, laterNode, source, rootId, releaseData },
-        [
-          {
-            path: layout.specificationPath,
-            content: specificationText(
-              node,
-              formCase.form.lines(ruleSlug, climbingHref, climbingHref, climbingHref),
-            ),
-          },
-          { path: other.specificationPath, content: specificationText(otherNode, []) },
-          { path: testPath, content: releaseOwnershipSourceImport(testPath, sourceFilePath(source)) },
-        ],
-        [layout.specificationPath],
-      );
-    },
-  );
+/**
+ * Two real nodes linking one shared test through a plain directory inside the outer node:
+ * - `all-four-zero`: both outer and inner use 4.0 row links (outer is visited first, catching
+ *   implementations that keep only the first owner and drop the inner node).
+ * - `migrating-outer-three-x-inner-four-zero`: outer uses a 3.x tag and inner uses a 4.0 row link
+ *   at a migrating endpoint (outer's 3.x claim runs after inner's 4.0 claim, catching
+ *   implementations that overwrite with the last owner and drop the inner node).
+ */
+export const SHARED_TEST_TREE_CASE = {
+  ALL_FOUR_ZERO: "both nodes in 4.0 form",
+  MIGRATING_MIXED: "outer node in 3.x form and inner node in 4.0 form",
+} as const;
+
+export type SharedTestTreeCase = (typeof SHARED_TEST_TREE_CASE)[keyof typeof SHARED_TEST_TREE_CASE];
+
+export function arbitrarySharedTestTreeScenario(treeCase: SharedTestTreeCase): fc.Arbitrary<OwnershipFormScenario> {
+  const grammar = treeCase === SHARED_TEST_TREE_CASE.ALL_FOUR_ZERO ? ENDPOINT_GRAMMARS[1] : ENDPOINT_GRAMMARS[2];
+  return drawnNames().map(({ slugs, ruleSlugs, rootId, releaseData }) => {
+    const [product, outerNode, plainDir, innerNode, laterNode, source, test] = slugs;
+    const [outerRuleSlug, innerRuleSlug] = ruleSlugs;
+    const outerLayout = endpointLayout(grammar, { product, node: outerNode, rootId }, NODE_INDEX);
+    const innerDirName = indexedName(NODE_INDEX, innerNode, KIND_REGISTRY.capability.suffix);
+    const innerDirectory = posix.join(outerLayout.nodeDirectory, plainDir, innerDirName);
+    const innerSpecPath = posix.join(
+      innerDirectory,
+      `${innerNode}${SPEC_TREE_GRAMMAR.SPEC_FILE.CANONICAL_SUFFIX}`,
+    );
+    const innerTestLink = posix.join(SPEC_TREE_GRAMMAR.EVIDENCE.DIRECTORY_NAME, testFileName(test));
+    const outerTestLink = posix.join(plainDir, innerDirName, innerTestLink);
+    const sharedTestPath = posix.join(innerDirectory, innerTestLink);
+    const outerAssertionLines = treeCase === SHARED_TEST_TREE_CASE.ALL_FOUR_ZERO
+      ? ["### Test.Compliance: outer", "", `- [${outerRuleSlug}](${outerTestLink}): ALWAYS: outer covers it.`]
+      : ["### Compliance", "", `- ALWAYS: outer covers it (${TEST_TAG}(${outerTestLink}))`];
+    const innerAssertionLines = [
+      "### Test.Compliance: inner",
+      "",
+      `- [${innerRuleSlug}](${innerTestLink}): ALWAYS: inner covers it.`,
+    ];
+    return singleEndpointScenario(
+      grammar,
+      true,
+      outerLayout,
+      { product, laterNode, source, rootId, releaseData },
+      [
+        { path: outerLayout.specificationPath, content: specificationText(outerNode, outerAssertionLines) },
+        { path: innerSpecPath, content: specificationText(innerNode, innerAssertionLines) },
+        { path: sharedTestPath, content: releaseOwnershipSourceImport(sharedTestPath, sourceFilePath(source)) },
+      ],
+      [outerLayout.specificationPath, innerSpecPath],
+    );
+  });
 }
 
 function withEndpointFiles(
@@ -462,14 +490,15 @@ export function arbitrarySharedScanScenario(): fc.Arbitrary<SharedScanScenario> 
         minLength: SHARED_SCAN_SOURCES.MIN,
         maxLength: SHARED_SCAN_SOURCES.MAX,
       }),
-      ruleSlug: arbitraryRuleSlug(),
+      ruleSlugs: fc.uniqueArray(arbitraryRuleSlug(), { minLength: 2, maxLength: 2 }),
       rootId: SPEC_TREE_TEST_GENERATOR.sourceId(),
       releaseData: RELEASE_TEST_GENERATOR.releaseData(),
     })
     .filter(({ tag, releaseData }) => tag !== releaseData.releaseRef)
-    .map(({ product, tag, slugs, ruleSlug, rootId, releaseData }) => {
+    .map(({ product, tag, slugs, ruleSlugs, rootId, releaseData }) => {
       const [threeX, fourZero] = ENDPOINT_GRAMMARS;
-      const [tagForm, , rowForm] = TEST_LINK_FORMS;
+      const [tagForm, , , , rowForm] = TEST_LINK_FORMS;
+      const [ruleSlug, otherRuleSlug] = ruleSlugs;
       const endpoint = (ref: string, grammar: EndpointGrammar, form: WrittenForm): ReleaseEndpointSource => {
         const layouts = slugs.map((node, index) =>
           endpointLayout(grammar, { product, node, rootId }, NODE_INDEX + index)
@@ -486,7 +515,10 @@ export function arbitrarySharedScanScenario(): fc.Arbitrary<SharedScanScenario> 
               return [
                 {
                   path: layout.specificationPath,
-                  content: specificationText(slugs[index], form.lines(ruleSlug, testLink, testLink, testLink)),
+                  content: specificationText(
+                    slugs[index],
+                    form.lines(ruleSlug, otherRuleSlug, testLink, testLink, testLink),
+                  ),
                 },
                 { path: testPath, content: releaseOwnershipSourceImport(testPath, sourceFilePath(slugs[index])) },
                 { path: sourceFilePath(slugs[index]), content: releaseOwnershipSourceContent(index) },

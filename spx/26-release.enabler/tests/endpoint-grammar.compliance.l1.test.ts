@@ -3,12 +3,13 @@ import { describe, expect, it } from "vitest";
 import { RELEASE_CONTEXT_KIND } from "@/domains/release/product-context";
 import { arbitraryReleaseEndpointDeclarationScenario } from "@testing/generators/release/endpoint-declaration";
 import {
-  arbitraryClimbingTestLinkScenario,
-  arbitraryNonClaimingThreeXTestLinkScenario,
+  arbitraryNonLocalTestLinkScenario,
   arbitraryPartlyOwnedScenario,
   arbitrarySharedScanScenario,
+  arbitrarySharedTestTreeScenario,
   arbitraryTestLinkFormScenario,
-  NON_CLAIMING_THREE_X_TEST_LINK_CASES,
+  NON_LOCAL_TEST_LINK_CASES,
+  SHARED_TEST_TREE_CASE,
   TEST_LINK_FORM_CASES,
 } from "@testing/generators/release/ownership-forms";
 import { arbitraryReleaseEndpointGrammarScenario } from "@testing/generators/release/product-context";
@@ -98,11 +99,11 @@ describe("ownership of a changed file through a linked test", () => {
     },
   );
 
-  it.each(NON_CLAIMING_THREE_X_TEST_LINK_CASES.map((testCase) => [testCase.label, testCase] as const))(
-    "skips a 3.x test link in the release reader when placed %s",
+  it.each(NON_LOCAL_TEST_LINK_CASES.map((testCase) => [testCase.label, testCase] as const))(
+    "claims no owner for a forbidden non-local test link: %s",
     async (_label, testCase) => {
       await assertProperty(
-        arbitraryNonClaimingThreeXTestLinkScenario(testCase),
+        arbitraryNonLocalTestLinkScenario(testCase),
         async (scenario) => {
           const { context, error } = await observeReleaseOwnershipContext(scenario);
 
@@ -116,20 +117,23 @@ describe("ownership of a changed file through a linked test", () => {
     },
   );
 
-  it("rejects climbing test links outside the linking node's own directory", async () => {
-    await assertProperty(
-      arbitraryClimbingTestLinkScenario(),
-      async (scenario) => {
-        const { context, error } = await observeReleaseOwnershipContext(scenario);
+  it.each(Object.values(SHARED_TEST_TREE_CASE))(
+    "retains both linking nodes as exact owners when one test is linked through a plain directory: %s",
+    async (treeCase) => {
+      await assertProperty(
+        arbitrarySharedTestTreeScenario(treeCase),
+        async (scenario) => {
+          const { context, error } = await observeReleaseOwnershipContext(scenario);
 
-        expect(context).toBeUndefined();
-        expect(error).toEqual(
-          expect.objectContaining({ message: expect.stringContaining(scenario.changedSourcePath) }),
-        );
-      },
-      PROPERTY_CLASSIFICATION.SMALL_L1,
-    );
-  });
+          expect(error).toBeUndefined();
+          expect(
+            context?.filter(({ kind }) => kind === RELEASE_CONTEXT_KIND.SPECIFICATION).map(({ path }) => path),
+          ).toEqual(scenario.expectedSpecificationPaths);
+        },
+        PROPERTY_CLASSIFICATION.SMALL_L1,
+      );
+    },
+  );
 });
 
 describe("reachability requests of one release context", () => {

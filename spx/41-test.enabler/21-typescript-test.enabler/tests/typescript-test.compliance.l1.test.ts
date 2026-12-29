@@ -304,7 +304,7 @@ describe("result of a related-test request", () => {
     await assertProperty(
       arbitraryMixedCandidateScenario(),
       async (scenario) => {
-        const existingCandidate = scenario.expected[0]?.testPath ?? scenario.testPaths[0];
+        const existingCandidate = scenario.expected[0].testPath;
         await expect(observeRelatedTests({ ...scenario, deniedPath: scenario.importedModulePath })).rejects.toThrow(
           scenario.importedModulePath,
         );

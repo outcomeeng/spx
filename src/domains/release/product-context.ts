@@ -8,7 +8,6 @@ import {
   recognizeSpecTreeFilesystemEntry,
   resolveSpecTreePathOwnership,
   selectsThreeXGrammar,
-  SPEC_TREE_ASSERTIONS_HEADING,
   SPEC_TREE_ENTRY_TYPE,
   SPEC_TREE_EVIDENCE_KEY_KIND,
   SPEC_TREE_EVIDENCE_LINK_TEXT,
@@ -30,9 +29,6 @@ import type { ReleaseData } from "./release-data";
 
 const TEST_LINK_PATTERN = new RegExp(String.raw`\[${SPEC_TREE_EVIDENCE_LINK_TEXT.TEST}\]\(([^)]+)\)`, "gu");
 const INLINE_CODE_PATTERN = /`([^`]+)`/gu;
-const FENCE_OPEN_PATTERN = /^ {0,3}(`{3,}|~{3,})/u;
-const FENCE_CLOSE_PATTERN = /^ {0,3}(`{3,}|~{3,})[ \t]*$/u;
-const HEADING_LEVEL_TWO_PREFIX = "## ";
 const AUDIT_TAG = "[audit";
 const MARKDOWN_LINK_OPEN_TOKEN = "link_open";
 const MARKDOWN_LINK_HREF_ATTRIBUTE = "href";
@@ -242,53 +238,18 @@ function snapshotLinkedTestClaims(snapshot: SpecTreeSnapshot): readonly OwnerCla
   });
 }
 
-function assertionLinesOutsideFences(content: string): readonly string[] {
-  const result: string[] = [];
-  let inAssertions = false;
-  let fenceChar: string | undefined;
-  let fenceLength = 0;
-  for (const line of content.split("\n")) {
-    const trimmed = line.trim();
-    if (fenceChar !== undefined) {
-      const closeFence = FENCE_CLOSE_PATTERN.exec(line);
-      if (closeFence !== null && closeFence[1][0] === fenceChar && closeFence[1].length >= fenceLength) {
-        fenceChar = undefined;
-      }
-      continue;
-    }
-    const openFence = FENCE_OPEN_PATTERN.exec(line);
-    if (openFence !== null) {
-      fenceChar = openFence[1][0];
-      fenceLength = openFence[1].length;
-      continue;
-    }
-    if (trimmed === SPEC_TREE_ASSERTIONS_HEADING) {
-      inAssertions = true;
-      continue;
-    }
-    if (trimmed.startsWith(HEADING_LEVEL_TWO_PREFIX)) {
-      inAssertions = false;
-      continue;
-    }
-    if (inAssertions) result.push(line.replace(INLINE_CODE_PATTERN, ""));
-  }
-  return result;
-}
-
 function threeXLinkedTestClaims(
   specifications: readonly ReleaseEndpointDeclaration[],
   selection: SpecTreeGrammarSelection,
 ): readonly OwnerClaim[] {
   const grammar = specTreeLinkGrammar(selection);
   return specifications.flatMap((specification) =>
-    assertionLinesOutsideFences(specification.content).flatMap((line) =>
-      [...line.matchAll(TEST_LINK_PATTERN)].flatMap((match): readonly OwnerClaim[] => {
-        const link = grammar.parseSpecTreeLink(match[1]);
-        if (link.kind !== SPEC_TREE_LINK_KIND.NODE_LOCAL) return [];
-        const resolved = grammar.resolveSpecTreeLink(specification.path, link);
-        return resolved === null ? [] : [{ path: resolved, ownerNodeId: specification.ownerNodeId }];
-      })
-    )
+    [...specification.content.matchAll(TEST_LINK_PATTERN)].flatMap((match): readonly OwnerClaim[] => {
+      const link = grammar.parseSpecTreeLink(match[1]);
+      if (link.kind !== SPEC_TREE_LINK_KIND.NODE_LOCAL) return [];
+      const resolved = grammar.resolveSpecTreeLink(specification.path, link);
+      return resolved === null ? [] : [{ path: resolved, ownerNodeId: specification.ownerNodeId }];
+    })
   );
 }
 
@@ -305,8 +266,8 @@ function groupOwners(claims: readonly OwnerClaim[]): ReadonlyMap<string, readonl
 /**
  * Maps each linked test path to the nodes whose specifications link it: every resolved test
  * reference the spec-tree snapshot carries under the endpoint's grammar, plus every node-local
- * 3.x test tag link under assertions when the endpoint's selection admits the 3.x grammar so
- * multi-tag lines keep every owner.
+ * 3.x test tag link when the endpoint's selection admits the 3.x grammar so multi-tag lines keep
+ * every owner.
  */
 export function linkedTestOwners(
   snapshot: SpecTreeSnapshot,
