@@ -50,9 +50,9 @@ The mapping "Config-driven exclusion flag generation: an excluded node path `{se
 
 ## Changed-scope selection aborts on an import of a JSON module
 
-`relatedTestPaths` in `src/test/languages/typescript.ts` expands every import specifier that carries no TypeScript source extension into the specifier itself, the specifier with each TypeScript source extension appended, and its index candidates (`expandedImportCandidates`). An import of `./child.json` therefore yields candidates such as `child.json/index.ts`. `readModule` treats only `ENOENT` as a missing candidate (`NOT_FOUND_ERROR_CODE`). Reading a path below a regular file fails with `ENOTDIR`, which `readModule` rethrows.
+`relatedTestPaths` in `src/test/languages/typescript.ts` expands every import specifier that carries no TypeScript source extension into the specifier itself, the specifier with each TypeScript source extension appended, and its index candidates (`expandedImportCandidates`). An import of `../contracts/journal-event.schema.json` therefore yields candidates such as `journal-event.schema.json/index.ts`. `readModule` treats only `ENOENT` as a missing candidate (`NOT_FOUND_ERROR_CODE`). Reading a path below a regular file fails with `ENOTDIR`, which `readModule` rethrows.
 
-**Impact:** `spx test --changed` aborts before any test runs whenever a test in the changed scope imports a JSON module, for example `ENOTDIR: not a directory, open '.../testing/fixtures/verify/audit/child.json/index.ts'`. A Changeset can then verify its changed scope only by removing the JSON import.
+**Impact:** `spx test --changed` aborts before any test runs whenever a test in the changed scope imports a JSON module — for example `spx/15-agent-run-journal.enabler/tests/agent-run-journal.conformance.l1.test.ts` importing `../contracts/journal-event.schema.json`, which fails with `ENOTDIR: not a directory, open '.../spx/15-agent-run-journal.enabler/contracts/journal-event.schema.json/index.ts'`. A Changeset can then verify its changed scope only by removing the JSON import.
 
 **Scope:** `readModule` in `src/test/languages/typescript.ts`. Full runs, which select no related tests, are unaffected.
 
@@ -66,4 +66,4 @@ The mapping "Config-driven exclusion flag generation: an excluded node path `{se
 
 **Impact:** the seven related-test cases in `tests/typescript-test.compliance.l1.test.ts` exercise behavior with no declared Assertion in the Node's specification until the Node moves to the 4.0 form.
 
-**Settlement condition:** [outcomeeng/changes#2095](https://github.com/outcomeeng/changes/issues/2095) states these related-test rules as Assertions in the 4.0 `typescript-test.spec.md` and links `tests/typescript-test.compliance.l1.test.ts` from them.
+**Settlement condition:** [outcomeeng/changes#2093](https://github.com/outcomeeng/changes/issues/2093) states these related-test rules as Assertions in the 4.0 `typescript-test.spec.md` and links `tests/typescript-test.compliance.l1.test.ts` from them.
