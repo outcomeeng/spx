@@ -55,7 +55,7 @@ importers:
         version: 7.1.1(@types/react@19.3.4)(react@19.3.1)
       markdown-it:
         specifier: ^14.3.2
-        version: 14.4.0
+        version: 14.4.1
       markdownlint-cli2:
         specifier: ^0.24.0
         version: 0.24.2
@@ -2734,8 +2734,8 @@ packages:
   lines-and-columns@1.2.4:
     resolution: {integrity: sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg==}
 
-  linkify-it@5.0.4:
-    resolution: {integrity: sha512-LQa75vMl41qm+x6IfNJ36KR9eQwd+aKPJXe7CD1o2OWJvcWdSgN82g6uIO9JA4Z0z6jn5OLe70tcWUP/5OaLlg==}
+  linkify-it@5.0.5:
+    resolution: {integrity: sha512-cZMwSM3dmTyx4LasHii3h0FVzDpdTNPnFSGMzYzi9NQYyl3uIUUb/WbqlJsRqILv7YYX7YrgwzxcRY/VIXTCkQ==}
 
   load-tsconfig@0.2.5:
     resolution: {integrity: sha512-IXO6OCs9yg8tMKzfPZ1YmheJbZCiEsnBdcB03l0OcfK9prKnJb96siuHCr5Fl37/yo9DnKU+TLpxzTUspw9shg==}
@@ -2758,8 +2758,8 @@ packages:
     resolution: {integrity: sha512-hXdUTZYIVOt1Ex//jAQi+wTZZpUpwBj/0QsOzqegb3rGMMeJiSEu5xLHnYfBrRV4RH2+OCSOO95Is/7x1WJ4bw==}
     engines: {node: '>=10'}
 
-  markdown-it@14.4.0:
-    resolution: {integrity: sha512-OXJxMvzdiUryreoW6HTXFQ2olQTn9lVt5QiPsBOa6OC/VTzvD6DWZDOHliyLBcWodVFLLt1b59mfkSkJaPD/nQ==}
+  markdown-it@14.4.1:
+    resolution: {integrity: sha512-KFqjOFGluW/tQMBPHE5zlbnroHGUZ0Rfy/tClt+V6o9/j/vxGfFs3pSaNb7RlLeinYRtSeFYBqjSN43G7fsclQ==}
     hasBin: true
 
   markdownlint-cli2-formatter-default@0.0.6:
@@ -6170,7 +6170,7 @@ snapshots:
 
   lines-and-columns@1.2.4: {}
 
-  linkify-it@5.0.4:
+  linkify-it@5.0.5:
     dependencies:
       uc.micro: 2.1.0
 
@@ -6196,11 +6196,11 @@ snapshots:
     dependencies:
       semver: 7.8.6
 
-  markdown-it@14.4.0:
+  markdown-it@14.4.1:
     dependencies:
       argparse: 2.0.1
       entities: 4.5.0
-      linkify-it: 5.0.4
+      linkify-it: 5.0.5
       mdurl: 2.1.0
       punycode.js: 2.3.1
       uc.micro: 2.1.0
@@ -6215,7 +6215,7 @@ snapshots:
       js-yaml: 4.3.2
       jsonc-parser: 3.3.1
       jsonpointer: 5.0.1
-      markdown-it: 14.4.0
+      markdown-it: 14.4.1
       markdownlint: 0.42.2
       markdownlint-cli2-formatter-default: 0.0.6(markdownlint-cli2@0.24.2)
       micromatch: 4.0.8
@@ -6225,7 +6225,7 @@ snapshots:
 
   markdownlint-rule-relative-links@5.1.4:
     dependencies:
-      markdown-it: 14.4.0
+      markdown-it: 14.4.1
       mime: 4.1.1
 
   markdownlint@0.42.2:
