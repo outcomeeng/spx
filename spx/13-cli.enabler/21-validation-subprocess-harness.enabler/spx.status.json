@@ -5,7 +5,7 @@
     "test": {
       "tests/validation-subprocess-harness.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/tests/validation-subprocess-harness.property.l1.test.ts",
@@ -23,7 +23,7 @@
       },
       "tests/validation-subprocess-harness.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/13-cli.enabler/21-validation-subprocess-harness.enabler/tests/validation-subprocess-harness.scenario.l1.test.ts",

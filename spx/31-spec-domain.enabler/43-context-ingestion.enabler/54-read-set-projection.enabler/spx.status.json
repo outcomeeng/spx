@@ -5,7 +5,7 @@
     "test": {
       "tests/context-manifest.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/54-read-set-projection.enabler/read-set-projection.md",
@@ -194,7 +194,7 @@
       },
       "tests/context-manifest.mapping.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/54-read-set-projection.enabler/read-set-projection.md",
@@ -381,7 +381,7 @@
       },
       "tests/read-set.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/54-read-set-projection.enabler/read-set-projection.md",
@@ -570,7 +570,7 @@
       },
       "tests/read-set.scenario.l1.test.ts": {
         "verdict": "passed",
-        "commit": "bf5f74a6d89e4997eff57ee1eaed779015b89300",
+        "commit": "fe083d6c78deaeb49b1b6c78f2522f4be3a3b46c",
         "read": [
           "pnpm-lock.yaml",
           "spx/31-spec-domain.enabler/43-context-ingestion.enabler/54-read-set-projection.enabler/read-set-projection.md",

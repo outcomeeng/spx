@@ -7,6 +7,8 @@ import type { ReleaseData } from "@/domains/release/release-data";
 import { GIT_RELEASE_FLAG, GIT_RELEASE_SUBCOMMAND } from "@/lib/git/release";
 import type { GitDependencies } from "@/lib/git/root";
 import { compareAsciiStrings } from "@/lib/state-store";
+import type { RelatedTestRequest } from "@/test/languages/types";
+import { typescriptTestingLanguage } from "@/test/languages/typescript";
 import {
   RELEASE_ENDPOINT_OWNERSHIP_CASE,
   type ReleaseEndpointSource,
@@ -100,6 +102,50 @@ export async function readReleaseRangeContext(
   return await readReleaseProductContext(IN_MEMORY_PRODUCT_DIRECTORY, scenario.releaseData, {
     git: scriptReleaseEndpoints(scenario.endpoints),
   });
+}
+
+/** A release range held in memory. */
+export interface ReleaseRangeSource {
+  readonly endpoints: readonly ReleaseEndpointSource[];
+  readonly releaseData: ReleaseData;
+}
+
+/** The context of an in-memory release range, or the error its read raised. */
+export async function observeReleaseOwnershipContext(
+  range: ReleaseRangeSource,
+): Promise<{ readonly context?: ReleaseProductContext; readonly error?: unknown }> {
+  const endpointReader = createInMemoryReleaseEndpointReader(range.endpoints);
+  try {
+    return {
+      context: await readReleaseProductContext(IN_MEMORY_PRODUCT_DIRECTORY, range.releaseData, { endpointReader }),
+    };
+  } catch (error) {
+    return { error };
+  }
+}
+
+const RECORDED_LANGUAGE_COUNT = 2;
+
+/** The related-test requests a release range's context sends to each of two registered languages, in order. */
+export async function observeReleaseRelatedTestRequests(
+  range: ReleaseRangeSource,
+): Promise<readonly (readonly RelatedTestRequest[])[]> {
+  const requests = Array.from({ length: RECORDED_LANGUAGE_COUNT }, (): RelatedTestRequest[] => []);
+  await readReleaseProductContext(IN_MEMORY_PRODUCT_DIRECTORY, range.releaseData, {
+    endpointReader: createInMemoryReleaseEndpointReader(range.endpoints),
+    registry: {
+      languages: requests.map((recorded, index) => ({
+        ...typescriptTestingLanguage,
+        name: `${typescriptTestingLanguage.name}-${index}`,
+        relatedTestPaths: async (request, deps) => {
+          recorded.push(request);
+          const resolution = await typescriptTestingLanguage.relatedTestPaths?.(request, deps);
+          return resolution ?? { relatedTests: [], resolvedSourcePaths: [] };
+        },
+      })),
+    },
+  });
+  return requests;
 }
 
 /** Git that answers the committed paths of each endpoint and the content committed at each path. */

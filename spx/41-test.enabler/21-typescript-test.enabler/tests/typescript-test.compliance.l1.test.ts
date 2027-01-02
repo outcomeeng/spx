@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { runTestsCommand } from "@/commands/test";
 import { SPEC_TREE_CONFIG } from "@/lib/spec-tree";
+import { compareAsciiStrings } from "@/lib/state-store";
 import { pythonTestingLanguage } from "@/test/languages/python";
 import { JOURNAL_RUN_TERMINAL_STATUS } from "@/test/languages/types";
 import { runTestsStreaming, typescriptTestingLanguage } from "@/test/languages/typescript";
@@ -21,18 +22,28 @@ import vitestConfig, {
 import { CONFIG_TEST_GENERATOR } from "@testing/generators/config/descriptors";
 import { sampleDispatchValue, TEST_DISPATCH_GENERATOR } from "@testing/generators/testing/dispatch";
 import {
+  arbitraryImportGraphScenario,
+  arbitraryMixedCandidateScenario,
+} from "@testing/generators/testing/import-graph";
+import {
   expectedFindingsForScenario,
   expectedScopeForScenario,
   JOURNAL_REPORTER_TEST_GENERATOR,
   sampleJournalReporterValue,
 } from "@testing/generators/testing/journal-reporter";
 import { TYPESCRIPT_RUNNER_TEST_GENERATOR } from "@testing/generators/testing/typescript-runner";
-import { assertProperty, PROPERTY_LEVEL, PROPERTY_SIZE } from "@testing/harnesses/property/property";
+import {
+  assertProperty,
+  PROPERTY_CLASSIFICATION,
+  PROPERTY_LEVEL,
+  PROPERTY_SIZE,
+} from "@testing/harnesses/property/property";
 import { withInMemoryTestingProduct } from "@testing/harnesses/testing/in-memory-product";
 import {
   createRecordingEvidenceSink,
   createScenarioDrivingVitestRunStarter,
 } from "@testing/harnesses/testing/journal-reporter-memory";
+import { observeRelatedTests } from "@testing/harnesses/testing/related-tests";
 import {
   runNeighbourReportScenario,
   runReportedEntriesScenario,
@@ -170,6 +181,138 @@ describe("typescript test runner gating on TypeScript presence", () => {
         expect(detectTypeScript(productDir, deps).present).toBe(true);
       },
       { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+});
+
+describe("related tests of several changed files", () => {
+  it("selects every test that reaches a changed file and reports the changed files each one reaches", async () => {
+    await assertProperty(
+      arbitraryImportGraphScenario(),
+      async (scenario) => {
+        const { resolution } = await observeRelatedTests(scenario);
+
+        expect(
+          resolution.relatedTests.map(({ testPath, sourcePaths }) => ({
+            testPath,
+            sourcePaths: [...sourcePaths].sort(compareAsciiStrings),
+          })),
+        ).toEqual(scenario.expected);
+        expect([...resolution.resolvedSourcePaths].sort(compareAsciiStrings)).toEqual(
+          [...new Set(scenario.expected.flatMap(({ sourcePaths }) => sourcePaths))].sort(compareAsciiStrings),
+        );
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+
+  it("reports the same for a test whatever other changed files and candidate tests the request carries", async () => {
+    await assertProperty(
+      arbitraryImportGraphScenario(),
+      async (scenario) => {
+        const together = await observeRelatedTests(scenario);
+
+        for (const testPath of scenario.testPaths) {
+          for (const changedPath of scenario.changedPaths) {
+            const alone = await observeRelatedTests({
+              ...scenario,
+              testPaths: [testPath],
+              changedPaths: [changedPath],
+            });
+            const reachedTogether = together.resolution.relatedTests.some((related) =>
+              related.testPath === testPath && related.sourcePaths.includes(changedPath)
+            );
+            expect(alone.resolution.relatedTests).toEqual(
+              reachedTogether ? [{ testPath, sourcePaths: [changedPath] }] : [],
+            );
+          }
+        }
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+
+  it("reads each module once, and the same modules for several changed files as for one", async () => {
+    await assertProperty(
+      arbitraryImportGraphScenario(),
+      async (scenario) => {
+        const together = await observeRelatedTests(scenario);
+
+        expect(together.reads).toHaveLength(new Set(together.reads).size);
+        for (const changedPath of scenario.changedPaths) {
+          const alone = await observeRelatedTests({ ...scenario, changedPaths: [changedPath] });
+          expect(together.reads).toEqual(alone.reads);
+        }
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+});
+
+describe("result of a related-test request", () => {
+  it("keeps the order of the candidates, leaves out a missing one and one that is no test, and names each reached file once", async () => {
+    await assertProperty(
+      arbitraryMixedCandidateScenario(),
+      async (scenario) => {
+        const { resolution } = await observeRelatedTests(scenario);
+
+        expect(resolution.relatedTests.map(({ testPath }) => testPath)).toEqual(
+          scenario.expected.map(({ testPath }) => testPath),
+        );
+        expect([...resolution.resolvedSourcePaths].sort(compareAsciiStrings)).toEqual(
+          [...new Set(scenario.expected.flatMap(({ sourcePaths }) => sourcePaths))].sort(compareAsciiStrings),
+        );
+      },
+      { level: PROPERTY_LEVEL.L1 },
+    );
+  });
+
+  it("is empty and reads nothing for a product without TypeScript or with no changed files", async () => {
+    await assertProperty(
+      arbitraryImportGraphScenario(),
+      async (scenario) => {
+        const absent = await observeRelatedTests({ ...scenario, typescriptPresent: false });
+        const empty = await observeRelatedTests({ ...scenario, changedPaths: [] });
+
+        expect(absent.resolution).toEqual({ relatedTests: [], resolvedSourcePaths: [] });
+        expect(absent.reads).toEqual([]);
+        expect(empty.resolution).toEqual({ relatedTests: [], resolvedSourcePaths: [] });
+        expect(empty.reads).toEqual([]);
+      },
+      PROPERTY_CLASSIFICATION.SMALL_L1,
+    );
+  });
+
+  it("emits each candidate test path once even when repeated in the request", async () => {
+    await assertProperty(
+      arbitraryImportGraphScenario(),
+      async (scenario) => {
+        const { resolution } = await observeRelatedTests({
+          ...scenario,
+          testPaths: [...scenario.testPaths, ...scenario.testPaths],
+        });
+
+        expect(resolution.relatedTests.map(({ testPath }) => testPath)).toEqual(
+          scenario.expected.map(({ testPath }) => testPath),
+        );
+      },
+      PROPERTY_CLASSIFICATION.SMALL_L1,
+    );
+  });
+
+  it("fails when reading either a candidate test file or an imported module is denied", async () => {
+    await assertProperty(
+      arbitraryMixedCandidateScenario(),
+      async (scenario) => {
+        const existingCandidate = scenario.expected[0].testPath;
+        await expect(observeRelatedTests({ ...scenario, deniedPath: scenario.importedModulePath })).rejects.toThrow(
+          scenario.importedModulePath,
+        );
+        await expect(observeRelatedTests({ ...scenario, deniedPath: existingCandidate })).rejects.toThrow(
+          existingCandidate,
+        );
+      },
+      PROPERTY_CLASSIFICATION.SMALL_L1,
     );
   });
 });
