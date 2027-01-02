@@ -55,7 +55,7 @@ importers:
         version: 7.1.1(@types/react@19.3.4)(react@19.3.1)
       markdown-it:
         specifier: ^14.3.2
-        version: 14.4.1
+        version: 14.5.0
       markdownlint-cli2:
         specifier: ^0.24.0
         version: 0.24.2
@@ -2758,8 +2758,8 @@ packages:
     resolution: {integrity: sha512-hXdUTZYIVOt1Ex//jAQi+wTZZpUpwBj/0QsOzqegb3rGMMeJiSEu5xLHnYfBrRV4RH2+OCSOO95Is/7x1WJ4bw==}
     engines: {node: '>=10'}
 
-  markdown-it@14.4.1:
-    resolution: {integrity: sha512-KFqjOFGluW/tQMBPHE5zlbnroHGUZ0Rfy/tClt+V6o9/j/vxGfFs3pSaNb7RlLeinYRtSeFYBqjSN43G7fsclQ==}
+  markdown-it@14.5.0:
+    resolution: {integrity: sha512-DaTE4V8FklYoFnYiMocYyV5RDAGU+SRrInH481PvKFCZD7txEFQAsLBBevPlF4ImeegKTdWoQnThKHOcm8xYVw==}
     hasBin: true
 
   markdownlint-cli2-formatter-default@0.0.6:
@@ -6196,7 +6196,7 @@ snapshots:
     dependencies:
       semver: 7.8.6
 
-  markdown-it@14.4.1:
+  markdown-it@14.5.0:
     dependencies:
       argparse: 2.0.1
       entities: 4.5.0
@@ -6215,7 +6215,7 @@ snapshots:
       js-yaml: 4.3.2
       jsonc-parser: 3.3.1
       jsonpointer: 5.0.1
-      markdown-it: 14.4.1
+      markdown-it: 14.5.0
       markdownlint: 0.42.2
       markdownlint-cli2-formatter-default: 0.0.6(markdownlint-cli2@0.24.2)
       micromatch: 4.0.8
@@ -6225,7 +6225,7 @@ snapshots:
 
   markdownlint-rule-relative-links@5.1.4:
     dependencies:
-      markdown-it: 14.4.1
+      markdown-it: 14.5.0
       mime: 4.1.1
 
   markdownlint@0.42.2:
