@@ -324,3 +324,50 @@ product's declarations.
 **Impact:** a change to a testing module can read as judged when the approval that judged it belonged to a different node and to an earlier content of the module, and a module under a spec-malleable node is judged by no evidence audit.
 
 **Settlement condition:** each changed `testing/` module names the node whose audit judges it, the spec-malleable config node either carries evidence audited under its own node or its generators are recorded as judged by the changes review, and an approval records which module contents it judged.
+
+## 19 evidence approvals of December 24, 2026 are copies of older judgments
+
+**Evidence:** between 23:17 and 23:19 UTC, 19 evidence judgments were sealed at `1e3ba7c28` by copying the verdict of an older run. The files were compared with the judged text, and no test was judged anew. The `spx.status.json` of each Node below cites the copy, on `main` at `c1a2960e3`.
+
+| Node                                                                                                   | Run the status file cites              | Run it was copied from                 |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------- | -------------------------------------- |
+| `spx/13-cli.enabler`                                                                                   | `2026-12-24_23-17-47-091-8663d7e7104d` | `2026-12-24_22-30-26-830-a6ea9edc2d43` |
+| `spx/31-spec-domain.enabler/21-node-status.enabler`                                                    | `2026-12-24_23-18-09-749-c18ad86a458a` | `2026-12-24_20-27-02-823-e5fcd77e9e84` |
+| `spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler`                | `2026-12-24_23-18-08-942-679147c3c9b1` | `2026-12-24_20-33-26-682-ac2b8adbb378` |
+| `spx/34-verification.enabler/32-verify.enabler/37-scope-reconciliation.enabler`                        | `2026-12-24_23-18-12-108-8e11f9ddd3de` | `2026-12-24_20-02-17-494-3ac08a899117` |
+| `spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/21-audit-evidence-model.enabler`       | `2026-12-24_23-18-00-484-1b540d81326d` | `2026-12-24_20-58-39-077-f1db488a0620` |
+| `spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler`       | `2026-12-24_23-17-53-515-3ca1222186f0` | `2026-12-24_22-30-34-052-b9617481a67b` |
+| `spx/34-verification.enabler/32-verify.enabler/65-probe-evidence-model.enabler`                        | `2026-12-24_23-18-02-286-23b2f75baf97` | `2026-12-24_20-58-36-571-e05af9d5ee0b` |
+| `spx/34-verification.enabler/32-verify.enabler/65-review.enabler/32-review-run-projection.enabler`     | `2026-12-24_23-17-55-311-d55e643d37d2` | `2026-12-24_22-30-36-063-ec8ed5399950` |
+| `spx/34-verification.enabler/32-verify.enabler/65-test-evidence-model.enabler`                         | `2026-12-24_23-18-03-752-481e65d7feec` | `2026-12-24_20-35-53-263-e63831bb80d5` |
+| `spx/34-verification.enabler/32-verify.enabler/76-batch-sealing.enabler`                               | `2026-12-24_23-17-56-796-cddeb55803a9` | `2026-12-24_22-30-37-672-76c7bd700efa` |
+| `spx/34-verification.enabler/43-execute.enabler`                                                       | `2026-12-24_23-17-52-289-398222626612` | `2026-12-24_22-30-32-562-e636d81f348e` |
+| `spx/41-test.enabler`                                                                                  | `2026-12-24_23-18-05-085-46c8ec9e0a5f` | `2026-12-24_21-13-47-791-6371fc092ced` |
+| `spx/41-test.enabler/21-typescript-test.enabler`                                                       | `2026-12-24_23-18-13-954-55b347ecc805` | `2026-12-24_20-34-26-859-e28e1e05bb14` |
+| `spx/41-test.enabler/43-last-run-evidence.enabler`                                                     | `2026-12-24_23-18-18-323-a03a5ea6ae12` | `2026-12-24_20-26-45-787-a76e220d5b5d` |
+| `spx/41-test.enabler/85-agent-test-output.enabler`                                                     | `2026-12-24_23-18-20-342-4f1fd75bd0c8` | `2026-12-24_20-33-33-958-bd3fc6046bd0` |
+| `spx/41-test.enabler/90-targeted-execution.enabler`                                                    | `2026-12-24_23-17-51-188-6e6e52772f19` | `2026-12-24_22-30-31-324-adf7887e08a7` |
+| `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-execute-run.enabler`        | `2026-12-24_23-18-07-105-8a26332c3bd9` | `2026-12-24_20-58-33-858-70e57ef06db6` |
+| `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-record-run.enabler`         | `2026-12-24_23-17-58-084-00d533a9c39c` | `2026-12-24_22-30-39-076-b96d21afed42` |
+| `spx/60-surfaces.enabler/21-cli-surface.enabler/21-verification.enabler/21-verification-input.enabler` | `2026-12-24_23-18-08-050-68e647220f36` | `2026-12-24_20-35-55-113-cf8bcc859ddb` |
+
+Four of these Nodes have had a new evidence Audit since, and all four were rejected:
+
+- `spx/34-verification.enabler/43-execute.enabler`: run `2026-12-28_10-02-46-171-4f2d770e6c44`, judged on `main` at `9719bc8d4`, 12 blocking findings, all in the tests.
+- `spx/34-verification.enabler/32-verify.enabler/65-audit.enabler/32-audit-run-projection.enabler`: run `2026-12-28_10-10-02-754-554332fc4dec`, judged on `main` at `9719bc8d4`, 11 blocking findings, all in the tests.
+- `spx/31-spec-domain.enabler/21-node-status.enabler`: run `2026-12-28_11-00-36-589-139ca7b1a655`, judged on the branch `apply/1055` at `b837dde76`, 8 blocking findings.
+- `spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler`: run `2026-12-28_10-57-04-847-40fa3f600e1b`, judged on the branch `apply/1055` at `b837dde76`, 3 blocking findings.
+
+The code faults behind five of the last eleven findings are the subject of outcomeeng/changes#2163. One finding, on the case list of the readable-slug property, concerns the branch alone. The other five gaps stand in the tests on `main` too:
+
+- `tests/assertion-audit-fold.mapping.l1.test.ts` of `spx/31-spec-domain.enabler/21-node-status.enabler`: every recorded finding is a blocking one, so a fold that fails a unit for any finding passes.
+- `tests/claim-comparison.compliance.l1.test.ts` of the same Node: a differing read set only ever gains a path, and no case has a `compositePin` on one side alone.
+- `tests/node-status.property.l1.test.ts` of the same Node: all generated cases of the pinned-entry property share one repository, and the expected value comes from the claim that earlier cases wrote.
+- `tests/node-status-test-support.property.l1.test.ts` of `spx/31-spec-domain.enabler/21-node-status.enabler/32-node-status-test-support.enabler`, the status-writer tree: `toEqual` ignores a key whose value is `undefined`, so a resolver that returns a stale reference as `undefined` passes.
+- The same file, the classification tree: the resolver is asked only after the evidence is recorded, so one that never reads the recorded evidence passes.
+
+Whether the other 15 originals missed a fault is not checked.
+
+**Impact:** a copy carries the date, the commit and the word `approved` of a new Audit, so a reader of the status file takes it for one. No report may lean on these approvals.
+
+**Settlement condition:** each Node has a new evidence Audit that read its tests, their support and the code; its row leaves this table then.

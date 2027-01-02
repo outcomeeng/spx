@@ -45,3 +45,11 @@
 **Impact:** Node-status claim coverage counts an audit slug that the spec-tree reader excludes, and accepts a repeated slug that the spec-tree reader rejects, so the status projection and the spec-tree snapshot report different audit rules for one spec.
 
 **Settlement condition:** Both derivations read through the one spec-tree reader, which is the scope of outcomeeng/changes#776 ("spx reads audit and evidence tags outside code spans through one spec-tree reader"). That Change is blocked by outcomeeng/changes#317, which rewrites `src/lib/node-status/spec-declaration.ts`, and by outcomeeng/changes#480.
+
+## Heading pattern takes cubic time on a line with long gaps `src/lib/spec-tree/leading-slug.ts` `src/domains/verify/probe-close-gate.ts` `performance`
+
+**Evidence:** `HEADING_PATTERN` (`src/lib/spec-tree/leading-slug.ts` line 62) and `HEADING_LINE_PATTERN` (`src/domains/verify/probe-close-gate.ts` line 113) are the same expression, `/^#{1,6}[ \t]+(?<text>.*?)[ \t]*#*[ \t]*$/u`. Its lazy text group and the two space runs after it can all match the same spaces. Measured on December 28, 2026 on the line `# x`, a run of spaces and `x`: 8 ms for 250 spaces, 44 ms for 500, 353 ms for 1,000. With a second run of spaces before the text, 4,000 spaces in each run took 15.9 seconds. SonarCloud reports both lines on `main` under rule S8786, and they are two of the findings that hold its reliability rating at C.
+
+**Impact:** One heading line with a few thousand spaces in a spec stalls each command that reads the spec's leading slugs or its Probe groups. No spec in the tree holds such a line.
+
+**Settlement condition:** One heading reader serves both modules and takes linear time, and a case with a long run of spaces inside a heading covers it.
