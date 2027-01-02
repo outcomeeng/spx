@@ -5,7 +5,7 @@
     "test": {
       "tests/recording-process-runner.compliance.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "f8602a91875e03886395e58841420a93b309058d",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-recording-process-runner.enabler/recording-process-runner.md",
@@ -20,7 +20,7 @@
       },
       "tests/recording-process-runner.property.l1.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "f8602a91875e03886395e58841420a93b309058d",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-recording-process-runner.enabler/recording-process-runner.md",
@@ -35,7 +35,7 @@
       },
       "tests/recording-process-runner.scenario.l2.test.ts": {
         "verdict": "passed",
-        "commit": "41fb3789fba7184d102e005c99667e7c71fe4ddf",
+        "commit": "f8602a91875e03886395e58841420a93b309058d",
         "read": [
           "pnpm-lock.yaml",
           "spx/22-test-environment.enabler/32-recording-process-runner.enabler/recording-process-runner.md",
